@@ -27,7 +27,7 @@ headache, we will figure out."
 | Compositor: File Output node (multi-layer EXR: Depth, Normal, Mist, AO, Cryptomatte, Object ID), Image nodes for layer re-injection, Viewer for previews | The round-trip's two ends live here |
 | EEVEE Next 1-sample pass rendering | Fast control passes, full render-pass control (owner rejected flat viewport-only) |
 | VSE: timeline, scene strips, sound strips, cross-dissolves, preview | BUILT as ops (vse.*); Blender is the viewport for the initial timeline (owner) |
-| Speakers + binaural PLAYBACK | Owner: binaural already supported; Blender has NO audio ray tracing — that gap is worked externally |
+| Speakers + binaural PLAYBACK | Owner correction: speaker objects are ALREADY 3D sources — distance, cone, and panning relative to the CAMERA are native, so the camera is the listener. Check-don't-build applies: place speakers in the scene and Blender spatializes them. What Blender lacks is acoustic PROPAGATION (reflections/occlusion/reverb) — external and only per-shot |
 | Grease Pencil annotation channel | BUILT (gp.trace_image, gp.read) |
 | Cameras: locked rigs, match-cut geometry, projection/ortho | camera.add carries it |
 | Destruction/physics: rigid body, cell fracture; the owner's early-session GPU destruction recipe + physika/baku/sculta references (recover via session_search when the lane opens) | Check before building — much exists |
@@ -39,7 +39,7 @@ headache, we will figure out."
 |---|---|
 | ComfyUI + Ideogram 9B + ControlNet stack | The neural shader/lighting engine; driven by blagent via HTTP workflow JSON per shot |
 | RIFE / FILM interpolation | 2–6 FPS → 24 FPS bridging |
-| Upscalers (RTX VSR / ESRGAN-class) | The ladder's up steps |
+| Upscalers — CHOICE OPEN (owner 18 Dec: ESRGAN or not depends on speed; diffusion upscaling or not is also open) | The ladder's up steps; pick per measured speed at the upscale gate, not by preference |
 | Voice: TTS + cloning; ACE-Step (character-sung stems in cloned timbre); Stable Audio Open (foley) | Audio-first: the radio play master locks BEFORE video |
 | GVHMR / SMPLest-X + MediaPipe | Performance capture → SMPL-X → contact-aware retarget; capture gives TIMING, contact solve stays in-Blender |
 | Ray-traced audio DSP | Blender speakers play; they do not ray-trace — external mixing when spatial truth is needed |
