@@ -20,13 +20,18 @@ Design phase. Nothing drives Blender yet.
 - `docs/design/WORKFLOWS_AND_GATES.md` — the unknown-resolution pass:
   style, camera, user-in-the-loop, waste control, and the design of gates
   that do not themselves become the problem.
+- `docs/design/INTELLIGENCE_SPLIT.md` — reflexes (local) vs direction
+  (API guide): the balance ruling and the >30 tok/s bonsai-class bar
+  for whatever model fills the worker slot later.
+- `docs/design/LOCAL_TIER_CACTUS.md` — Needle/Mirage/Whistle roles and
+  the reverse-engineering phases R1-R4.
 - `~/Downloads/VORK_VS_BPY_ANALYSIS.md`, `~/Downloads/BLAGENT_DESIGN.md`,
   `~/Downloads/BLAGENT_SYSTEM_DESIGN.md` — source design notes (superseded
   by the copies here as of 2026-12-18).
 
 ## Stack (provisional)
 
-- Python 3.11, `uv` managed (this venv only — project law).
+- Python 3.12 (owner ruling; 3.12.16 running), `uv` managed (this venv only — project law).
 - `anthropic` SDK installed as the first guide-tier client; the model
   router is intentionally provider-agnostic (local, OpenAI-compatible, or
   none — Blagent must run fully local).

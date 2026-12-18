@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { email = "44521405+hr1juldey@users.noreply.github.com" }
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.22.0",
     "cactus-compute>=4.3.1",
