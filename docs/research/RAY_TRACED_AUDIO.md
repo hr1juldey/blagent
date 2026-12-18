@@ -79,3 +79,23 @@ math = INSIDE blagent (mathematics); sources/listener/geometry =
 INSIDE Blender (native, check-don't-build honored); Steam-Audio-class
 GPU engines stay EXTERNAL and pull-able but are NOT needed for the
 film's room-scale truth — the 2018 precedent runs on CPU.
+
+## UPDATE 18 Dec evening — the modern engine (owner: "find the raytraced
+audio modern version — the one UE5 uses / godot uses")
+
+- **Steam Audio 4.8.1** (Valve, ex-Phonon) = the UE5 engine. Apache
+  2.0, Linux x64, released 2026-02-11, repo active Dec 2026. The
+  Unity/UE/FMOD/Wwise plugins sit on an ENGINE-AGNOSTIC C API core:
+  api_scene (static/instanced meshes + materials), api_direct_effect
+  (occlusion + distance + air absorption), api_indirect_effect
+  (ray-traced reflections + reverb via Embree or AMD Radeon Rays),
+  api_path_effect (portal/doorway propagation), api_hrtf (binaural),
+  api_probes (baked). Integration path: ctypes over libphonon in
+  blvoice (pulled dep; Apache 2.0 allows bundling).
+- **Resonance Audio** (what Godot uses) = WRONG tool: Apache 2.0 but
+  dead (last push 2022-09) and not ray-traced (parametric HRTF +
+  reverb model, no geometry, no occlusion, no reflections).
+- Three-tier doctrine: Steam Audio = game-grade propagation for the
+  film scenes; pyroomacoustics = measured RIR physics/verification;
+  blagent numpy kernel = CI reference that gates both. Blender-native
+  bindings do not exist for any of them; our part is the exporter.
