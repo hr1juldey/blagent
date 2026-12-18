@@ -116,6 +116,12 @@ OPS = {
                  "value_vec": ("vec3", None, False)}
     },
     "gn.stats": {"args": {"target": ("selector", None, True)}, "reads": True},
+    "scene.audit": {
+        "args": {"floor_z": ("float", (-1e6, 1e6), False),
+                 "max_objects": ("float", (1.0, 100000.0), False),
+                 "max_pairs": ("float", (1.0, 1000000.0), False)},
+        "reads": True,
+    },
     "gn.fx": {
         "args": {"fx": ("str", None, True), "params": ("dict", None, False)}
     },
@@ -400,9 +406,7 @@ class BridgeStore:
         links.new(n_in.outputs["Scale Max"], n_rand.inputs["Max"])
         mod = ground.modifiers.new(name="blagent_scatter", type="NODES")
         mod.node_group = tree
-        for area in bpy.context.screen.areas:
-            if area.type == "VIEW_3D":
-                area.tag_redraw()
+        _tag_redraw_3d()
         return {"changed": [f"{ground_name}+gn_scatter({inst_name})"]}
 
     # ---------------- GEOMETRY NODES FX LAYER (SOLID surface) ---------------
@@ -461,9 +465,7 @@ class BridgeStore:
             mod = obj.modifiers.new(name=name, type="NODES")
             mod.node_group = tree
             built.append(name)
-        for area in bpy.context.screen.areas:
-            if area.type == "VIEW_3D":
-                area.tag_redraw()
+        _tag_redraw_3d()
         return {"changed": [target_name], "chain": built}
 
     def op_gn_tune(self, args):
@@ -624,6 +626,75 @@ class BridgeStore:
                                 "value": args.get("value"),
                                 "value_vec": args.get("value_vec")})
 
+    def op_scene_audit(self, args):
+        """Tier-1 eyes: deterministic numbers, no pixels, no model.
+
+        SPACE DISCIPLINE (owner ruling, 18 Dec): every field carries its
+        coordinate space. All bounds/positions are WORLD space on the
+        EVALUATED object (post-modifier), computed as
+        matrix_world @ bound_box_corner — never raw o.location (that is
+        parent space). Vertex counts are post-modifier (evaluated mesh).
+        Armature/pose spaces come later with the rig census.
+        """
+        floor_z = args.get("floor_z", 0.0)
+        max_objects = int(args.get("max_objects", 200))
+        max_pairs = int(args.get("max_pairs", 2000))
+        from mathutils import Vector
+        deps = bpy.context.evaluated_depsgraph_get()
+        objs = [o for o in bpy.data.scenes[0].objects if o.type == "MESH"]
+        entries = []
+        for o in objs[:max_objects]:
+            ev = o.evaluated_get(deps)
+            corners = [ev.matrix_world @ Vector(c) for c in ev.bound_box]
+            xs = [c.x for c in corners]
+            ys = [c.y for c in corners]
+            zs = [c.z for c in corners]
+            world_box = [min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)]
+            me = ev.to_mesh()
+            try:
+                n_verts = len(me.vertices)
+            finally:
+                ev.to_mesh_clear()
+            entries.append({
+                "name": o.name,
+                "world_bounds": [round(v, 4) for v in world_box],
+                "world_location": [round(v, 4) for v in ev.matrix_world.translation],
+                "evaluated_vertices": n_verts,
+                "below_floor": round(world_box[2], 4) < floor_z - 1e-4,
+            })
+        issues = []
+        for e in entries:
+            if e["below_floor"]:
+                issues.append({"object": e["name"], "kind": "below_floor",
+                               "world_zmin": e["world_bounds"][2],
+                               "floor_z": floor_z})
+        overlaps = []
+        n = len(entries)
+        pairs = 0
+        for i in range(n):
+            if pairs >= max_pairs:
+                break
+            bi = entries[i]["world_bounds"]
+            for j in range(i + 1, n):
+                if pairs >= max_pairs:
+                    break
+                bj = entries[j]["world_bounds"]
+                if (bi[0] < bj[3] and bj[0] < bi[3]
+                        and bi[1] < bj[4] and bj[1] < bi[4]
+                        and bi[2] < bj[5] and bj[2] < bi[5]):
+                    overlaps.append([entries[i]["name"], entries[j]["name"]])
+                pairs += 1
+        for a, b in overlaps[:50]:
+            issues.append({"objects": [a, b], "kind": "bbox_overlap"})
+        return {
+            "n_objects": len(objs), "n_audited": len(entries),
+            "truncated": len(objs) > max_objects,
+            "floor_z": floor_z,
+            "entries": entries,
+            "n_bbox_overlaps": len(overlaps),
+            "issues": issues,
+        }
+
     def observe(self, args):
         objs = self._objs()
         meshes = [n for n, o in objs.items() if o.type == "MESH"]
@@ -653,6 +724,7 @@ IMPLS = {
     "gn.fx": BridgeStore.op_gn_fx,
     "gn.pipe": BridgeStore.op_gn_pipe,
     "gn.tune": BridgeStore.op_gn_tune,
+    "scene.audit": BridgeStore.op_scene_audit,
 }
 
 # ----------------------------------------------------------------------------
@@ -690,6 +762,17 @@ def _new(tree, *candidates):
         except RuntimeError:
             continue
     raise Refusal(5, message=f"node type unavailable: {'/'.join(candidates)}")
+
+
+def _screen_areas():
+    screen = getattr(bpy.context, "screen", None)
+    return screen.areas if screen else []
+
+
+def _tag_redraw_3d():
+    for area in _screen_areas():
+        if area.type == "VIEW_3D":
+            area.tag_redraw()
 
 
 def _out(node, *names):
@@ -1166,9 +1249,7 @@ def continue_plan():
             RUNNING["job"] = RUNNING["run"] = None
             return
         run["index"] += 1
-    for area in bpy.context.screen.areas:
-        if area.type == "VIEW_3D":
-            area.tag_redraw()
+    _tag_redraw_3d()
     HUD["progress"] = f"{run['intent']}: {run['index']}/{len(run['ops'])} ops"
     if run["index"] < len(run["ops"]):
         return  # not done: continue next tick
@@ -1285,8 +1366,10 @@ def hud_draw_callback():
 
 
 def _enable_realtime_viewport():
-    """EEVEE + RENDERED viewport shading: every agent change lands in a
-    real-time render, checkable live (project lead ruling)."""
+    """EEVEE + RENDERED viewport shading (GUI only; no windows in
+    headless mode)."""
+    if not bpy.context.window_manager.windows:
+        return
     scene = bpy.data.scenes[0]
     for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
         try:
@@ -1309,12 +1392,24 @@ def start():
         return
     SERVER = BridgeServer(PORT)
     threading.Thread(target=SERVER.serve_forever, daemon=True).start()
-    bpy.app.timers.register(pump, first_interval=0.25)
-    _hud_handle = bpy.types.SpaceView3D.draw_handler_add(
-        hud_draw_callback, (), "WINDOW", "POST_PIXEL")
-    _enable_realtime_viewport()
-    print(f"blagent bridge v2: 127.0.0.1:{PORT} | chunked plans | GN ops | "
-          f"serialized write lane for parallel clients | UI stays interactive")
+    if not bpy.app.background:  # GUI mode: timer pump + HUD + EEVEE
+        bpy.app.timers.register(pump, first_interval=0.25)
+        _hud_handle = bpy.types.SpaceView3D.draw_handler_add(
+            hud_draw_callback, (), "WINDOW", "POST_PIXEL")
+        _enable_realtime_viewport()
+        print(f"blagent bridge v2: 127.0.0.1:{PORT} | chunked plans | GN ops | "
+              f"serialized write lane for parallel clients | UI stays interactive")
+        return
+    # HEADLESS mode (owner-ordered option): same kernel, same socket, no
+    # UI. A plain poll loop drives the pump (timers hold no meaning when
+    # Blender would otherwise exit).
+    print(f"blagent bridge v2 HEADLESS: 127.0.0.1:{PORT} | same ops, no UI")
+    while True:
+        try:
+            pump()
+        except Exception:
+            _fail_safe()
+        time.sleep(0.05)
 
 
 def stop():
