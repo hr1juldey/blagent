@@ -102,6 +102,27 @@ OPS = {
         "args": {"type": ("enum", ("SEQUENCE_EDITOR", "DOPESHEET_EDITOR",
                                    "VIEW_3D", "IMAGE_EDITOR"), False)}
     },
+    "material.apply": {
+        "args": {"target": ("selector", None, True),
+                 "spec_json": ("str", None, True)}
+    },
+    "material.read": {
+        "args": {"target": ("str", None, True)}, "reads": True
+    },
+    "vse.add_image_strip": {
+        "args": {"scene": ("str", None, False),
+                 "path": ("str", None, True),
+                 "name": ("str", None, False),
+                 "channel": ("int", (1, 32), False),
+                 "frame_start": ("int", None, False),
+                 "frame_end": ("int", None, False)}
+    },
+    "render.passes": {
+        "args": {"dir": ("str", None, True),
+                 "frame_start": ("int", (1, 100000), False),
+                 "frame_end": ("int", (1, 100000), False),
+                 "passes": ("list", None, False)}
+    },
     "vse.state": {
         "args": {"scene": ("str", None, False)}, "reads": True
     },
@@ -983,6 +1004,132 @@ class BridgeStore:
         _tag_redraw_3d()
         return {"changed": [f"area -> {want}"]}
 
+    def op_render_passes(self, args):
+        """THE ROUND-TRIP, export half: render the scene's CONTROL
+        PASSES (multi-layer EXR: combined, Z, Normal, Mist, AO,
+        Cryptomatte, Object Index) to a directory — full render-pass
+        control, never flat viewport dumps (owner's explicit law).
+        The generation tier consumes these; vse.add_image_strip
+        re-injects the result."""
+        out = args["dir"]
+        os.makedirs(out, exist_ok=True)
+        sc = bpy.context.scene
+        vl = bpy.context.view_layer
+        want = args.get("passes") or ["combined", "z", "normal", "mist",
+                                      "ao", "cryptomatte", "object_index"]
+        toggles = {"z": "use_pass_z", "normal": "use_pass_normal",
+                   "mist": "use_pass_mist", "ao": "use_pass_ambient_occlusion",
+                   "cryptomatte": "use_pass_cryptomatte",
+                   "object_index": "use_pass_object_index"}
+        set_flags = []
+        for short, attr in toggles.items():
+            if short in want and hasattr(vl, attr):
+                setattr(vl, attr, True)
+                set_flags.append(short)
+        old_path = sc.render.filepath
+        old_fmt = sc.render.image_settings.file_format
+        old_engine = sc.render.engine
+        try:
+            sc.render.engine = "BLENDER_EEVEE"  # 5.3: no _NEXT suffix
+            # 5.3: OPEN_EXR_MULTILAYER enum gone; multilayer is a flag
+            sc.render.image_settings.file_format = "OPEN_EXR"
+            if hasattr(sc.render, "use_multilayer"):
+                sc.render.use_multilayer = True
+            sc.render.image_settings.color_mode = "RGBA"
+            sc.render.filepath = os.path.join(out, "pass_")
+            f0 = int(args.get("frame_start", sc.frame_start))
+            f1 = int(args.get("frame_end", sc.frame_end))
+            sc.frame_start, sc.frame_end = f0, f1
+            bpy.ops.render.render(animation=True)
+        finally:
+            sc.render.filepath = old_path
+            sc.render.image_settings.file_format = old_fmt
+            sc.render.engine = old_engine
+        files = sorted(f for f in os.listdir(out) if f.endswith(".exr"))
+        return {"changed": [f"rendered {len(files)} frames -> {out}"],
+                "passes": set_flags, "files": files[:8]}
+
+    def op_vse_add_image_strip(self, args):
+        """THE ROUND-TRIP, re-inject half: AI-generated frames come
+        back from the generation tier as an image sequence strip on
+        the timeline — the preview loop closes inside Blender."""
+        se = self._vse(args.get("scene"))[1]
+        path = args["path"]
+        if not os.path.exists(path):
+            raise Refusal(5, path="args.path",
+                          message=f"no image file '{path}'")
+        name = args.get("name", os.path.basename(path))
+        ch = int(args.get("channel", 1))
+        f0 = int(args.get("frame_start", 1))
+        creator = getattr(se, "sequences", None) or self._vse_new(se)
+        try:
+            strip = creator.new_image(name, path, ch, f0)
+        except AttributeError:
+            strips = getattr(se, "strips", None)
+            strip = strips.new_image(name, path, ch, f0)
+        if args.get("frame_end"):
+            strip.frame_final_end = int(args["frame_end"])
+        return {"changed": [f"{se.id_data.name}:{strip.name}"]}
+
+    def op_material_apply(self, args):
+        """Bind a MaterialSpec (JSON) onto an object: creates/uses the
+        Blender material, sets Principled BSDF from the VISUAL half,
+        stores the full spec (visual+acoustic+semantic) as ONE custom
+        property on the material — the binding law: one material,
+        three consumers (render / ray-traced audio / generation)."""
+        import json as _json
+        name = self.resolve(args["target"])[0]
+        obj = self._objs()[name]
+        try:
+            spec = _json.loads(args["spec_json"])
+        except ValueError as e:
+            raise Refusal(5, path="args.spec_json",
+                          message=f"spec_json not JSON: {e}")
+        mname = spec.get("name", "BlagentMaterial")
+        mat = bpy.data.materials.get(mname)
+        if mat is None:
+            mat = bpy.data.materials.new(mname)
+        if not mat.use_nodes:
+            mat.use_nodes = True
+        bsdf = None
+        for n in mat.node_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                bsdf = n
+                break
+        if bsdf is not None:
+            vis = spec.get("visual", {})
+            try:
+                if "base_color" in vis:
+                    bsdf.inputs["Base Color"].default_value = (
+                        list(vis["base_color"]) + [1.0])
+                for key, sock in (("roughness", "Roughness"),
+                                  ("metallic", "Metallic"),
+                                  ("specular", "Specular IOR Level")):
+                    if key in vis and sock in bsdf.inputs:
+                        bsdf.inputs[sock].default_value = float(vis[key])
+            except (KeyError, TypeError) as e:
+                raise Refusal(5, path="args.spec_json",
+                              message=f"visual half rejected: {e}")
+        mat["blagent.material"] = args["spec_json"]
+        if obj.data is not None and hasattr(obj.data, "materials"):
+            if mname not in {m.name for m in obj.data.materials}:
+                obj.data.materials.append(mat)
+        return {"changed": [f"{obj.name}:{mname}"],
+                "bound_key": "blagent.material"}
+
+    def op_material_read(self, args):
+        """Read the MaterialSpec back OFF a Blender material as JSON
+        (the audio lane and the generation tier both consume this)."""
+        mat = bpy.data.materials.get(args["target"])
+        if mat is None:
+            raise Refusal(5, path="args.target",
+                          message=f"no material '{args['target']}'")
+        raw = mat.get("blagent.material")
+        if raw is None:
+            raise Refusal(5, path="args.target",
+                          message=f"'{args['target']}' is not blagent-bound")
+        return {"material": args["target"], "spec_json": raw}
+
     def op_vse_state(self, args):
         sc, se = self._vse(args.get("scene"))
         strips = [{"name": st.name, "type": st.type, "channel": int(st.channel),
@@ -1081,6 +1228,10 @@ IMPLS = {
     "gn.scatter_instances": BridgeStore.op_gn_scatter,
     "gn.new_group": BridgeStore.op_gn_new_group,
     "vse.state": BridgeStore.op_vse_state,
+    "material.apply": BridgeStore.op_material_apply,
+    "material.read": BridgeStore.op_material_read,
+    "render.passes": BridgeStore.op_render_passes,
+    "vse.add_image_strip": BridgeStore.op_vse_add_image_strip,
     "ui.editor": BridgeStore.op_ui_editor,
     "gp.trace_image": BridgeStore.op_gp_trace_image,
     "gp.read": BridgeStore.op_gp_read,
