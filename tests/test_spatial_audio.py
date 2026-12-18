@@ -146,3 +146,25 @@ def test_diffuse_tail_no_explosion():
     # decaying: the second half is quieter than the first
     half = n // 2
     assert np.std(L[half:]) < np.std(L[:half])
+
+
+def test_sabine_t60_realistic():
+    """Owner catch: the tail rang like a bathroom. T60 must follow
+    0.161 V / (alpha S) — 0.35 alpha (furnished) must decay several
+    times faster than 0.05 (bathroom)."""
+    import numpy as np
+    from blagent.engine.audio import diffuse_tail
+    ev = [{"delay_s": 0.02, "energy_8band": [0.01] * 8,
+           "direction": [1, 0, 0]}]
+
+    def energy_span(alpha):
+        L, _ = diffuse_tail(ev, room_m3=252.0, mean_absorption=alpha,
+                            sr=48000, early_rms=0.05)
+        e = np.abs(L)
+        above = np.where(e > 1e-6)[0]
+        return (above[-1] - above[0]) / 48000 if len(above) else 0.0
+
+    furnished = energy_span(0.35)
+    bathroom = energy_span(0.05)
+    assert furnished < bathroom / 2, (furnished, bathroom)
+    assert furnished < 0.7, furnished

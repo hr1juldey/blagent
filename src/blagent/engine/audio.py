@@ -283,22 +283,24 @@ def diffuse_tail(events, room_m3, mean_absorption, sr: int = 48000,
                  seed: int = 7, early_rms: float = 0.0,
                  level: float = 0.15, attack_ms: float = 25.0,
                  lp_hz: float = 4000.0):
-    """Late-field reverberation after the early reflections. OWNER
-    SPECTROGRAM VERDICT (18 Dec): v0.1 exploded at the start — a hard
-    step into broadband noise louder than the voice. v0.2 fixes:
-    (a) gain is RELATIVE to the early signal RMS (tail starts at
-    `level` x early RMS, never absolute), (b) raised-cosine attack
-    over attack_ms (no step), (c) diffuse field is lowpassed (HF
-    dies first in real rooms), (d) T60 clamped to 0.8 s so the tail
-    cannot swallow the clip."""
-    t60 = 0.161 * room_m3 / max(mean_absorption, 1e-3)
-    t60 = min(t60, 0.8)
+    """Late-field reverberation. OWNER VERDICTS: (18 Dec evening) no
+    start explosion -> RMS-relative gain, raised-cosine attack,
+    lowpassed noise; (later) 'echo of bathroom with the mic in the
+    bathroom' -> the SABINE TERM WAS WRONG: T60 = 0.161 V / (alpha *
+    S), S = total surface area, not 0.161 V / alpha. The bug made
+    T60 = 400 s -> clamped 0.8 s of bright reverb. mean_absorption
+    is the coefficient alpha (0..1); a furnished room is ~0.35,
+    a bathroom is ~0.02-0.05 — the render must choose like a set
+    designer, and the listener's room is NOT a bathroom."""
+    alpha = float(min(max(mean_absorption, 0.02), 0.95))
+    surface = 6.0 * room_m3 ** (2.0 / 3.0)   # cube-equivalent area
+    t60 = 0.161 * room_m3 / (alpha * surface)
+    t60 = min(max(t60, 0.12), 1.2)
     last = max(e["delay_s"] for e in events)
     n = int((last + t60) * sr)
     if n <= 0 or early_rms <= 0.0:
         return np.zeros(1), np.zeros(1)
     rng = np.random.default_rng(seed)
-    # lowpassed diffuse noise: FFT-domain one-pole-ish shelf
     freqs = np.fft.rfftfreq(n, 1 / sr)
     spec_l = rng.standard_normal(n // 2 + 1)
     spec_r = rng.standard_normal(n // 2 + 1)
