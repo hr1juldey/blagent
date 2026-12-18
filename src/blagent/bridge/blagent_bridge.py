@@ -91,6 +91,9 @@ OPS = {
     "vse.state": {
         "args": {"scene": ("str", None, False)}, "reads": True
     },
+    "vse.clear": {
+        "args": {"scene": ("str", None, False)}
+    },
     "vse.add_scene_strip": {
         "args": {"scene": ("str", None, False), "source": ("str", None, True),
                  "name": ("str", None, False),
@@ -803,6 +806,32 @@ class BridgeStore:
             strip.color = tuple(args["color"])
         return {"changed": [f"{se.id_data.name}:{strip.name}"]}
 
+    def _strip_remove(self, se, st) -> bool:
+        """Remove one strip, VERIFIED — a 5.3 collection may accept the
+        call without removing. Try each owning collection until the
+        strip is really gone from the listing."""
+        for coll_name in ("sequences", "strips", "sequences_all"):
+            coll = getattr(se, coll_name, None)
+            if coll is None or not hasattr(coll, "remove"):
+                continue
+            try:
+                coll.remove(st)
+            except (RuntimeError, TypeError):
+                continue
+            if st not in list(self._vse_strips(se)):
+                return True
+        return False
+
+    def op_vse_clear(self, args):
+        """Remove ALL strips from a scene's timeline (re-cut primitive:
+        the vault compiler clears then re-adds on every recompile)."""
+        _, se = self._vse(args.get("scene"))
+        removed = 0
+        for st in list(self._vse_strips(se)):
+            if self._strip_remove(se, st):
+                removed += 1
+        return {"changed": [f"{se.id_data.name}: cleared {removed} strips"]}
+
     def op_vse_state(self, args):
         sc, se = self._vse(args.get("scene"))
         strips = [{"name": st.name, "type": st.type, "channel": int(st.channel),
@@ -901,6 +930,7 @@ IMPLS = {
     "gn.scatter_instances": BridgeStore.op_gn_scatter,
     "gn.new_group": BridgeStore.op_gn_new_group,
     "vse.state": BridgeStore.op_vse_state,
+    "vse.clear": BridgeStore.op_vse_clear,
     "vse.add_scene_strip": BridgeStore.op_vse_add_scene_strip,
     "vse.add_sound_strip": BridgeStore.op_vse_add_sound_strip,
     "vse.add_color_strip": BridgeStore.op_vse_add_color_strip,
