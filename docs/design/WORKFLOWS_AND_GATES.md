@@ -1,4 +1,4 @@
-# Blazant — Workflows, Gates, and the Resolution of the Remaining Unknowns
+# Blagent — Workflows, Gates, and the Resolution of the Remaining Unknowns
 
 Companion to SYSTEM_DESIGN.md (v1 architecture). This document breaks the
 five declared unknowns down until each has a mechanism, a data structure,
@@ -21,11 +21,11 @@ escalates when the contract cannot decide.
 
 ---
 
-## 0. The agent core (Blazant is a full Hermes, not a skill pack)
+## 0. The agent core (Blagent is a full Hermes, not a skill pack)
 
-Blazant is an agent harness purpose-built for Blender. Hermes (the
+Blagent is an agent harness purpose-built for Blender. Hermes (the
 runtime) sits BELOW it as substrate: process, tools, memory, model calls.
-Blazant owns what generic harnesses cannot:
+Blagent owns what generic harnesses cannot:
 
   AgentCore {
     loop          plan -> act -> gates -> journal -> fix/accept (SD §1)
@@ -202,7 +202,7 @@ ledger with the compiled delta (training data for the local tier later
                  approved/rejected milestone hashes }
 Cross-project patterns become project-agnostic defaults proposed (never
 auto-applied) at intake: "you usually lock cameras at 35mm for product
-work". This is how Blazant gets personal without asking.
+work". This is how Blagent gets personal without asking.
 
 ### 3.5 Failure mode + test
 Failure: user feels locked out mid-loop. Mitigation: stop-anytime is a
@@ -259,7 +259,7 @@ parts:
         Gate { name, predicate, args, threshold, scope, severity,
                 provenance, enabled }
       Changing what a project enforces is editing a record, never
-      editing Blazant.
+      editing Blagent.
 
   G2. SEVERITY TIERS, NOT BOOLEANS.
       BLOCK (stop the plan, rollback) / WARN (journal, continue) /
@@ -305,7 +305,7 @@ parts:
       one requires acknowledging its story.
 
   The result: gates are a tunable, self-auditing, versioned RULESET
-  owned by the user, executed by an engine owned by Blazant. When user
+  owned by the user, executed by an engine owned by Blagent. When user
   needs change, the ruleset changes with them (G1+G3); when the ruleset
   rots, the health metrics say so (G6); nothing hardens into dogma.
 
