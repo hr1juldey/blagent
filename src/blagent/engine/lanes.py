@@ -100,8 +100,21 @@ def build_host(lane_ops: list[dict[str, Any]]) -> dict[str, Callable[..., Any]]:
                                   "instance": {"kind": "named", "value": inst},
                                   "density": density, "scale_min": smin,
                                   "scale_max": smax}}) or True
+    gnpipe = lambda target, chain: \
+        lane_ops.append({"op": "gn.pipe",
+                         "args": {"target": {"kind": "named", "value": target},
+                                  "chain": chain}}) or True
+    tune = lambda target, fx, param, value=0.5, value_vec=None: \
+        lane_ops.append({"op": "gn.tune",
+                         "args": {"target": {"kind": "named", "value": target},
+                                  "fx": fx, "param": param, "value": value,
+                                  **({"value_vec": value_vec} if value_vec else {})}}) or True
+    stats = lambda target: \
+        lane_ops.append({"op": "gn.stats",
+                         "args": {"target": {"kind": "named", "value": target}}}) or True
     return {"add": add, "paint": paint, "place": place, "camera": camera,
-            "sun": sun, "scatter": scatter}
+            "sun": sun, "scatter": scatter, "gnpipe": gnpipe, "tune": tune,
+            "stats": stats}
 
 
 # ----------------------------------------------------------------------------

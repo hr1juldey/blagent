@@ -36,7 +36,7 @@ import time
 import traceback
 
 PORT = 9841
-VALID_METHODS = ("act", "observe", "ping", "catalog", "api.map")
+VALID_METHODS = ("act", "observe", "ping", "catalog", "api.map", "api.nodes")
 TICK_TIME_BUDGET_S = 0.025  # max main-thread plan work per 50 ms tick
 CENSUS_TIME_BUDGET_S = 0.025  # same law for the API census walk
 MAX_OPS_PER_PLAN = 5000
@@ -84,6 +84,50 @@ OPS = {
                  "density": ("float", (0.0, 100000.0), False),
                  "scale_min": ("float", (0.001, 1000.0), False),
                  "scale_max": ("float", (0.001, 1000.0), False)}
+    },
+    "gn.new_group": {"args": {"name": ("str", None, True)}},
+    "gn.add_node": {
+        "args": {"group": ("selector", None, True), "type": ("str", None, True),
+                 "name": ("str", None, False),
+                 "x": ("float", (-100000.0, 100000.0), False),
+                 "y": ("float", (-100000.0, 100000.0), False)}
+    },
+    "gn.set_param": {
+        "args": {"group": ("selector", None, True), "node": ("str", None, True),
+                 "input": ("str", None, True),
+                 "value": ("float", (-1e9, 1e9), False),
+                 "value_vec": ("vec3", None, False),
+                 "value_obj": ("selector", None, False)}
+    },
+    "gn.link": {
+        "args": {"group": ("selector", None, True), "from_node": ("str", None, True),
+                 "from_socket": ("str", None, True), "to_node": ("str", None, True),
+                 "to_socket": ("str", None, True)}
+    },
+    "gn.expose_param": {
+        "args": {"group": ("selector", None, True), "node": ("str", None, True),
+                 "socket": ("str", None, True), "name": ("str", None, False),
+                 "kind": ("enum", ("float", "int", "vector"), False)}
+    },
+    "gn.attach": {"args": {"target": ("selector", None, True), "group": ("str", None, True)}},
+    "gn.set_modifier_param": {
+        "args": {"target": ("selector", None, True), "param": ("str", None, True),
+                 "value": ("float", (-1e9, 1e9), False),
+                 "value_vec": ("vec3", None, False)}
+    },
+    "gn.stats": {"args": {"target": ("selector", None, True)}, "reads": True},
+    "gn.fx": {
+        "args": {"fx": ("str", None, True), "params": ("dict", None, False)}
+    },
+    "gn.pipe": {
+        "args": {"target": ("selector", None, True), "name": ("str", None, False),
+                 "chain": ("list", None, True)}
+    },
+    "gn.tune": {
+        "args": {"target": ("selector", None, True), "fx": ("str", None, True),
+                 "param": ("str", None, True),
+                 "value": ("float", (-1e9, 1e9), False),
+                 "value_vec": ("vec3", None, False)}
     },
     "observe.digest": {"args": {"level": ("enum", ("scene", "object"), False)}, "reads": True},
 }
@@ -154,6 +198,10 @@ def validate_args(op_name, raw):
                               fix=f"use [{lim[0]}, {lim[1]}]")
         if typ == "vec3" and not (isinstance(v, (list, tuple)) and len(v) == 3):
             raise Refusal(3, op=op_name, path=f"args.{name}", message=f"{name} must be [x, y, z]")
+        if typ == "dict" and not isinstance(v, dict):
+            raise Refusal(3, op=op_name, path=f"args.{name}", message=f"{name} must be an object")
+        if typ == "list" and not isinstance(v, list):
+            raise Refusal(3, op=op_name, path=f"args.{name}", message=f"{name} must be a list")
         out[name] = v
     return out
 
@@ -165,6 +213,7 @@ class BridgeStore:
     def __init__(self):
         self.last_report = "bridge up"
         self.journal = []
+        self._fx_n = 0
 
     def _objs(self):
         return {o.name: o for o in bpy.data.scenes[0].objects}
@@ -178,22 +227,34 @@ class BridgeStore:
         return h.hexdigest()[:12]
 
     def snapshot(self):
-        snap = {}
+        snap = {"groups": {t.name for t in bpy.data.node_groups}, "objs": {}}
         for name, o in self._objs().items():
-            snap[name] = {"location": list(o.location), "rotation": list(o.rotation_euler),
-                          "scale": list(o.scale)}
+            snap["objs"][name] = {"location": list(o.location),
+                                  "rotation": list(o.rotation_euler),
+                                  "scale": list(o.scale),
+                                  "mods": [m.name for m in o.modifiers]}
         return snap
 
     def rollback(self, snap):
         objs = self._objs()
         for name in list(objs):
-            if name not in snap:
+            if name not in snap["objs"]:
                 bpy.data.objects.remove(objs[name], do_unlink=True)
-        for name, rec in snap.items():
+        for name, rec in snap["objs"].items():
             o = self._objs().get(name)
             if o is None:
                 continue
             o.location, o.rotation_euler, o.scale = rec["location"], rec["rotation"], rec["scale"]
+            for m in list(o.modifiers):  # remove modifiers the plan added
+                if m.name not in rec["mods"]:
+                    o.modifiers.remove(m)
+        for grp in list(bpy.data.node_groups):  # remove groups the plan added
+            if grp.name not in snap["groups"]:
+                try:
+                    if grp.users == 0:
+                        bpy.data.node_groups.remove(grp)
+                except Exception:
+                    pass
         self.last_report = "rolled back"
 
     def resolve(self, sel):
@@ -344,6 +405,225 @@ class BridgeStore:
                 area.tag_redraw()
         return {"changed": [f"{ground_name}+gn_scatter({inst_name})"]}
 
+    # ---------------- GEOMETRY NODES FX LAYER (SOLID surface) ---------------
+    # Each fx = one responsibility, its own params, composable via the
+    # modifier stack. The caller states intent + parameters; the bridge
+    # wires nodes. Single responsibility / interface segregation: only the
+    # fx's own knobs are exposed. Dependency inversion: the caller depends
+    # on the fx contract, never on Blender node internals.
+    def _fx_tree(self, base_name):
+        name = f"fx_{base_name}_{self._fx_n}"
+        self._fx_n += 1
+        tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
+        tree.interface.new_socket("Geometry", in_out="INPUT",
+                                  socket_type="NodeSocketGeometry")
+        tree.interface.new_socket("Geometry", in_out="OUTPUT",
+                                  socket_type="NodeSocketGeometry")
+        n_in = tree.nodes.new("NodeGroupInput")
+        n_in.location = (-400, 0)
+        n_out = tree.nodes.new("NodeGroupOutput")
+        n_out.location = (400, 0)
+        return tree, n_in, n_out, name
+
+    def op_gn_fx(self, args):
+        fx = args["fx"]
+        spec = FX_SPECS.get(fx)
+        if spec is None:
+            raise Refusal(5, op="gn.fx",
+                          message=f"unknown fx '{fx}'",
+                          fix=did_you_mean(fx, FX_SPECS))
+        params = _validate_fx_params(fx, args.get("params", {}), self)
+        tree, n_in, n_out, name = self._fx_tree(fx)
+        spec["build"](tree, n_in, n_out, params)
+        return {"changed": [name], "fx": fx}
+
+    def op_gn_pipe(self, args):
+        target_name = self.resolve(args["target"])[0]
+        chain = args.get("chain", [])
+        if not (1 <= len(chain) <= 30):
+            raise Refusal(3, op="gn.pipe",
+                          message=f"chain needs 1..30 steps, got {len(chain)}")
+        obj = self._objs()[target_name]
+        built = []
+        for step in chain:
+            if not isinstance(step, dict) or "fx" not in step:
+                raise Refusal(3, op="gn.pipe",
+                              message="every chain step needs an 'fx' name")
+            fx = step["fx"]
+            spec = FX_SPECS.get(fx)
+            if spec is None:
+                raise Refusal(5, op="gn.pipe",
+                              message=f"unknown fx '{fx}'",
+                              fix=did_you_mean(fx, FX_SPECS))
+            params = _validate_fx_params(fx, step.get("params", {}), self)
+            tree, n_in, n_out, name = self._fx_tree(fx)
+            spec["build"](tree, n_in, n_out, params)
+            mod = obj.modifiers.new(name=name, type="NODES")
+            mod.node_group = tree
+            built.append(name)
+        for area in bpy.context.screen.areas:
+            if area.type == "VIEW_3D":
+                area.tag_redraw()
+        return {"changed": [target_name], "chain": built}
+
+    def op_gn_tune(self, args):
+        target_name = self.resolve(args["target"])[0]
+        fx_name, param = args["fx"], args["param"]
+        obj = self._objs()[target_name]
+        mods = [m for m in obj.modifiers
+                if m.type == "NODES" and m.node_group and m.node_group.name == fx_name]
+        if not mods:
+            all_mods = [m.name for m in obj.modifiers] or ["(none)"]
+            raise Refusal(5, op="gn.tune", path="args.fx",
+                          message=f"no GN modifier '{fx_name}' on '{target_name}'",
+                          fix=f"modifiers: {', '.join(all_mods)}")
+        mod = mods[0]
+        tree = mod.node_group
+        iface = [s for s in tree.interface.items_tree
+                 if s.in_out == "INPUT" and s.item_type == "SOCKET"]
+        names = [s.name for s in iface]
+        if param not in names:
+            raise Refusal(5, op="gn.tune", path="args.param",
+                          message=f"param '{param}' not on fx '{fx_name}'",
+                          fix=did_you_mean(param, names))
+        socket = iface[names.index(param)]
+        vec = args.get("value_vec")
+        value = tuple(vec) if vec else args["value"]
+        if socket.socket_type == "NodeSocketInt":
+            value = int(value)
+        _set_modifier_input(mod, socket, value)
+        return {"changed": [f"{target_name}.{fx_name}.{param}"]}
+
+    def op_gn_stats(self, args):
+        target_name = self.resolve(args["target"])[0]
+        obj = self._objs()[target_name]
+        n_mods = len(obj.modifiers)
+        deps = bpy.context.evaluated_depsgraph_get()
+        ob_eval = obj.evaluated_get(deps)
+        me = ob_eval.to_mesh()
+        try:
+            stats = {"vertices": len(me.vertices), "polygons": len(me.polygons)}
+        finally:
+            ob_eval.to_mesh_clear()
+        return {"target": target_name, "n_modifiers": n_mods, **stats}
+
+    # ---------------- raw node primitives (guide-tier / internal) ----------
+    def _gn_tree(self, group_sel):
+        name = group_sel.get("value") if isinstance(group_sel, dict) else group_sel
+        tree = bpy.data.node_groups.get(name) if name else None
+        if tree is None or tree.type != "GEOMETRY":
+            known = [t.name for t in bpy.data.node_groups if t.type == "GEOMETRY"][:12]
+            raise Refusal(5, path="args.group", message=f"no geometry node group '{name}'",
+                          fix=f"groups: {', '.join(known) or '(none)'}")
+        return tree
+
+    def op_gn_new_group(self, args):
+        name = args["name"]
+        if name in bpy.data.node_groups:
+            raise Refusal(5, path="args.name", message=f"group '{name}' already exists")
+        tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
+        tree.interface.new_socket("Geometry", in_out="INPUT",
+                                  socket_type="NodeSocketGeometry")
+        tree.interface.new_socket("Geometry", in_out="OUTPUT",
+                                  socket_type="NodeSocketGeometry")
+        return {"changed": [name]}
+
+    def op_gn_add_node(self, args):
+        tree = self._gn_tree(args["group"])
+        ntype = args["type"]
+        cls = getattr(bpy.types, ntype, None)
+        if cls is None or not issubclass(cls, bpy.types.Node):
+            known = _node_type_names()[:8] + ["GeometryNodeMeshGrid",
+                                              "GeometryNodeTransform"]
+            raise Refusal(5, path="args.type", message=f"unknown node type '{ntype}'",
+                          fix=did_you_mean(ntype, known))
+        node = tree.nodes.new(ntype)
+        if args.get("name"):
+            node.name = args["name"]
+        node.location = (args.get("x", 0.0), args.get("y", 0.0))
+        return {"changed": [f"{tree.name}.{node.name}"]}
+
+    def op_gn_set_param(self, args):
+        tree = self._gn_tree(args["group"])
+        node = tree.nodes.get(args["node"])
+        if node is None:
+            raise Refusal(5, path="args.node", message=f"no node '{args['node']}'",
+                          fix=did_you_mean(args["node"], tree.nodes.keys()))
+        socket = node.inputs.get(args["input"])
+        if socket is None:
+            raise Refusal(5, path="args.input", message=f"no input '{args['input']}'",
+                          fix=did_you_mean(args["input"], node.inputs.keys()))
+        given = [k for k in ("value", "value_vec", "value_obj")
+                 if args.get(k) is not None]
+        if len(given) != 1:
+            raise Refusal(3, path="args",
+                          message="exactly one of value / value_vec / value_obj")
+        if given[0] == "value":
+            val = args["value"]
+            if getattr(socket, "type", "") == "INT":
+                val = int(val)
+            socket.default_value = val
+        elif given[0] == "value_vec":
+            socket.default_value = tuple(args["value_vec"])
+        else:
+            obj_name = self.resolve(args["value_obj"])[0]
+            socket.default_value = self._objs()[obj_name]
+        return {"changed": [f"{tree.name}.{node.name}.{args['input']}"]}
+
+    def op_gn_link(self, args):
+        tree = self._gn_tree(args["group"])
+        a = tree.nodes.get(args["from_node"])
+        b = tree.nodes.get(args["to_node"])
+        for n, key in ((a, "from_node"), (b, "to_node")):
+            if n is None:
+                raise Refusal(5, path=f"args.{key}", message=f"no node '{args[key]}'",
+                              fix=did_you_mean(args[key], tree.nodes.keys()))
+        so = a.outputs.get(args["from_socket"])
+        si = b.inputs.get(args["to_socket"])
+        for sock, key in ((so, "from_socket"), (si, "to_socket")):
+            if sock is None:
+                raise Refusal(5, path=f"args.{key}", message=f"no socket '{args[key]}'",
+                              fix=None)
+        tree.links.new(so, si)
+        return {"changed": [f"{tree.name}: {args['from_node']}.{args['from_socket']}"
+                            f" -> {args['to_node']}.{args['to_socket']}"]}
+
+    def op_gn_expose_param(self, args):
+        tree = self._gn_tree(args["group"])
+        node = tree.nodes.get(args["node"])
+        if node is None:
+            raise Refusal(5, path="args.node", message=f"no node '{args['node']}'",
+                          fix=did_you_mean(args["node"], tree.nodes.keys()))
+        socket = node.inputs.get(args["socket"])
+        if socket is None:
+            raise Refusal(5, path="args.socket", message=f"no input '{args['socket']}'",
+                          fix=did_you_mean(args["socket"], node.inputs.keys()))
+        name = args.get("name") or args["socket"]
+        kind = args.get("kind", "float")
+        stype = {"float": "NodeSocketFloat", "int": "NodeSocketInt",
+                 "vector": "NodeSocketVector"}[kind]
+        tree.interface.new_socket(name, in_out="INPUT", socket_type=stype)
+        g_in = next((n for n in tree.nodes if n.bl_idname == "NodeGroupInput"), None)
+        if g_in is None:
+            g_in = tree.nodes.new("NodeGroupInput")
+            g_in.location = (-400, 0)
+        tree.links.new(g_in.outputs.get(name), socket)
+        return {"changed": [f"{tree.name}.{name}"]}
+
+    def op_gn_attach(self, args):
+        target_name = self.resolve(args["target"])[0]
+        obj = self._objs()[target_name]
+        tree = self._gn_tree(args["group"])
+        mod = obj.modifiers.new(name=tree.name, type="NODES")
+        mod.node_group = tree
+        return {"changed": [f"{target_name}+{tree.name}"]}
+
+    def op_gn_set_modifier_param(self, args):
+        return self.op_gn_tune({"target": args["target"], "fx": args["group"],
+                                "param": args["param"],
+                                "value": args.get("value"),
+                                "value_vec": args.get("value_vec")})
+
     def observe(self, args):
         objs = self._objs()
         meshes = [n for n, o in objs.items() if o.type == "MESH"]
@@ -362,7 +642,286 @@ IMPLS = {
     "camera.add": BridgeStore.op_camera_add,
     "light.add": BridgeStore.op_light_add,
     "gn.scatter_instances": BridgeStore.op_gn_scatter,
+    "gn.new_group": BridgeStore.op_gn_new_group,
+    "gn.add_node": BridgeStore.op_gn_add_node,
+    "gn.set_param": BridgeStore.op_gn_set_param,
+    "gn.link": BridgeStore.op_gn_link,
+    "gn.expose_param": BridgeStore.op_gn_expose_param,
+    "gn.attach": BridgeStore.op_gn_attach,
+    "gn.set_modifier_param": BridgeStore.op_gn_set_modifier_param,
+    "gn.stats": BridgeStore.op_gn_stats,
+    "gn.fx": BridgeStore.op_gn_fx,
+    "gn.pipe": BridgeStore.op_gn_pipe,
+    "gn.tune": BridgeStore.op_gn_tune,
 }
+
+# ----------------------------------------------------------------------------
+# FX REGISTRY — the composable Geometry-Nodes function library. The agent
+# calls these like objects with parameters; node wiring never leaks out.
+# Chaining = the modifier stack (call order = chain order). Every knob is
+# an exposed modifier parameter: re-tunable live, non-destructive.
+# ----------------------------------------------------------------------------
+def _node_type_names():
+    return [n for n in dir(bpy.types)
+            if n.startswith(("GeometryNode", "FunctionNode", "NodeGroup"))]
+
+
+def _expose(tree, n_in, name, kind, default, target_socket, x, y):
+    stype = {"float": "NodeSocketFloat", "int": "NodeSocketInt",
+             "vector": "NodeSocketVector"}[kind]
+    s = tree.interface.new_socket(name, in_out="INPUT", socket_type=stype)
+    try:
+        s.default_value = default
+    except Exception:
+        pass
+    out = n_in.outputs.get(name)
+    if out is not None and target_socket is not None:
+        tree.links.new(out, target_socket)
+    return s
+
+
+def _new(tree, *candidates):
+    """Create a node, tolerating type renames across Blender versions
+    (e.g. FunctionNodeMath in 4.x). First candidate that registers wins;
+    otherwise the plan refuses and rolls back — never a hard crash."""
+    for cand in candidates:
+        try:
+            return tree.nodes.new(cand)
+        except RuntimeError:
+            continue
+    raise Refusal(5, message=f"node type unavailable: {'/'.join(candidates)}")
+
+
+def _out(node, *names):
+    """Fetch an output socket tolerating socket renames across versions
+    (mesh primitives output 'Mesh' in 5.x, not 'Geometry')."""
+    for name in names:
+        sock = node.outputs.get(name)
+        if sock is not None:
+            return sock
+    raise Refusal(5, message=f"no output {'/'.join(names)} on {node.bl_idname}")
+
+
+def _build_scatter(tree, n_in, n_out, p):
+    dist = _new(tree, "GeometryNodeDistributePointsOnFaces")
+    dist.location = (-100, 100)
+    rand = _new(tree, "FunctionNodeRandomValue")
+    rand.data_type = "FLOAT_VECTOR"
+    rand.location = (-350, -200)
+    oinfo = _new(tree, "GeometryNodeObjectInfo")
+    oinfo.location = (-350, 100)
+    oinfo.inputs["Object"].default_value = p["instance"]
+    inst = _new(tree, "GeometryNodeInstanceOnPoints")
+    inst.location = (150, 50)
+    smin = p["scale_min"]
+    smax = p["scale_max"]
+    rand.inputs["Min"].default_value = (smin, smin, smin)
+    rand.inputs["Max"].default_value = (smax, smax, smax)
+    _expose(tree, n_in, "Density", "float", p["density"], dist.inputs["Density"], -350, 250)
+    tree.links.new(n_in.outputs["Geometry"], dist.inputs["Mesh"])
+    tree.links.new(dist.outputs["Points"], inst.inputs["Points"])
+    tree.links.new(oinfo.outputs["Geometry"], inst.inputs["Instance"])
+    tree.links.new(rand.outputs["Value"], inst.inputs["Scale"])
+    tree.links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
+
+
+def _build_displace_noise(tree, n_in, n_out, p):
+    noise = _new(tree, "ShaderNodeTexNoise", "FunctionNodeTexNoise")
+    noise.location = (-400, -100)
+    # measured on Blender 5.3.0: Math is ShaderNodeMath (FunctionNodeMath is gone)
+    sub = _new(tree, "ShaderNodeMath", "FunctionNodeMath", "FunctionNodeFloatMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = 0.5
+    sub.location = (-200, -100)
+    amp = _new(tree, "ShaderNodeMath", "FunctionNodeMath", "FunctionNodeFloatMath")
+    amp.operation = "MULTIPLY"
+    amp.location = (-50, -100)
+    vm = _new(tree, "ShaderNodeVectorMath", "FunctionNodeVectorMath")
+    vm.operation = "SCALE"
+    vm.location = (50, -100)
+    normal = _new(tree, "GeometryNodeInputNormal")
+    normal.location = (-50, -250)
+    setpos = _new(tree, "GeometryNodeSetPosition")
+    setpos.location = (150, 50)
+    _expose(tree, n_in, "Amplitude", "float", p["amplitude"], amp.inputs[1], -200, 250)
+    _expose(tree, n_in, "Noise Scale", "float", p["noise_scale"], noise.inputs["Scale"], -400, 250)
+    _expose(tree, n_in, "Detail", "float", p["detail"], noise.inputs["Detail"], -300, 150)
+    tree.links.new(noise.outputs["Fac"], sub.inputs[0])
+    tree.links.new(sub.outputs[0], amp.inputs[0])
+    tree.links.new(amp.outputs[0], vm.inputs["Scale"])
+    tree.links.new(normal.outputs["Normal"], vm.inputs["Vector"])
+    tree.links.new(vm.outputs["Vector"], setpos.inputs["Offset"])
+    tree.links.new(n_in.outputs["Geometry"], setpos.inputs["Geometry"])
+    tree.links.new(setpos.outputs["Geometry"], n_out.inputs["Geometry"])
+
+
+def _build_transform(tree, n_in, n_out, p):
+    tr = tree.nodes.new("GeometryNodeTransform")
+    tr.location = (0, 0)
+    tr.inputs["Translation"].default_value = tuple(p["translate"])
+    tr.inputs["Rotation"].default_value = tuple(p["rotate"])
+    tr.inputs["Scale"].default_value = tuple(p["scale"])
+    _expose(tree, n_in, "Translation", "vector", tuple(p["translate"]),
+            tr.inputs["Translation"], -300, 200)
+    tree.links.new(n_in.outputs["Geometry"], tr.inputs["Geometry"])
+    tree.links.new(tr.outputs["Geometry"], n_out.inputs["Geometry"])
+
+
+def _build_subdivide(tree, n_in, n_out, p):
+    sd = tree.nodes.new("GeometryNodeSubdivisionSurface")
+    sd.location = (0, 0)
+    sd.inputs["Level"].default_value = p["level"]
+    _expose(tree, n_in, "Level", "int", p["level"], sd.inputs["Level"], -300, 100)
+    tree.links.new(n_in.outputs["Geometry"], sd.inputs["Geometry"])
+    tree.links.new(sd.outputs["Geometry"], n_out.inputs["Geometry"])
+
+
+def _build_realize(tree, n_in, n_out, p):
+    rz = tree.nodes.new("GeometryNodeRealizeInstances")
+    rz.location = (0, 0)
+    tree.links.new(n_in.outputs["Geometry"], rz.inputs["Geometry"])
+    tree.links.new(rz.outputs["Geometry"], n_out.inputs["Geometry"])
+
+
+def _build_array_grid(tree, n_in, n_out, p):
+    grid = tree.nodes.new("GeometryNodeMeshGrid")
+    grid.location = (-250, 100)
+    grid.inputs["Size X"].default_value = p["size_x"]
+    grid.inputs["Size Y"].default_value = p["size_y"]
+    grid.inputs["Vertices X"].default_value = p["count_x"]
+    grid.inputs["Vertices Y"].default_value = p["count_y"]
+    inst = tree.nodes.new("GeometryNodeInstanceOnPoints")
+    inst.location = (150, 50)
+    _expose(tree, n_in, "Count X", "int", p["count_x"], grid.inputs["Vertices X"], -400, 250)
+    _expose(tree, n_in, "Count Y", "int", p["count_y"], grid.inputs["Vertices Y"], -400, 150)
+    _expose(tree, n_in, "Size X", "float", p["size_x"], grid.inputs["Size X"], -500, 50)
+    _expose(tree, n_in, "Size Y", "float", p["size_y"], grid.inputs["Size Y"], -500, -50)
+    tree.links.new(_out(grid, "Mesh", "Geometry"), inst.inputs["Points"])
+    tree.links.new(n_in.outputs["Geometry"], inst.inputs["Instance"])
+    tree.links.new(inst.outputs["Instances"], n_out.inputs["Geometry"])
+
+
+def _build_merge(tree, n_in, n_out, p):
+    join = tree.nodes.new("GeometryNodeJoinGeometry")
+    join.location = (100, 0)
+    oinfo = tree.nodes.new("GeometryNodeObjectInfo")
+    oinfo.location = (-250, -150)
+    oinfo.inputs["Object"].default_value = p["source"]
+    tree.links.new(n_in.outputs["Geometry"], join.inputs["Geometry"])
+    tree.links.new(oinfo.outputs["Geometry"], join.inputs["Geometry"])
+    tree.links.new(join.outputs["Geometry"], n_out.inputs["Geometry"])
+
+
+FX_SPECS = {
+    "scatter": {
+        "params": {"instance": ("object", None), "density": ("float", 5.0),
+                   "scale_min": ("float", 0.8), "scale_max": ("float", 1.6)},
+        "build": _build_scatter,
+        "doc": "scatter instances of an object over the incoming surface",
+    },
+    "displace_noise": {
+        "params": {"amplitude": ("float", 1.0), "noise_scale": ("float", 4.0),
+                   "detail": ("float", 4.0)},
+        "build": _build_displace_noise,
+        "doc": "displace the incoming mesh along normals with noise (terrain)",
+    },
+    "transform": {
+        "params": {"translate": ("vec3", [0.0, 0.0, 0.0]),
+                   "rotate": ("vec3", [0.0, 0.0, 0.0]),
+                   "scale": ("vec3", [1.0, 1.0, 1.0])},
+        "build": _build_transform,
+        "doc": "translate / rotate / scale the incoming geometry",
+    },
+    "subdivide": {
+        "params": {"level": ("int", 2)},
+        "build": _build_subdivide,
+        "doc": "subdivide the incoming mesh",
+    },
+    "realize": {
+        "params": {},
+        "build": _build_realize,
+        "doc": "realize instances into real mesh (chain terminator)",
+    },
+    "array_grid": {
+        "params": {"count_x": ("int", 4), "count_y": ("int", 4),
+                   "size_x": ("float", 10.0), "size_y": ("float", 10.0)},
+        "build": _build_array_grid,
+        "doc": "instance the incoming geometry on a grid of points",
+    },
+    "merge": {
+        "params": {"source": ("object", None)},
+        "build": _build_merge,
+        "doc": "join another object's geometry with the incoming geometry",
+    },
+}
+
+
+def _reject_unknown_params(fx, raw, spec):
+    for k in raw:
+        if k not in spec["params"]:
+            raise Refusal(3, op=f"gn.fx({fx})", path=f"params.{k}",
+                          message=f"unknown param '{k}'",
+                          fix=did_you_mean(k, spec["params"]))
+
+
+def _coerce_object_param(fx, name, value, store):
+    value = value.get("value") if isinstance(value, dict) else value
+    obj = store._objs().get(value)
+    if obj is None:
+        raise Refusal(5, op=f"gn.fx({fx})", path=f"params.{name}",
+                      message=f"no object '{value}'",
+                      fix=did_you_mean(value, store._objs()))
+    return obj
+
+
+def _coerce_param(fx, name, kind, value, store):
+    if kind == "object":
+        if value is None:
+            raise Refusal(3, op=f"gn.fx({fx})", path=f"params.{name}",
+                          message=f"param '{name}' (an object) is required",
+                          fix=f"objects: {', '.join(list(store._objs())[:10])}")
+        return _coerce_object_param(fx, name, value, store)
+    if kind == "float":
+        return float(value)
+    if kind == "int":
+        return int(value)
+    if kind == "vec3":
+        if not (isinstance(value, (list, tuple)) and len(value) == 3):
+            raise Refusal(3, op=f"gn.fx({fx})", path=f"params.{name}",
+                          message=f"param '{name}' must be [x, y, z]")
+        return list(value)
+    raise Refusal(3, op=f"gn.fx({fx})", path=f"params.{name}",
+                  message=f"unknown param kind '{kind}'")
+
+
+def _validate_fx_params(fx, raw, store):
+    spec = FX_SPECS[fx]
+    _reject_unknown_params(fx, raw, spec)
+    return {name: _coerce_param(fx, name, kind, raw.get(name, default), store)
+            for name, (kind, default) in spec["params"].items()}
+
+
+def _set_modifier_input(mod, socket, value):
+    """Blender 5.3 (RNA properties, change 1561c1ea4a from 5.2 LTS):
+    mod.properties.inputs.<identifier>.value. Legacy 4.x IDProperties
+    as fallback, tree interface default as last resort."""
+    try:
+        inp = getattr(mod.properties.inputs, socket.identifier)
+        inp.value = value
+        return
+    except (AttributeError, TypeError):
+        pass
+    try:
+        mod[socket.identifier] = value  # Blender 4.x path
+        return
+    except TypeError:
+        pass
+    socket.default_value = value
+
+
+def _fx_catalog():
+    return {fx: {"params": {k: v[0] for k, v in s["params"].items()},
+                 "doc": s["doc"]} for fx, s in FX_SPECS.items()}
 
 # ----------------------------------------------------------------------------
 # CHUNKED plan execution: validate -> snapshot -> ops (time-budgeted) ->
@@ -435,7 +994,30 @@ def handle_instant(store, raw):
                            "state_hash": store.state_hash(),
                            "busy": RUNNING["run"] is not None})
     if method == "catalog":
-        return wire_reply(rid, session, True, 0, {"ops": sorted(OPS)})
+        return wire_reply(rid, session, True, 0,
+                          {"ops": sorted(OPS), "fx": _fx_catalog()})
+    if method == "api.nodes":
+        try:
+            payload = obj.get("payload", {})
+            filt = str(payload.get("filter", "")).lower()
+            names = [n for n in dir(bpy.types)
+                     if n.startswith(("GeometryNode", "FunctionNode", "ShaderNode",
+                                      "NodeGroup")) and filt in n.lower()]
+            tree = bpy.data.node_groups.new("__blagent_probe__", "GeometryNodeTree")
+            ok_types = []
+            for n in names:
+                try:
+                    tree.nodes.new(n)
+                    ok_types.append(n)
+                except RuntimeError:
+                    continue
+            bpy.data.node_groups.remove(tree)
+            return wire_reply(rid, session, True, 0,
+                              {"filter": filt, "n_types": len(ok_types),
+                               "types": ok_types})
+        except Exception as e:
+            return wire_reply(rid, session, False, 6,
+                              refusal={"code": 6, "message": f"node probe: {e}"})
     if method == "observe":
         return wire_reply(rid, session, True, 0, store.observe(obj.get("payload", {})))
     return None  # "act" and "api.map" take the chunked path
@@ -566,7 +1148,9 @@ def continue_plan():
         args = validate_args(name, o.get("args", {}))
         try:
             res = IMPLS[name](STORE, args)
-            run["applied"].append({"op": name, "ok": True, "changed": res.get("changed", [])})
+            rec = {"op": name, "ok": True}
+            rec.update(res)
+            run["applied"].append(rec)
             STORE.last_report = f"{name} ok"
         except Refusal as e:
             STORE.rollback(run["snap"])
@@ -604,34 +1188,78 @@ def continue_plan():
     RUNNING["job"] = RUNNING["run"] = None
 
 
-def pump():  # MAIN thread, between UI events
-    HUD["queue"] = SERVER.jobs.qsize() if SERVER else 0
-    if RUNNING["run"] is None and CENSUS["job"] is None:
-        n = 0
-        while SERVER and n < 8:
-            try:
-                job = SERVER.jobs.get_nowait()
-            except queue.Empty:
-                break
-            reply = handle_instant(STORE, job.raw)
-            if reply is None:  # chunked path: 'act' or 'api.map'
-                method = ""
-                try:
-                    method = json.loads(job.raw.decode("utf-8", "replace")).get("method", "act")
-                except Exception:
-                    pass
-                if method == "api.map":
-                    start_census(job)
-                else:
-                    start_plan(job)
-                break
-            job.reply = reply
-            job.done.set()
-            n += 1
+def _next_job():
+    if SERVER is None:
+        return None
+    try:
+        return SERVER.jobs.get_nowait()
+    except queue.Empty:
+        return None
+
+
+def _finish(job, reply):
+    job.reply = reply
+    job.done.set()
+
+
+def _request_method(job):
+    try:
+        return json.loads(job.raw.decode("utf-8", "replace")).get("method", "act")
+    except Exception:
+        return "act"
+
+
+def _drain_instant_jobs():
+    """Take queued jobs; instant ones get answered, the first chunked one
+    (act / api.map) claims the write lane and the drain stops."""
+    if RUNNING["run"] is not None or CENSUS["job"] is not None:
+        return
+    for _ in range(8):
+        job = _next_job()
+        if job is None:
+            return
+        reply = handle_instant(STORE, job.raw)
+        if reply is not None:
+            _finish(job, reply)
+            continue
+        if _request_method(job) == "api.map":
+            start_census(job)
+        else:
+            start_plan(job)
+        return
+
+
+def _advance_chunked_work():
     if CENSUS["job"] is not None:
         continue_census()
-    elif RUNNING["run"] is not None:
+        return
+    if RUNNING["run"] is not None:
         continue_plan()
+
+
+def _fail_safe():
+    """ARMOR: the timer NEVER dies. Any unexpected error becomes a code-6
+    refusal to the waiting client and the lanes are cleared."""
+    traceback.print_exc()
+    job = RUNNING.get("job") or CENSUS.get("job")
+    run = RUNNING.get("run") or {}
+    if job is not None:
+        _finish(job, wire_reply(
+            run.get("rid"), run.get("session"), False, 6,
+            {"status": "error", "exit_code": 6,
+             "refusal": {"code": 6, "message": traceback.format_exc(limit=4)}}))
+    RUNNING["job"] = RUNNING["run"] = None
+    CENSUS["job"] = CENSUS["walk"] = None
+    HUD["progress"] = ""
+
+
+def pump():  # MAIN thread, between UI events — flat by design
+    HUD["queue"] = SERVER.jobs.qsize() if SERVER else 0
+    try:
+        _drain_instant_jobs()
+        _advance_chunked_work()
+    except Exception:
+        _fail_safe()
     HUD["last"] = STORE.last_report
     return 0.05
 
