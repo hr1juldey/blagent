@@ -71,3 +71,18 @@ def test_library_binds_to_one_object():
     back = MaterialSpec.from_bind_json(j)
     assert back.acoustic.absorption_8band[0] == 0.36
     assert back.visual.metallic == 0.0
+
+
+def test_steam_audio_3band_mapping():
+    from blagent.contract.material import steam_audio_material
+    lib = load_library(FIXTURE)
+    mat = steam_audio_material(lib["concrete_block_coarse"])
+    a = lib["concrete_block_coarse"].acoustic.absorption_8band
+    assert mat["absorption"] == [
+        pytest.approx((a[0] + a[1] + a[2]) / 3, abs=1e-6),
+        pytest.approx((a[3] + a[4] + a[5]) / 3, abs=1e-6),
+        pytest.approx((a[6] + a[7]) / 2, abs=1e-6)]
+    assert len(mat["scattering"]) == 3
+    assert mat["scattering"][0] == pytest.approx(
+        lib["concrete_block_coarse"].acoustic.scattering, abs=1e-6)
+    assert mat["transmission"] == [0.0, 0.0, 0.0]

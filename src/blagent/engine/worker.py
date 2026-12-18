@@ -19,6 +19,7 @@ typed tool surface below; correctness lives in the bridge rails.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import cactus
@@ -28,6 +29,8 @@ from .lanes import SyncBridgeClient
 from .tier1 import Tier1Verdict, run_tier1
 
 MAX_THREADS = 8  # owner compute law: at most 8 of 16 cores
+LIBRARY_PATH = str(Path(__file__).resolve().parents[3] / "tests" /
+                   "fixtures" / "materials_test.json")
 
 SYSTEM = """You are Needle, the hands of blagent inside Blender.
 Turn each short intent into ONE tool call with correct parameters.
@@ -93,6 +96,55 @@ def _build_tools(bridge: SyncBridgeClient) -> list:
         return r if r.get("ok") else {"error": str(r.get("refusal"))[:200]}
 
     @tool
+    def add_camera(name: str, x: float, y: float, z: float,
+                   tx: float = 0.0, ty: float = 0.0,
+                   tz: float = 0.0) -> dict:
+        """Add a camera at x,y,z looking at tx,ty,tz. The scene's
+        active camera is the audio listener (the microphone)."""
+        r = bridge.request("act", {"intent": f"add camera {name}", "ops": [
+            {"op": "camera.add", "args": {
+                "name": name, "location": [x, y, z],
+                "target": [tx, ty, tz]}}], "gates": []})
+        return r if r.get("ok") else {"error": str(r.get("refusal"))[:200]}
+
+    @tool
+    def add_speaker(name: str, x: float, y: float, z: float) -> dict:
+        """Add a sound source (speaker) at world location x,y,z."""
+        r = bridge.request("act", {"intent": f"add speaker {name}", "ops": [
+            {"op": "object.add_primitive", "args": {
+                "kind": "speaker", "name": name,
+                "location": [x, y, z]}}], "gates": []})
+        return r if r.get("ok") else {"error": str(r.get("refusal"))[:200]}
+
+    @tool
+    def bind_material(target: str, spec_name: str) -> dict:
+        """Bind a MaterialSpec from the sample library to an object.
+        spec_name: e.g. concrete_block_coarse, wood_panel_hollow."""
+        try:
+            from blagent.contract.material import load_library
+            lib = load_library(LIBRARY_PATH)
+            spec = lib[spec_name]
+        except KeyError:
+            return {"error": f"unknown material '{spec_name}'; known: "
+                             f"{sorted(lib)[:8]}"}
+        r = bridge.request("act", {"intent": f"bind {spec_name}", "ops": [
+            {"op": "material.apply", "args": {
+                "target": _sel(target),
+                "spec_json": spec.bind_json()}}], "gates": []})
+        return r if r.get("ok") else {"error": str(r.get("refusal"))[:200]}
+
+    @tool
+    def export_audio_scene(path: str) -> dict:
+        """Export the scene (meshes, materials, speakers, camera
+        listener) as AudioScene JSON for the audio render engines."""
+        r = bridge.request("act", {"intent": "export audio scene", "ops": [
+            {"op": "audio.export_scene", "args": {"path": path}}],
+            "gates": []})
+        if not r.get("ok"):
+            return {"error": str(r.get("refusal"))[:200]}
+        return r["result"]["ops"][0]
+
+    @tool
     def audit_scene() -> dict:
         """Audit the scene: per-object world bounds, vertex counts,
         floor violations, overlaps. Call after building or moving."""
@@ -119,8 +171,9 @@ def _build_tools(bridge: SyncBridgeClient) -> list:
         obs = r.get("result", {})
         return {"objects": obs.get("objects", [])[:30]}
 
-    return [add_object, move_object, apply_fx, tune_param, audit_scene,
-            scene_state]
+    return [add_object, add_camera, add_speaker, bind_material,
+            export_audio_scene, move_object, apply_fx, tune_param,
+            audit_scene, scene_state]
 
 
 class BlagentWorker:

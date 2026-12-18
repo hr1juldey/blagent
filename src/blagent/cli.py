@@ -36,6 +36,44 @@ def _python():
                 f"found {platform.python_version()}")
 
 
+@check("cactus")
+def _cactus():
+    """The local tier (Needle hands / Mirage eye / Whistle ear) is
+    blagent's own dependency (owner: 'the caching was the blagent's
+    job'): the package AND the pulled weights are checked here, and
+    the fix names the exact pull."""
+    try:
+        import cactus  # noqa: F401
+    except ImportError:
+        return False, ("uv add cactus-compute", "package missing")
+    import os
+    root = os.path.expanduser("~/.cache/cactus/models")
+    missing = [m for m in ("needle3", "mirage") if not
+               os.path.isdir(os.path.join(root, m))]
+    if missing:
+        return False, (
+            "uv run python -c \"from cactus import Needle, Mirage; "
+            "Needle(); Mirage()\"  # pulls the weights once",
+            f"weights not cached: {', '.join(missing)}")
+    return True, ("", "package + weights cached")
+
+
+@check("sculta")
+def _sculta():
+    """The blockout engine (deterministic watertight rooms). Caching
+    is blagent's job: the check names the exact pull."""
+    import os
+    exe = os.path.expanduser("~/.hermes/tools/sculta/sculta")
+    if not os.path.exists(exe):
+        return False, (
+            "mkdir -p ~/.hermes/tools/sculta && cd ~/.hermes/tools/sculta "
+            "&& gh release download v0.4.7 -R wrong-nebula/sculta -p "
+            "'sculta-linux-x86_64-musl.tar.gz' && tar xzf "
+            "sculta-linux-x86_64-musl.tar.gz",
+            "binary missing")
+    return True, ("", "0.4.7 at ~/.hermes/tools/sculta")
+
+
 @check("numpy")
 def _numpy():
     try:

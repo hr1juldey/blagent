@@ -91,3 +91,22 @@ def load_library(path: Path) -> dict[str, MaterialSpec]:
     raw = json.loads(p.read_text())
     return {m["name"]: MaterialSpec.model_validate(m)
             for m in raw["materials"]}
+
+
+def steam_audio_material(spec: MaterialSpec) -> dict:
+    """MaterialSpec's 8 octave bands (62.5..8k Hz) -> Steam Audio's
+    3 bands (400 Hz, 2.5 kHz, 15 kHz). Fixed mapping, tested:
+    low  = mean(62.5, 125, 250); mid = mean(500, 1k, 2k);
+    high = mean(4k, 8k). Scattering passes through per band;
+    transmission defaults to 0 (add when the film needs thin walls).
+    The 8-band truth stays in MaterialSpec; this is the reduced
+    engine view."""
+    a = spec.acoustic.absorption_8band
+    s = spec.acoustic.scattering
+    return {
+        "absorption": [round((a[0] + a[1] + a[2]) / 3, 6),
+                       round((a[3] + a[4] + a[5]) / 3, 6),
+                       round((a[6] + a[7]) / 2, 6)],
+        "scattering": [s, s, s],
+        "transmission": [0.0, 0.0, 0.0],
+    }

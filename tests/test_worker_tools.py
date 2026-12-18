@@ -87,3 +87,52 @@ def test_apply_fx_array_grid_chain():
     chain = op["args"]["chain"]
     assert chain[0]["fx"] == "array_grid"
     assert chain[0]["params"]["count_x"] == 3
+
+
+def test_add_camera_emits_camera_add_with_target():
+    bridge = FakeBridge()
+    t = tools_from(bridge)
+    t["add_camera"]("Cam", 7.0, 2.0, 1.5)
+    method, payload = bridge.requests[0]
+    assert method == "act"
+    op = payload["ops"][0]
+    assert op["op"] == "camera.add"
+    assert op["args"]["location"] == [7.0, 2.0, 1.5]
+    assert op["args"]["target"] == [0.0, 0.0, 0.0]
+
+
+def test_add_speaker_emits_speaker_primitive():
+    bridge = FakeBridge()
+    t = tools_from(bridge)
+    t["add_speaker"]("Voice1", 1.0, 2.0, 1.5)
+    _, payload = bridge.requests[0]
+    assert payload["ops"][0]["args"]["kind"] == "speaker"
+
+
+
+def test_bind_material_loads_spec_from_library():
+    bridge = FakeBridge()
+    t = tools_from(bridge)
+    r = t["bind_material"]("Cube", "concrete_block_coarse")
+    _, payload = bridge.requests[0]
+    op = payload["ops"][0]
+    assert op["op"] == "material.apply"
+    spec = op["args"]["spec_json"]
+    assert "concrete_block_coarse" in spec
+    assert "absorption_8band" in spec
+
+
+def test_bind_material_unknown_name_is_tool_error():
+    bridge = FakeBridge()
+    t = tools_from(bridge)
+    r = t["bind_material"]("Cube", "no_such_material")
+    assert "error" in r
+
+
+def test_export_audio_scene_emits_export_op():
+    bridge = FakeBridge()
+    t = tools_from(bridge)
+    t["export_audio_scene"]("/tmp/x.json")
+    _, payload = bridge.requests[0]
+    assert payload["ops"][0]["op"] == "audio.export_scene"
+    assert payload["ops"][0]["args"]["path"] == "/tmp/x.json"

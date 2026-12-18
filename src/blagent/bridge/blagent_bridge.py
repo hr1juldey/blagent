@@ -42,6 +42,21 @@ TICK_TIME_BUDGET_S = 0.025  # max main-thread plan work per 50 ms tick
 CENSUS_TIME_BUDGET_S = 0.025  # same law for the API census walk
 MAX_OPS_PER_PLAN = 5000
 JOB_TIMEOUT_S = 600
+# flatpak /tmp is sandboxed: default the heartbeat under the script's
+# own directory (Documents is bind-mounted, visible on BOTH sides).
+HEARTBEAT_FILE = os.environ.get(
+    "BLAGENT_HB",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                 ".hb", "bridge.log"))
+HB = {"beats": 0, "jobs": 0}
+
+
+def _hb(line):
+    try:
+        with open(HEARTBEAT_FILE, "a") as f:
+            f.write("%.3f %s\n" % (time.time(), line))
+    except Exception:
+        pass
 
 # ----------------------------------------------------------------------------
 # Mini catalog
@@ -49,7 +64,9 @@ JOB_TIMEOUT_S = 600
 OPS = {
     "object.add_primitive": {
         "args": {
-            "kind": ("enum", ("cube", "sphere", "cylinder", "plane", "cone", "ico"), True),
+            "kind": ("enum", ("cube", "sphere", "cylinder", "plane",
+                           "cone", "ico", "camera", "speaker",
+                           "light"), True),
             "name": ("str", None, False),
             "size": ("float", (0.001, 1000.0), False),
             "scale": ("vec3", None, False),
@@ -102,6 +119,21 @@ OPS = {
         "args": {"type": ("enum", ("SEQUENCE_EDITOR", "DOPESHEET_EDITOR",
                                    "VIEW_3D", "IMAGE_EDITOR"), False)}
     },
+    "scene.set_camera": {
+        "args": {"name": ("str", None, True), "scene": ("str", None, False)}
+    },
+    "file.save_as": {
+        "args": {"path": ("str", None, True)}
+    },
+    "object.delete": {
+        "args": {"targets": ("list", None, True),
+                 "purge": ("float", (0.0, 1.0), False)}
+    },
+    "curve.new": {
+        "args": {"name": ("str", None, False),
+                 "points": ("list", None, True),
+                 "mode": ("enum", ("open", "closed"), False)}
+    },
     "material.apply": {
         "args": {"target": ("selector", None, True),
                  "spec_json": ("str", None, True)}
@@ -116,6 +148,10 @@ OPS = {
                  "channel": ("int", (1, 32), False),
                  "frame_start": ("int", None, False),
                  "frame_end": ("int", None, False)}
+    },
+    "audio.export_scene": {
+        "args": {"scene": ("str", None, False),
+                 "path": ("str", None, True)}, "reads": True
     },
     "render.passes": {
         "args": {"dir": ("str", None, True),
@@ -165,6 +201,7 @@ OPS = {
                  "value": ("float", (-1e9, 1e9), False),
                  "value_vec": ("vec3", None, False),
                  "value_obj": ("selector", None, False),
+                 "value_mat": ("str", None, False),
                  "input_index": ("float", (0.0, 63.0), False)}
     },
     "gn.link": {
@@ -228,6 +265,10 @@ PRIMITIVES = {
     "plane": bpy.ops.mesh.primitive_plane_add,
     "cone": bpy.ops.mesh.primitive_cone_add,
     "ico": bpy.ops.mesh.primitive_ico_sphere_add,
+    # speaker only: camera/light have their own dedicated ops
+    # (camera.add with look-at, light.add) — no duplicates in the
+    # catalog (narrow-tools law).
+    "speaker": bpy.ops.object.speaker_add,
 }
 
 
@@ -378,9 +419,13 @@ class BridgeStore:
         return hits
 
     # -- op impls (each must be FAST; long plans are chunked across ticks) --
+    MESH_KINDS = {"cube", "sphere", "cylinder", "plane", "cone", "ico"}
+
     def op_add_primitive(self, args):
         fn = PRIMITIVES[args["kind"]]
-        kwargs = {"size": args.get("size", 1.0), "location": args.get("location", (0, 0, 0))}
+        kwargs = {"location": args.get("location", (0, 0, 0))}
+        if args["kind"] in self.MESH_KINDS:
+            kwargs["size"] = args.get("size", 1.0)
         if args.get("rotation"):
             kwargs["rotation"] = tuple(math.radians(d) for d in args["rotation"])
         fn(**kwargs)
@@ -656,11 +701,13 @@ class BridgeStore:
         if socket is None:
             raise Refusal(5, path="args.input", message=f"no input '{args['input']}'",
                           fix=did_you_mean(args["input"], node.inputs.keys()))
-        given = [k for k in ("value", "value_vec", "value_obj")
+        given = [k for k in ("value", "value_vec", "value_obj",
+                             "value_mat")
                  if args.get(k) is not None]
         if len(given) != 1:
             raise Refusal(3, path="args",
-                          message="exactly one of value / value_vec / value_obj")
+                          message="exactly one of value / value_vec / "
+                                  "value_obj / value_mat")
         if given[0] == "value":
             val = args["value"]
             if getattr(socket, "type", "") == "INT":
@@ -668,6 +715,14 @@ class BridgeStore:
             socket.default_value = val
         elif given[0] == "value_vec":
             socket.default_value = tuple(args["value_vec"])
+        elif given[0] == "value_mat":
+            mat = bpy.data.materials.get(args["value_mat"])
+            if mat is None:
+                raise Refusal(5, path="args.value_mat",
+                              message=f"no material '{args['value_mat']}'",
+                              fix=f"materials: {', '.join(
+                                  list(bpy.data.materials.keys())[:12])}")
+            socket.default_value = mat
         else:
             obj_name = self.resolve(args["value_obj"])[0]
             socket.default_value = self._objs()[obj_name]
@@ -1004,6 +1059,209 @@ class BridgeStore:
         _tag_redraw_3d()
         return {"changed": [f"area -> {want}"]}
 
+    def op_scene_set_camera(self, args):
+        """Make a camera the scene's active camera (the audio
+        listener — the camera IS the microphone)."""
+        scene_name = args.get("scene")
+        sc = bpy.data.scenes[scene_name] if scene_name \
+            else bpy.context.scene
+        cam = self._objs().get(args["name"])
+        if cam is None or cam.type != "CAMERA":
+            raise Refusal(5, path="args.name",
+                          message=f"no camera '{args['name']}'",
+                          fix=f"cameras: {', '.join(
+                              o.name for o in sc.objects
+                              if o.type == 'CAMERA') or 'none'}")
+        sc.camera = cam
+        return {"changed": [f"{sc.name}.camera={cam.name}"]}
+
+    def op_file_save_as(self, args):
+        """Save the whole .blend to an absolute path (the one .blend
+        law). Protects long builds against relaunches."""
+        path = args["path"]
+        if not path.endswith(".blend"):
+            raise Refusal(3, path="args.path",
+                          message="path must end in .blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
+        return {"changed": [path]}
+
+    def op_object_delete(self, args):
+        """Delete objects by name. purge=1 also clears orphan data
+        blocks left behind (materials, meshes)."""
+        names = args["targets"]
+        if not names:
+            raise Refusal(3, path="args.targets",
+                          message="empty delete list")
+        deleted = []
+        for nm in names:
+            if nm not in self._objs():
+                continue  # membership check first: 5.x collections lie
+            obj = self._objs()[nm]
+            bpy.data.objects.remove(obj, do_unlink=True)
+            deleted.append(nm)
+        if args.get("purge"):
+            try:
+                bpy.ops.outliner.orphans_purge(
+                    do_local_ids=True, do_recursive=True)
+            except Exception:
+                pass
+        _tag_redraw_3d()
+        return {"changed": [f"-{n}" for n in deleted],
+                "deleted": deleted}
+
+    def op_curve_new(self, args):
+        """A POLY spline in world space: the floor-plan input for GN
+        sweeps (straight segments, exact vertices). mode: open |
+        closed (cyclic)."""
+        name = args.get("name") or "Plan"
+        if name in bpy.data.objects:
+            raise Refusal(5, path="args.name",
+                          message=f"object '{name}' already exists")
+        pts = args["points"]
+        if not (2 <= len(pts) <= 200):
+            raise Refusal(3, path="args.points",
+                          message="2..200 points needed")
+        for p in pts:
+            if not (isinstance(p, (list, tuple)) and len(p) == 3):
+                raise Refusal(3, path="args.points",
+                              message="each point must be [x, y, z]")
+        cu = bpy.data.curves.new(name, "CURVE")
+        cu.dimensions = "3D"
+        # Z_UP: the sweep profile's up axis follows world Z — walls
+        # stay vertical (default twist skews the profile per segment;
+        # owner caught it in the viewport)
+        cu.twist_mode = "Z_UP"
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts) - 1)
+        for bp, p in zip(sp.points, pts):
+            bp.co = (float(p[0]), float(p[1]), float(p[2]), 1.0)  # 4D
+        sp.use_cyclic_u = args.get("mode", "open") == "closed"
+        obj = bpy.data.objects.new(name, cu)
+        bpy.context.scene.collection.objects.link(obj)
+        _tag_redraw_3d()
+        return {"changed": [name], "n_points": len(pts),
+                "cyclic": sp.use_cyclic_u}
+
+    def op_audio_export_scene(self, args):
+        """Export the Blender scene for the audio render engines
+        (OUTSIDE the repo: Steam Audio via ctypes in blvoice,
+        pyroomacoustics, the numpy CI kernel): depsgraph meshes as
+        world-space verts+tris, per-material Steam Audio 3-band
+        absorption read from the SAME 'blagent.material' custom
+        property (one material, both shaders — the coupling law),
+        speakers as sources, camera as listener. Emits PLAIN JSON:
+        Blender's python has no pydantic; the typed AudioScene
+        contract validates on the consumer side. The 8->3 band map
+        mirrors contract/material.steam_audio_material (frozen
+        kernel is self-contained by design). Unbound materials get
+        uniform 0.1 and are FLAGGED, never silent."""
+        import json as _json
+
+        def m3_from_spec(raw):
+            spec = _json.loads(raw)
+            a = spec.get("acoustic", {}).get(
+                "absorption_8band", [0.1] * 8)
+            if len(a) != 8:
+                return None
+            sc = float(spec.get("acoustic", {}).get(
+                "scattering", 0.1))
+            low = (a[0] + a[1] + a[2]) / 3.0
+            mid = (a[3] + a[4] + a[5]) / 3.0
+            high = (a[6] + a[7]) / 2.0
+            return {"name": spec.get("name", "material"),
+                    "absorption": [round(x, 6) for x in
+                                   (low, mid, high)],
+                    "scattering": [round(sc, 6)] * 3,
+                    "transmission": [0.0, 0.0, 0.0]}
+
+        scene_name = args.get("scene")
+        sc = bpy.data.scenes[scene_name] if scene_name \
+            else bpy.context.scene
+        if sc is None:
+            raise Refusal(5, path="args.scene",
+                          message=f"no scene '{scene_name}'",
+                          fix=f"scenes: {', '.join(bpy.data.scenes.keys())}")
+        deps = bpy.context.evaluated_depsgraph_get()
+        meshes = []
+        unbound = []
+        mat_cache = {}
+        GEO_TYPES = {"MESH", "CURVE", "SURFACE", "FONT", "META"}
+        for obj in sc.objects:
+            if obj.type not in GEO_TYPES:
+                continue
+            eo = obj.evaluated_get(deps)
+            me = eo.to_mesh()
+            if me is None or len(me.polygons) == 0:
+                continue
+            mw = eo.matrix_world
+            verts = [[(mw @ v.co).x, (mw @ v.co).y, (mw @ v.co).z]
+                     for v in me.vertices]
+            tris = []
+            mname = None
+            for poly in me.polygons:
+                idx = list(poly.vertices)
+                for k in range(1, len(idx) - 1):
+                    tris.append([idx[0], idx[k], idx[k + 1]])
+                if mname is None and me.materials:
+                    mi = poly.material_index
+                    if mi < len(me.materials):
+                        mname = me.materials[mi].name
+                    elif me.materials:
+                        mname = me.materials[0].name
+            mat3 = None
+            if mname and mname in mat_cache:
+                mat3 = mat_cache[mname]
+            elif mname:
+                bm = bpy.data.materials.get(mname)
+                raw = bm.get("blagent.material") if bm else None
+                if raw:
+                    mat3 = m3_from_spec(raw)
+                if mat3 is None:
+                    unbound.append(mname)
+            if mat3 is None:
+                mat3 = {"name": mname or "default",
+                        "absorption": [0.1, 0.1, 0.1],
+                        "scattering": [0.1, 0.1, 0.1],
+                        "transmission": [0.0, 0.0, 0.0]}
+            if mname:
+                mat_cache[mname] = mat3
+            eo.to_mesh_clear()
+            meshes.append({"name": obj.name, "vertices": verts,
+                           "triangles": tris, "material": mat3})
+        sources = []
+        for obj in sc.objects:
+            if obj.type == "SPEAKER":
+                w = obj.matrix_world.translation
+                sources.append({"name": obj.name,
+                                "position": [w.x, w.y, w.z]})
+        cam = sc.camera
+        if cam is None:
+            raise Refusal(5, path="args.scene",
+                          message="scene has no camera (the camera is "
+                                  "the microphone)")
+        import mathutils
+        pos = cam.matrix_world.translation
+        fwd = (cam.matrix_world.to_3x3() @
+               mathutils.Vector((0, 0, -1))).normalized()
+        upv = (cam.matrix_world.to_3x3() @
+               mathutils.Vector((0, 1, 0))).normalized()
+        payload = {
+            "meshes": meshes, "sources": sources,
+            "listener": {
+                "position": [round(pos.x, 6), round(pos.y, 6),
+                             round(pos.z, 6)],
+                "forward": [round(c, 6) for c in fwd],
+                "up": [round(c, 6) for c in upv]},
+            "fps": float(sc.render.fps),
+            "frame": int(sc.frame_current)}
+        with open(args["path"], "w") as f:
+            _json.dump(payload, f)
+        return {"meshes": len(meshes),
+                "triangles": sum(len(m["triangles"]) for m in meshes),
+                "sources": [s["name"] for s in sources],
+                "listener": cam.name,
+                "unbound_materials": sorted(set(unbound))}
+
     def op_render_passes(self, args):
         """THE ROUND-TRIP, export half: render the scene's CONTROL
         PASSES (multi-layer EXR: combined, Z, Normal, Mist, AO,
@@ -1154,7 +1412,9 @@ class BridgeStore:
         max_pairs = int(args.get("max_pairs", 2000))
         from mathutils import Vector
         deps = bpy.context.evaluated_depsgraph_get()
-        objs = [o for o in bpy.data.scenes[0].objects if o.type == "MESH"]
+        GEO_TYPES = {"MESH", "CURVE", "SURFACE", "FONT", "META"}
+        objs = [o for o in bpy.data.scenes[0].objects
+                if o.type in GEO_TYPES]
         entries = []
         for o in objs[:max_objects]:
             ev = o.evaluated_get(deps)
@@ -1230,6 +1490,11 @@ IMPLS = {
     "vse.state": BridgeStore.op_vse_state,
     "material.apply": BridgeStore.op_material_apply,
     "material.read": BridgeStore.op_material_read,
+    "scene.set_camera": BridgeStore.op_scene_set_camera,
+    "file.save_as": BridgeStore.op_file_save_as,
+    "object.delete": BridgeStore.op_object_delete,
+    "curve.new": BridgeStore.op_curve_new,
+    "audio.export_scene": BridgeStore.op_audio_export_scene,
     "render.passes": BridgeStore.op_render_passes,
     "vse.add_image_strip": BridgeStore.op_vse_add_image_strip,
     "ui.editor": BridgeStore.op_ui_editor,
@@ -1377,6 +1642,44 @@ def _build_transform(tree, n_in, n_out, p):
     tree.links.new(tr.outputs["Geometry"], n_out.inputs["Geometry"])
 
 
+def _build_wall_sweep(tree, n_in, n_out, p):
+    """Continuous wall: the incoming CURVE (the plan) swept through a
+    rectangle profile (thickness x height), base at z=0. One mesh, no
+    bars, no booleans (owner: 'one continuous wall would have done
+    the job')."""
+    rect = tree.nodes.new("GeometryNodeCurvePrimitiveQuadrilateral")
+    rect.location = (-300, -200)
+    # 5.3: rectangle is the Quadrilateral node's RECTANGLE mode —
+    # property on some builds, enum socket on others; try both
+    try:
+        rect.quadrilateral_type = "RECTANGLE"
+    except Exception:
+        try:
+            rect.inputs["Shape"].default_value = "RECTANGLE"
+        except Exception:
+            pass
+    rect.inputs["Width"].default_value = float(p["thickness"])
+    rect.inputs["Height"].default_value = float(p["height"])
+    # rectangle is centered: lift by height/2 so the base sits on z=0
+    lift = tree.nodes.new("GeometryNodeTransform")
+    lift.location = (-140, -200)
+    lift.inputs["Translation"].default_value = (0.0, 0.0,
+                                                float(p["height"]) / 2)
+    tree.links.new(rect.outputs["Curve"], lift.inputs["Geometry"])
+    c2m = tree.nodes.new("GeometryNodeCurveToMesh")
+    c2m.location = (60, 0)
+    tree.links.new(n_in.outputs["Geometry"], c2m.inputs["Curve"])
+    tree.links.new(lift.outputs["Geometry"], c2m.inputs["Profile Curve"])
+    c2m.inputs["Fill Caps"].default_value = True
+    tree.links.new(c2m.outputs["Mesh"], n_out.inputs["Geometry"])
+    _expose(tree, n_in, "Thickness", "float", float(p["thickness"]),
+            rect.inputs["Width"], -300, 100)
+    _expose(tree, n_in, "Height", "float", float(p["height"]),
+            rect.inputs["Height"], -300, 160)
+    tree.links.new(n_in.outputs["Thickness"], rect.inputs["Width"])
+    tree.links.new(n_in.outputs["Height"], rect.inputs["Height"])
+
+
 def _build_subdivide(tree, n_in, n_out, p):
     sd = tree.nodes.new("GeometryNodeSubdivisionSurface")
     sd.location = (0, 0)
@@ -1441,6 +1744,12 @@ FX_SPECS = {
                    "scale": ("vec3", [1.0, 1.0, 1.0])},
         "build": _build_transform,
         "doc": "translate / rotate / scale the incoming geometry",
+    },
+    "wall_sweep": {
+        "params": {"thickness": ("float", 0.1), "height": ("float", 3.0)},
+        "build": _build_wall_sweep,
+        "doc": "continuous wall: plan curve swept through a rectangle "
+               "profile (thickness x height), base at z=0",
     },
     "subdivide": {
         "params": {"level": ("int", 2)},
@@ -1557,6 +1866,7 @@ class Handler(socketserver.StreamRequestHandler):
         for line in self.rfile:
             if not line.strip():
                 continue
+            _hb("handler: line %db" % len(line))
             job = Job(line)
             server.jobs.put(job)
             job.done.wait(timeout=JOB_TIMEOUT_S)
@@ -1864,11 +2174,18 @@ def _fail_safe():
 def pump():  # MAIN thread, between UI events — flat by design
     HUD["queue"] = SERVER.jobs.qsize() if SERVER else 0
     try:
+        before = SERVER.jobs.qsize() if SERVER else 0
         _drain_instant_jobs()
         _advance_chunked_work()
+        HB["jobs"] += before - (SERVER.jobs.qsize() if SERVER else 0)
     except Exception:
         _fail_safe()
     HUD["last"] = STORE.last_report
+    HB["beats"] += 1
+    if HB["beats"] % 100 == 1:  # ~every 5s at 0.05s cadence
+        _hb("pump: beat=%d jobs_done=%d queue=%d running=%s" % (
+            HB["beats"], HB["jobs"], HUD["queue"],
+            RUNNING["run"] is not None))
     return 0.05
 
 
@@ -1912,13 +2229,29 @@ def _enable_realtime_viewport():
                         space.shading.type = "RENDERED"
 
 
+def _serve_forever_healed():
+    """ARMOR: the accept loop never stays dead. A crash restarts it
+    with the traceback in the heartbeat log (bl36 died silently:
+    connect OK, no reply, no traceback — this makes that state
+    observable and self-healing)."""
+    while True:
+        _hb("server: serve_forever (re)start")
+        try:
+            SERVER.serve_forever(poll_interval=0.5)
+            _hb("server: serve_forever returned cleanly")
+            return
+        except Exception:
+            _hb("server: DIED " + traceback.format_exc(limit=4))
+            time.sleep(1.0)
+
+
 def start():
     global SERVER, _hud_handle
     if SERVER is not None:
         print("blagent: already running")
         return
     SERVER = BridgeServer(PORT)
-    threading.Thread(target=SERVER.serve_forever, daemon=True).start()
+    threading.Thread(target=_serve_forever_healed, daemon=True).start()
     if not bpy.app.background:  # GUI mode: timer pump + HUD + EEVEE
         bpy.app.timers.register(pump, first_interval=0.25)
         _hud_handle = bpy.types.SpaceView3D.draw_handler_add(
