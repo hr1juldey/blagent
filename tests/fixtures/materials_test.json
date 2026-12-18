@@ -1,0 +1,48 @@
+{
+  "note": "Curated acoustic+visual+semantic materials. Absorption values are measured facts from open databases; a one-time extraction (no live API exists for ODEON/Hartford — static pages). Sources tagged per material. Extend only with materials the film actually uses (no bloat).",
+  "bands_hz": [62.5, 125, 250, 500, 1000, 2000, 4000, 8000],
+  "materials": [
+    {
+      "name": "concrete_block_coarse",
+      "visual": {"base_color": [0.55, 0.55, 0.53], "roughness": 0.92, "metallic": 0.0, "specular": 0.2},
+      "acoustic": {"absorption_8band": [0.36, 0.36, 0.44, 0.31, 0.29, 0.39, 0.25, 0.25], "scattering": 0.2},
+      "semantic": {"tags": ["concrete", "coarse", "industrial", "matte"], "prompt_fragment": "weathered coarse concrete block wall, matte industrial surface"},
+      "source": "ODEON db via arXiv 1811.05784 (Harris 1991)"
+    },
+    {
+      "name": "wood_panel_hollow",
+      "visual": {"base_color": [0.42, 0.27, 0.14], "roughness": 0.6, "metallic": 0.0, "specular": 0.35},
+      "acoustic": {"absorption_8band": [0.40, 0.40, 0.30, 0.20, 0.17, 0.15, 0.10, 0.10], "scattering": 0.15},
+      "semantic": {"tags": ["wood", "panel", "warm", "interior"], "prompt_fragment": "hollow wooden podium paneling, warm varnished wood"},
+      "source": "CATT/Odeon db via arXiv 1811.05784"
+    },
+    {
+      "name": "glass_window",
+      "visual": {"base_color": [0.85, 0.92, 0.95], "roughness": 0.05, "metallic": 0.0, "specular": 1.0},
+      "acoustic": {"absorption_8band": [0.35, 0.25, 0.18, 0.12, 0.07, 0.05, 0.04, 0.03], "scattering": 0.02},
+      "semantic": {"tags": ["glass", "window", "transparent", "clinical"], "prompt_fragment": "large glass window pane, slight reflections, clinical clarity"},
+      "source": "textbook typical (heavy glass pane)"
+    },
+    {
+      "name": "fabric_curtain_heavy",
+      "visual": {"base_color": [0.35, 0.16, 0.12], "roughness": 0.95, "metallic": 0.0, "specular": 0.1},
+      "acoustic": {"absorption_8band": [0.14, 0.35, 0.55, 0.72, 0.70, 0.65, 0.60, 0.55], "scattering": 0.5},
+      "semantic": {"tags": ["fabric", "curtain", "velvet", "soft"], "prompt_fragment": "heavy draped velvet curtain, deep folds, soft light falloff"},
+      "source": "textbook typical (draped velour)"
+    },
+    {
+      "name": "steel_panel_brushed",
+      "visual": {"base_color": [0.75, 0.77, 0.78], "roughness": 0.25, "metallic": 1.0, "specular": 0.8},
+      "acoustic": {"absorption_8band": [0.10, 0.08, 0.06, 0.05, 0.05, 0.04, 0.04, 0.04], "scattering": 0.05},
+      "semantic": {"tags": ["steel", "metal", "brushed", "robotic", "cold"], "prompt_fragment": "brushed steel panel, anisotropic metal sheen, cold precision"},
+      "source": "textbook typical (steel sheet)"
+    },
+    {
+      "name": "hospital_linoleum",
+      "visual": {"base_color": [0.72, 0.78, 0.74], "roughness": 0.35, "metallic": 0.0, "specular": 0.5},
+      "acoustic": {"absorption_8band": [0.02, 0.03, 0.04, 0.04, 0.05, 0.05, 0.06, 0.06], "scattering": 0.03},
+      "semantic": {"tags": ["linoleum", "hospital", "floor", "clinical"], "prompt_fragment": "pale hospital linoleum floor, scuffed, waxed sheen"},
+      "source": "textbook typical (vinyl/linoleum on concrete)"
+    }
+  ]
+}
