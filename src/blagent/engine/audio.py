@@ -280,30 +280,41 @@ def binaural_stereo(events, sr: int = 48000,
 
 
 def diffuse_tail(events, room_m3, mean_absorption, sr: int = 48000,
-                 seed: int = 7):
-    """Late-field reverberation after the early reflections: the
-    ray-trace events alone sound like sparse metallic taps (owner:
-    'ray tracing quality had to be better'). Sabine T60 from the
-    room volume and mean absorption; exponentially decaying
-    UNCORRELATED noise per channel (diffuse field = decorrelated).
-    Returns (L_tail, R_tail) to add after the early part."""
-    t60 = 0.161 * room_m3 / max(mean_absorption, 1e-3) / 1.0
-    t60 = min(t60, 1.5)
+                 seed: int = 7, early_rms: float = 0.0,
+                 level: float = 0.15, attack_ms: float = 25.0,
+                 lp_hz: float = 4000.0):
+    """Late-field reverberation after the early reflections. OWNER
+    SPECTROGRAM VERDICT (18 Dec): v0.1 exploded at the start — a hard
+    step into broadband noise louder than the voice. v0.2 fixes:
+    (a) gain is RELATIVE to the early signal RMS (tail starts at
+    `level` x early RMS, never absolute), (b) raised-cosine attack
+    over attack_ms (no step), (c) diffuse field is lowpassed (HF
+    dies first in real rooms), (d) T60 clamped to 0.8 s so the tail
+    cannot swallow the clip."""
+    t60 = 0.161 * room_m3 / max(mean_absorption, 1e-3)
+    t60 = min(t60, 0.8)
     last = max(e["delay_s"] for e in events)
     n = int((last + t60) * sr)
-    if n <= 0:
+    if n <= 0 or early_rms <= 0.0:
         return np.zeros(1), np.zeros(1)
     rng = np.random.default_rng(seed)
-    L = rng.standard_normal(n) * 0.02
-    R = rng.standard_normal(n) * 0.02
+    # lowpassed diffuse noise: FFT-domain one-pole-ish shelf
+    freqs = np.fft.rfftfreq(n, 1 / sr)
+    spec_l = rng.standard_normal(n // 2 + 1)
+    spec_r = rng.standard_normal(n // 2 + 1)
+    shelf = 1.0 / (1.0 + (freqs / max(lp_hz, 1.0)) ** 2)
+    L = np.fft.irfft(spec_l * shelf, n)
+    R = np.fft.irfft(spec_r * shelf, n)
+    for ch in (L, R):
+        ch /= max(np.std(ch), 1e-12)
     t = np.arange(n) / sr
-    start = last
-    env = np.where(t < start, 0.0,
-                   np.exp(-6.9 * (t - start) / t60))
-    early_e = sum(sum(e["energy_8band"]) for e in events)
-    L = L * env * early_e
-    R = R * env * early_e
-    return L, R
+    decay = np.where(t < last, 0.0,
+                     np.exp(-6.9 * (t - last) / t60))
+    attack = np.clip((t - last) / max(attack_ms / 1000.0, 1e-9),
+                     0.0, 1.0)
+    env = decay * (0.5 - 0.5 * np.cos(np.pi * attack))
+    scale = level * early_rms
+    return L * env * scale, R * env * scale
 
 
 def hf_tilt(x: np.ndarray, distance_m: float, sr: int) -> np.ndarray:

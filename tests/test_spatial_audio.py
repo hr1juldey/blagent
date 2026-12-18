@@ -119,3 +119,30 @@ def test_mixed_scene_renders_to_stereo():
     bal_v = stereo_v[:, 0].sum() / max(stereo_v[:, 1].sum(), 1e-12)
     bal_n = stereo_n[:, 0].sum() / max(stereo_n[:, 1].sum(), 1e-12)
     assert abs(bal_v - bal_n) > 0.2, (bal_v, bal_n)
+
+
+def test_diffuse_tail_no_explosion():
+    """Owner spectrogram verdict 18 Dec: no full-band burst at the
+    start. The tail must fade IN (attack), stay below the early
+    signal, and never step."""
+    import numpy as np
+    from blagent.engine.audio import diffuse_tail
+    events = [{"delay_s": 0.006, "energy_8band": [0.01] * 8,
+               "direction": [1, 0, 0]},
+              {"delay_s": 0.011, "energy_8band": [0.005] * 8,
+               "direction": [1, 0, 0]}]
+    L, R = diffuse_tail(events, room_m3=252.0, mean_absorption=0.1,
+                        sr=48000, early_rms=0.05)
+    n = len(L)
+    assert n > 1
+    # attack: the first 5 ms after the last event must be quieter
+    # than the tail's own later peak (no step, no explosion)
+    last_i = int(0.011 * 48000)
+    head = np.abs(L[last_i:last_i + 240])
+    later = np.abs(L[last_i + 240:last_i + 4800])
+    assert head.max() < later.max() * 0.5, (head.max(), later.max())
+    # level law: tail RMS well below the early RMS it references
+    assert np.std(L) < 0.05 * 0.15 * 1.5
+    # decaying: the second half is quieter than the first
+    half = n // 2
+    assert np.std(L[half:]) < np.std(L[:half])
