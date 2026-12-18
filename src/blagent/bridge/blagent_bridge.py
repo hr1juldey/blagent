@@ -88,6 +88,16 @@ OPS = {
                  "scale_min": ("float", (0.001, 1000.0), False),
                  "scale_max": ("float", (0.001, 1000.0), False)}
     },
+    "gp.trace_image": {
+        "args": {"path": ("str", None, True), "name": ("str", None, False),
+                 "threshold": ("float", (0.01, 0.99), False),
+                 "turnpolicy": ("enum", ("BLACK", "WHITE", "LEFT", "RIGHT",
+                                          "MINORITY", "MAJORITY", "RANDOM"),
+                                False)}
+    },
+    "gp.read": {
+        "args": {"target": ("selector", None, True)}, "reads": True
+    },
     "vse.state": {
         "args": {"scene": ("str", None, False)}, "reads": True
     },
@@ -822,6 +832,114 @@ class BridgeStore:
                 return True
         return False
 
+    def op_gp_trace_image(self, args):
+        """Image (or video frame sequence) -> Grease Pencil strokes via
+        Blender's NATIVE potrace-style tracer. The annotation channel:
+        reference images become strokes; later, hand-drawn annotations
+        are read back with gp.read (owner ruling: GP = primary way of
+        annotating and talking about things)."""
+        path = args["path"]
+        if not os.path.isfile(path):
+            raise Refusal(5, path="args.path", message=f"no image '{path}'")
+        before = {o.name for o in self._objs().values()
+                  if o.type == "GREASEPENCIL"}
+        img = bpy.data.images.load(path)
+        bpy.ops.object.empty_add(type="IMAGE", location=(0.0, 0.0, 0.0))
+        empty = bpy.context.active_object
+        if empty is None:
+            raise Refusal(5, path="args", message="image empty not created")
+        if hasattr(empty, "image"):
+            empty.image = img
+        else:
+            empty.data = img
+        if args.get("name"):
+            empty.name = args["name"]
+        kw = {"target": "NEW"}
+        if args.get("threshold") is not None:
+            kw["threshold"] = float(args["threshold"])
+        if args.get("turnpolicy"):
+            kw["turnpolicy"] = args["turnpolicy"]
+        op = getattr(bpy.ops.grease_pencil, "trace_image", None)
+        if op is None:
+            raise Refusal(5, path="args",
+                          message="no trace_image operator on this build")
+        for o in self._objs().values():
+            o.select_set(o == empty)
+        bpy.context.view_layer.objects.active = empty
+        try:
+            op(**kw)
+        except (RuntimeError, TypeError) as e:
+            raise Refusal(5, path="args", message=f"trace_image failed: {e}")
+        new = [o for n, o in self._objs().items()
+               if o.type == "GREASEPENCIL" and n not in before]
+        if not new:
+            raise Refusal(5, path="args",
+                          message="tracer ran but created no GP object")
+        gp_obj = new[0]
+        if args.get("name"):
+            gp_obj.name = args["name"]
+        return {"changed": [gp_obj.name],
+                "strokes_read_back_with": "gp.read"}
+
+    def op_gp_read(self, args):
+        """Grease Pencil -> STRUCTURED annotation data (agents consume
+        annotations as data, never pixels). Tolerant of the 5.3 GP v3
+        API rework: each access is guarded, every layer/frame/stroke
+        contributes what it can. Points are flat coords in GP space."""
+        name = self.resolve(args["target"])[0]
+        obj = self._objs()[name]
+        if obj.type != "GREASEPENCIL":
+            raise Refusal(5, path="args.target",
+                          message=f"'{name}' is {obj.type}, not GREASEPENCIL")
+        data = obj.data
+        layers = getattr(data, "layers", None)
+        if layers is None:
+            raise Refusal(5, path="args.target",
+                          message="no layers on this GP object")
+        out = []
+        n_strokes_total = 0
+        for layer in layers:
+            lrec = {"name": layer.name, "frames": []}
+            frames = getattr(layer, "frames", None)
+            if frames is None:
+                out.append(lrec)
+                continue
+            for frame in frames:
+                frec = self._gp_frame_record(frame)
+                n_strokes_total += len(frec["strokes"])
+                lrec["frames"].append(frec)
+            out.append(lrec)
+        return {"object": name, "layers": out,
+                "n_layers": len(out), "n_strokes": n_strokes_total}
+
+    @staticmethod
+    def _gp_frame_record(frame) -> dict:
+        fn = getattr(frame, "frame_number", None)
+        strokes = getattr(frame, "strokes", None)
+        if strokes is None:  # GP v3: drawing may be nested
+            drawing = getattr(frame, "drawing", None)
+            strokes = getattr(drawing, "strokes", None) if drawing else None
+        srecs = []
+        if strokes is not None:
+            for stroke in list(strokes)[:500]:
+                pts = getattr(stroke, "points", None)
+                coords = []
+                if pts is not None:
+                    for p in list(pts)[:5000]:
+                        co = getattr(p, "co", None) or getattr(p, "position",
+                                                                None)
+                        if co is not None:
+                            coords.append((round(co[0], 3), round(co[1], 3)))
+                srec = {"n_points": len(coords)}
+                if coords:
+                    xs = [c[0] for c in coords]
+                    ys = [c[1] for c in coords]
+                    srec["bbox"] = [round(min(xs), 3), round(min(ys), 3),
+                                    round(max(xs), 3), round(max(ys), 3)]
+                    srec["sample"] = coords[:8]
+                srecs.append(srec)
+        return {"frame": fn, "strokes": srecs}
+
     def op_vse_clear(self, args):
         """Remove ALL strips from a scene's timeline (re-cut primitive:
         the vault compiler clears then re-adds on every recompile)."""
@@ -930,6 +1048,8 @@ IMPLS = {
     "gn.scatter_instances": BridgeStore.op_gn_scatter,
     "gn.new_group": BridgeStore.op_gn_new_group,
     "vse.state": BridgeStore.op_vse_state,
+    "gp.trace_image": BridgeStore.op_gp_trace_image,
+    "gp.read": BridgeStore.op_gp_read,
     "vse.clear": BridgeStore.op_vse_clear,
     "vse.add_scene_strip": BridgeStore.op_vse_add_scene_strip,
     "vse.add_sound_strip": BridgeStore.op_vse_add_sound_strip,
