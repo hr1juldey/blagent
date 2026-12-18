@@ -82,17 +82,19 @@ def test_proximity_energy_ratio():
 
 
 def test_binaural_stereo_lateral_balance():
+    """Listener FACES +x (forward=(1,0,0)); right = cross(forward,up)
+    = -y. A source at -y is on the RIGHT; +y is the LEFT."""
     mesh = box_room(size=(10.0, 6.0, 3.0))
     tr = AudioRayTracer(mesh, n_rays=8000, max_reflections=0)
     lis = (5.0, 3.0, 1.5)
-    right_ev = tr.impulse_response((7.0, 3.0, 1.5), lis)
-    left_ev = tr.impulse_response((3.0, 3.0, 1.5), lis)
+    right_ev = tr.impulse_response((5.0, 0.5, 1.5), lis)  # -y side
+    left_ev = tr.impulse_response((5.0, 5.5, 1.5), lis)   # +y side
     Lr, Rr = binaural_stereo(right_ev)
     Ll, Rl = binaural_stereo(left_ev)
     # source on the right -> R channel energy dominates
-    assert Rr.sum() > Lr.sum()
+    assert Rr.sum() > Lr.sum() * 1.5, (Rr.sum(), Lr.sum())
     # source on the left -> L channel energy dominates
-    assert Ll.sum() > Rl.sum()
+    assert Ll.sum() > Rl.sum() * 1.5, (Ll.sum(), Rl.sum())
 
 
 def test_mixed_scene_renders_to_stereo():
@@ -106,7 +108,7 @@ def test_mixed_scene_renders_to_stereo():
         (1.0, 1.0, 1.5), (6.0, 2.0, 1.5))
     noise = AudioRayTracer(walled, n_rays=6000,
                            max_reflections=1).impulse_response(
-        (7.5, 1.0, 1.5), (6.0, 2.0, 1.5))
+        (7.5, 0.2, 1.5), (6.0, 2.0, 1.5))
     stereo_v = convolve_stereo(dry, voice)
     stereo_n = convolve_stereo(dry, noise)
     mix = stereo_v * 1.0 + stereo_n * 0.5

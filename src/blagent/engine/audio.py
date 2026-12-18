@@ -239,35 +239,86 @@ def two_room_box(size=(8.0, 4.0, 3.0), doorway=(3.5, 0.9, 2.1, 2.1),
 
 
 def binaural_stereo(events, sr: int = 48000,
-                    head_width_m: float = 0.175) -> tuple:
-    """v0 binaural: per-event ITD (side delay from arrival azimuth)
-    + ILD (contralateral shadow ~4 dB HF-weighted). Returns (L_ir,
-    R_ir) as sample arrays — convolve dry with each for a stereo
-    render. Full HRTF comes later; this is the physically-plausible
-    placeholder with the same event structure."""
+                    head_width_m: float = 0.175,
+                    forward=(1.0, 0.0, 0.0), up=(0.0, 0.0, 1.0)):
+    """v0.1 binaural with an EXPLICIT listener facing (owner caught
+    the rotation: front was rendered right, right rendered left —
+    the world x-axis was wrongly used as lateral). right = cross(
+    forward, up); lateral = dot(arrival_from, right). A source at
+    the listener's RIGHT lights the RIGHT ear. Front/back stays
+    centered in v0 (pinnae cues come with full HRTF)."""
+    f = np.asarray(forward, float)
+    f = f / max(np.linalg.norm(f), 1e-12)
+    u = np.asarray(up, float)
+    u = u / max(np.linalg.norm(u), 1e-12)
+    right = np.cross(f, u)
+    right = right / max(np.linalg.norm(right), 1e-12)
     ir_len = int(max(e["delay_s"] for e in events) * sr) + int(
         0.001 * sr)
     L = np.zeros(ir_len)
     R = np.zeros(ir_len)
     itd_max = head_width_m / SPEED_OF_SOUND  # ~0.5 ms
+    shadow = 10 ** (-4.0 / 20.0)  # contralateral ~4 dB
     for e in events:
         d = np.asarray(e["direction"], dtype=float)
-        # azimuth: lateral component vs forward (+y forward, x lateral)
-        lateral = d[0] / max(np.linalg.norm(d), 1e-12)
+        n = max(np.linalg.norm(d), 1e-12)
+        lateral = float(np.dot(d / n, right))
         i = int(e["delay_s"] * sr)
         e_energy = float(np.mean(e["energy_8band"]))
-        # source at +x -> arrives moving -x -> shadow on LEFT ear
-        shadow = 10 ** (-4.0 / 20.0)  # ~4 dB
-        if lateral > 0:      # arrival direction leans +x: louder right
-            R_i, L_i = i, i + int(itd_max * lateral * sr)
+        if lateral >= 0:     # source on the RIGHT side
+            R_i = i
+            L_i = i + int(itd_max * lateral * sr)
             R_g, L_g = 1.0, shadow ** abs(lateral)
-        else:
-            L_i, R_i = i, i - int(itd_max * lateral * sr)
+        else:                # source on the LEFT side
+            L_i = i
+            R_i = i - int(itd_max * lateral * sr)
             L_g, R_g = 1.0, shadow ** abs(lateral)
         for idx, gain, ch in ((L_i, L_g, L), (R_i, R_g, R)):
             if 0 <= idx < len(ch):
                 ch[idx] += e_energy * gain
     return L, R
+
+
+def diffuse_tail(events, room_m3, mean_absorption, sr: int = 48000,
+                 seed: int = 7):
+    """Late-field reverberation after the early reflections: the
+    ray-trace events alone sound like sparse metallic taps (owner:
+    'ray tracing quality had to be better'). Sabine T60 from the
+    room volume and mean absorption; exponentially decaying
+    UNCORRELATED noise per channel (diffuse field = decorrelated).
+    Returns (L_tail, R_tail) to add after the early part."""
+    t60 = 0.161 * room_m3 / max(mean_absorption, 1e-3) / 1.0
+    t60 = min(t60, 1.5)
+    last = max(e["delay_s"] for e in events)
+    n = int((last + t60) * sr)
+    if n <= 0:
+        return np.zeros(1), np.zeros(1)
+    rng = np.random.default_rng(seed)
+    L = rng.standard_normal(n) * 0.02
+    R = rng.standard_normal(n) * 0.02
+    t = np.arange(n) / sr
+    start = last
+    env = np.where(t < start, 0.0,
+                   np.exp(-6.9 * (t - start) / t60))
+    early_e = sum(sum(e["energy_8band"]) for e in events)
+    L = L * env * early_e
+    R = R * env * early_e
+    return L, R
+
+
+def hf_tilt(x: np.ndarray, distance_m: float, sr: int) -> np.ndarray:
+    """Distance coloring for close/far (owner: 'not understandable'):
+    air absorption grows with distance — a one-pole spectral tilt.
+    Room-scale air loss is physically small; this encodes the
+    PERCEPTUAL cue honestly (level + brightness together)."""
+    if distance_m <= 1.0:
+        return x
+    cutoff = 8000.0 * np.exp(-(distance_m - 1.0) / 8.0)
+    cutoff = max(cutoff, 800.0)
+    spec = np.fft.rfft(x)
+    freqs = np.fft.rfftfreq(len(x), 1 / sr)
+    spec = spec * 1.0 / (1.0 + (freqs / max(cutoff, 1.0)) ** 2)
+    return np.fft.irfft(spec, n=len(x))
 
 
 def convolve_stereo(dry: np.ndarray, events, sr: int = 48000):
