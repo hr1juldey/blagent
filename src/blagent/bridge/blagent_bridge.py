@@ -347,8 +347,10 @@ class BridgeStore:
     def observe(self, args):
         objs = self._objs()
         meshes = [n for n, o in objs.items() if o.type == "MESH"]
+        scene = bpy.data.scenes[0]
         return {"state_hash": self.state_hash(), "n_objects": len(objs),
-                "n_meshes": len(meshes), "objects": sorted(objs)[:24]}
+                "n_meshes": len(meshes), "objects": sorted(objs)[:24],
+                "render_engine": scene.render.engine}
 
 
 IMPLS = {
@@ -654,6 +656,24 @@ def hud_draw_callback():
         pass
 
 
+def _enable_realtime_viewport():
+    """EEVEE + RENDERED viewport shading: every agent change lands in a
+    real-time render, checkable live (project lead ruling)."""
+    scene = bpy.data.scenes[0]
+    for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+        try:
+            scene.render.engine = eng
+            break
+        except (TypeError, KeyError):
+            continue
+    for window in bpy.context.window_manager.windows:
+        for area in window.screen.areas:
+            if area.type == "VIEW_3D":
+                for space in area.spaces:
+                    if space.type == "VIEW_3D":
+                        space.shading.type = "RENDERED"
+
+
 def start():
     global SERVER, _hud_handle
     if SERVER is not None:
@@ -664,6 +684,7 @@ def start():
     bpy.app.timers.register(pump, first_interval=0.25)
     _hud_handle = bpy.types.SpaceView3D.draw_handler_add(
         hud_draw_callback, (), "WINDOW", "POST_PIXEL")
+    _enable_realtime_viewport()
     print(f"blagent bridge v2: 127.0.0.1:{PORT} | chunked plans | GN ops | "
           f"serialized write lane for parallel clients | UI stays interactive")
 

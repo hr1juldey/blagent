@@ -1,9 +1,9 @@
 # Blagent Local Tier — the Cactus Compute stack
 
-Owner ruling, 2026-12-18: interaction and iteration speed come from the
+Project ruling, 2026-12-18: interaction and iteration speed come from the
 Cactus stack (cactuscompute.com) — small hyper-efficient models on one
 CPU engine, `pip install cactus-compute` (installed: 4.3.1). PARKED,
-not scheduled (owner correction, same day: no fine-tuning work now):
+not scheduled (project lead correction, same day: no fine-tuning work now):
 any reverse-engineering / re-implementation on our own data. The
 contract and the software come first; who runs the worker tier is an
 afterthought. This doc describes the stack we will plug in WHEN that
@@ -58,12 +58,12 @@ vocabulary (WORKFLOWS §3.3) gets a voice path at zero marginal cost.
 de, fr, es, it, nl, pl) — the compiled-delta path still works from
 free text; language coverage is a measured gap, not an assumption.
 
-## 4. PARKED: local fine-tuning / reverse-engineering (owner: not now)
+## 4. PARKED: local fine-tuning / reverse-engineering (project lead: not now)
 
 Not scheduled. No LoRA, no training, nothing running. Recorded only
 so the future option is not re-derived: blagent's journal already
 records every plan, refusal, gate result and override in typed form,
-so IF the owner one day orders a tuned local model, the data path
+so IF the project lead one day orders a tuned local model, the data path
 exists. Until that order: the contract and the engine are the only
 work.
 

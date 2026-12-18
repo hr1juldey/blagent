@@ -1,6 +1,6 @@
 # Blagent Intelligence Doctrine — reflexes vs direction
 
-Owner ruling, 2026-12-18 (binding):
+Project ruling, 2026-12-18 (binding):
 
 "The Cactus stack only gives you the nervous system. What it does not
 give is intelligence, and intelligence has to be broken down into two
@@ -38,7 +38,7 @@ reflex; everything that decides WHICH Plan matters is direction.
   green). The Blender-side addon stays stdlib-only so Blender's own
   embedded Python version never constrains the host package.
 
-Out of scope until the owner says otherwise: any fine-tuning work.
+Out of scope until the project lead says otherwise: any fine-tuning work.
 The only thing being built now is the contract and the engine.
 
 ## Where the split lives in the code

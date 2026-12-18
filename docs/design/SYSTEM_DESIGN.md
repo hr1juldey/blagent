@@ -77,7 +77,7 @@ lever, and it is proven, not speculative.
 
 ## 2. The context law (why screenshots must not enter the loop)
 
-The owner's diagnosis is the design constraint: scene understanding
+The project lead's diagnosis is the design constraint: scene understanding
 bloats context and attention dilutes over screenshots.
 
 Rule 1: the scene is never serialized into the model context.
@@ -131,7 +131,7 @@ Three roles in blagent:
       checks (see falsifier 3, §14).
 
   R3. REFERENCE-IMAGE INGEST (the multi-image intake):
-      the owner hands several reference images; Mirage turns
+      the project lead hands several reference images; Mirage turns
       each into a structured scene graph (objects, attributes,
       relations, entity ids) that enters the WORKER context as
       ~200-400 tokens of text. Reference images are understood
@@ -289,7 +289,7 @@ same change that adds it to the scene.")
 - The bridge already journals with state_hash and allow_save
   (cli-anything law: user's .blend never written without gate).
 
-## 8. Model tiers and the split (owner's directive)
+## 8. Model tiers and the split (project lead's directive)
 
   GUIDE (external, frontier, RARE):
     - intake: human need + multiple reference images
@@ -390,9 +390,9 @@ bpy number for flash-class models) to usable, the thesis holds.
 ## 13. Explicitly rejected alternatives
 
   - Replace Blender (sculta/vork route): rejects the capability
-    and the ecosystem; owner's goal is Blender stays relevant.
+    and the ecosystem; project lead's goal is Blender stays relevant.
   - Skills-only (EL4CTEO route): craft routing helps but bloats
-    (owner's finding; make-the-film's 36k-word skill LOST to 57
+    (project lead's finding; make-the-film's 36k-word skill LOST to 57
     lines). Skills ride ON the catalog, they are not the spine.
   - Fork-with-panel (loopcut route): 40 changed files, slow to
     track main; keep core changes minimal and upstream-able.

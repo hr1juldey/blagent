@@ -4,7 +4,7 @@ Companion to SYSTEM_DESIGN.md (v1 architecture). This document breaks the
 five declared unknowns down until each has a mechanism, a data structure,
 a workflow, a waste control, a failure mode, and a test. Written 2026-12-18.
 
-The unknowns, as stated by the owner:
+The unknowns, as stated by the project lead:
   U1. Style — how the agent approaches a look.
   U2. Camera — how the agent approaches a camera.
   U3. User interaction — how the user steers while the agent iterates.
@@ -13,7 +13,7 @@ The unknowns, as stated by the owner:
   U5. Gate design — how to design gates so the GATES THEMSELVES do not
       become the problem (hard gates fossilize when user needs change).
 
-One principle governs all five (the owner's ruling, made structural):
+One principle governs all five (the project lead's ruling, made structural):
 every soft concept (style, taste, framing, "good") is converted into a
 CONTRACT: measured numbers + a frozen reference + an escalation path to a
 human. The agent never guesses a soft concept; it executes a contract and
@@ -214,7 +214,7 @@ steer with one delta, verify journal continuity.
 
 ## 4. U4 — Waste control (the budget is turns, not renders)
 
-Renders are seconds (owner's ruling); the real costs are model turns,
+Renders are seconds (project lead's ruling); the real costs are model turns,
 context growth, and repeated work. Each gets an explicit cap:
 
   W-1 TURN BUDGET  one model call per intent (SD §1). Retry ladder per
@@ -249,7 +249,7 @@ waste is VISIBLE per project — the report exists before optimization.
 
 ## 5. U5 — Designing gates that do not become the problem
 
-The owner's warning: hard gates fossilize; when user needs change, the
+The project lead's warning: hard gates fossilize; when user needs change, the
 gate blocks the need instead of the defect. The design answer has seven
 parts:
 
