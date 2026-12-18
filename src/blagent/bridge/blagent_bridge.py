@@ -1474,7 +1474,80 @@ class BridgeStore:
         scene = bpy.data.scenes[0]
         return {"state_hash": self.state_hash(), "n_objects": len(objs),
                 "n_meshes": len(meshes), "objects": sorted(objs)[:24],
-                "render_engine": scene.render.engine}
+                "render_engine": scene.render.engine,
+                "audio_reflex": self._audio_reflex(scene)}
+
+    _cast_sig = None
+    _cast = {"speakers": [], "cameras": [], "lights": [], "geo": False}
+
+    def _audio_cast(self, scene):
+        """The perception cast, CACHED (owner: a huge depsgraph must
+        not be walked per beat). Rescan only when the object-count
+        signature changes; transform edits reuse the cached lists
+        (matrix_world reads are per-object, not O(world))."""
+        sig = (len(scene.objects),
+               scene.camera.name if scene.camera else None)
+        if sig != BridgeStore._cast_sig:
+            spk, cams, lights, geo = [], [], [], False
+            for o in scene.objects:
+                t = o.type
+                if t == "SPEAKER":
+                    spk.append(o)
+                elif t == "CAMERA":
+                    cams.append(o)
+                elif t == "LIGHT":
+                    lights.append(o)
+                elif t in ("MESH", "CURVE", "SURFACE", "FONT",
+                           "CURVES"):
+                    geo = True
+            BridgeStore._cast = {"speakers": spk, "cameras": cams,
+                                 "lights": lights, "geo": geo}
+            BridgeStore._cast_sig = sig
+        return BridgeStore._cast
+
+    def _audio_reflex(self, scene):
+        """Audio-stage reflexes on the LIVE graph (mirrors
+        engine/tier1.run_tier1_audio — the bridge is self-contained:
+        Blender's python has no pydantic). Speaker emission is local
+        -Z; camera looks along local -Z. Pure geometry, no vision,
+        cast-cached so world scale cannot slow the beat."""
+        import mathutils
+        fails = []
+        cast = self._audio_cast(scene)
+        cam = scene.camera
+        lights = cast["lights"]
+        if cast["geo"] and not lights:
+            fails.append({"gate": "lights_present",
+                          "detail": "geometry but zero lights — black "
+                                    "render; add key + practicals"})
+        for o in cast["speakers"]:
+            if cam is None:
+                continue
+            axis = (o.matrix_world.to_3x3() @
+                    mathutils.Vector((0, 0, -1))).normalized()
+            d = (cam.matrix_world.translation -
+                 o.matrix_world.translation).normalized()
+            dot = sum(axis[i] * d[i] for i in range(3))
+            if dot < 0.5:
+                how = ("down" if axis.z < -0.5 else
+                       "away" if dot < -0.2 else "sideways")
+                fails.append({
+                    "gate": "speaker_aim", "object": o.name,
+                    "detail": f"emission {how} (dot={dot:.2f} to "
+                              f"{cam.name})"})
+        if cam is not None and cast["speakers"]:
+            fwd = (cam.matrix_world.to_3x3() @
+                   mathutils.Vector((0, 0, -1))).normalized()
+            spk = cast["speakers"][0]
+            d = (spk.matrix_world.translation -
+                 cam.matrix_world.translation).normalized()
+            dot = sum(fwd[i] * d[i] for i in range(3))
+            if dot < 0.2:
+                fails.append({
+                    "gate": "camera_aim",
+                    "detail": f"camera {cam.name} faces away "
+                              f"from {spk.name} (dot={dot:.2f})"})
+        return {"ok": not fails, "failures": fails}
 
 
 IMPLS = {
