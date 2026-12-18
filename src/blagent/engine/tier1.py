@@ -1,13 +1,15 @@
-"""Tier-1 gates: pure code checks on audit numbers — fast, deterministic,
-zero tokens, zero pixels. Flat by design.
+"""Tier-1 gates: pure code checks on the scene tree — fast,
+deterministic, zero tokens, zero pixels. Flat by design.
 
-The audit numbers carry their coordinate space (world, post-modifier);
-the gates only ever judge those labeled numbers. Visual verdicts
-(Mirage crops) are Tier 2 and run rarely — milestones or owner's word.
+Input is a SceneAudit model (or a raw wire dict, coerced). Every check
+judges labeled world-space numbers. Visual verdicts (Mirage crops) are
+Tier 2 and run rarely — milestones or the owner's word.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional, Union
+
+from ..contract.scene import SceneAudit
 
 
 class Tier1Verdict:
@@ -25,49 +27,50 @@ class Tier1Verdict:
         return "TIER-1 FAIL | " + " | ".join(parts)
 
 
-def _objects(audit: dict[str, Any]) -> list[dict[str, Any]]:
-    return audit.get("entries", [])
+def _as_audit(audit: Union[SceneAudit, dict[str, Any]]) -> SceneAudit:
+    return audit if isinstance(audit, SceneAudit) else SceneAudit.from_audit(audit)
 
 
-def check_min_objects(audit: dict[str, Any], minimum: int) -> dict | None:
-    n = audit.get("n_audited", 0)
-    if n < minimum:
-        return {"gate": "min_objects", "detail": f"{n} < {minimum}"}
+def check_min_objects(audit: SceneAudit, minimum: int) -> Optional[dict]:
+    if audit.n_audited < minimum:
+        return {"gate": "min_objects", "detail": f"{audit.n_audited} < {minimum}"}
     return None
 
 
-def check_no_floor_penetration(audit: dict[str, Any]) -> dict | None:
-    bad = [i for i in audit.get("issues", []) if i.get("kind") == "below_floor"]
+def check_no_floor_penetration(audit: SceneAudit) -> Optional[dict]:
+    bad = audit.below_floor_objects()
     if bad:
-        first = bad[0]
+        first = audit.by_name(bad[0])
+        zmin = first.world.bounds.min.z if first else 0.0
         return {"gate": "floor", "detail": (
-            f"{first.get('object')} zmin {first.get('world_zmin')} "
-            f"< floor {first.get('floor_z')} ({len(bad)} total)")}
+            f"{bad[0]} zmin {zmin} < floor {audit.floor_z} "
+            f"({len(bad)} total)")}
     return None
 
 
-def check_max_overlaps(audit: dict[str, Any], maximum: int = 0) -> dict | None:
-    n = audit.get("n_bbox_overlaps", 0)
-    if n > maximum:
-        return {"gate": "overlaps", "detail": f"{n} bbox overlaps > {maximum}"}
+def check_max_overlaps(audit: SceneAudit, maximum: int = 0) -> Optional[dict]:
+    if audit.n_bbox_overlaps > maximum:
+        return {"gate": "overlaps",
+                "detail": f"{audit.n_bbox_overlaps} bbox overlaps > {maximum}"}
     return None
 
 
-def check_vertices_grew(audit: dict[str, Any], before: int) -> dict | None:
-    total = sum(e.get("evaluated_vertices", 0) for e in _objects(audit))
-    if total <= before:
-        return {"gate": "vertices_grew", "detail": f"{total} <= {before}"}
+def check_vertices_grew(audit: SceneAudit, before: int) -> Optional[dict]:
+    if audit.total_vertices <= before:
+        return {"gate": "vertices_grew",
+                "detail": f"{audit.total_vertices} <= {before}"}
     return None
 
 
-def run_tier1(audit: dict[str, Any], minimum: int = 1,
+def run_tier1(audit: Union[SceneAudit, dict[str, Any]], minimum: int = 1,
               max_overlaps: int = 0) -> Tier1Verdict:
     """Standard battery: objects exist, nothing below floor, overlaps
-    within budget. Every check is a world-space number from the audit."""
+    within budget. Every check is a world-space number from the tree."""
+    tree = _as_audit(audit)
     failures = []
-    for check in (check_min_objects(audit, minimum),
-                  check_no_floor_penetration(audit),
-                  check_max_overlaps(audit, max_overlaps)):
+    for check in (check_min_objects(tree, minimum),
+                  check_no_floor_penetration(tree),
+                  check_max_overlaps(tree, max_overlaps)):
         if check is not None:
             failures.append(check)
     return Tier1Verdict(not failures, failures)

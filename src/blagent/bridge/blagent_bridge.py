@@ -71,7 +71,9 @@ OPS = {
     "camera.add": {
         "args": {"name": ("str", None, False), "location": ("vec3", None, True),
                  "target": ("vec3", None, True),
-                 "focal_mm": ("float", (1.0, 1000.0), False)}
+                 "focal_mm": ("float", (1.0, 1000.0), False),
+                 "projection": ("enum", ("perspective", "orthographic"), False),
+                 "ortho_scale": ("float", (0.001, 100000.0), False)}
     },
     "light.add": {
         "args": {"kind": ("enum", ("point", "sun", "spot", "area"), True),
@@ -97,17 +99,24 @@ OPS = {
                  "input": ("str", None, True),
                  "value": ("float", (-1e9, 1e9), False),
                  "value_vec": ("vec3", None, False),
-                 "value_obj": ("selector", None, False)}
+                 "value_obj": ("selector", None, False),
+                 "input_index": ("float", (0.0, 63.0), False)}
     },
     "gn.link": {
         "args": {"group": ("selector", None, True), "from_node": ("str", None, True),
                  "from_socket": ("str", None, True), "to_node": ("str", None, True),
-                 "to_socket": ("str", None, True)}
+                 "to_socket": ("str", None, True),
+                 "from_index": ("float", (0.0, 63.0), False),
+                 "to_index": ("float", (0.0, 63.0), False)}
     },
     "gn.expose_param": {
         "args": {"group": ("selector", None, True), "node": ("str", None, True),
                  "socket": ("str", None, True), "name": ("str", None, False),
                  "kind": ("enum", ("float", "int", "vector"), False)}
+    },
+    "gn.set_attr": {
+        "args": {"group": ("selector", None, True), "node": ("str", None, True),
+                 "attr": ("str", None, True), "value": ("str", None, True)}
     },
     "gn.attach": {"args": {"target": ("selector", None, True), "group": ("str", None, True)}},
     "gn.set_modifier_param": {
@@ -346,6 +355,9 @@ class BridgeStore:
         bpy.ops.object.camera_add(location=loc, rotation=rot)
         cam = bpy.context.active_object
         cam.data.lens = args.get("focal_mm", 50.0)
+        if args.get("projection") == "orthographic":
+            cam.data.type = "ORTHO"
+            cam.data.ortho_scale = args.get("ortho_scale", 2.0)
         if args.get("name"):
             cam.name = args["name"]
         return {"changed": [cam.name]}
@@ -551,7 +563,7 @@ class BridgeStore:
         if node is None:
             raise Refusal(5, path="args.node", message=f"no node '{args['node']}'",
                           fix=did_you_mean(args["node"], tree.nodes.keys()))
-        socket = node.inputs.get(args["input"])
+        socket = self._sock(node.inputs, args["input"], args.get("input_index"))
         if socket is None:
             raise Refusal(5, path="args.input", message=f"no input '{args['input']}'",
                           fix=did_you_mean(args["input"], node.inputs.keys()))
@@ -580,8 +592,8 @@ class BridgeStore:
             if n is None:
                 raise Refusal(5, path=f"args.{key}", message=f"no node '{args[key]}'",
                               fix=did_you_mean(args[key], tree.nodes.keys()))
-        so = a.outputs.get(args["from_socket"])
-        si = b.inputs.get(args["to_socket"])
+        so = self._sock(a.outputs, args["from_socket"], args.get("from_index"))
+        si = self._sock(b.inputs, args["to_socket"], args.get("to_index"))
         for sock, key in ((so, "from_socket"), (si, "to_socket")):
             if sock is None:
                 raise Refusal(5, path=f"args.{key}", message=f"no socket '{args[key]}'",
@@ -589,6 +601,15 @@ class BridgeStore:
         tree.links.new(so, si)
         return {"changed": [f"{tree.name}: {args['from_node']}.{args['from_socket']}"
                             f" -> {args['to_node']}.{args['to_socket']}"]}
+
+    @staticmethod
+    def _sock(coll, name, index):
+        """Socket by name, or by INDEX when names are ambiguous (Math
+        nodes have two inputs both called 'Value' — the second is
+        unreachable by name). Generic primitive completeness."""
+        if index is not None and int(index) >= 0:
+            return coll[int(index)]
+        return coll.get(name)
 
     def op_gn_expose_param(self, args):
         tree = self._gn_tree(args["group"])
@@ -611,6 +632,23 @@ class BridgeStore:
             g_in.location = (-400, 0)
         tree.links.new(g_in.outputs.get(name), socket)
         return {"changed": [f"{tree.name}.{name}"]}
+
+    def op_gn_set_attr(self, args):
+        """Raw-primitive node attribute (operation/data_type/input_type).
+        Needed so derived dimensions (Length/2, A-2*t) can be built as
+        math chains — the core of semantic decomposition."""
+        allowed = ("operation", "data_type", "input_type")
+        attr = args["attr"]
+        if attr not in allowed:
+            raise Refusal(3, path="args.attr",
+                          message=f"attr must be one of {allowed}")
+        tree = self._gn_tree(args["group"])
+        node = tree.nodes.get(args["node"])
+        if node is None:
+            raise Refusal(5, path="args.node", message=f"no node '{args['node']}'",
+                          fix=did_you_mean(args["node"], tree.nodes.keys()))
+        setattr(node, attr, args["value"])
+        return {"changed": [f"{tree.name}.{args['node']}.{attr}={args['value']}"]}
 
     def op_gn_attach(self, args):
         target_name = self.resolve(args["target"])[0]
@@ -718,6 +756,7 @@ IMPLS = {
     "gn.set_param": BridgeStore.op_gn_set_param,
     "gn.link": BridgeStore.op_gn_link,
     "gn.expose_param": BridgeStore.op_gn_expose_param,
+    "gn.set_attr": BridgeStore.op_gn_set_attr,
     "gn.attach": BridgeStore.op_gn_attach,
     "gn.set_modifier_param": BridgeStore.op_gn_set_modifier_param,
     "gn.stats": BridgeStore.op_gn_stats,

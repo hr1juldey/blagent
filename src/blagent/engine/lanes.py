@@ -112,9 +112,11 @@ def build_host(lane_ops: list[dict[str, Any]]) -> dict[str, Callable[..., Any]]:
     stats = lambda target: \
         lane_ops.append({"op": "gn.stats",
                          "args": {"target": {"kind": "named", "value": target}}}) or True
+    emit = lambda name, args: \
+        lane_ops.append({"op": name, "args": args}) or True
     return {"add": add, "paint": paint, "place": place, "camera": camera,
             "sun": sun, "scatter": scatter, "gnpipe": gnpipe, "tune": tune,
-            "stats": stats}
+            "stats": stats, "emit": emit}
 
 
 # ----------------------------------------------------------------------------
