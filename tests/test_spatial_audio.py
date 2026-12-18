@@ -1,0 +1,119 @@
+"""Spatial audio tests (owner order 18 Dec): directionality, ray
+tracing, another-room occlusion, proximity, mixed directions."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import numpy as np  # noqa: E402
+
+from blagent.engine.audio import (SPEED_OF_SOUND,  # noqa: E402
+                                  AudioRayTracer, binaural_stereo,
+                                  box_room, convolve_stereo,
+                                  two_room_box)
+
+
+def test_direction_recorded_on_events():
+    mesh = box_room()
+    tr = AudioRayTracer(mesh, n_rays=8000, max_reflections=1)
+    ev = tr.impulse_response((1.0, 1.0, 1.5), (3.0, 4.0, 1.5))
+    assert ev
+    d0 = np.asarray(ev[0]["direction"])
+    assert abs(np.linalg.norm(d0) - 1.0) < 1e-6
+    # arrival-from points from the listener TOWARD the source:
+    # source at (1,1), listener at (3,4) -> mostly -x and -y
+    assert d0[0] < -0.4 and d0[1] < -0.4
+
+
+def test_direction_distinguishes_sides():
+    mesh = box_room()
+    tr = AudioRayTracer(mesh, n_rays=8000, max_reflections=0)
+    # listener at center; source to the LEFT (-x) vs RIGHT (+x)
+    left = tr.impulse_response((0.5, 2.5, 1.5), (2.0, 2.5, 1.5))[0]
+    right = tr.impulse_response((3.5, 2.5, 1.5), (2.0, 2.5, 1.5))[0]
+    d_left = np.asarray(left["direction"])
+    d_right = np.asarray(right["direction"])
+    assert d_left[0] < -0.5, d_left
+    assert d_right[0] > 0.5, d_right
+
+
+def test_two_room_occlusion_attenuates():
+    """Voice from ANOTHER ROOM: direct path blocked; only doorway
+    paths survive — energy must drop vs the open room at the same
+    straight distance."""
+    open_room = box_room(size=(8.0, 4.0, 3.0))
+    walled = two_room_box(size=(8.0, 4.0, 3.0))
+    src = (1.0, 2.0, 1.5)          # room A, off the door axis
+    lis = (6.0, 3.0, 1.5)          # room B
+    tr_o = AudioRayTracer(open_room, n_rays=20000, max_reflections=2)
+    tr_w = AudioRayTracer(walled, n_rays=20000, max_reflections=3)
+    e_o = sum(sum(e["energy_8band"]) for e in
+              tr_o.impulse_response(src, lis))
+    e_w = sum(sum(e["energy_8band"]) for e in
+              tr_w.impulse_response(src, lis))
+    # occluded must be clearly weaker than line-of-sight
+    assert e_w < 0.75 * e_o, (e_w, e_o)
+
+
+def test_two_room_no_direct_event():
+    walled = two_room_box()
+    tr = AudioRayTracer(walled, n_rays=20000, max_reflections=3)
+    ev = tr.impulse_response((1.0, 3.5, 1.5), (6.0, 3.0, 1.5))
+    orders = [e["order"] for e in ev]
+    assert 0 not in orders, "a direct path cannot exist through a wall"
+    assert orders, "doorway reflections must carry the sound"
+
+
+def test_proximity_energy_ratio():
+    """Coming close: 1 m vs 6 m same axis — closer is louder."""
+    mesh = box_room(size=(10.0, 4.0, 3.0))
+    tr = AudioRayTracer(mesh, n_rays=8000, max_reflections=0)
+    lis = (5.0, 2.0, 1.5)
+    near = tr.impulse_response((6.0, 2.0, 1.5), lis)[0]
+    far = tr.impulse_response((9.0, 2.0, 1.5), lis)[0]
+    e_near = sum(near["energy_8band"])
+    e_far = sum(far["energy_8band"])
+    assert e_near > e_far * 2, (e_near, e_far)
+    # delays match geometry
+    d_near = np.linalg.norm(np.subtract((6.0, 2.0, 1.5), lis))
+    d_far = np.linalg.norm(np.subtract((9.0, 2.0, 1.5), lis))
+    assert abs(near["delay_s"] - d_near / SPEED_OF_SOUND) < 0.02
+    assert abs(far["delay_s"] - d_far / SPEED_OF_SOUND) < 0.02
+
+
+def test_binaural_stereo_lateral_balance():
+    mesh = box_room(size=(10.0, 6.0, 3.0))
+    tr = AudioRayTracer(mesh, n_rays=8000, max_reflections=0)
+    lis = (5.0, 3.0, 1.5)
+    right_ev = tr.impulse_response((7.0, 3.0, 1.5), lis)
+    left_ev = tr.impulse_response((3.0, 3.0, 1.5), lis)
+    Lr, Rr = binaural_stereo(right_ev)
+    Ll, Rl = binaural_stereo(left_ev)
+    # source on the right -> R channel energy dominates
+    assert Rr.sum() > Lr.sum()
+    # source on the left -> L channel energy dominates
+    assert Ll.sum() > Rl.sum()
+
+
+def test_mixed_scene_renders_to_stereo():
+    """Voice inside + noise outside + SFX from a side, all ray-traced
+    and mixed into one stereo timeline."""
+    walled = two_room_box()
+    dry = np.zeros(48000)
+    dry[1000] = 1.0
+    voice = AudioRayTracer(walled, n_rays=6000,
+                           max_reflections=2).impulse_response(
+        (1.0, 1.0, 1.5), (6.0, 2.0, 1.5))
+    noise = AudioRayTracer(walled, n_rays=6000,
+                           max_reflections=1).impulse_response(
+        (7.5, 1.0, 1.5), (6.0, 2.0, 1.5))
+    stereo_v = convolve_stereo(dry, voice)
+    stereo_n = convolve_stereo(dry, noise)
+    mix = stereo_v * 1.0 + stereo_n * 0.5
+    assert mix.shape == (48000, 2)
+    assert np.abs(mix).sum() > 0
+    # the two sources arrive from different directions: channel
+    # balances must differ
+    bal_v = stereo_v[:, 0].sum() / max(stereo_v[:, 1].sum(), 1e-12)
+    bal_n = stereo_n[:, 0].sum() / max(stereo_n[:, 1].sum(), 1e-12)
+    assert abs(bal_v - bal_n) > 0.2, (bal_v, bal_n)

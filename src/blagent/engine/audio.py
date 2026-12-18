@@ -130,10 +130,26 @@ class AudioRayTracer:
             lands = enters & (d < t_hit)
             if lands.any():
                 frac = energy[lands].sum(axis=0)
+                dirs_hit = dirs[lands]
+                # mean arrival DIRECTION (points from listener back
+                # along the ray) — the binaural tier's input for ITD/
+                # ILD; unit vector, robust to cancellation by median
+                # per axis.
+                med_dir = np.median(dirs_hit, axis=0)
+                n = np.linalg.norm(med_dir)
+                if n < 1e-9:
+                    med_dir = dirs_hit.mean(axis=0)
+                    n = np.linalg.norm(med_dir)
+                # ARRIVAL-FROM direction: points from the listener
+                # TOWARD where the sound came from (opposite of the
+                # ray's propagation direction) — the intuitive input
+                # for binaural ITD/ILD.
+                arr = -med_dir / max(n, 1e-12)
                 events.append({"order": order,
                                "delay_s": float(np.median(
                                    path[lands] + d[lands]) / SPEED_OF_SOUND),
-                               "energy_8band": frac.tolist()})
+                               "energy_8band": frac.tolist(),
+                               "direction": arr.tolist()})
             alive = np.isfinite(t_hit)
             if not alive.any():
                 break
@@ -183,6 +199,86 @@ def image_source_delays(source, listener, size, order=1):
         out += [float(np.linalg.norm(l - m) / SPEED_OF_SOUND)
                 for m in mirrors]
     return sorted(out)
+
+
+def two_room_box(size=(8.0, 4.0, 3.0), doorway=(3.5, 0.9, 2.1, 2.1),
+                 absorption=None) -> MeshScene:
+    """Two rooms sharing a solid partition with a doorway hole (the
+    'talking from another room' test). doorway = (wall_x, hy0, hy1,
+    hz1): the hole spans y in [hy0, hy1], z from 0 (floor) to hz1."""
+    absorption = absorption if absorption is not None else np.full(
+        N_BANDS, 0.1)
+    w, d, h = size
+    wx, hy0, hy1, hz1 = doorway
+    V = np.array([
+        [0, 0, 0], [w, 0, 0], [w, d, 0], [0, d, 0],
+        [0, 0, h], [w, 0, h], [w, d, h], [0, d, h],
+        # partition outline corners
+        [wx, 0, 0], [wx, d, 0], [wx, 0, h], [wx, d, h],
+        # hole bottom corners (floor level)
+        [wx, hy0, 0], [wx, hy1, 0],
+        # hole top corners (lintel level)
+        [wx, hy0, hz1], [wx, hy1, hz1],
+    ], dtype=float)
+    faces = [
+        (0, 3, 2), (0, 2, 1),   # floor
+        (4, 5, 6), (4, 6, 7),   # ceiling
+        (0, 1, 5), (0, 5, 4),   # -x wall
+        (1, 2, 6), (1, 6, 5),   # +x wall
+        (2, 3, 7), (2, 7, 6),   # +y wall
+        (3, 0, 4), (3, 4, 7),   # -y wall
+        # partition, panel left of the hole (y in 0..hy0, full height)
+        (8, 12, 14), (8, 14, 10),
+        # partition, panel right of the hole (y in hy1..d, full height)
+        (13, 9, 11), (13, 11, 15),
+        # lintel above the hole (y in hy0..hy1, z in hz1..h)
+        (14, 15, 11), (14, 11, 10),
+    ]
+    ab = np.array([absorption] * len(faces))
+    return MeshScene(V, np.array(faces), ab)
+
+
+def binaural_stereo(events, sr: int = 48000,
+                    head_width_m: float = 0.175) -> tuple:
+    """v0 binaural: per-event ITD (side delay from arrival azimuth)
+    + ILD (contralateral shadow ~4 dB HF-weighted). Returns (L_ir,
+    R_ir) as sample arrays — convolve dry with each for a stereo
+    render. Full HRTF comes later; this is the physically-plausible
+    placeholder with the same event structure."""
+    ir_len = int(max(e["delay_s"] for e in events) * sr) + int(
+        0.001 * sr)
+    L = np.zeros(ir_len)
+    R = np.zeros(ir_len)
+    itd_max = head_width_m / SPEED_OF_SOUND  # ~0.5 ms
+    for e in events:
+        d = np.asarray(e["direction"], dtype=float)
+        # azimuth: lateral component vs forward (+y forward, x lateral)
+        lateral = d[0] / max(np.linalg.norm(d), 1e-12)
+        i = int(e["delay_s"] * sr)
+        e_energy = float(np.mean(e["energy_8band"]))
+        # source at +x -> arrives moving -x -> shadow on LEFT ear
+        shadow = 10 ** (-4.0 / 20.0)  # ~4 dB
+        if lateral > 0:      # arrival direction leans +x: louder right
+            R_i, L_i = i, i + int(itd_max * lateral * sr)
+            R_g, L_g = 1.0, shadow ** abs(lateral)
+        else:
+            L_i, R_i = i, i - int(itd_max * lateral * sr)
+            L_g, R_g = 1.0, shadow ** abs(lateral)
+        for idx, gain, ch in ((L_i, L_g, L), (R_i, R_g, R)):
+            if 0 <= idx < len(ch):
+                ch[idx] += e_energy * gain
+    return L, R
+
+
+def convolve_stereo(dry: np.ndarray, events, sr: int = 48000):
+    L, R = binaural_stereo(events, sr=sr)
+    n = len(dry)
+    nfft = 1 << (n + max(len(L), len(R))).bit_length()
+    sl = np.fft.rfft(dry, nfft) * np.fft.rfft(L, nfft)
+    sr_ = np.fft.rfft(dry, nfft) * np.fft.rfft(R, nfft)
+    left = np.fft.irfft(sl, nfft)[:n]
+    right = np.fft.irfft(sr_, nfft)[:n]
+    return np.stack([left, right], axis=1)
 
 
 def convolve(dry: np.ndarray, events, sr: int = 48000) -> np.ndarray:
