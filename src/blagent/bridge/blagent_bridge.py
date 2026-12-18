@@ -98,6 +98,10 @@ OPS = {
     "gp.read": {
         "args": {"target": ("selector", None, True)}, "reads": True
     },
+    "ui.editor": {
+        "args": {"type": ("enum", ("SEQUENCE_EDITOR", "DOPESHEET_EDITOR",
+                                   "VIEW_3D", "IMAGE_EDITOR"), False)}
+    },
     "vse.state": {
         "args": {"scene": ("str", None, False)}, "reads": True
     },
@@ -950,6 +954,35 @@ class BridgeStore:
                 removed += 1
         return {"changed": [f"{se.id_data.name}: cleared {removed} strips"]}
 
+    def op_ui_editor(self, args):
+        """Switch a screen area to an editor type (GUI only; a generic
+        viewport primitive like the redraw helpers — lets the director
+        put the VSE on screen while the owner watches)."""
+        if bpy.app.background:
+            raise Refusal(5, path="type",
+                          message="ui.editor is GUI-only (headless has no areas)")
+        want = args.get("type", "SEQUENCE_EDITOR")
+        areas = _screen_areas()
+        if not areas:
+            raise Refusal(5, path="type", message="no screen areas")
+        # prefer the timeline area, then any non-primary area
+        pri = {"VIEW_3D", "OUTLINER", "PROPERTIES", "FILE_BROWSER"}
+        pick = None
+        for a in areas:
+            if a.type == "DOPESHEET_EDITOR":
+                pick = a
+                break
+        if pick is None:
+            for a in areas:
+                if a.type not in pri:
+                    pick = a
+                    break
+        if pick is None:
+            pick = areas[-1]
+        pick.type = want
+        _tag_redraw_3d()
+        return {"changed": [f"area -> {want}"]}
+
     def op_vse_state(self, args):
         sc, se = self._vse(args.get("scene"))
         strips = [{"name": st.name, "type": st.type, "channel": int(st.channel),
@@ -1048,6 +1081,7 @@ IMPLS = {
     "gn.scatter_instances": BridgeStore.op_gn_scatter,
     "gn.new_group": BridgeStore.op_gn_new_group,
     "vse.state": BridgeStore.op_vse_state,
+    "ui.editor": BridgeStore.op_ui_editor,
     "gp.trace_image": BridgeStore.op_gp_trace_image,
     "gp.read": BridgeStore.op_gp_read,
     "vse.clear": BridgeStore.op_vse_clear,
