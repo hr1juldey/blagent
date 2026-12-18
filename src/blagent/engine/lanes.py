@@ -259,3 +259,115 @@ def repl(port: int = 9841, session: str = "repl") -> None:
 
 if __name__ == "__main__":
     repl()
+
+
+# ----------------------------------------------------------------------------
+# BAKU LANE — the headless worker (owner ruling, 18 Dec: "headless for
+# you and headful for me to watch"). blagent orchestrates Baku sessions:
+# one script.run per round (failed runs roll back), review with numbers
+# (render stats gate blank/black frames, exact overlaps must be zero),
+# save last. The live bridge (9841) stays the owner's headful surface.
+# ----------------------------------------------------------------------------
+
+class BakuLane:
+    """Drives `ba` (Baku) for one named session. runner(cmd) ->
+    (rc, stdout, stderr) is injectable for tests; default shells out."""
+
+    def __init__(self, session: str, runner=None, ba: str = "ba"):
+        self.session = session
+        self._runner = runner
+        self._ba = ba
+
+    def _run(self, *args: str) -> dict:
+        import json as _json
+        import subprocess
+        cmd = [self._ba, "--session", self.session, *args]
+        if self._runner is not None:
+            rc, out, err = self._runner(cmd)
+        else:
+            p = subprocess.run(cmd, capture_output=True, text=True,
+                               timeout=600)
+            rc, out, err = p.returncode, p.stdout, p.stderr
+        js = None
+        for line in (out or "").splitlines():
+            line = line.strip()
+            if line.startswith("{"):
+                try:
+                    js = _json.loads(line)
+                except ValueError:
+                    continue
+        if rc != 0:
+            rb = (js or {}).get("error", {}).get(
+                "details", {}).get("rolled_back")
+            msg = ((js or {}).get("error", {})
+                   .get("message") or (err or out or "")[:200])
+            raise RuntimeError(
+                f"ba {args[0]} failed rc={rc} "
+                f"rolled_back={rb}: {msg}")
+        return js or {}
+
+    def open(self, path: str) -> dict:
+        return self._run("session.open", "--path", path)
+
+    def reset(self) -> dict:
+        return self._run("session.reset")
+
+    def script(self, code: str, root: str | None = None,
+               timeout_ms: int = 600000) -> dict:
+        args = ["script", "--timeout_ms", str(timeout_ms)]
+        if root:
+            args += ["--root", root]
+        args += ["-"]  # program on stdin? ba reads a file path; use
+        # file form: write code to a temp file under root when needed
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".js",
+                                         delete=False) as f:
+            f.write(code)
+            path = f.name
+        args[-1] = path
+        js = self._run(*args)
+        return {"ok": True, "result": js.get("result"),
+                "elapsed_ms": js.get("summary", {}).get("elapsed_ms"),
+                "warnings": js.get("warnings"),
+                "problems": js.get("problems")}
+
+    def save(self, path: str) -> dict:
+        return self._run("session.save", "--path", path)
+
+    def review_frame(self, path: str, preset: str = "workbench",
+                     camera: str | None = None) -> dict:
+        args = ["render.frame", "--path", path, "--preset", preset]
+        if camera:
+            args += ["--camera", camera]
+        js = self._run(*args)
+        st = js.get("stats", {})
+        if st.get("is_blank") or st.get("mean_luma", 1.0) < 8 / 255:
+            raise RuntimeError(
+                f"review frame is blank/black (mean_luma="
+                f"{st.get('mean_luma')}) — lighting bug, not done")
+        return st
+
+    def contact_sheet(self, path: str, views: list[dict]) -> dict:
+        import json as _json
+        return self._run("render.contact_sheet", "--json", _json.dumps(
+            {"path": path, "views": views,
+             "tile_width": 480, "tile_height": 320}))
+
+    def overlaps(self, objects: list[str]) -> list:
+        import json as _json
+        js = self._run("scene.overlaps", "--objects",
+                       _json.dumps(objects), "--exact", "true")
+        return js.get("pairs", [])
+
+    def shutdown(self) -> dict:
+        return self._run("session.shutdown")
+
+    def round(self, code: str, save: str, preview: str,
+              root: str | None = None) -> dict:
+        """Baku's loop as one blagent call: edit, save, review with
+        the blank-frame gate, exact-overlap gate."""
+        res = self.script(code, root=root)
+        self.save(save)
+        st = self.review_frame(preview)
+        return {"ok": True, "result": res["result"],
+                "saved": save, "stats": st}

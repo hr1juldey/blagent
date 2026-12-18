@@ -26,6 +26,7 @@ Disk writes happen only through allow_save (scene) and render outs.
 Everything happens in the ONE open .blend file.
 """
 import bpy
+import mathutils
 import json
 import hashlib
 import math
@@ -124,6 +125,34 @@ OPS = {
     },
     "file.save_as": {
         "args": {"path": ("str", None, True)}
+    },
+    "solid.box": {
+        "args": {"name": ("str", None, True),
+                 "size": ("vec3", None, True),
+                 "at": ("vec3", None, False),
+                 "material": ("str", None, False)}
+    },
+    "solid.boolean": {
+        "args": {"target": ("str", None, True),
+                 "cutter": ("str", None, True),
+                 "operation": ("enum", ["cut", "union", "intersect"],
+                               True),
+                 "keep_cutter": ("int", (0, 1), False)}
+    },
+    "mesh.verify": {
+        "args": {"targets": ("list", None, False)}
+    },
+    "contact.check": {
+        "args": {"pairs": ("list", None, True)}
+    },
+    "script.run": {
+        "args": {"code": ("str", None, True),
+                 "rollback": ("int", (0, 1), False)}
+    },
+    "review.frame": {
+        "args": {"path": ("str", None, True),
+                 "camera": ("str", None, False),
+                 "engine": ("enum", ["workbench", "eevee"], False)}
     },
     "object.delete": {
         "args": {"targets": ("list", None, True),
@@ -1397,6 +1426,216 @@ class BridgeStore:
                                                                     s.frame_start))]
         return {"scene": sc.name, "n_strips": len(strips), "strips": strips}
 
+    def op_solid_box(self, args):
+        """A CLOSED solid: bmesh cube scaled to size, centered at
+        'at'. The substrate of the native CSG layer (defeat-sculta
+        law: solids + strict gate + contact critique, all in Blender)."""
+        import bmesh
+        import mathutils
+        name = args["name"]
+        size = args["size"]
+        at = args.get("at", (0.0, 0.0, 0.0))
+        me = bpy.data.meshes.new(name)
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=mathutils.Vector(size),
+                        verts=bm.verts)
+        bm.to_mesh(me)
+        bm.free()
+        ob = bpy.data.objects.new(name, me)
+        ob.location = at
+        bpy.context.scene.collection.objects.link(ob)
+        mat = args.get("material")
+        if mat and mat in bpy.data.materials:
+            me.materials.append(bpy.data.materials[mat])
+        return {"changed": [name], "solid": True}
+
+    def op_solid_boolean(self, args):
+        """Exact-solver boolean (cut/union/intersect), applied, cutter
+        consumed. Closure-preserving on manifold inputs."""
+        target = self._objs()[args["target"]]
+        cutter = self._objs()[args["cutter"]]
+        opmap = {"cut": "DIFFERENCE", "union": "UNION",
+                 "intersect": "INTERSECT"}
+        mod = target.modifiers.new("blagent_bool", "BOOLEAN")
+        mod.operation = opmap[args["operation"]]
+        mod.solver = "EXACT"
+        mod.object = cutter
+        with bpy.context.temp_override(
+                active_object=target, object=target,
+                selected_objects=[target],
+                selected_editable_objects=[target]):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        changed = [target.name]
+        if not args.get("keep_cutter"):
+            bpy.data.objects.remove(cutter, do_unlink=True)
+        return {"changed": changed}
+
+    def op_mesh_verify(self, args):
+        """THE STRICT GATE: every mesh part must be closed (0 boundary
+        edges), manifold (0 non-manifold edges), positive volume.
+        Refuses with the per-part numbers otherwise — the native
+        equivalent of sculta --strict."""
+        import bmesh
+        names = args.get("targets") or [
+            n for n, o in self._objs().items() if o.type == "MESH"]
+        report, ok = {}, True
+        for n in names:
+            ob = self._objs().get(n)
+            if ob is None or ob.type != "MESH":
+                continue
+            bm = bmesh.new()
+            bm.from_mesh(ob.data)
+            boundary = sum(1 for e in bm.edges
+                           if len(e.link_faces) < 2)
+            nonman = sum(1 for e in bm.edges if not e.is_manifold)
+            vol = bm.calc_volume(signed=True)
+            bm.free()
+            part_ok = boundary == 0 and nonman == 0 and vol > 0
+            report[n] = {"boundary_edges": boundary,
+                         "non_manifold_edges": nonman,
+                         "volume": round(vol, 6),
+                         "watertight": part_ok}
+            ok = ok and part_ok
+        if not ok:
+            bad = {n: r for n, r in report.items()
+                   if not r["watertight"]}
+            raise Refusal(6, op="mesh.verify",
+                          message="non-watertight parts: "
+                                  + json.dumps(bad, default=str)[:400],
+                          fix="close the mesh (boolean the parts; "
+                              "no surface pieces)")
+        return {"verified": report}
+
+    def op_contact_check(self, args):
+        """THE CONTACT CRITIQUE: pairs -> Intersecting / FlushContact
+        / Gap(min_distance), via BVH overlap + nearest sampling.
+        Native equivalent of sculta --critique contacts."""
+        import mathutils
+        from mathutils.bvhtree import BVHTree
+        deps = bpy.context.evaluated_depsgraph_get()
+        out = []
+        for pair in args["pairs"]:
+            a, b = pair
+            oa, ob_ = self._objs()[a], self._objs()[b]
+            ta = BVHTree.FromObject(oa, deps)
+            tb = BVHTree.FromObject(ob_, deps)
+            ov = ta.overlap(tb)
+            dmin = None
+            if not ov:
+                mw = oa.matrix_world
+                step = max(1, len(oa.data.vertices) // 200)
+                for i in range(0, len(oa.data.vertices), step):
+                    p = mw @ oa.data.vertices[i].co
+                    hit = tb.find_nearest(p)
+                    if hit[0] is not None:
+                        d = hit[3]
+                        dmin = d if dmin is None else min(dmin, d)
+            if ov:
+                # overlap() counts coplanar face-touch too; a REAL
+                # penetration has vertices of A strictly inside B.
+                inside = 0
+                mw = oa.matrix_world
+                verts = oa.data.vertices
+                step = max(1, len(verts) // 200)
+                origin = mathutils.Vector((0, 0, 0))
+                d = mathutils.Vector((1, 0, 0))
+                for i in range(0, len(verts), step):
+                    p = mw @ verts[i].co
+                    crossings, t = 0, 0.0
+                    q = p + d * 1e-5
+                    for _ in range(64):
+                        hit = tb.ray_cast(q, d)
+                        if hit[0] is None:
+                            break
+                        crossings += 1
+                        q = hit[0] + d * 1e-5
+                    if crossings % 2 == 1:
+                        inside += 1
+                kind = ("Intersecting" if inside
+                        else "FlushContact")
+            elif dmin is not None and dmin < 1e-4:
+                kind = "FlushContact"
+            else:
+                kind = "Gap"
+            out.append({"a": a, "b": b, "kind": kind,
+                        "min_distance": (None if dmin is None
+                                         else round(dmin, 6))})
+        return {"contacts": out}
+
+    def op_script_run(self, args):
+        """Baku's core, ported: run arbitrary bpy Python against the
+        LIVE scene. Rollback (default ON): on exception the scene is
+        restored from a pre-run snapshot, so failure never leaves
+        garbage (the cage-bar lesson). Returns the script's returned
+        value (must be JSON-serializable)."""
+        code = args["code"]
+        rollback = args.get("rollback", 1)
+        snap = None
+        if rollback:
+            import tempfile
+            fd, snap = tempfile.mkstemp(suffix=".blend")
+            import os
+            os.close(fd)
+            bpy.ops.wm.save_as_mainfile(filepath=snap, copy=True)
+        ns = {"bpy": bpy, "mathutils": mathutils,
+              "result": None, "__name__": "blagent_script"}
+        try:
+            exec(compile(code, "<script.run>", "exec"), ns)
+            out = ns.get("result")
+            return {"changed": ["script"], "result": out}
+        except Exception as e:
+            if rollback and snap:
+                bpy.ops.wm.open_mainfile(filepath=snap)
+            raise Refusal(6, op="script.run",
+                          message=f"script failed, rolled back: "
+                                  f"{type(e).__name__}: {e}"[:400],
+                          fix="fix the script; the scene is restored")
+
+    def op_review_frame(self, args):
+        """Baku's review, ported: render a still with the stats gate.
+        Blank/black frames (mean luma < 8/255) REFUSE — a black frame
+        means no light, never 'done' (embodiment law)."""
+        import os
+        import numpy as _np
+        path = args["path"]
+        scene = bpy.data.scenes[0]
+        cam_name = args.get("camera")
+        prev_cam = scene.camera
+        if cam_name and cam_name in bpy.data.objects:
+            scene.camera = bpy.data.objects[cam_name]
+        prev_engine = scene.render.engine
+        prev_res = (scene.render.resolution_x,
+                    scene.render.resolution_y,
+                    scene.render.resolution_percentage)
+        scene.render.engine = ("BLENDER_WORKBENCH"
+                               if args.get("engine", "workbench")
+                               == "workbench" else "BLENDER_EEVEE")
+        scene.render.resolution_x, scene.render.resolution_y = 640, 360
+        scene.render.resolution_percentage = 100
+        scene.render.filepath = path
+        scene.render.image_settings.file_format = "PNG"
+        try:
+            bpy.ops.render.render(write_still=True)
+        finally:
+            scene.camera = prev_cam
+            scene.render.engine = prev_engine
+            (scene.render.resolution_x,
+             scene.render.resolution_y,
+             scene.render.resolution_percentage) = prev_res
+        img = bpy.data.images.load(path)
+        px = _np.array(img.pixels[:], dtype=_np.float32)
+        lum = px.reshape(-1, 4)[:, :3].mean()
+        bpy.data.images.remove(img)
+        if lum < 8 / 255:
+            raise Refusal(6, op="review.frame",
+                          message=f"frame is blank/black (mean luma "
+                                  f"{lum:.3f}) — lighting bug",
+                          fix="add key + practicals (embodiment law)")
+        return {"changed": [path], "path": path,
+                "stats": {"mean_luma": round(float(lum), 4),
+                          "bytes": os.path.getsize(path)}}
+
     def op_scene_audit(self, args):
         """Tier-1 eyes: deterministic numbers, no pixels, no model.
 
@@ -1565,6 +1804,12 @@ IMPLS = {
     "material.read": BridgeStore.op_material_read,
     "scene.set_camera": BridgeStore.op_scene_set_camera,
     "file.save_as": BridgeStore.op_file_save_as,
+    "solid.box": BridgeStore.op_solid_box,
+    "solid.boolean": BridgeStore.op_solid_boolean,
+    "mesh.verify": BridgeStore.op_mesh_verify,
+    "contact.check": BridgeStore.op_contact_check,
+    "script.run": BridgeStore.op_script_run,
+    "review.frame": BridgeStore.op_review_frame,
     "object.delete": BridgeStore.op_object_delete,
     "curve.new": BridgeStore.op_curve_new,
     "audio.export_scene": BridgeStore.op_audio_export_scene,
