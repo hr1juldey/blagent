@@ -29,6 +29,7 @@ import bpy
 import json
 import hashlib
 import math
+import os
 import queue
 import socketserver
 import threading
@@ -86,6 +87,32 @@ OPS = {
                  "density": ("float", (0.0, 100000.0), False),
                  "scale_min": ("float", (0.001, 1000.0), False),
                  "scale_max": ("float", (0.001, 1000.0), False)}
+    },
+    "vse.state": {
+        "args": {"scene": ("str", None, False)}, "reads": True
+    },
+    "vse.add_scene_strip": {
+        "args": {"scene": ("str", None, False), "source": ("str", None, True),
+                 "name": ("str", None, False),
+                 "channel": ("float", (1.0, 128.0), False),
+                 "frame_start": ("float", (0.0, 100000.0), True),
+                 "frame_end": ("float", (0.0, 100000.0), False)}
+    },
+    "vse.add_sound_strip": {
+        "args": {"scene": ("str", None, False), "path": ("str", None, True),
+                 "name": ("str", None, False),
+                 "channel": ("float", (1.0, 128.0), False),
+                 "frame_start": ("float", (0.0, 100000.0), True)}
+    },
+    "vse.add_color_strip": {
+        "args": {"scene": ("str", None, False), "name": ("str", None, False),
+                 "color": ("vec3", None, False),
+                 "channel": ("float", (1.0, 128.0), False),
+                 "frame_start": ("float", (0.0, 100000.0), True),
+                 "frame_end": ("float", (0.0, 100000.0), True)}
+    },
+    "scene.new": {
+        "args": {"name": ("str", None, True)}
     },
     "gn.new_group": {"args": {"name": ("str", None, True)}},
     "gn.add_node": {
@@ -242,12 +269,18 @@ class BridgeStore:
         return h.hexdigest()[:12]
 
     def snapshot(self):
-        snap = {"groups": {t.name for t in bpy.data.node_groups}, "objs": {}}
+        snap = {"groups": {t.name for t in bpy.data.node_groups}, "objs": {},
+                "scenes": {s.name for s in bpy.data.scenes}, "strips": {}}
         for name, o in self._objs().items():
             snap["objs"][name] = {"location": list(o.location),
                                   "rotation": list(o.rotation_euler),
                                   "scale": list(o.scale),
                                   "mods": [m.name for m in o.modifiers]}
+        for sc in bpy.data.scenes:
+            se = sc.sequence_editor
+            if se is not None:
+                snap["strips"][sc.name] = {(st.name, int(st.channel))
+                                           for st in self._vse_strips(se)}
         return snap
 
     def rollback(self, snap):
@@ -263,6 +296,24 @@ class BridgeStore:
             for m in list(o.modifiers):  # remove modifiers the plan added
                 if m.name not in rec["mods"]:
                     o.modifiers.remove(m)
+        # remove strips the plan added (VSE lanes are transaction-covered)
+        for sc in bpy.data.scenes:
+            se = sc.sequence_editor
+            if se is None:
+                continue
+            keep = snap["strips"].get(sc.name, set())
+            for st in list(self._vse_strips(se)):
+                if (st.name, int(st.channel)) not in keep:
+                    try:
+                        se.sequences.remove(st)
+                    except Exception:
+                        pass
+        for sc in list(bpy.data.scenes):  # remove scenes the plan added
+            if sc.name not in snap["scenes"] and len(bpy.data.scenes) > 1:
+                try:
+                    bpy.data.scenes.remove(sc)
+                except Exception:
+                    pass
         for grp in list(bpy.data.node_groups):  # remove groups the plan added
             if grp.name not in snap["groups"]:
                 try:
@@ -664,6 +715,103 @@ class BridgeStore:
                                 "value": args.get("value"),
                                 "value_vec": args.get("value_vec")})
 
+    @staticmethod
+    def _vse_strips(se):
+        """All strips of a sequence editor, tolerant of the 5.x VSE API
+        rework ('sequences_all' is gone; strips may live elsewhere)."""
+        for attr in ("sequences_all", "strips", "sequences"):
+            coll = getattr(se, attr, None)
+            if coll is not None and hasattr(coll, "__iter__"):
+                return coll
+        return []
+
+    @staticmethod
+    def _vse_new(se):
+        """The collection that CREATES strips (new_scene/new_sound/...)."""
+        for attr in ("sequences", "strips"):
+            coll = getattr(se, attr, None)
+            if coll is not None and hasattr(coll, "new_scene"):
+                return coll
+        raise Refusal(5, path="args",
+                      message="no strip-creation API on this Blender build")
+
+    def _vse(self, scene_name):
+        """Sequence editor of a scene (default scene when unnamed),
+        created on demand. VSE ops are scene-scoped: multiple 3D scenes
+        can each carry their own editor; the timeline scene is the one
+        whose strips play the film (owner: full Blender capacity)."""
+        sc = bpy.data.scenes[scene_name] if scene_name \
+            else bpy.data.scenes[bpy.context.scene.name]
+        if sc.sequence_editor is None:
+            sc.sequence_editor_create()
+        return sc, sc.sequence_editor
+
+    def op_scene_new(self, args):
+        bpy.ops.scene.new(type="EMPTY")
+        sc = bpy.context.scene
+        if sc is None:
+            raise Refusal(5, path="args", message="scene.new: no active scene")
+        sc.name = args["name"]
+        return {"changed": [sc.name]}
+
+    def op_vse_add_scene_strip(self, args):
+        """A whole 3D scene as a film strip (owner ruling: the new VSE
+        takes multiple 3D scenes as strips; compositor latches later)."""
+        _, se = self._vse(args.get("scene"))
+        src = bpy.data.scenes.get(args["source"])
+        if src is None:
+            raise Refusal(5, path="args.source",
+                          message=f"no scene '{args['source']}'",
+                          fix=f"scenes: {', '.join(bpy.data.scenes.keys())[:12]}")
+        channel = int(args.get("channel", 1.0))
+        start = int(args["frame_start"])
+        try:
+            strip = self._vse_new(se).new_scene(args.get("name") or args["source"],
+                                           src, channel, start)
+        except (RuntimeError, TypeError) as e:
+            raise Refusal(5, path="args",
+                          message=f"scene strip failed: {e}")
+        if args.get("frame_end"):
+            strip.frame_final_end = int(args["frame_end"])
+        return {"changed": [f"{se.id_data.name}:{strip.name}"]}
+
+    def op_vse_add_sound_strip(self, args):
+        _, se = self._vse(args.get("scene"))
+        path = args["path"]
+        if not os.path.isfile(path):
+            raise Refusal(5, path="args.path", message=f"no audio file '{path}'")
+        channel = int(args.get("channel", 2.0))
+        strip = self._vse_new(se).new_sound(args.get("name") or
+                                       os.path.basename(path), path,
+                                       channel, int(args["frame_start"]))
+        return {"changed": [f"{se.id_data.name}:{strip.name}"]}
+
+    def op_vse_add_color_strip(self, args):
+        _, se = self._vse(args.get("scene"))
+        channel = int(args.get("channel", 1.0))
+        start = int(args["frame_start"])
+        length = max(1, int(args["frame_end"]) - start)
+        try:
+            # Blender 5.3: new_effect(name, type, channel, frame_start,
+            # length=...) — 'frame_end' kwarg is gone
+            strip = self._vse_new(se).new_effect(
+                args.get("name") or "card", "COLOR", channel, start,
+                length=length)
+        except (RuntimeError, TypeError) as e:
+            raise Refusal(5, path="args", message=f"color strip failed: {e}")
+        if args.get("color"):
+            strip.color = tuple(args["color"])
+        return {"changed": [f"{se.id_data.name}:{strip.name}"]}
+
+    def op_vse_state(self, args):
+        sc, se = self._vse(args.get("scene"))
+        strips = [{"name": st.name, "type": st.type, "channel": int(st.channel),
+                   "frame_start": int(st.frame_start),
+                   "frame_end": int(st.frame_final_end)}
+                  for st in sorted(self._vse_strips(se), key=lambda s: (s.channel,
+                                                                    s.frame_start))]
+        return {"scene": sc.name, "n_strips": len(strips), "strips": strips}
+
     def op_scene_audit(self, args):
         """Tier-1 eyes: deterministic numbers, no pixels, no model.
 
@@ -752,6 +900,11 @@ IMPLS = {
     "light.add": BridgeStore.op_light_add,
     "gn.scatter_instances": BridgeStore.op_gn_scatter,
     "gn.new_group": BridgeStore.op_gn_new_group,
+    "vse.state": BridgeStore.op_vse_state,
+    "vse.add_scene_strip": BridgeStore.op_vse_add_scene_strip,
+    "vse.add_sound_strip": BridgeStore.op_vse_add_sound_strip,
+    "vse.add_color_strip": BridgeStore.op_vse_add_color_strip,
+    "scene.new": BridgeStore.op_scene_new,
     "gn.add_node": BridgeStore.op_gn_add_node,
     "gn.set_param": BridgeStore.op_gn_set_param,
     "gn.link": BridgeStore.op_gn_link,
