@@ -22,7 +22,7 @@ RATES = {  # articulation rate, syllables per second (Bengali); English = x ENG_
     "CLEANER": 4.2, "MEERA_REC": 5.0, "TECH": 5.0,
 }
 ENG_FACTOR = 0.95
-DEC_SEC_PER_WORD = 1.55          # Arka's decoded voice: ~39 words/min (real speech BCIs: 15-78 wpm)
+DEC_SEC_PER_WORD = 1.55          # Orko's decoded voice: ~39 words/min (real speech BCIs: 15-78 wpm)
 DEFAULT_GAP = 0.30               # turn-taking gap after each spoken line
 SCENE_GAP = 1.0
 PUNCT = {",": 0.18, ";": 0.25, ":": 0.22, "-": 0.0, "\u2014": 0.28, "\u2013": 0.28,
@@ -164,9 +164,9 @@ V("ARKA_VO", "রোজ রাতে একটা সেকেন্ড ফি�
   "the only line where he does not sound amused", post=1.0)
 
 # ---------- SCENE 1
-H("S1", "দিনগুলি মোর সোনার খাঁচায়", "The Golden Cage", "INT. BHOWANIPORE FLAT, CONVERTED ICU. MORNING, RAIN.")
+H("S1", "দিনগুলি মোর সোনার খাঁচায়", "The Golden Cage", "INT. MULUND FLAT, CONVERTED ICU. MUMBAI. MORNING, RAIN.")
 A("Rain heavy on the glass. SABITRI-DI (55, East-Bengal born, steady hands) puts drops in his eyes before she does anything else.", 4)
-D("SABITRI", "আইজ খুব বিষ্টি, অর্কদা। জানলাটা খুলি?", "It's raining hard today, Arka-da. Shall I open the window?")
+D("SABITRI", "আইজ খুব বিষ্টি, অর্কদা। জানলাটা খুলি?", "It's raining hard today, Orko-da. Shall I open the window?")
 X("She counts ten under her breath. She never assumes.", 5)
 D("SABITRI", "ওপরে তাকাইলে হ্যাঁ, নিচে তাকাইলে না। তুমিও জানো, আমিও জানি। তবু রোজ জিগাই। নিয়ম।",
   "Look up for yes, down for no. You know it, I know it. Still I ask, every day. Rule.")
@@ -177,7 +177,7 @@ D("CHHOTO", "সুপ্রভাত, সাবিত্রী-দি! প্�
   "bright, quick, no breath before the first word")
 D("SABITRI", "Thank you, Chhoto-babu.", "Thank you, Chhoto-babu.", "she switches to English for the screen, always")
 V("ARKA_VO", "ছোটো। নামটা সাবিত্রী-দি দিয়েছেন, তৃতীয় রাতে। স্ক্রিন বলে 'অর্ক', বিছানার লোকটাও 'অর্ক'। উনি বললেন, একই নামে দুজনকে ডাকা ওঁর দ্বারা হবে না।",
-  "Chhoto. The younger one. Sabitri-di named him on the third night. The screen says 'Arka', the man in the bed is 'Arka'. She said she could not call two people by one name.")
+  "Chhoto. The younger one. Sabitri-di named him on the third night. The screen says 'Orko', the man in the bed is 'Orko'. She said she could not call two people by one name.")
 V("ARKA_VO", "ত্রিশ বছরে আমার কোনও ডাকনাম ছিল না। এক সন্ধ্যায় একজন নার্স দিয়ে দিলেন।",
   "In thirty years I never had a nickname. One evening a nurse just gave one away.")
 V("ARKA_VO", "ও পেল গলা আর রসিকতা। আমি পেলাম চোখ দুটো। সম্পত্তি ভাগ হয়ে গেল।",
@@ -216,7 +216,7 @@ D("MEERA", "জানি না। ওই 'জানি না'টাই আম�
 A("The call ends. She snaps the tiffin lid shut. She sits on the step and cries for ninety seconds, exactly, the way a surgeon schedules it.", 5)
 
 # ---------- SCENE 3
-H("S3", "যে রাতে মোর দুয়ারগুলি", "The Night the Doors Broke", "EXT./INT. EM BYPASS, KOLKATA, 1:04 A.M. ELEVEN MONTHS EARLIER. MONSOON.")
+H("S3", "যে রাতে মোর দুয়ারগুলি", "The Night the Doors Broke", "EXT./INT. EASTERN EXPRESS HIGHWAY, MUMBAI, 1:04 A.M. ELEVEN MONTHS EARLIER. MONSOON.")
 A("Empty road, rain, wipers. A phone on speaker, ringing.", 3)
 D("MEERA_REC", "আমি ডাক্তার মীরা রায়। অপারেশনে আছি। জরুরি হলে ওয়ার্ডে ফোন করুন। জরুরি না হলে আমি ফিরে ফোন করব, এমন সময়ে, যাতে আপনি বিরক্ত হন।",
   "This is Dr. Meera Roy. I'm in theatre. If it's urgent, call the ward. If not, I'll call back at an hour you'll resent.")
@@ -235,15 +235,15 @@ D("ARKA", "আজ আর না। আমি আসছি। গেটে দা
 F("His thumb finds the screen to end the call.", 1.5)
 V("CHHOTO_VO", "ফাইলে আছে, স্ক্রিনের দিকে তাকিয়েছিল এক দশমিক চার সেকেন্ড। ফাইলটা খুব নিখুঁত।",
   "The file says he looked at the screen for one point four seconds. The file is very precise.",
-  "enters mid-thought, no breath, warmer and faster than Arka")
-V("CHHOTO_VO", "ও খুশি ছিল। এটা রেকর্ডে থাকুক। রাত একটা চার মিনিটে, কলকাতার সবচেয়ে ফাঁকা রাস্তায়, ও জীবনে সবচেয়ে খুশি ছিল।",
-  "He was happy. Let that be on record. At one-oh-four a.m., on the emptiest road in Kolkata, he was the happiest he had ever been.")
+  "enters mid-thought, no breath, warmer and faster than Orko")
+V("CHHOTO_VO", "ও খুশি ছিল। এটা রেকর্ডে থাকুক। রাত একটা চার মিনিটে, মুম্বাইয়ের সবচেয়ে ফাঁকা রাস্তায়, ও জীবনে সবচেয়ে খুশি ছিল।",
+  "He was happy. Let that be on record. At one-oh-four a.m., on the emptiest road in Mumbai, he was the happiest he had ever been.")
 M("'Je Rate Mor Duarguli Bhanglo Jhore' (instrumental swell)", "swells under the last line; HARD CUT on impact", 9)
 F("Tyres lose grip. IMPACT. Then nothing but rain.", 3)
 X("SILENCE. Rain only. No music, no score.", 3)
 A("INT. TRAUMA BAY, 1:22 A.M. MEERA between cases checks her phone: '1 new voicemail'. She swipes it away: later. The doors bang open. A gurney.", 5)
 D("PARAMEDIC", "আর-টি-এ, পুরুষ, চৌত্রিশ। জি-সি-এস ছয়, ব্রেনস্টেম সাইন। সেন। অর্ক সেন।",
-  "RTA, male, thirty-four. GCS six, brainstem signs. Sen. Arka Sen.")
+  "RTA, male, thirty-four. GCS six, brainstem signs. Sen. Orko Sen.")
 A("She does not drop the phone. She puts it down very carefully, screen down, on the counter. It is the bravest thing she does all night.", 4)
 
 # ---------- SCENE 4
@@ -255,7 +255,7 @@ D("CLEANER", "বন্ধুর জন্য এত?", "All this for a friend?"
 D("PRITHWISH", "বন্ধুর চেয়ে বেশি আর কী হয়?", "What is there that's more than a friend?")
 X("The cleaner nods as if he's heard worse. He keeps mopping.", 3)
 A("INT. ICU, THE MORNING AFTER. MEERA in yesterday's scrubs on the edge of the bed. PRITHWISH at the foot.", 3)
-D("MEERA", "অর্ক। রক্তপাত থেমেছে। তুমি বেঁচে আছ।", "Arka. The bleeding has stopped. You're alive.")
+D("MEERA", "অর্ক। রক্তপাত থেমেছে। তুমি বেঁচে আছ।", "Orko. The bleeding has stopped. You're alive.")
 D("MEERA", "এরপর যা বলব, সোজাসুজি বলব। এভাবেই আমি তোমাকে ভালোবাসতে জানি।",
   "What I say next I'll say straight. That's the only way I know how to love you.")
 D("MEERA", "তোমার ব্রেনস্টেমে চোট লেগেছে। মস্তিষ্ক অক্ষত। আমার ধারণা, তুমি সব শুনতে পাচ্ছ। কিন্তু ইচ্ছেটা পেশি পর্যন্ত পৌঁছচ্ছে না। হাঁটতে পারবে না। কথা বলতে পারবে না। আমরা এখনও জানি না, কোনওদিন...",
@@ -303,7 +303,7 @@ D("SABITRI", "ভাত?", "Rice?", "disbelieving")
 D("SABITRI", "নলে ভাত দেওয়া যায় না, বাবা। কিন্তু প্রথম কথাটা 'ভাত', এইটা শুইনা আমার বুকের ভিতরটা শান্ত হইল।",
   "You can't put rice through a tube, son. But the first word being 'rice'... it settled something in my chest.", "laughing and not laughing")
 A("MEERA and PRITHWISH, who have been in the doorway the whole time. Meera has to look at the floor.", 3)
-D("PRITHWISH", "অর্ক, একটা জিনিস আছে। একটা ডিকোডার। আবার কথা বলার।", "Arka, there's something. A decoder. To speak again.")
+D("PRITHWISH", "অর্ক, একটা জিনিস আছে। একটা ডিকোডার। আবার কথা বলার।", "Orko, there's something. A decoder. To speak again.")
 D("MEERA", "তোমাকে দুটো কথা না বললে আমি নিজেকে ক্ষমা করব না। এক: যন্ত্রটার ছাড়পত্র শুধু তিরিশ দিনের। আমরা ওটা অনেক বেশিদিন রাখব, বেআইনিভাবে। দুই: একবার বসালে পরিষ্কারভাবে বার করা যাবে না।",
   "I won't forgive myself unless I tell you two things. One: the device is cleared for thirty days only. We'll keep it far longer, illegally. Two: once it's in, it can't be taken out cleanly.")
 D("PRITHWISH", "আমি একটা পার্সোনালাইজড মডেল ট্রেন করব। তোমার কথা বলার ছন্দ, তোমার রসিকতা, কোথায় তুমি থেমে যাও। খরচ নিয়ে ভেবো না। অফিসের রাতের ফাঁকা কম্পিউটে চালিয়ে দেব।",
@@ -314,19 +314,19 @@ D("MEERA", "বুঝেছ?", "Do you understand?")
 X("Up. Without hesitation.", 3)
 V("ARKA_VO", "আমি জিজ্ঞেস করিনি কত খরচ। জিজ্ঞেস করেছিলাম, ওটা দিয়ে কী বলা যাবে।",
   "I didn't ask what it would cost. I asked what it would let me say.")
-A("INT. OT. NIGHT. Arka awake for the part of the surgery where he must be. MEERA leans to his ear.", 3)
+A("INT. OT. NIGHT. Orko awake for the part of the surgery where he must be. MEERA leans to his ear.", 3)
 D("MEERA", "আমি আছি। পুরো সময়।", "I'm here. The whole time.", "for him alone")
 M("'Bipode More Rokkha Koro' (instrumental, pulse at 72 BPM)", "bass pulse follows the EEG; no voice", 25)
 D("TECH", "চ্যানেল বারোতে স্পাইক। পরিষ্কার।", "Spikes on channel twelve. Clean.")
 D("MEERA", "'পরিষ্কার' বোলো না। পরিষ্কার থাকলে তবে বোলো। আগে নয়।", "Don't say clean. Say it once it stays clean. Not before.")
 D("PRITHWISH", "সিগন্যাল আসছে। ডিকোডার চালু করছি।", "Signal's coming in. Starting the decoder.", "through the booth glass, on speaker")
-DEC("মী... রা?", "Mee... ra?", "breath between the syllables. Arka's own decoded voice.")
-D("MEERA", "হ্যালো, অর্ক।", "Hello, Arka.", "through the mask, steady")
+DEC("মী... রা?", "Mee... ra?", "breath between the syllables. Orko's own decoded voice.")
+D("MEERA", "হ্যালো, অর্ক।", "Hello, Orko.", "through the mask, steady")
 V("ARKA_VO", "ক্র্যাশের পর প্রথম শব্দ। ওকে বললাম। ও একজন পেশাদারের মতো উত্তর দিল। ওই মুহূর্তে সেটাই ছিল সবচেয়ে দয়ার কাজ।",
   "The first word after the crash. I said it to her. She answered like a professional. In that moment it was the kindest thing she could do.")
 
 # ---------- SCENE 6
-H("S6", "খাত", "The Ledger", "INT. PRITHWISH'S HOME OFFICE, SECTOR V, 2 A.M. / INT. KOLKATA AIRPORT LOUNGE, 11 P.M., TWO WEEKS LATER")
+H("S6", "খাত", "The Ledger", "INT. PRITHWISH'S HOME OFFICE, KORAMANGALA, BENGALURU, 2 A.M. / INT. KEMPEGOWDA AIRPORT LOUNGE, BENGALURU, 11 P.M., TWO WEEKS LATER")
 A("Two empty mugs. PRITHWISH, unshaven. On the monitor CHHOTO in the sunny flat that does not exist.", 3)
 D("CHHOTO", "পৃথুদা, তোমাকে ভয়ংকর দেখাচ্ছে।", "Prithu-da, you look terrible.")
 D("PRITHWISH", "আমি যখন হিসেব রাউন্ড-আপ করি, আমাকে এরকমই দেখায়।", "This is what I look like when I round up.")
@@ -371,7 +371,7 @@ D("VIKRAM", "যার টাকা, তার নামে।", "Whoever's mone
 D("PRITHWISH", "ও সই করবে কীভাবে?", "How will he sign?")
 D("VIKRAM", "সেটা তোমার সমস্যা। আমার সমস্যা সোমবার সকালের বোর্ড। ওর পরিবার? কেউ আছে?",
   "That's your problem. Mine is Monday morning's board. His family? Is there anyone?")
-D("PRITHWISH", "মা। দুর্গাপুরে। উনি জানেন না।", "His mother. In Durgapur. She doesn't know.")
+D("PRITHWISH", "মা। মাটুঙ্গায়। উনি জানেন না।", "His mother. In Matunga. She doesn't know.")
 D("VIKRAM", "তাহলে জানানোর সময় হল। দেরিতে জানানো জিনিস সবসময় বেশি দামে ফেরে।",
   "Then it's time to tell her. Things told late always come back at a higher price.")
 D("MEERA", "মিস্টার ভাদুড়ি, আমি একটা অনুরোধ করব। আপনি কিছু জানেন না, সেটাই থাকুক। আমি আপনাকে আর কোনওদিন বিরক্ত করব না।",
@@ -393,8 +393,8 @@ D("PRITHWISH", "আমরা সবাই গুনছি, না?", "We're all 
 D("MEERA", "ও গোনে না। ও শুধু হিসেব রাখে।", "He doesn't count. He just keeps the ledger.")
 
 # ---------- SCENE 7
-H("S7", "মা", "Maa", "INT. DURGAPUR VERANDAH / INT. BHOWANIPORE ICU. SUNDAY, 11 A.M.")
-A("MAA (68), cotton sari, steel glass of tea, a landline in sunlight. In Bhowanipore SABITRI-DI holds a phone to the tablet. Arka's eyes on the ceiling.", 5)
+H("S7", "মা", "Maa", "INT. MATUNGA VERANDAH, MUMBAI / INT. MULUND ICU. SUNDAY, 11 A.M.")
+A("MAA (68), cotton sari, steel glass of tea, a landline in sunlight. In Mulund SABITRI-DI holds a phone to the tablet. Orko's eyes on the ceiling.", 5)
 D("MAA", "হ্যালো? খোকা?", "Hello? Khoka?")
 D("CHHOTO", "হ্যাঁ, মা।", "Yes, Ma.")
 D("MAA", "তোর গলাটা আগের মতো নেই রে। ডাক্তাররা বলেছিল গলার যন্ত্রটা সময় নেবে।",
@@ -419,7 +419,7 @@ A("MEERA in the chair between the bed and the monitor. CHHOTO on screen in his l
 D("MEERA", "মনে আছে হাসপাতালের ক্যান্টিনের ইডলি? ওপরে একটা সর পড়ত। দিব্যি গেলে বলতে পারি, সর পড়ত।",
   "Remember the hospital canteen idli? It grew a skin. I'd swear on anything, it grew a skin.")
 D("CHHOTO", "তুমি বলতে, 'বস্ত্রশিল্পে হাসপাতালের অবদান'।", "You called it 'the hospital's contribution to textile engineering'.")
-A("A real laugh, her first in weeks. Behind her Arka's pulse line climbs. She doesn't see it. Chhoto does.", 4)
+A("A real laugh, her first in weeks. Behind her Orko's pulse line climbs. She doesn't see it. Chhoto does.", 4)
 D("MEERA", "আমি তোমাকে এমন অনেক কথা বলি, যা ওকে বলতে পারি না। কারণ তুমি চমকাও না।",
   "I tell you many things I can't tell him. Because you don't flinch.")
 D("CHHOTO", "আমি চমকাই না। চমকানোর জন্য শরীর লাগে।", "I don't flinch. To flinch you need a body.")
@@ -433,7 +433,7 @@ D("CHHOTO", "কারণ স্মৃতিটা আমার কাছে আ
   "Because I have the memory and I have no shame about it. I don't understand why he does.")
 D("CHHOTO", "ফাইলে ওর নিজের হাতের একটা নোট আছে। 'প্রস্তুত না হওয়া পর্যন্ত নয়।' ওই প্রতিজ্ঞাটা আমি করিনি। আমি তখন ছিলাম না।",
   "There's a note in his own hand in the file. 'Not until I'm ready.' I never made that promise. I wasn't there.")
-A("MEERA turns slowly in her chair and looks at the real Arka.", 3)
+A("MEERA turns slowly in her chair and looks at the real Orko.", 3)
 D("MEERA", "সত্যি?", "Is it true?")
 X("His eyes rise. Yes.", 2.5)
 D("MEERA", "তুমি একটা গাধা। একটা আস্ত, খাঁটি গাধা। শিলঙেই আমি হ্যাঁ বলতাম।",
@@ -446,7 +446,7 @@ D("SABITRI", "আইজ আর না। ওরে দ্যাখো।", "Enou
 
 # ---------- SCENE 9
 H("S9", "কায়া আর ছায়া", "Body and Shadow", "INT. THE CONSTRUCT, 'NIGHT'")
-A("The golden flat is dark. CHHOTO stands alone. Across the room a translucent figure resolves: the neural projection of the man in the bed. It has the outline of a face. For the first time Arka speaks aloud, unmediated.", 6)
+A("The golden flat is dark. CHHOTO stands alone. Across the room a translucent figure resolves: the neural projection of the man in the bed. It has the outline of a face. For the first time Orko speaks aloud, unmediated.", 6)
 D("ARKA", "আমি মরতে চাই, ছোটো।", "I want to die, Chhoto.", "flat, not performed")
 D("CHHOTO", "তোমার কর্টেক্স গেলে আমিও ধসে পড়ব। বাহাত্তর ঘণ্টার মধ্যে। আমি ভয় পাচ্ছি।", "If your cortex goes I collapse too. Within seventy-two hours. I'm afraid.")
 D("ARKA", "তুমি বলেছিলে তুমি কিছু অনুভব করো না।", "You said you feel nothing.")
@@ -485,7 +485,7 @@ D("PRITHWISH", "ছোটো, ঘুমোও।", "Chhoto, sleep.", "low, into 
 V("CHHOTO_VO", "পৃথুদা...", "Prithu-da...")
 D("PRITHWISH", "চুপ। একবার আমি নিচের দিকে রাউন্ড করছি। ধীরে।", "Shh. Just this once I'm rounding down. Gently.")
 A("He reorders the list. We do not see what he moves to the top. He presses Enter.", 3)
-A("2. MEERA, 03:12:41. ICU. Arka seizes. The bridge is flooding him with the copy's dying. Alarms. Sabitri-di at the bed. Meera's hand finds the bridge switch.", 5)
+A("2. MEERA, 03:12:41. ICU. Orko seizes. The bridge is flooding him with the copy's dying. Alarms. Sabitri-di at the bed. Meera's hand finds the bridge switch.", 5)
 D("MEERA", "আমি বেছে নিচ্ছি না। আমি চিকিৎসা করছি।", "I'm not choosing. I'm treating.", "to herself, twice")
 D("MEERA", "আমি চিকিৎসা করছি।", "I'm treating.")
 F("The bridge cut: a single soft click.", 2)
@@ -505,10 +505,10 @@ A("LOG (on screen): 03:12:07 save-order set, Guha. 03:12:41 bridge cut, Roy. 03:
 
 # ---------- SCENE 11
 H("S11", "তুমি রবে নীরবে", "You Shall Remain, in Silence", "INT. ICU. DAWN, 5:40 A.M.")
-A("Everyone exhausted. MEERA in the chair with Arka's hand in hers. PRITHWISH in the doorway. SABITRI-DI with a damp cloth.", 5)
+A("Everyone exhausted. MEERA in the chair with Orko's hand in hers. PRITHWISH in the doorway. SABITRI-DI with a damp cloth.", 5)
 D("SABITRI", "চক্ষু বন্ধ করি?", "Shall I close your eyes?", "the old rule, quietly")
 X("Down. She nods. She opens the curtains. First light.", 3)
-D("PRITHWISH", "ডিকোডার ঠিক আছে। শুধু ধীর। ওটা ছোটো নয়, অর্ক। ওটা তুমি।", "The decoder's alive. Only slow. That isn't Chhoto, Arka. That's you.", "hoarse")
+D("PRITHWISH", "ডিকোডার ঠিক আছে। শুধু ধীর। ওটা ছোটো নয়, অর্ক। ওটা তুমি।", "The decoder's alive. Only slow. That isn't Chhoto, Orko. That's you.", "hoarse")
 DEC("মী... রা।", "Mee... ra.", "with breath. For the first time in the film, a breath between words.")
 X("Meera's whole body folds. She says nothing. She takes her phone out of her bag.", 3)
 D("MEERA", "আমার কাছে একটা জিনিস আছে, যা আমি কখনও শুনিনি।", "I have something I never heard.")

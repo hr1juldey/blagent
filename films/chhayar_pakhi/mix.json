@@ -35,7 +35,7 @@
    "engine": "voice tier: Parler (caption) / Dhee-Indic-F5 (clones); the loop is judged by emotion2vec",
    "emitters": {
     "ARKA": "at the bed, mouth height, face up (he cannot speak: his lines are V.O. or DECODED)",
-    "ARKA_VO": "inner voice: emitter at Arka's own head, distance 0 — the room leaks in, nothing else",
+    "ARKA_VO": "inner voice: emitter at Orko's own head, distance 0 — the room leaks in, nothing else",
     "ARKA_DEC": "the decoder speaker on the bedside tablet: small speaker, no room of its own, breath between words",
     "CHHOTO": "the tablet speaker ( Construct lines are dry and close: a screen, not a room )",
     "CHHOTO_VO": "same tablet, closer ( his thoughts have no room at all )",

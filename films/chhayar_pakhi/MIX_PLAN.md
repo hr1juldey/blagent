@@ -14,7 +14,7 @@ Compiled from the cue DSL, songs.json and mix.json in this vault. Edit those, no
 
 - Every spoken line is compiled to phrases and sub-phrases, each with a DYNAMIC emotion vector (valence, arousal, dominance, intensity), rendered, judged by emotion2vec, and actuated until the judge accepts: a closed loop, never prompt and pray.
 - 39 of 202 lines carry a written direction (provenance: script). The other 163 are asked from the owner or inferred by the compiler, and every one is labelled by provenance; nothing is silently guessed.
-- Breath is the tell: Arka's lines carry breath, Chhoto's never do; the decoded voice is slow with breath. The breath rule is a knob on the loop, not a hope.
+- Breath is the tell: Orko's lines carry breath, Chhoto's never do; the decoded voice is slow with breath. The breath rule is a knob on the loop, not a hope.
 
 ## Sequence (chronological)
 
@@ -54,7 +54,7 @@ Markers: scene titles at scene starts; song titles at music cue starts.
 **dialogue engine**: voice tier: Parler (caption) / Dhee-Indic-F5 (clones); the loop is judged by emotion2vec
 **dialogue emitters**:
 - ARKA: at the bed, mouth height, face up (he cannot speak: his lines are V.O. or DECODED)
-- ARKA_VO: inner voice: emitter at Arka's own head, distance 0 — the room leaks in, nothing else
+- ARKA_VO: inner voice: emitter at Orko's own head, distance 0 — the room leaks in, nothing else
 - ARKA_DEC: the decoder speaker on the bedside tablet: small speaker, no room of its own, breath between words
 - CHHOTO: the tablet speaker ( Construct lines are dry and close: a screen, not a room )
 - CHHOTO_VO: same tablet, closer ( his thoughts have no room at all )

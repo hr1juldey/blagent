@@ -91,10 +91,10 @@ result = {{"scene": scene.name}}
             lines = [i for sc in s["scenes"] for i in ids.get(sc, {}).get(s["character"], [])] if s["character"] else []
             speakers.append({**s, "lines": lines})
         payload = json.dumps({"plan": {k: p[k] for k in ("name", "footprint", "wall_height", "wall_thickness", "ceiling", "materials", "walls", "openings", "rooms", "furniture")},
-                              "x": x, "speakers": speakers, "listener": p["listener"], "scenes": p["scenes"]}, ensure_ascii=False)
+                              "x": x, "speakers": speakers, "listener": p["listener"], "scenes": p["scenes"], "cones": plan.CONES}, ensure_ascii=False)
         out = script(c, f"""
 data = json.loads({json.dumps(payload)})
-p = data["plan"]
+p = data["plan"]; CONES = data["cones"]
 prog = corpus.build("house_gn", plan=p, wall_height=p["wall_height"], wall_thickness=p["wall_thickness"], ceiling=p["ceiling"])
 tree, host = prog["tree"], prog["mesh"]
 tree.name = "Place " + p["name"]; host.name = "Plan " + p["name"]
@@ -109,8 +109,15 @@ for s in data["speakers"]:
     spk = bpy.data.speakers.new(nm)
     so = bpy.data.objects.new(nm, spk); scene.collection.objects.link(so)
     so.location = (data["x"] + s["at"][0], s["at"][1], s["at"][2])
+    # direction: a Blender speaker sounds along its local -Z (a camera's axis); aim it at the point it faces
+    from mathutils import Vector
+    target = Vector((data["x"] + s["faces"][0], s["faces"][1], s["faces"][2]))
+    so.rotation_euler = (target - so.location).to_track_quat('-Z', 'Y').to_euler()
+    inner, outer, outside = CONES[s["kind"]]
+    spk.cone_angle_inner = inner; spk.cone_angle_outer = outer; spk.cone_volume_outer = outside
+    spk.distance_reference = 1.0; spk.attenuation = 1.0
     so["spk_character"] = s["character"]; so["spk_kind"] = s["kind"]; so["spk_scenes"] = ",".join(s["scenes"])
-    so["spk_lines"] = ",".join(s["lines"]); so["spk_note"] = s.get("note", "")
+    so["spk_lines"] = ",".join(s["lines"]); so["spk_note"] = s.get("note", ""); so["spk_faces"] = s["faces"]; so["spk_place_x"] = data["x"]
     made.append(nm)
 lx, ly, lz = data["listener"]
 lis = bpy.data.objects.new("LISTEN " + p["name"], None); scene.collection.objects.link(lis)
@@ -125,11 +132,20 @@ result = {{"place": p["name"], "nodes": len(tree.nodes), "speakers": made, "x": 
 scene = bpy.data.scenes[{SCENE!r}]
 bpy.context.window.scene = scene
 bpy.context.scene.frame_set(1)
+from mathutils import Vector
+bpy.context.view_layer.update()
 out = {{}}
 for ob in scene.collection.objects:
     if ob.type == "MESH" and ob.modifiers:
         st = inspect.evaluated_stats(ob); out[ob.name] = (st["verts"], st.get("size"), st.get("scale"))
-result = {{"window scene": bpy.context.window.scene.name, "places": out, "speakers": sum(1 for o in scene.collection.objects if o.type == "SPEAKER")}}
+dirs = {{}}
+for ob in scene.collection.objects:
+    if ob.type == "SPEAKER":
+        d = ob.matrix_world.to_3x3() @ Vector((0, 0, -1))
+        # the plan's x is local to the place, the object x carries the place offset: compare in the place's frame
+        want = Vector((ob["spk_faces"][0], ob["spk_faces"][1], ob["spk_faces"][2])) - Vector((ob.location.x - ob["spk_place_x"], ob.location.y, ob.location.z))
+        dirs[ob.name] = (round(d.z, 2), round(max(-1.0, d.dot(want.normalized())), 3), ob.data.cone_angle_inner, ob.data.cone_angle_outer, ob.data.cone_volume_outer)
+result = {{"window scene": bpy.context.window.scene.name, "places": out, "speakers": len(dirs), "pointing_down": sum(1 for v in dirs.values() if v[0] < -0.5), "aim_error_deg_max": round(__import__("math").degrees(max(__import__("math").acos(min(1.0, v[1])) for v in dirs.values() if v[2] < 360)), 1), "sample": dict(list(dirs.items())[:4])}}
 """))
     r = c.request("act", {"ops": [{"op": "ui.view_all", "args": {"type": "VIEW_3D"}}]})
     print("view_all:", "ok" if r.get("ok") else r.get("refusal"))

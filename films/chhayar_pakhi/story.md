@@ -22,8 +22,8 @@ runtime: 1414.277
 
 # Notes
 
-- VOICE RULE 1: Breath is the tell. Arka's voice always has breath. Chhoto's never does. At the end the decoded voice is Arka's, with breath, slow, because it is his.
-- VOICE RULE 2: Arka's V.O. is dry and precise, with the pauses of a man who counts. Chhoto is warmer and faster, and the only one who laughs easily.
+- VOICE RULE 1: Breath is the tell. Orko's voice always has breath. Chhoto's never does. At the end the decoded voice is Orko's, with breath, slow, because it is his.
+- VOICE RULE 2: Orko's V.O. is dry and precise, with the pauses of a man who counts. Chhoto is warmer and faster, and the only one who laughs easily.
 - VOICE RULE 3: Sabitri-di speaks Bengali to the body and English to the screen, and never notices she does it.
 - VOICE RULE 4: Silence is scored. The verdict, the impact and the key turning in Four Hands get no music.
 - SONG: Bipode More Rokkha Koro (1906, Geetanjali, Puja, Iman-Kalyan): hummed by Sabitri-di, no lyrics; instrumental pulse at 72 BPM under the surgery. Idea: do not spare me the danger; let me bear it.
@@ -36,7 +36,7 @@ runtime: 1414.277
 - OPEN DECISION 1: Who left? Four hands, three commands, one blank log line. Ambiguity as written, or one hand slightly more likely?
 - OPEN DECISION 2: Does Chhoto survive? The 09:15 order and the laugh under the record are the hedge; cut them and the ending is colder.
 - OPEN DECISION 3: Length. v2 estimates about 25 minutes; S5 and S6 trim first without breaking the story.
-- CHANGES FROM v1 (without asking): Kolkata for the main story, the crash stays in Mumbai; Pratyush renamed Prithwish, no real company names; Arka consented with his eyes open; no villain; the copy is Chhoto, named by Sabitri-di.
+- CHANGES FROM v1 (without asking): Kolkata for the main story, the crash stays in Mumbai; Pratyush renamed Prithwish, no real company names; Orko consented with his eyes open; no villain; the copy is Chhoto, named by Sabitri-di.
 
 # Scenes
 
