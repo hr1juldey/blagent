@@ -1,0 +1,64 @@
+{
+  "law": "All audio renders through the 3D ray-traced scene except songs (owner). Songs sit on the music bus with no room. A written silence admits no music and no dialogue.",
+  "rights": "Tagore's compositions (d. 1941) are public domain in India since 2002; recordings are not. Every song is a generated rendition (ACE-Step 1.5), never a recording.",
+  "songs": [
+    {
+      "scene": "P", "title": "Bipode More Rokkha Koro", "year": 1906, "raga": "Iman-Kalyan", "parjaay": "Geetanjali, Puja",
+      "form": "hummed, no lyrics", "diegetic": true, "bus": "dialogue", "engine": "voice tier (a person humming in the room)", "ray_trace": true,
+      "emitter": "Sabitri-di, at the bed, Bhowanipore ICU",
+      "gain_db": -10, "fade_in_s": 1.5, "fade_out_s": 2,
+      "prompt": "a woman in her mid-fifties humming a Rabindra Sangeet tune quietly to herself while she works, tuneless at the edges, no words, close and dry",
+      "why": "A person humming in the room is sound IN the room, not a song track, so it takes the room. Its idea: do not spare me the danger; let me bear it."
+    },
+    {
+      "scene": "S3", "title": "Je Rate Mor Duarguli Bhanglo Jhore", "year": 1914, "raga": "Bageshree", "parjaay": "Geetimalya",
+      "form": "instrumental swell", "diegetic": false, "bus": "music", "engine": "ace-step", "ray_trace": false,
+      "gain_db": -6, "fade_in_s": 8, "fade_out_s": 0, "cut": "hard at the impact (the next sfx in the scene)",
+      "prompt": "Rabindra Sangeet melody as a slow esraj and string swell, no voice, no percussion, growing for eight seconds, stop at its loudest note",
+      "why": "Voice rule 4: the impact gets no music. The swell exists to be cut. v2 places the M() after the last line, so it gets 0 s before the cut: move the M() above the last two V.O. lines (or off=-14) so it swells UNDER them."
+    },
+    {
+      "scene": "S5", "title": "Bipode More Rokkha Koro", "year": 1906, "raga": "Iman-Kalyan", "parjaay": "Geetanjali, Puja",
+      "form": "instrumental, pulse at 72 BPM", "diegetic": false, "bus": "music", "engine": "ace-step", "ray_trace": false,
+      "gain_db": -14, "fade_in_s": 2, "fade_out_s": 3, "duck_under": ["dialogue"],
+      "prompt": "esraj over a soft bass pulse at 72 bpm, Rabindra Sangeet melody, no voice, clinical and tender",
+      "why": "The bass pulse follows the EEG; ducked under the surgeon's lines, the technician and the decoder's first word."
+    },
+    {
+      "scene": "S10", "title": "Dinguli Mor Sonar Khanchay", "year": 1918, "raga": "Iman-Purvi", "parjaay": "Bichitro, Dadra",
+      "form": "single felt-piano line, no voice", "diegetic": false, "bus": "music", "engine": "ace-step", "ray_trace": false,
+      "gain_db": -8, "fade_in_s": 1, "fade_out_s": 4,
+      "prompt": "a single felt piano line, Rabindra Sangeet melody, sparse, no voice, no reverb tail to speak of",
+      "why": "Enters as the door opens. The cage the days could not stay in; the shadow-birds."
+    },
+    {
+      "scene": "S11", "title": "Jakhon Esechhile Andhokare", "year": 1924, "raga": "Pilu-Barwan", "parjaay": "Teora",
+      "form": "instrumental, sparse", "diegetic": false, "bus": "music", "engine": "ace-step", "ray_trace": false,
+      "gain_db": -16, "fade_in_s": 3, "fade_out_s": 1, "duck_under": ["replay"], "ends": "where the voicemail ends",
+      "prompt": "esraj and felt piano, sparse phrases with air between them, Rabindra Sangeet melody, no voice",
+      "why": "The garland left on the path, meant for someone: the ring and the voicemail. Under the replay, never over it."
+    },
+    {
+      "scene": "S11", "title": "Tumi Robe Nirabe", "year": 1895, "raga": "Behag", "parjaay": "Prem, Ektaal",
+      "form": "esraj only, no vocal", "diegetic": false, "bus": "music", "engine": "ace-step", "ray_trace": false,
+      "gain_db": -8, "fade_in_s": 4, "fade_out_s": 6, "proposed": true,
+      "anchor": "from MEERA's grammar line ('...সারাজীবন অপেক্ষা করব') under the final V.O. to BLACK, about 40 s",
+      "prompt": "esraj solo, Rabindra Sangeet melody in Behag, slow, no voice, no other instrument",
+      "why": "v1 planned it ('the ventilator is just a ventilator now'); v2 has no music after the voicemail. Proposed, not in the DSL: add an M() line to accept it."
+    }
+  ],
+  "candidates_not_placed": [
+    {"title": "Tomar Pujar Chhole", "year": 1914, "raga": "Pilu", "form": "an old record, crackle, a real and ruined voice",
+     "where": "v1 scene 6: Prithwish plays a record in the data hall; v2's S6 is the home office with no record",
+     "note": "Bring it back only with the scene. If placed: bus sfx (a device in the room, ray-traced), gain -12, under the last four lines."},
+    {"title": "Bhenge Mor Ghorer Chabi", "year": 1918, "raga": "Baul", "form": "hummed by Chhoto",
+     "where": "v1 scene 9; v2's S9 (Body and Shadow) has no music",
+     "note": "A copy humming is a screen humming: bus dialogue through the tablet speaker, gain -16, under 'তুমি থাকো'."}
+  ],
+  "devices": [
+    {"cue": "S11-029", "what": "a restored record plays, crackle and hiss, a man laughs under it",
+     "bus": "sfx", "engine": "Stable Audio (crackle) + the voice tier (the laugh, no breath)", "ray_trace": true,
+     "emitter": "Prithwish's phone speaker", "gain_db": -10,
+     "why": "It is sound from a device in the room, not a score, so it takes the room."}
+  ]
+}

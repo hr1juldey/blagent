@@ -89,6 +89,7 @@ OPS = {
     },
     "camera.add": {
         "args": {"name": ("str", None, False), "location": ("vec3", None, True),
+                 "scene": ("str", None, False),
                  "target": ("vec3", None, True),
                  "focal_mm": ("float", (1.0, 1000.0), False),
                  "projection": ("enum", ("perspective", "orthographic"), False),
@@ -213,6 +214,39 @@ OPS = {
                  "channel": ("float", (1.0, 128.0), False),
                  "frame_start": ("float", (0.0, 100000.0), True),
                  "frame_end": ("float", (0.0, 100000.0), True)}
+    },
+    "vse.add_text_strip": {
+        "args": {"scene": ("str", None, False), "name": ("str", None, False),
+                 "text": ("str", None, True),
+                 "color": ("vec3", None, False),
+                 "channel": ("float", (1.0, 128.0), False),
+                 "frame_start": ("float", (0.0, 100000.0), True),
+                 "frame_end": ("float", (0.0, 100000.0), True),
+                 "font_size": ("float", (6.0, 400.0), False),
+                 "location": ("list", None, False)}
+    },
+    "vse.add_marker": {
+        "args": {"scene": ("str", None, False), "name": ("str", None, False),
+                 "frame": ("float", (0.0, 100000.0), True)}
+    },
+    "object.add_grease_pencil": {
+        "args": {"scene": ("str", None, False), "name": ("str", None, False)}
+    },
+    "scene.range": {
+        "args": {"scene": ("str", None, False), "frame_start": ("float", (0.0, 100000.0), False),
+                 "frame_end": ("float", (0.0, 100000.0), True), "fps": ("float", (1.0, 1000.0), False)}
+    },
+    "ui.scene": {
+        "args": {"scene": ("str", None, True)}, "reads": True
+    },
+    "ui.view_all": {
+        "args": {"type": ("enum", ("SEQUENCE_EDITOR", "VIEW_3D", "DOPESHEET_EDITOR"), True)}, "reads": True
+    },
+    "scene.ensure": {
+        "args": {"name": ("str", None, True), "activate": ("bool", None, False)}
+    },
+    "scene.info": {
+        "args": {"scene": ("str", None, True)}, "reads": True
     },
     "scene.new": {
         "args": {"name": ("str", None, True)}
@@ -515,6 +549,12 @@ class BridgeStore:
         tgt = args.get("target", (0.0, 0.0, 0.0))
         direction = (tgt[0] - loc[0], tgt[1] - loc[1], tgt[2] - loc[2])
         rot = self._look_at_euler(direction)
+        sc = None
+        if args.get("scene"):
+            sc = bpy.data.scenes.get(args["scene"])
+            if sc is None:
+                raise Refusal(5, path="args.scene", message=f"no scene '{args['scene']}'")
+            self._activate_scene(sc)
         bpy.ops.object.camera_add(location=loc, rotation=rot)
         cam = bpy.context.active_object
         cam.data.lens = args.get("focal_mm", 50.0)
@@ -523,6 +563,13 @@ class BridgeStore:
             cam.data.ortho_scale = args.get("ortho_scale", 2.0)
         if args.get("name"):
             cam.name = args["name"]
+        if sc is not None:
+            # the camera belongs to the named scene even without a window
+            # context (headless), and becomes that scene's camera
+            for coll in list(cam.users_collection):
+                coll.objects.unlink(cam)
+            sc.collection.objects.link(cam)
+            sc.camera = cam
         return {"changed": [cam.name]}
 
     def op_light_add(self, args):
@@ -925,6 +972,146 @@ class BridgeStore:
             strip.color = tuple(args["color"])
         return {"changed": [f"{se.id_data.name}:{strip.name}"]}
 
+    def op_vse_add_text_strip(self, args):
+        """A TEXT effect strip (subtitles, review cards). Needs its own
+        Text datablock; the strip owns it."""
+        _, se = self._vse(args.get("scene"))
+        channel = int(args.get("channel", 6.0))
+        start = int(args["frame_start"])
+        length = max(1, int(args["frame_end"]) - start)
+        try:
+            strip = self._vse_new(se).new_effect(
+                args.get("name") or "text", "TEXT", channel, start, length=length)
+            # Blender 4.2+/5.x: the body is a plain string on the strip
+            strip.text = str(args["text"])
+        except (RuntimeError, TypeError) as e:
+            raise Refusal(5, path="args", message=f"text strip failed: {e}")
+        if args.get("color"):
+            # a text strip's colour is RGBA
+            strip.color = (*tuple(args["color"])[:3], 1.0)
+        if args.get("font_size"):
+            strip.font_size = float(args["font_size"])
+        if args.get("location"):
+            strip.location = (float(args["location"][0]), float(args["location"][1]))
+        # 5.x names (probed): alignment_x / anchor_x / anchor_y; a dark box keeps
+        # Bengali glyphs readable over any footage. Best effort: layout never refuses.
+        for attr, val in (("anchor_x", "CENTER"), ("anchor_y", "BOTTOM"),
+                          ("alignment_x", "CENTER")):
+            try:
+                setattr(strip, attr, val)
+            except (TypeError, ValueError, AttributeError):
+                pass
+        try:
+            strip.use_box = True
+            strip.box_color = (0.0, 0.0, 0.0, 0.6)
+        except (TypeError, AttributeError):
+            pass
+        return {"changed": [f"{se.id_data.name}:{strip.name}"]}
+
+    def op_vse_add_marker(self, args):
+        """A timeline marker (scene and song titles the owner reads)."""
+        sc, _ = self._vse(args.get("scene"))
+        m = sc.timeline_markers.new(
+            args.get("name") or "mark", frame=int(round(args["frame"])))
+        return {"changed": [f"{sc.name}:{m.name}@{m.frame}"]}
+
+    def op_object_add_grease_pencil(self, args):
+        """A Grease Pencil object with one layer and a first frame —
+        the storyboard's drawing surface (the Storyboarding template's
+        'Stroke' object). Linked into the named scene; no context relied on."""
+        sc = bpy.data.scenes[args.get("scene") or bpy.context.scene.name] \
+            if args.get("scene") else bpy.context.scene
+        name = args.get("name") or "Stroke"
+        gpd = bpy.data.grease_pencils.new(name)   # 5.x: GreasePencil (v3) data
+        ob = bpy.data.objects.new(name, gpd)
+        sc.collection.objects.link(ob)
+        try:
+            # the template's stroke objects: a Lines layer and a Fills layer, frame 1
+            gpd.layers.new("Lines").frames.new(1)
+            gpd.layers.new("Fills").frames.new(1)
+        except (RuntimeError, TypeError, AttributeError):
+            pass
+        return {"changed": [f"{sc.name}:{ob.name}"]}
+
+    def op_scene_range(self, args):
+        """Frame range (and fps) of a scene — a shot's length in the cut."""
+        sc = bpy.data.scenes[args.get("scene") or bpy.context.scene.name]
+        if args.get("frame_start") is not None:
+            sc.frame_start = int(round(args["frame_start"]))
+        sc.frame_end = int(round(args["frame_end"]))
+        if args.get("fps"):
+            sc.render.fps = int(round(args["fps"]))
+        return {"changed": [f"{sc.name}:{sc.frame_start}-{sc.frame_end}"]}
+
+    def op_ui_scene(self, args):
+        """Make every window show a scene (the Edit scene, so an unpinned
+        sequencer shows the cut). GUI only."""
+        if bpy.app.background:
+            raise Refusal(5, path="type", message="ui.scene is GUI-only")
+        sc = bpy.data.scenes.get(args["scene"])
+        if sc is None:
+            raise Refusal(5, path="args.scene", message=f"no scene '{args['scene']}'")
+        for w in bpy.context.window_manager.windows:
+            w.scene = sc
+        return {"scene": sc.name, "windows": len(bpy.context.window_manager.windows)}
+
+    def op_ui_view_all(self, args):
+        """Frame everything in the editor of a type — the sequencer shows
+        the whole cut at a glance instead of its first seconds. GUI only."""
+        if bpy.app.background:
+            raise Refusal(5, path="type", message="ui.view_all is GUI-only")
+        t = args["type"]
+        # the LARGEST area of that type: a layout can hold a thin header
+        # strip of the same editor type (measured: a 26 px one in the
+        # Storyboarding template) and framing that one frames nothing
+        win = area = None
+        for w in bpy.context.window_manager.windows:
+            for a in w.screen.areas:
+                if a.type == t and (area is None or a.width * a.height > area.width * area.height):
+                    win, area = w, a
+        if area is None:
+            raise Refusal(5, path="args", message=f"no {t} area on screen")
+        region = next((r for r in area.regions if r.type == "WINDOW"), None)
+        op = {"SEQUENCE_EDITOR": bpy.ops.sequencer.view_all,
+              "VIEW_3D": bpy.ops.view3d.view_all,
+              "DOPESHEET_EDITOR": bpy.ops.action.view_all}[t]
+        with bpy.context.temp_override(window=win, screen=win.screen, area=area,
+                                       region=region, scene=win.scene):
+            ret = op()
+        return {"changed": [f"view_all {t} {area.width}x{area.height}"], "op": str(ret)}
+
+    def _activate_scene(self, sc):
+        if not bpy.app.background:
+            for w in bpy.context.window_manager.windows:
+                w.scene = sc
+
+    def op_scene_ensure(self, args):
+        """A scene by name, created (EMPTY) only if missing — re-syncs never
+        make 'S3.001'. Optionally made active so following ops land in it."""
+        name = args["name"]
+        sc = bpy.data.scenes.get(name)
+        created = False
+        if sc is None:
+            bpy.ops.scene.new(type="EMPTY")
+            sc = bpy.context.scene
+            sc.name = name
+            created = True
+        if args.get("activate"):
+            self._activate_scene(sc)
+        return {"scene": sc.name, "created": created}
+
+    def op_scene_info(self, args):
+        """What a scene holds: its camera, its Grease Pencil objects, its
+        range. The storyboard builder asks before it creates."""
+        sc = bpy.data.scenes.get(args["scene"])
+        if sc is None:
+            # a read answers; it never refuses the batch it travels in
+            return {"scene": args["scene"], "missing": True}
+        return {"scene": sc.name, "camera": sc.camera.name if sc.camera else None,
+                "grease_pencil": [o.name for o in sc.objects if o.type == "GREASEPENCIL"],
+                "objects": [o.name for o in sc.objects],
+                "frame_start": sc.frame_start, "frame_end": sc.frame_end, "fps": sc.render.fps}
+
     def _strip_remove(self, se, st) -> bool:
         """Remove one strip, VERIFIED — a 5.3 collection may accept the
         call without removing. Try each owning collection until the
@@ -1052,12 +1239,23 @@ class BridgeStore:
     def op_vse_clear(self, args):
         """Remove ALL strips from a scene's timeline (re-cut primitive:
         the vault compiler clears then re-adds on every recompile)."""
-        _, se = self._vse(args.get("scene"))
+        name = args.get("scene")
+        if name and name not in bpy.data.scenes:
+            # the re-cut primitive on a fresh file: the timeline scene is
+            # created, named, and made active so the owner sees it
+            bpy.ops.scene.new(type="EMPTY")
+            bpy.context.scene.name = name
+        _, se = self._vse(name)
         removed = 0
         for st in list(self._vse_strips(se)):
             if self._strip_remove(se, st):
                 removed += 1
-        return {"changed": [f"{se.id_data.name}: cleared {removed} strips"]}
+        sc = se.id_data
+        marks = 0
+        for m in list(sc.timeline_markers):   # markers are part of the EDL
+            sc.timeline_markers.remove(m)
+            marks += 1
+        return {"changed": [f"{se.id_data.name}: cleared {removed} strips, {marks} markers"]}
 
     def op_ui_editor(self, args):
         """Switch a screen area to an editor type (GUI only; a generic
@@ -1822,6 +2020,14 @@ IMPLS = {
     "vse.add_scene_strip": BridgeStore.op_vse_add_scene_strip,
     "vse.add_sound_strip": BridgeStore.op_vse_add_sound_strip,
     "vse.add_color_strip": BridgeStore.op_vse_add_color_strip,
+    "vse.add_text_strip": BridgeStore.op_vse_add_text_strip,
+    "vse.add_marker": BridgeStore.op_vse_add_marker,
+    "object.add_grease_pencil": BridgeStore.op_object_add_grease_pencil,
+    "scene.range": BridgeStore.op_scene_range,
+    "ui.scene": BridgeStore.op_ui_scene,
+    "ui.view_all": BridgeStore.op_ui_view_all,
+    "scene.ensure": BridgeStore.op_scene_ensure,
+    "scene.info": BridgeStore.op_scene_info,
     "scene.new": BridgeStore.op_scene_new,
     "gn.add_node": BridgeStore.op_gn_add_node,
     "gn.set_param": BridgeStore.op_gn_set_param,

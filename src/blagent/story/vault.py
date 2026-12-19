@@ -119,8 +119,9 @@ def load_vault(path: str) -> dict[str, Any]:
                 card = load_scene_card(os.path.join(sdir, fn))
                 cards[card["id"]] = card
     cut = load_cut(os.path.join(path, "cut.md"))
+    fmt = meta.get("format", "60")
     return {"title": meta.get("title", "Untitled Film"),
-            "format": int(meta.get("format", "60")),
+            "format": int(fmt) if fmt.isdigit() else fmt,
             "logline": meta.get("logline", ""),
             "story": story_body, "cards": cards, "cut": cut}
 
@@ -130,6 +131,15 @@ def compile_vault(path: str) -> Storyboard:
     order, NOT the script order — non-linear by construction. Scenes
     missing from the cut are appended after (flagged by check())."""
     v = load_vault(path)
+    if not isinstance(v["format"], int):
+        # another vault format: a plugin owns its compiler (extensions.py)
+        from ..extensions import REGISTRY
+        compiler = REGISTRY["formats"].get(v["format"], {}).get("compiler")
+        if compiler is None:
+            raise ValueError(
+                f"'{v['title']}' is a '{v['format']}' vault and no plugin "
+                f"registered a compiler for it")
+        return compiler(path)
     t = 0.0
     scenes: list[Scene] = []
     for entry in v["cut"]:
@@ -245,12 +255,20 @@ class VaultWatcher:
         self.recompile()
         return True
 
-    def recompile(self) -> Storyboard:
+    def recompile(self):
         sb = compile_vault(self.path)
-        write_outputs(self.path, sb)
+        # a registered format owns its outputs and sync (extensions.py);
+        # otherwise this kernel's sketch path applies
+        from ..extensions import REGISTRY
+        fmt = REGISTRY["formats"].get(load_vault(self.path)["format"], {})
+        (fmt.get("outputs") or write_outputs)(self.path, sb)
         self.last_spec = sb
         if self.port is not None:
-            self._sync_vse(sb)
+            sync = fmt.get("sync")
+            if sync is not None:
+                sync(sb, port=self.port)
+            else:
+                self._sync_vse(sb)
         return sb
 
     def _sync_vse(self, sb: Storyboard) -> None:

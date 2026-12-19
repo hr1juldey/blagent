@@ -154,7 +154,17 @@ def main(argv=None):
     s = sub.add_parser("stage-report")
     s.add_argument("vault")
     s.add_argument("--json", action="store_true")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    # plugins add their own commands here; the kernel never grows for a feature
+    from blagent import extensions as _plugins
+    _plugins.load()
+    for name, spec in _plugins.REGISTRY["commands"].items():
+        p = sub.add_parser(name, help=spec["help"])
+        p.set_defaults(_plugin=name)
+        spec["add_parser"](p)
     a = ap.parse_args(argv)
+    if getattr(a, "_plugin", None) in _plugins.REGISTRY["commands"]:
+        return int(_plugins.REGISTRY["commands"][a._plugin]["run"](a) or 0)
     if a.cmd == "doctor":
         return doctor(a.json)
     return stage_report(a.vault, a.json)

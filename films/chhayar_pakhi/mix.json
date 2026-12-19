@@ -1,0 +1,124 @@
+{
+ "fps": 24,
+ "target_lufs": -16,
+ "duck_db": 10,
+ "silence_rule": "a written silence admits no music and no dialogue; ambience continues",
+ "ray_trace_rule": "NO ray tracing of sound until the rooms are decided (owner, 19 Dec): dialogue and sfx are made dry first, placed and rendered only after the blockout lock",
+ "quality": {
+  "lufs": -16,
+  "true_peak_dbtp": -1.0,
+  "spectrogram": "librosa: every stem and the master checked for an exploding start (the 18 Dec ray-traced render blew up at the start)",
+  "intelligibility": "dialogue: the direct path never sits under the reverb; a line stays readable through the room",
+  "judge": "never by ear alone: numbers from librosa and the emotion judge, shown to the owner"
+ },
+ "buses": [
+  {
+   "name": "scenes",
+   "channel": 1,
+   "kind": "color",
+   "color": "accent",
+   "content": "scene strips by accent until the 3D scene strips exist"
+  },
+  {
+   "name": "dialogue",
+   "channel": 2,
+   "kind": "sound",
+   "color": [
+    0.95,
+    0.72,
+    0.3
+   ],
+   "render": "3d",
+   "gain_db": 0,
+   "engine": "voice tier: Parler (caption) / Dhee-Indic-F5 (clones); the loop is judged by emotion2vec",
+   "emitters": {
+    "ARKA": "at the bed, mouth height, face up (he cannot speak: his lines are V.O. or DECODED)",
+    "ARKA_VO": "inner voice: emitter at Arka's own head, distance 0 — the room leaks in, nothing else",
+    "ARKA_DEC": "the decoder speaker on the bedside tablet: small speaker, no room of its own, breath between words",
+    "CHHOTO": "the tablet speaker ( Construct lines are dry and close: a screen, not a room )",
+    "CHHOTO_VO": "same tablet, closer ( his thoughts have no room at all )",
+    "MEERA": "standing or sitting where the blockout places her: chair beside the bed, stairwell, corridor",
+    "MEERA_REC": "the phone speaker on the car mount ( recorded: band-limited, no room )",
+    "SABITRI": "at the bed, beside him",
+    "PRITHWISH": "home office / airport lounge / doorway",
+    "MAA": "the phone at his ear, held by Sabitri-di",
+    "OTHER": "where the blockout places the speaker"
+   }
+  },
+  {
+   "name": "music",
+   "channel": 3,
+   "kind": "sound",
+   "color": [
+    0.6,
+    0.4,
+    0.9
+   ],
+   "render": "none",
+   "gain_db": -8,
+   "duck_under": [
+    "dialogue",
+    "replay"
+   ],
+   "engine": "ACE-Step 1.5 instrumental renditions (songs are exempt from the 3D render: owner law)"
+  },
+  {
+   "name": "sfx",
+   "channel": 4,
+   "kind": "sound",
+   "color": [
+    0.4,
+    0.6,
+    0.7
+   ],
+   "render": "3d",
+   "gain_db": -4,
+   "engine": "Stable Audio 3 medium; emitters at the source",
+   "emitters": {
+    "ventilator": "the machine at the bed head, 12 breaths a minute, under everything",
+    "beep": "the monitor at the bedside",
+    "rain": "outside the window, through the glass transmission (GLASS_8BAND), louder when Sabitri-di opens it",
+    "phone": "the phone speaker: beep, voicemail, the restored record",
+    "impact": "tyres and impact: the car interior, then nothing but rain",
+    "click": "the bridge switch at the bed"
+   }
+  },
+  {
+   "name": "silence",
+   "channel": 5,
+   "kind": "color",
+   "color": [
+    0.18,
+    0.18,
+    0.2
+   ],
+   "render": "none",
+   "rule": "no music, no dialogue inside"
+  },
+  {
+   "name": "subtitles",
+   "channel": 6,
+   "kind": "text",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "content": "bn line + en gloss, for review"
+  }
+ ],
+ "markers": [
+  "scene titles at scene starts",
+  "song titles at music cue starts"
+ ],
+ "order": [
+  "story lock",
+  "voice: every spoken cue -> phrases -> sub-phrases -> emotion vector (provenance: script, asked, or inferred) -> render -> judge (emotion2vec) -> actuate: the closed loop, never prompt and pray",
+  "songs: one stem per music cue, no room (songs are exempt)",
+  "sfx: one DRY stem per sfx cue",
+  "rooms decided: the spaces of the film are fixed (blockout lock) — nothing is ray traced before this",
+  "3d: emitters placed in the locked rooms, Steam Audio renders dialogue + sfx",
+  "mix: strips at cue frames, ducking by volume keyframes, master to target LUFS",
+  "quality gate, measured: spectrogram (librosa) shows no exploding start on any stem or the master; LUFS at target; true peak under the ceiling; dialogue direct path never under the reverb; silence strips hold no music or dialogue"
+ ]
+}
