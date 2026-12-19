@@ -1,0 +1,28 @@
+# blagent
+
+> The Blender-native agent layer for a film: script, voices, mix, boards and camera all round-trip into ONE .blend over a JSON-lines socket (127.0.0.1:9841), with every change measured and refused when wrong. Solids are sand3d programs (https://github.com/Sandflow-ai/sand3d): read its `docs/api.md` whole (11.7k tokens) before writing a part; blagent runs them in the live scene and holds them to digests.
+
+## Words a program may use
+
+- `blagent story import <screenplay.py> --vault <dir> --meta <meta.json>`  cue DSL -> vault, compile, plan, gate, lock
+- `blagent story check <vault>`  recompile, run the story gate, lock on pass
+- `blagent story voice <vault>`  lines -> captions -> stems (re-times the film from what was measured)
+- `blagent story sync <vault>`  film EDL -> Blender by mix.json: scene strips, boards, every sound on its named row
+- `blagent s3d run <program.py> [--call f] [--remove]`  a solid in the live Blender: digest, objects, volume, closed?
+- `blagent s3d golden [--write]`  the corpus twice in fresh Blenders; agree, solid, held to tests/golden/bpy-<ver>.json
+- `blagent s3d digest`  the live scene's digest
+
+## Rules of the file (measured 19 Dec 2026, Blender 5.3)
+
+1. The sequencer has no scene of its own: it shows the window's scene. Sound lives in Edit AND in every shot scene for its own time range.
+2. The row that holds strip channel c is `sequence_editor.channels[c]`. Name that one. channels[0] is a dead row.
+3. A scene's picture ends where the next scene starts; only a song may run past the cut, on its own row.
+4. Flatpak Blender resolves relative paths inside its sandbox: every path to it is absolute.
+5. Sound is proven by a mixdown measured per second, never by "it should play".
+6. A line's clip is `stems/standin/<line id>.wav` (one sentence) or `<line id>~k.wav` (k-th sentence); the sync finds both.
+
+## Reading order
+
+- `docs/guidelines.md`: what went wrong and what is right, one rule each.
+- `src/blagent/plugins/film/plan.py`: the owner's laws as data (buses with a name and a reason, the ray-trace hold, the quality gate).
+- sand3d: `docs/api.md` whole, `docs/guidelines.md` for assemblies, `docs/guides/` one guide per technique, read only when needed.

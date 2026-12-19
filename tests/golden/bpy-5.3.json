@@ -1,0 +1,23 @@
+{
+ "bpy": "5.3.0",
+ "digests": {
+  "docs/examples/bracket.py:bracket": "b69aec717aa58312",
+  "docs/examples/chair.py:chair": "9a2ed0f7e3a6aa8d",
+  "docs/examples/curved_stem.py:curved_stem": "4ccdb50f7f1862b9",
+  "docs/examples/gate.py:gate": "6ca4822be1be2b0b",
+  "docs/examples/lamp.py:lamp": "ef4a838a22d93e80",
+  "docs/examples/rack.py:rack": "b44afe878d4de069",
+  "programs/washing_machine.py:washer": "b90d625f7692c836",
+  "programs/washing_machine.py:washer_open": "441a66d113cdab07"
+ },
+ "solid": {
+  "docs/examples/bracket.py:bracket": true,
+  "docs/examples/chair.py:chair": true,
+  "docs/examples/curved_stem.py:curved_stem": true,
+  "docs/examples/gate.py:gate": true,
+  "docs/examples/lamp.py:lamp": true,
+  "docs/examples/rack.py:rack": true,
+  "programs/washing_machine.py:washer": true,
+  "programs/washing_machine.py:washer_open": true
+ }
+}
