@@ -1,0 +1,3037 @@
+{
+ "units": "meters",
+ "places": [
+  {
+   "name": "icu_room",
+   "footprint": [
+    4.6,
+    3.8
+   ],
+   "wall_height": 2.8,
+   "wall_thickness": 0.12,
+   "ceiling": true,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     4.6,
+     0
+    ],
+    [
+     4.6,
+     0,
+     4.6,
+     3.8
+    ],
+    [
+     4.6,
+     3.8,
+     0,
+     3.8
+    ],
+    [
+     0,
+     3.8,
+     0,
+     0
+    ]
+   ],
+   "openings": [
+    {
+     "cx": 1.4,
+     "cy": 0,
+     "w": 1.8,
+     "sill": 0.9,
+     "head": 2.2,
+     "kind": "window",
+     "rot": 0.0
+    },
+    {
+     "cx": 4.6,
+     "cy": 1.9,
+     "w": 0.95,
+     "sill": 0.0,
+     "head": 2.1,
+     "kind": "door",
+     "rot": 90.0
+    }
+   ],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      4.6,
+      3.8
+     ],
+     "mat": 0
+    }
+   ],
+   "furniture": [
+    {
+     "name": "bed",
+     "size": [
+      2.0,
+      0.9,
+      0.6
+     ],
+     "at": [
+      1.5,
+      2.3,
+      0.3
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "bedding",
+     "size": [
+      1.9,
+      0.6,
+      0.04
+     ],
+     "at": [
+      1.5,
+      2.3,
+      0.62
+     ],
+     "rot": 0.0,
+     "mat": 5
+    },
+    {
+     "name": "ventilator",
+     "size": [
+      0.6,
+      0.5,
+      1.2
+     ],
+     "at": [
+      0.55,
+      3.2,
+      0.6
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "tablet",
+     "size": [
+      0.3,
+      0.2,
+      0.02
+     ],
+     "at": [
+      2.1,
+      2.95,
+      0.95
+     ],
+     "rot": 35,
+     "mat": 10
+    },
+    {
+     "name": "side_table",
+     "size": [
+      0.5,
+      0.4,
+      0.5
+     ],
+     "at": [
+      2.1,
+      2.95,
+      0.45
+     ],
+     "rot": 0.0,
+     "mat": 4
+    },
+    {
+     "name": "meera_chair",
+     "size": [
+      0.5,
+      0.5,
+      0.45
+     ],
+     "at": [
+      2.7,
+      2.2,
+      0.22
+     ],
+     "rot": 0.0,
+     "mat": 5
+    },
+    {
+     "name": "monitor_stand",
+     "size": [
+      0.4,
+      0.3,
+      1.0
+     ],
+     "at": [
+      2.75,
+      1.7,
+      0.5
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "curtain",
+     "size": [
+      1.9,
+      0.04,
+      1.3
+     ],
+     "at": [
+      1.4,
+      0.08,
+      1.55
+     ],
+     "rot": 0.0,
+     "mat": 6
+    }
+   ],
+   "surfaces": {
+    "floor": "tile",
+    "walls": "paint",
+    "ceiling": "white",
+    "absorbers": [
+     "bedding",
+     "curain",
+     "meera_chair"
+    ]
+   },
+   "listener": [
+    4.2,
+    0.5,
+    1.5
+   ],
+   "speakers": [
+    {
+     "name": "SABITRI",
+     "character": "SABITRI",
+     "kind": "body",
+     "at": [
+      0.7,
+      2.9,
+      1.5
+     ],
+     "scenes": [
+      "S1",
+      "S5",
+      "S7",
+      "S8",
+      "S10",
+      "S11"
+     ]
+    },
+    {
+     "name": "CHHOTO_screen",
+     "character": "CHHOTO",
+     "kind": "screen",
+     "at": [
+      2.1,
+      2.95,
+      0.98
+     ],
+     "scenes": [
+      "S5",
+      "S7",
+      "S8",
+      "S10"
+     ]
+    },
+    {
+     "name": "ARKA_decoded",
+     "character": "ARKA_DEC",
+     "kind": "screen",
+     "at": [
+      2.1,
+      2.95,
+      0.98
+     ],
+     "scenes": [
+      "S5",
+      "S11"
+     ]
+    },
+    {
+     "name": "MEERA",
+     "character": "MEERA",
+     "kind": "body",
+     "at": [
+      2.7,
+      2.2,
+      1.2
+     ],
+     "scenes": [
+      "S5",
+      "S8",
+      "S10",
+      "S11"
+     ]
+    },
+    {
+     "name": "PRITHWISH_door",
+     "character": "PRITHWISH",
+     "kind": "body",
+     "at": [
+      4.4,
+      1.9,
+      1.5
+     ],
+     "scenes": [
+      "S5",
+      "S10",
+      "S11"
+     ]
+    },
+    {
+     "name": "TECH",
+     "character": "TECH",
+     "kind": "body",
+     "at": [
+      3.6,
+      0.6,
+      1.5
+     ],
+     "scenes": [
+      "S5"
+     ]
+    },
+    {
+     "name": "VENTILATOR",
+     "character": "",
+     "kind": "body",
+     "at": [
+      0.55,
+      3.2,
+      1.0
+     ],
+     "scenes": [
+      "P",
+      "S1",
+      "S5",
+      "S7",
+      "S8",
+      "S10",
+      "S11"
+     ],
+     "note": "12 breaths a minute, under everything"
+    }
+   ],
+   "scenes": [
+    "S1",
+    "S5",
+    "S7",
+    "S8",
+    "S10",
+    "S11"
+   ],
+   "note": "the room the film lives in: 4.6 by 3.8 m, one window, one door"
+  },
+  {
+   "name": "stairwell",
+   "footprint": [
+    4.0,
+    2.6
+   ],
+   "wall_height": 3.4,
+   "wall_thickness": 0.12,
+   "ceiling": true,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     4.0,
+     0
+    ],
+    [
+     4.0,
+     0,
+     4.0,
+     2.6
+    ],
+    [
+     4.0,
+     2.6,
+     0,
+     2.6
+    ],
+    [
+     0,
+     2.6,
+     0,
+     0
+    ]
+   ],
+   "openings": [
+    {
+     "cx": 0.0,
+     "cy": 1.3,
+     "w": 1.2,
+     "sill": 0.0,
+     "head": 2.1,
+     "kind": "door",
+     "rot": 90.0
+    },
+    {
+     "cx": 4.0,
+     "cy": 1.3,
+     "w": 1.2,
+     "sill": 0.0,
+     "head": 2.1,
+     "kind": "door",
+     "rot": 90.0
+    }
+   ],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      4.0,
+      2.6
+     ],
+     "mat": 8
+    }
+   ],
+   "furniture": [
+    {
+     "name": "rail",
+     "size": [
+      3.6,
+      0.05,
+      0.05
+     ],
+     "at": [
+      2.0,
+      0.4,
+      0.5
+     ],
+     "rot": 0.0,
+     "mat": 11
+    },
+    {
+     "name": "rail_post",
+     "size": [
+      0.05,
+      0.05,
+      1.0
+     ],
+     "at": [
+      3.2,
+      0.4,
+      0.5
+     ],
+     "rot": 0.0,
+     "mat": 11
+    },
+    {
+     "name": "rail_post2",
+     "size": [
+      0.05,
+      0.05,
+      1.0
+     ],
+     "at": [
+      0.8,
+      0.4,
+      0.5
+     ],
+     "rot": 0.0,
+     "mat": 11
+    },
+    {
+     "name": "phone_on_rail",
+     "size": [
+      0.08,
+      0.15,
+      0.01
+     ],
+     "at": [
+      1.9,
+      0.45,
+      1.05
+     ],
+     "rot": 70,
+     "mat": 10
+    },
+    {
+     "name": "tiffin",
+     "size": [
+      0.18,
+      0.18,
+      0.12
+     ],
+     "at": [
+      2.4,
+      0.9,
+      0.45
+     ],
+     "rot": 0.0,
+     "mat": 11
+    }
+   ],
+   "surfaces": {
+    "floor": "concrete",
+    "walls": "concrete",
+    "ceiling": "concrete",
+    "absorbers": []
+   },
+   "listener": [
+    3.6,
+    2.3,
+    1.6
+   ],
+   "speakers": [
+    {
+     "name": "MEERA",
+     "character": "MEERA",
+     "kind": "body",
+     "at": [
+      2.2,
+      0.9,
+      1.35
+     ],
+     "scenes": [
+      "S2"
+     ]
+    },
+    {
+     "name": "CHHOTO_phone",
+     "character": "CHHOTO",
+     "kind": "phone",
+     "at": [
+      1.9,
+      0.45,
+      1.05
+     ],
+     "scenes": [
+      "S2"
+     ]
+    }
+   ],
+   "scenes": [
+    "S2"
+   ],
+   "note": "hard concrete, nothing soft: every word rings"
+  },
+  {
+   "name": "car_bypass",
+   "footprint": [
+    1.9,
+    1.5
+   ],
+   "wall_height": 1.25,
+   "wall_thickness": 0.12,
+   "ceiling": true,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     1.9,
+     0
+    ],
+    [
+     1.9,
+     0,
+     1.9,
+     1.5
+    ],
+    [
+     1.9,
+     1.5,
+     0,
+     1.5
+    ],
+    [
+     0,
+     1.5,
+     0,
+     0
+    ]
+   ],
+   "openings": [
+    {
+     "cx": 0.95,
+     "cy": 0,
+     "w": 1.6,
+     "sill": 0.35,
+     "head": 1.1,
+     "kind": "window",
+     "rot": 0.0
+    },
+    {
+     "cx": 0.95,
+     "cy": 1.5,
+     "w": 1.6,
+     "sill": 0.35,
+     "head": 1.1,
+     "kind": "window",
+     "rot": 0.0
+    }
+   ],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      1.9,
+      1.5
+     ],
+     "mat": 13
+    }
+   ],
+   "furniture": [
+    {
+     "name": "driver_seat",
+     "size": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "at": [
+      0.45,
+      0.4,
+      0.45
+     ],
+     "rot": 0.0,
+     "mat": 5
+    },
+    {
+     "name": "passenger_seat",
+     "size": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "at": [
+      0.45,
+      1.1,
+      0.45
+     ],
+     "rot": 0.0,
+     "mat": 5
+    },
+    {
+     "name": "phone_speaker",
+     "size": [
+      0.3,
+      0.6,
+      0.02
+     ],
+     "at": [
+      0.95,
+      0.75,
+      0.7
+     ],
+     "rot": 0.0,
+     "mat": 10
+    }
+   ],
+   "surfaces": {
+    "floor": "fabric",
+    "walls": "car",
+    "ceiling": "fabric",
+    "absorbers": [
+     "seats"
+    ]
+   },
+   "listener": [
+    0.45,
+    0.4,
+    1.1
+   ],
+   "speakers": [
+    {
+     "name": "PHONE_arka_voicemail",
+     "character": "ARKA_VO",
+     "kind": "phone",
+     "at": [
+      0.95,
+      0.75,
+      0.72
+     ],
+     "scenes": [
+      "S3"
+     ]
+    },
+    {
+     "name": "WINDSCREEN_WIPERS",
+     "character": "",
+     "kind": "body",
+     "at": [
+      0.95,
+      0.05,
+      1.0
+     ],
+     "scenes": [
+      "S3",
+      "P"
+     ]
+    }
+   ],
+   "scenes": [
+    "S3",
+    "P"
+   ],
+   "note": "outside: 7 m of wet asphalt, no wall for 60 m; rain is the room"
+  },
+  {
+   "name": "ot_corridor",
+   "footprint": [
+    14.0,
+    2.6
+   ],
+   "wall_height": 2.8,
+   "wall_thickness": 0.12,
+   "ceiling": true,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     14.0,
+     0
+    ],
+    [
+     14.0,
+     0,
+     14.0,
+     2.6
+    ],
+    [
+     14.0,
+     2.6,
+     0,
+     2.6
+    ],
+    [
+     0,
+     2.6,
+     0,
+     0
+    ]
+   ],
+   "openings": [
+    {
+     "cx": 7.0,
+     "cy": 0,
+     "w": 1.8,
+     "sill": 0.0,
+     "head": 2.2,
+     "kind": "door",
+     "rot": 0.0
+    },
+    {
+     "cx": 0.0,
+     "cy": 1.3,
+     "w": 1.2,
+     "sill": 0.0,
+     "head": 2.1,
+     "kind": "door",
+     "rot": 90.0
+    },
+    {
+     "cx": 14.0,
+     "cy": 1.3,
+     "w": 1.2,
+     "sill": 0.0,
+     "head": 2.1,
+     "kind": "door",
+     "rot": 90.0
+    }
+   ],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      14.0,
+      2.6
+     ],
+     "mat": 0
+    }
+   ],
+   "furniture": [
+    {
+     "name": "chairs",
+     "size": [
+      1.8,
+      0.5,
+      0.45
+     ],
+     "at": [
+      6.0,
+      2.2,
+      0.22
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "prithwish_on_chair",
+     "size": [
+      0.45,
+      0.4,
+      0.45
+     ],
+     "at": [
+      6.6,
+      2.2,
+      0.65
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "mop_bucket",
+     "size": [
+      0.4,
+      0.4,
+      1.2
+     ],
+     "at": [
+      3.0,
+      1.3,
+      0.6
+     ],
+     "rot": 0.0,
+     "mat": 9
+    }
+   ],
+   "surfaces": {
+    "floor": "tile",
+    "walls": "paint",
+    "ceiling": "white",
+    "absorbers": []
+   },
+   "listener": [
+    12.5,
+    1.3,
+    1.5
+   ],
+   "speakers": [
+    {
+     "name": "PRITHWISH",
+     "character": "PRITHWISH",
+     "kind": "body",
+     "at": [
+      6.6,
+      2.0,
+      1.2
+     ],
+     "scenes": [
+      "S4"
+     ]
+    },
+    {
+     "name": "CLEANER",
+     "character": "CLEANER",
+     "kind": "body",
+     "at": [
+      3.2,
+      1.3,
+      1.5
+     ],
+     "scenes": [
+      "S4"
+     ]
+    },
+    {
+     "name": "MEERA",
+     "character": "MEERA",
+     "kind": "body",
+     "at": [
+      7.4,
+      1.0,
+      1.5
+     ],
+     "scenes": [
+      "S4"
+     ]
+    }
+   ],
+   "scenes": [
+    "S4"
+   ],
+   "note": "14 m of tile: the longest room in the film; words arrive twice"
+  },
+  {
+   "name": "home_office",
+   "footprint": [
+    3.6,
+    3.0
+   ],
+   "wall_height": 2.7,
+   "wall_thickness": 0.12,
+   "ceiling": true,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     3.6,
+     0
+    ],
+    [
+     3.6,
+     0,
+     3.6,
+     3.0
+    ],
+    [
+     3.6,
+     3.0,
+     0,
+     3.0
+    ],
+    [
+     0,
+     3.0,
+     0,
+     0
+    ]
+   ],
+   "openings": [
+    {
+     "cx": 3.6,
+     "cy": 2.2,
+     "w": 0.9,
+     "sill": 0.0,
+     "head": 2.1,
+     "kind": "door",
+     "rot": 90.0
+    },
+    {
+     "cx": 1.2,
+     "cy": 0,
+     "w": 1.2,
+     "sill": 0.9,
+     "head": 2.1,
+     "kind": "window",
+     "rot": 0.0
+    }
+   ],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      3.6,
+      3.0
+     ],
+     "mat": 4
+    }
+   ],
+   "furniture": [
+    {
+     "name": "desk",
+     "size": [
+      1.8,
+      0.7,
+      0.05
+     ],
+     "at": [
+      1.8,
+      0.6,
+      0.36
+     ],
+     "rot": 0.0,
+     "mat": 4
+    },
+    {
+     "name": "monitor_1",
+     "size": [
+      0.6,
+      0.03,
+      0.36
+     ],
+     "at": [
+      1.4,
+      0.35,
+      0.75
+     ],
+     "rot": 0.0,
+     "mat": 10
+    },
+    {
+     "name": "monitor_2",
+     "size": [
+      0.6,
+      0.03,
+      0.36
+     ],
+     "at": [
+      2.2,
+      0.35,
+      0.75
+     ],
+     "rot": 0.0,
+     "mat": 10
+    },
+    {
+     "name": "prithwish_chair",
+     "size": [
+      0.5,
+      0.5,
+      0.45
+     ],
+     "at": [
+      1.8,
+      0.95,
+      0.45
+     ],
+     "rot": 0.0,
+     "mat": 5
+    },
+    {
+     "name": "mug_1",
+     "size": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "at": [
+      1.1,
+      0.6,
+      0.42
+     ],
+     "rot": 0.0,
+     "mat": 11
+    },
+    {
+     "name": "mug_2",
+     "size": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "at": [
+      2.5,
+      0.6,
+      0.42
+     ],
+     "rot": 0.0,
+     "mat": 11
+    },
+    {
+     "name": "phone_on_desk",
+     "size": [
+      0.1,
+      0.05,
+      0.005
+     ],
+     "at": [
+      2.9,
+      0.7,
+      0.38
+     ],
+     "rot": 0.0,
+     "mat": 10
+    }
+   ],
+   "surfaces": {
+    "floor": "wood",
+    "walls": "paint",
+    "ceiling": "white",
+    "absorbers": [
+     "chair"
+    ]
+   },
+   "listener": [
+    1.8,
+    1.6,
+    1.5
+   ],
+   "speakers": [
+    {
+     "name": "PRITHWISH",
+     "character": "PRITHWISH",
+     "kind": "body",
+     "at": [
+      1.8,
+      0.95,
+      1.2
+     ],
+     "scenes": [
+      "S6",
+      "S10"
+     ]
+    },
+    {
+     "name": "CHHOTO_monitor",
+     "character": "CHHOTO",
+     "kind": "screen",
+     "at": [
+      1.4,
+      0.38,
+      0.75
+     ],
+     "scenes": [
+      "S6",
+      "S10"
+     ]
+    },
+    {
+     "name": "MEERA_screen",
+     "character": "MEERA",
+     "kind": "screen",
+     "at": [
+      2.2,
+      0.38,
+      0.75
+     ],
+     "scenes": [
+      "S6",
+      "S10"
+     ]
+    },
+    {
+     "name": "VIKRAM_phone",
+     "character": "VIKRAM",
+     "kind": "phone",
+     "at": [
+      2.9,
+      0.7,
+      0.4
+     ],
+     "scenes": [
+      "S6"
+     ]
+    }
+   ],
+   "scenes": [
+    "S6",
+    "S10"
+   ],
+   "note": "small, wood floor, two screens a metre from his face"
+  },
+  {
+   "name": "airport_lounge",
+   "footprint": [
+    18.0,
+    12.0
+   ],
+   "wall_height": 4.5,
+   "wall_thickness": 0.12,
+   "ceiling": true,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     18.0,
+     0
+    ],
+    [
+     18.0,
+     0,
+     18.0,
+     12.0
+    ],
+    [
+     18.0,
+     12.0,
+     0,
+     12.0
+    ],
+    [
+     0,
+     12.0,
+     0,
+     0
+    ]
+   ],
+   "openings": [
+    {
+     "cx": 9.0,
+     "cy": 0,
+     "w": 6.0,
+     "sill": 0.0,
+     "head": 3.2,
+     "kind": "door",
+     "rot": 0.0
+    },
+    {
+     "cx": 4.0,
+     "cy": 12.0,
+     "w": 8.0,
+     "sill": 0.8,
+     "head": 3.6,
+     "kind": "window",
+     "rot": 0.0
+    }
+   ],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      18.0,
+      12.0
+     ],
+     "mat": 0
+    }
+   ],
+   "furniture": [
+    {
+     "name": "bench_row",
+     "size": [
+      6.0,
+      0.6,
+      0.45
+     ],
+     "at": [
+      9.0,
+      7.0,
+      0.22
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "prithwish_on_bench",
+     "size": [
+      0.5,
+      0.5,
+      0.45
+     ],
+     "at": [
+      9.4,
+      7.0,
+      0.65
+     ],
+     "rot": 0.0,
+     "mat": 5
+    },
+    {
+     "name": "pa_speaker_1",
+     "size": [
+      0.6,
+      0.3,
+      0.15
+     ],
+     "at": [
+      12.0,
+      10.5,
+      4.4
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "pa_speaker_2",
+     "size": [
+      0.6,
+      0.3,
+      0.15
+     ],
+     "at": [
+      6.0,
+      10.5,
+      4.4
+     ],
+     "rot": 0.0,
+     "mat": 9
+    }
+   ],
+   "surfaces": {
+    "floor": "tile",
+    "walls": "glass",
+    "ceiling": "white",
+    "absorbers": [
+     "bench_row"
+    ]
+   },
+   "listener": [
+    11.0,
+    5.0,
+    1.4
+   ],
+   "speakers": [
+    {
+     "name": "PRITHWISH",
+     "character": "PRITHWISH",
+     "kind": "body",
+     "at": [
+      9.4,
+      7.0,
+      1.2
+     ],
+     "scenes": [
+      "S6"
+     ]
+    },
+    {
+     "name": "MEERA_phone",
+     "character": "MEERA",
+     "kind": "phone",
+     "at": [
+      9.65,
+      7.0,
+      1.25
+     ],
+     "scenes": [
+      "S6"
+     ]
+    },
+    {
+     "name": "PA",
+     "character": "",
+     "kind": "pa",
+     "at": [
+      9.0,
+      10.5,
+      4.4
+     ],
+     "scenes": [
+      "S6"
+     ]
+    }
+   ],
+   "scenes": [
+    "S6"
+   ],
+   "note": "18 by 12 by 4.5: the one room where a voice is small"
+  },
+  {
+   "name": "durgapur_verandah",
+   "footprint": [
+    5.0,
+    2.2
+   ],
+   "wall_height": 3.0,
+   "wall_thickness": 0.12,
+   "ceiling": false,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     0,
+     2.2
+    ],
+    [
+     5.0,
+     0,
+     5.0,
+     2.2
+    ],
+    [
+     5.0,
+     2.2,
+     0,
+     2.2
+    ]
+   ],
+   "openings": [],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      5.0,
+      2.2
+     ],
+     "mat": 0
+    }
+   ],
+   "furniture": [
+    {
+     "name": "column_1",
+     "size": [
+      0.25,
+      0.25,
+      3.0
+     ],
+     "at": [
+      1.0,
+      0.12,
+      0.08
+     ],
+     "rot": 0.0,
+     "mat": 0
+    },
+    {
+     "name": "column_2",
+     "size": [
+      0.25,
+      0.25,
+      3.0
+     ],
+     "at": [
+      3.5,
+      0.12,
+      0.08
+     ],
+     "rot": 0.0,
+     "mat": 0
+    },
+    {
+     "name": "shelf",
+     "size": [
+      0.6,
+      0.3,
+      0.04
+     ],
+     "at": [
+      3.9,
+      2.0,
+      0.95
+     ],
+     "rot": 0.0,
+     "mat": 4
+    },
+    {
+     "name": "landline",
+     "size": [
+      0.22,
+      0.16,
+      0.08
+     ],
+     "at": [
+      3.9,
+      2.0,
+      1.05
+     ],
+     "rot": 0.0,
+     "mat": 9
+    },
+    {
+     "name": "steel_glass",
+     "size": [
+      0.07,
+      0.07,
+      0.11
+     ],
+     "at": [
+      3.2,
+      1.9,
+      0.95
+     ],
+     "rot": 0.0,
+     "mat": 11
+    },
+    {
+     "name": "maa_chair",
+     "size": [
+      0.5,
+      0.5,
+      0.45
+     ],
+     "at": [
+      2.8,
+      1.8,
+      0.22
+     ],
+     "rot": 0.0,
+     "mat": 5
+    }
+   ],
+   "surfaces": {
+    "floor": "tile",
+    "walls": "paint",
+    "ceiling": "none",
+    "absorbers": [
+     "maa_chair"
+    ]
+   },
+   "listener": [
+    1.0,
+    1.1,
+    1.5
+   ],
+   "speakers": [
+    {
+     "name": "MAA",
+     "character": "MAA",
+     "kind": "body",
+     "at": [
+      2.9,
+      1.9,
+      1.2
+     ],
+     "scenes": [
+      "S7"
+     ]
+    },
+    {
+     "name": "CHHOTO_landline",
+     "character": "CHHOTO",
+     "kind": "phone",
+     "at": [
+      3.0,
+      1.95,
+      1.25
+     ],
+     "scenes": [
+      "S7"
+     ]
+    }
+   ],
+   "scenes": [
+    "S7"
+   ],
+   "note": "open to the courtyard on one side: the room has no ceiling and half its walls"
+  },
+  {
+   "name": "construct_flat",
+   "footprint": [
+    7.0,
+    5.0
+   ],
+   "wall_height": 3.2,
+   "wall_thickness": 0.12,
+   "ceiling": true,
+   "materials": [
+    {
+     "name": "floor_tile",
+     "rgb": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "rough": 0.35,
+     "metal": 0.0
+    },
+    {
+     "name": "wall_paint",
+     "rgb": [
+      0.88,
+      0.87,
+      0.83
+     ],
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "name": "ceiling_white",
+     "rgb": [
+      0.95,
+      0.94,
+      0.92
+     ],
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_dark",
+     "rgb": [
+      0.16,
+      0.09,
+      0.05
+     ],
+     "rough": 0.45,
+     "metal": 0.0
+    },
+    {
+     "name": "wood_mid",
+     "rgb": [
+      0.3,
+      0.18,
+      0.1
+     ],
+     "rough": 0.5,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_grey",
+     "rgb": [
+      0.4,
+      0.4,
+      0.42
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "fabric_curtain",
+     "rgb": [
+      0.55,
+      0.2,
+      0.18
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "name": "glass",
+     "rgb": [
+      0.8,
+      0.88,
+      0.92
+     ],
+     "rough": 0.05,
+     "metal": 0.0,
+     "alpha": 0.25
+    },
+    {
+     "name": "concrete",
+     "rgb": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "plastic_white",
+     "rgb": [
+      0.9,
+      0.9,
+      0.9
+     ],
+     "rough": 0.4,
+     "metal": 0.0
+    },
+    {
+     "name": "screen_black",
+     "rgb": [
+      0.03,
+      0.03,
+      0.035
+     ],
+     "rough": 0.2,
+     "metal": 0.0
+    },
+    {
+     "name": "steel",
+     "rgb": [
+      0.6,
+      0.62,
+      0.64
+     ],
+     "rough": 0.3,
+     "metal": 1.0
+    },
+    {
+     "name": "asphalt_wet",
+     "rgb": [
+      0.08,
+      0.08,
+      0.09
+     ],
+     "rough": 0.25,
+     "metal": 0.0
+    },
+    {
+     "name": "car_paint",
+     "rgb": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "rough": 0.3,
+     "metal": 0.6
+    },
+    {
+     "name": "gold_construct",
+     "rgb": [
+      0.85,
+      0.66,
+      0.3
+     ],
+     "rough": 0.35,
+     "metal": 0.8
+    },
+    {
+     "name": "book_paper",
+     "rgb": [
+      0.75,
+      0.7,
+      0.6
+     ],
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "name": "cotton_sari",
+     "rgb": [
+      0.85,
+      0.82,
+      0.78
+     ],
+     "rough": 0.95,
+     "metal": 0.0
+    }
+   ],
+   "walls": [
+    [
+     0,
+     0,
+     7.0,
+     0
+    ],
+    [
+     7.0,
+     0,
+     7.0,
+     5.0
+    ],
+    [
+     7.0,
+     5.0,
+     0,
+     5.0
+    ],
+    [
+     0,
+     5.0,
+     0,
+     0
+    ]
+   ],
+   "openings": [
+    {
+     "cx": 3.5,
+     "cy": 0,
+     "w": 3.0,
+     "sill": 0.0,
+     "head": 2.6,
+     "kind": "door",
+     "rot": 0.0
+    }
+   ],
+   "rooms": [
+    {
+     "rect": [
+      0,
+      0,
+      7.0,
+      5.0
+     ],
+     "mat": 14
+    }
+   ],
+   "furniture": [
+    {
+     "name": "library_wall",
+     "size": [
+      2.6,
+      0.3,
+      2.2
+     ],
+     "at": [
+      1.5,
+      4.85,
+      1.1
+     ],
+     "rot": 0.0,
+     "mat": 15
+    },
+    {
+     "name": "gold_floor",
+     "size": [
+      7.0,
+      5.0,
+      0.02
+     ],
+     "at": [
+      3.5,
+      2.5,
+      0.0
+     ],
+     "rot": 0.0,
+     "mat": 14
+    },
+    {
+     "name": "gold_wall_east",
+     "size": [
+      0.02,
+      5.0,
+      3.2
+     ],
+     "at": [
+      6.9,
+      2.5,
+      1.6
+     ],
+     "rot": 0.0,
+     "mat": 14
+    }
+   ],
+   "surfaces": {
+    "floor": "gold",
+    "walls": "gold",
+    "ceiling": "gold",
+    "absorbers": [
+     "library_wall"
+    ]
+   },
+   "listener": [
+    5.8,
+    1.2,
+    1.5
+   ],
+   "speakers": [
+    {
+     "name": "CHHOTO",
+     "character": "CHHOTO",
+     "kind": "body",
+     "at": [
+      3.5,
+      2.5,
+      1.5
+     ],
+     "scenes": [
+      "S8",
+      "S9",
+      "S10"
+     ]
+    },
+    {
+     "name": "ARKA_projection",
+     "character": "ARKA",
+     "kind": "body",
+     "at": [
+      1.8,
+      3.4,
+      1.5
+     ],
+     "scenes": [
+      "S9"
+     ]
+    }
+   ],
+   "scenes": [
+    "S8",
+    "S9",
+    "S10"
+   ],
+   "note": "gold that rings; the library is one wall of paper; Chhoto alone in the middle"
+  }
+ ],
+ "vo": [
+  {
+   "character": "ARKA_VO",
+   "scenes": [
+    "P",
+    "S1",
+    "S2",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S9",
+    "S10",
+    "S11"
+   ]
+  },
+  {
+   "character": "CHHOTO_VO",
+   "scenes": [
+    "S10",
+    "S11"
+   ]
+  }
+ ]
+}
