@@ -17,7 +17,9 @@ titles from songs.json.
 """
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 from typing import Any
 
 from blagent.engine.lanes import SyncBridgeClient
@@ -51,19 +53,55 @@ class _Plan:
         self.fps = int(self.mix["fps"])
         self.bus = {b["name"]: b for b in self.mix["buses"]}
         self.stems = os.path.join(vault, "stems") if vault else ""
+        # the stand-in render (blvoice, labelled): used until the owner's
+        # voice exists for the line; a strip from it is NAMED stand-in
+        self.standin = os.path.join(vault, "stems", "standin") if vault else ""
+        cast_p = os.path.join(vault, "cast.json") if vault else ""
+        self.cast = json.loads(Path(cast_p).read_text(encoding="utf-8")) \
+            if cast_p and os.path.isfile(cast_p) else {}
         self.ops: list[dict[str, Any]] = []
         self.counts: dict[str, int] = {}
 
+    def pan(self, speaker: str | None) -> float:
+        sp = self.cast.get("speakers", {}).get(speaker or "")
+        return float(sp.get("pan", self.cast.get("spatial", {}).get("default_pan", 0.0))) if sp else 0.0
+
+    def name_channels(self, scene: str) -> None:
+        """Every channel names what it holds and why it exists (owner)."""
+        for b in self.mix["buses"]:
+            if b.get("channel_name"):
+                self.ops.append({"op": "vse.channel_name", "args": {
+                    "scene": scene, "channel": b["channel"], "name": b["channel_name"],
+                    "mute": True if b["name"] == "subtitles" else None}})
+
     def frames(self, t: float) -> int:
-        return int(round(t * self.fps))
+        return int(round((t - self.origin) * self.fps)) + (1 if self.origin else 0)
+
+    @property
+    def origin(self) -> float:
+        """0 for the Edit (film time); a shot scene's t0 while its own strips
+        are written, so its frames start at 1 (the scene strip plays 1..n)."""
+        return getattr(self, "_origin", 0.0)
+
+    @origin.setter
+    def origin(self, v: float) -> None:
+        self._origin = float(v)
 
     def strip(self, scene: str, name: str, ch: int, t0: float, t1: float,
-              color: list[float], stem: str | None) -> None:
+              color: list[float], stem: str | None, pan: float = 0.0, gain_db: float = 0.0) -> None:
         f0, f1 = self.frames(t0), self.frames(t1)
-        if stem and os.path.isfile(stem):
+        final = stem
+        standin = os.path.join(self.standin, os.path.basename(stem)) if (stem and self.standin) else None
+        if final and os.path.isfile(final):
             self.ops.append({"op": "vse.add_sound_strip", "args": {
-                "scene": scene, "path": stem, "name": name, "channel": ch, "frame_start": f0}})
+                "scene": scene, "path": final, "name": name, "channel": ch,
+                "frame_start": f0, "pan": pan, "volume_db": gain_db}})
             self.counts["sound"] = self.counts.get("sound", 0) + 1
+        elif standin and os.path.isfile(standin):
+            self.ops.append({"op": "vse.add_sound_strip", "args": {
+                "scene": scene, "path": standin, "name": f"stand-in {name}", "channel": ch,
+                "frame_start": f0, "pan": pan, "volume_db": gain_db}})
+            self.counts["standin"] = self.counts.get("standin", 0) + 1
         else:
             self.ops.append({"op": "vse.add_color_strip", "args": {
                 "scene": scene, "name": name, "channel": ch, "frame_start": f0,
@@ -77,12 +115,18 @@ class _Plan:
         return os.path.join(self.stems, f"{cue_id}.wav") if self.stems else None
 
     def timing(self, film: FilmScript, scene: str, subtitles: bool, markers: bool,
-               scene_strips: bool = False, known: dict | None = None) -> None:
+               scene_strips: bool = False, known: dict | None = None,
+               scene_only: FilmScene | None = None, picture_row: bool = True) -> None:
         """Everything above the scene row: lines, music, sfx, silence, replay.
-        scene_strips=True also makes channel 1 SCENE strips of shot scenes."""
+        scene_strips=True also makes channel 1 SCENE strips of shot scenes.
+        scene_only= writes one film scene's cues (a shot scene's own copy of
+        the sound, so play has audio there too); picture_row=False leaves
+        channel 1 empty so the shot's camera view shows through."""
         sub = self.bus.get("subtitles", {})
         for s in film.scenes:
-            if not scene_strips:
+            if scene_only is not None and s is not scene_only:
+                continue
+            if not scene_strips and picture_row:
                 self.strip(scene, f"{s.id} {s.title}", self.bus["scenes"]["channel"],
                            s.t0(), s.t1(), ACCENT[s.accent.value], None)
             if markers:
@@ -92,7 +136,8 @@ class _Plan:
                     who = film.speakers.get(c.speaker or "", c.speaker or "")
                     self.strip(scene, f"{c.id} {who}", self.bus["dialogue"]["channel"],
                                c.t0, c.t1 - c.post, _speaker_color(c.speaker or "", self.mix),
-                               self.stem(c.id))
+                               self.stem(c.id), pan=self.pan(c.speaker),
+                               gain_db=self.bus["dialogue"].get("gain_db", 0.0))
                     if subtitles and sub.get("kind") == "text":
                         f0 = self.frames(c.t0)
                         self.ops.append({"op": "vse.add_text_strip", "args": {
@@ -107,18 +152,21 @@ class _Plan:
                     t0, t1 = effective_span(film, c, song)
                     name = f"{c.id} ♪ {song['title']}" if song else f"{c.id} ♪ {c.text[:40]}"
                     self.strip(scene, name, self.bus["music"]["channel"], t0, t1,
-                               self.bus["music"]["color"], self.stem(c.id))
+                               self.bus["music"]["color"], self.stem(c.id),
+                               gain_db=self.bus["music"].get("gain_db", 0.0))
                     if markers and song:
                         self.marker(scene, f"♪ {song['title']}", self.frames(t0))
                 elif c.kind == CueKind.SFX:
                     self.strip(scene, f"{c.id} sfx {c.text[:40]}", self.bus["sfx"]["channel"],
-                               c.t0, c.t1, self.bus["sfx"]["color"], self.stem(c.id))
+                               c.t0, c.t1, self.bus["sfx"]["color"], self.stem(c.id),
+                               gain_db=self.bus["sfx"].get("gain_db", 0.0))
                 elif c.kind == CueKind.SILENCE:
                     self.strip(scene, f"{c.id} silence", self.bus["silence"]["channel"],
                                c.t0, c.t1, self.bus["silence"]["color"], None)
                 elif c.kind == CueKind.REPLAY:
                     self.strip(scene, f"{c.id} replay", self.bus["dialogue"]["channel"], c.t0, c.t1,
-                               _speaker_color("MEERA_REC", self.mix), self.stem(c.id))
+                               _speaker_color("MEERA_REC", self.mix), self.stem(c.id),
+                               pan=self.pan("MEERA_REC"), gain_db=self.bus["dialogue"].get("gain_db", 0.0))
 
 
 def build_ops(film: FilmScript, vault: str | None, scene: str = "Timeline",
@@ -126,6 +174,7 @@ def build_ops(film: FilmScript, vault: str | None, scene: str = "Timeline",
     """The flat VSE shape (Video Editing template)."""
     p = _Plan(vault)
     p.ops.append({"op": "vse.clear", "args": {"scene": scene}})
+    p.name_channels(scene)
     p.timing(film, scene, subtitles, markers)
     p.ops.append({"op": "vse.state", "args": {"scene": scene}})
     return p.ops, p.counts
@@ -138,7 +187,11 @@ def build_storyboard_ops(film: FilmScript, vault: str | None, edit_scene: str = 
     for the shot scenes that already exist (kept untouched otherwise)."""
     known = known or {}
     p = _Plan(vault)
+    from .boards import beats, board_ops
+    colors = {sp: _speaker_color(sp, p.mix) for sp in
+              {c.speaker for s in film.scenes for c in s.cues if c.is_spoken() and c.speaker}}
     p.ops.append({"op": "vse.clear", "args": {"scene": edit_scene}})
+    p.name_channels(edit_scene)
     for s in film.scenes:
         shot = s.id
         info = known.get(shot)
@@ -155,6 +208,19 @@ def build_storyboard_ops(film: FilmScript, vault: str | None, edit_scene: str = 
         p.ops.append({"op": "scene.range", "args": {
             "scene": shot, "frame_start": 1, "frame_end": max(2, p.frames(s.t1() - s.t0())),
             "fps": p.fps}})
+        # one Grease Pencil board per action beat, drawn into the shot's own
+        # stroke object at its frame (the owner draws over these by hand)
+        p.ops += board_ops(s, colors, p.fps)
+        # and the shot scene carries ITS OWN copy of the sound (frames 1..n):
+        # the sequencer follows the window's scene in 5.3, so a shot that is
+        # active must still play its lines (the Edit alone left it silent)
+        p.ops.append({"op": "vse.clear", "args": {"scene": shot}})
+        p.name_channels(shot)
+        p.origin = s.t0()
+        p.timing(film, shot, False, False, scene_only=s, picture_row=False)
+        p.origin = 0.0
+        p.counts["shot_sound_copies"] = p.counts.get("shot_sound_copies", 0) + 1
+        p.counts["boards"] = p.counts.get("boards", 0) + len(beats(s))
         # and in the Edit it IS a scene strip: the cut
         p.ops.append({"op": "vse.add_scene_strip", "args": {
             "scene": edit_scene, "source": shot, "name": f"{s.id} {s.title}",

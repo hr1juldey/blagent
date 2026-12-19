@@ -1,7 +1,7 @@
 title: ছায়ার পাখি (CHHAYAR PAKHI)
 format: feature
 logline: A locked-in quant's voice is rebuilt as a model that earns for his body, until one night of four hands and three commands decides which of them stays.
-runtime: 1483.383
+runtime: 1414.277
 
 # Speakers
 

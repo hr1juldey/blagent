@@ -35,8 +35,12 @@ DEFAULT_MIX: dict[str, Any] = {
         "judge": "never by ear alone: numbers from librosa and the emotion judge, shown to the owner"},
     "buses": [
         {"name": "scenes", "channel": 1, "kind": "color", "color": "accent",
+         "channel_name": "PICTURE  shot scenes",
+         "reason": "what the camera sees: one scene strip per film scene, the boards are drawn inside it",
          "content": "scene strips by accent until the 3D scene strips exist"},
         {"name": "dialogue", "channel": 2, "kind": "sound", "color": [0.95, 0.72, 0.3],
+         "channel_name": "VOICE  lines by speaker",
+         "reason": "every spoken line at its cue frame; colour = speaker, pan = where the voice sits; stand-in voices until the owner's are recorded",
          "render": "3d", "gain_db": 0,
          "engine": "voice tier: Parler (caption) / Dhee-Indic-F5 (clones); the loop is judged by emotion2vec",
          "emitters": {
@@ -52,9 +56,13 @@ DEFAULT_MIX: dict[str, Any] = {
              "MAA": "the phone at his ear, held by Sabitri-di",
              "OTHER": "where the blockout places the speaker"}},
         {"name": "music", "channel": 3, "kind": "sound", "color": [0.6, 0.4, 0.9],
+         "channel_name": "MUSIC  songs",
+         "reason": "the Tagore songs as stems where the script places them; never ray traced; ducked under every line",
          "render": "none", "gain_db": -8, "duck_under": ["dialogue", "replay"],
          "engine": "ACE-Step 1.5 instrumental renditions (songs are exempt from the 3D render: owner law)"},
         {"name": "sfx", "channel": 4, "kind": "sound", "color": [0.4, 0.6, 0.7],
+         "channel_name": "SFX  in the room",
+         "reason": "ventilator, beeps, the impact, rain: sounds that happen in the space; dry now, rendered in the room after the blockout lock",
          "render": "3d", "gain_db": -4,
          "engine": "Stable Audio 3 medium; emitters at the source",
          "emitters": {
@@ -65,8 +73,12 @@ DEFAULT_MIX: dict[str, Any] = {
              "impact": "tyres and impact: the car interior, then nothing but rain",
              "click": "the bridge switch at the bed"}},
         {"name": "silence", "channel": 5, "kind": "color", "color": [0.18, 0.18, 0.2],
+         "channel_name": "SILENCE  written",
+         "reason": "a written silence admits no music and no dialogue: the strip is the rule made visible, so anyone cutting sees where not to put sound",
          "render": "none", "rule": "no music, no dialogue inside"},
         {"name": "subtitles", "channel": 6, "kind": "text", "color": [1, 1, 1],
+         "channel_name": "SUBTITLES  bn + en",
+         "reason": "for review only, off while boarding; never part of the picture",
          "content": "bn line + en gloss, for review"},
     ],
     "markers": ["scene titles at scene starts", "song titles at music cue starts"],
@@ -89,12 +101,29 @@ def _load_json(path: str, default: Any) -> Any:
 
 
 def ensure_mix(vault: str) -> dict[str, Any]:
+    """mix.json for the vault; keys the defaults gained later (a channel's
+    name and reason) are merged in, the film's own values are kept."""
     p = os.path.join(vault, "mix.json")
     m = _load_json(p, None)
     if m is None:
+        m = {}
+    changed = m == {}
+    for k, v in DEFAULT_MIX.items():
+        if k not in m:
+            m[k] = v
+            changed = True
+    by_name = {b["name"]: b for b in m.get("buses", [])}
+    for d in DEFAULT_MIX["buses"]:
+        b = by_name.get(d["name"])
+        if b is None:
+            continue
+        for k, v in d.items():
+            if k not in b:
+                b[k] = v
+                changed = True
+    if changed:
         with open(p, "w", encoding="utf-8") as fh:
-            json.dump(DEFAULT_MIX, fh, indent=1, ensure_ascii=False)
-        m = DEFAULT_MIX
+            json.dump(m, fh, indent=1, ensure_ascii=False)
     return m
 
 
@@ -209,11 +238,11 @@ def write_plan(vault: str, film: FilmScript) -> str:
     L.append("\n## Candidates not placed\n")
     for x in songs.get("candidates_not_placed", []):
         L.append(f"- **{x['title']}** ({x.get('year')}, {x.get('raga')}): {x.get('form')} — {x.get('where')}. {x.get('note')}")
-    L.append("\n## Buses and the VSE channel map\n")
-    L.append("| channel | bus | strip | render | gain |")
-    L.append("|---|---|---|---|---|")
+    L.append("\n## Channels: what each one holds and why it exists\n")
+    L.append("Every channel is named in Blender's sequencer (owner, 19 Dec: no 'channel 1 2 3 4').\n")
     for b in mix["buses"]:
-        L.append(f"| {b['channel']} | {b['name']} | {b['kind']} | {b.get('render', '—')} | {b.get('gain_db', '—')} |")
+        L.append(f"{b['channel']}. **{b.get('channel_name', b['name'])}** ({b['kind']}): {b.get('reason', b.get('content', ''))}"
+                 f" Strip type {b['kind']}, render {b.get('render', '—')}, gain {b.get('gain_db', 0)} dB.\n")
     L.append("\nMarkers: " + "; ".join(mix["markers"]) + ".\n")
     for b in mix["buses"]:
         if b.get("engine"):

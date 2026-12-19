@@ -94,6 +94,11 @@ def add_parser(p: argparse.ArgumentParser) -> None:
     y.add_argument("--subtitles", action="store_true",
                    help="also put Bengali + English subtitle strips in (off by default)")
     y.add_argument("--json", action="store_true")
+    v = ss.add_parser("voice", help="lines -> captions -> stems through blvoice (stand-in cast; re-times the film)")
+    v.add_argument("vault")
+    v.add_argument("--limit", type=int, default=0, help="render only the first N lines (smoke test)")
+    v.add_argument("--no-render", action="store_true", help="compile the captions only (voice_job.jsonl)")
+    v.add_argument("--json", action="store_true")
     h = ss.add_parser("html", help="write animatic.html + MIX_PLAN.md")
     h.add_argument("vault")
 
@@ -127,12 +132,34 @@ def run(a: argparse.Namespace) -> int:
             c = res["counts"]
             what = ""
             if a.mode == "storyboard":
-                what = f"{c.get('shot_scenes', 0)} new shot scenes, {c.get('scene_strips', 0)} scene strips, "
-            print(f"{what}{landed} strips and markers landed in scene '{scene}' "
+                what = (f"{c.get('shot_scenes', 0)} new shot scenes, {c.get('scene_strips', 0)} scene strips, "
+                        f"{c.get('boards', 0)} boards drawn, {c.get('sound', 0)} voice/music/sfx strips"
+                        + (f" ({c['standin']} stand-in voices)" if c.get("standin") else "") + ", ")
+            print(f"{what}{landed} ops landed in scene '{scene}' "
                   f"(port {a.port}, {a.mode}); sequencer on screen")
         else:
             print(f"REFUSED by the bridge: {refusal.get('message')} — nothing was changed")
         return 0 if res["ok"] else 1
+    elif a.scmd == "voice":
+        from . import voice as _voice
+        res = _voice.stage(vault, limit=a.limit, render=not a.no_render)
+        if a.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(f"{res['jobs']} lines compiled ({res['script']} with a written direction, "
+                  f"{len(res['asked'])} on the speaker's base, listed to ask)")
+            for spk, vv in res["cast"].items():
+                print(f"  {spk:12s} stand-in {vv}")
+            if res.get("quality"):
+                q = res["quality"]
+                print(f"rendered in {res['wall_s']}s -> {res['measured_csv']}")
+                print(f"quality: {q['n']} clips, highest peak {q['peak_max_dbfs']} dBFS, "
+                      f"start blow-ups {len(q['start_blowups'])}")
+                for cid in q["start_blowups"][:10]:
+                    print(f"  START BLOW-UP {cid}")
+            else:
+                print("captions written to voice_job.jsonl (no render)")
+        return 0
     elif a.scmd == "html":
         film = compile_vault_film(vault)
         out = outputs(vault, film)

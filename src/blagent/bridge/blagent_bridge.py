@@ -206,7 +206,21 @@ OPS = {
         "args": {"scene": ("str", None, False), "path": ("str", None, True),
                  "name": ("str", None, False),
                  "channel": ("float", (1.0, 128.0), False),
-                 "frame_start": ("float", (0.0, 100000.0), True)}
+                 "frame_start": ("float", (0.0, 100000.0), True),
+                 "pan": ("float", (-1.0, 1.0), False),
+                 "volume_db": ("float", (-60.0, 12.0), False)}
+    },
+    "gp.draw": {
+        "args": {"object": ("str", None, True), "frame": ("float", (0.0, 100000.0), False),
+                 "layer": ("str", None, False), "material": ("str", None, False),
+                 "color": ("vec3", None, False), "radius": ("float", (0.0, 1.0), False),
+                 "strokes": ("list", None, True),
+                 "curve": ("enum", ("POLY", "CATMULL_ROM"), False),
+                 "clear_frame": ("bool", None, False)}
+    },
+    "vse.channel_name": {
+        "args": {"scene": ("str", None, False), "channel": ("float", (1.0, 128.0), True),
+                 "name": ("str", None, True), "mute": ("bool", None, False)}
     },
     "vse.add_color_strip": {
         "args": {"scene": ("str", None, False), "name": ("str", None, False),
@@ -953,7 +967,103 @@ class BridgeStore:
         strip = self._vse_new(se).new_sound(args.get("name") or
                                        os.path.basename(path), path,
                                        channel, int(args["frame_start"]))
+        if args.get("pan") is not None:
+            # directionality in the stereo field: -1 full left .. 1 full right
+            strip.pan = float(args["pan"])
+        if args.get("volume_db") is not None:
+            # 5.3: strip.volume is a linear factor (hard range 0..100)
+            strip.volume = 10.0 ** (float(args["volume_db"]) / 20.0)
         return {"changed": [f"{se.id_data.name}:{strip.name}"]}
+
+    def op_gp_draw(self, args):
+        """Draw strokes into a Grease Pencil object at a frame (the
+        storyboard's native surface, Blender 4.4+ drawing API).
+        strokes = [[(x, y, z), ...], ...] in the object's local space; a
+        drawing holds until the layer's next keyframe, so one frame per
+        beat is a board. `color` (RGB) picks or makes a stroke material
+        of that colour on the object; without it slot 0 is used."""
+        ob = bpy.data.objects.get(args["object"])
+        if ob is None or ob.type != "GREASEPENCIL":
+            raise Refusal(4, path="args.object", message=f"no Grease Pencil object named {args['object']!r}")
+        gpd = ob.data
+        lname = args.get("layer") or (gpd.layers[0].name if len(gpd.layers) else "Lines")
+        layer = next((l for l in gpd.layers if l.name == lname), None)
+        if layer is None:
+            layer = gpd.layers.new(lname)
+        fno = int(args.get("frame") or 1)
+        fr = next((f for f in layer.frames if f.frame_number == fno), None)
+        if fr is None:
+            fr = layer.frames.new(fno)
+        dr = fr.drawing
+        if args.get("clear_frame"):
+            dr.remove_strokes()
+        strokes = [st for st in args["strokes"] if st and len(st) >= 2]
+        if not strokes:
+            return {"changed": [f"{ob.name}@{fno}: cleared"]}
+        # material: by name, by colour (made once per object), else slot 0
+        mi = 0
+        if args.get("color"):
+            rgb = tuple(float(x) for x in args["color"])
+            name = args.get("material") or "Board #%02x%02x%02x" % tuple(int(round(255 * min(1.0, max(0.0, c)))) for c in rgb)
+            mat = bpy.data.materials.get(name)
+            if mat is None:
+                base = bpy.data.materials.get("Solid Stroke")
+                mat = base.copy() if base else bpy.data.materials.new(name)
+                mat.name = name
+                mat.grease_pencil.color = (*rgb, 1.0)
+            slots = [m.name if m else None for m in gpd.materials]
+            if name not in slots:
+                gpd.materials.append(mat)
+                slots.append(name)
+            mi = slots.index(name)
+        elif args.get("material"):
+            slots = [m.name if m else None for m in gpd.materials]
+            if args["material"] not in slots:
+                mat = bpy.data.materials.get(args["material"])
+                if mat is None:
+                    raise Refusal(4, path="args.material", message=f"no material named {args['material']!r}")
+                gpd.materials.append(mat)
+                slots.append(args["material"])
+            mi = slots.index(args["material"])
+        elif len(gpd.materials) == 0:
+            base = bpy.data.materials.get("Solid Stroke")
+            if base is None:
+                raise Refusal(4, path="args.material", message="the object has no material and 'Solid Stroke' is not in the file")
+            gpd.materials.append(base)
+        n0 = len(dr.attributes["position"].data)
+        c0 = len(dr.curve_offsets) - 1
+        dr.add_strokes([len(st) for st in strokes])
+        pos = dr.attributes["position"]
+        radius = dr.attributes.get("radius") or dr.attributes.new("radius", "FLOAT", "POINT")
+        i = n0
+        for st in strokes:
+            for pt in st:
+                pos.data[i].vector = (float(pt[0]), float(pt[1]), float(pt[2]))
+                radius.data[i].value = float(args.get("radius") or 0.012)
+                i += 1
+        if "material_index" not in dr.attributes:
+            dr.attributes.new("material_index", "INT", "CURVE")
+        midx = dr.attributes["material_index"]
+        for ci in range(c0, len(dr.curve_offsets) - 1):
+            midx.data[ci].value = mi
+        dr.set_types(type=args.get("curve") or "POLY", indices=list(range(c0, len(dr.curve_offsets) - 1)))
+        dr.tag_positions_changed()
+        return {"changed": [f"{ob.name}@{fno}: {len(strokes)} strokes, {i - n0} points, material slot {mi}"]}
+
+    def op_vse_channel_name(self, args):
+        """Name a sequencer channel (5.x: SequenceEditor.channels, a named,
+        mutable collection). Every channel names what it holds and why it
+        exists (owner, 19 Dec); 'Channel 3' says nothing."""
+        _, se = self._vse(args.get("scene"))
+        n = int(args["channel"])
+        if not (1 <= n <= len(se.channels)):
+            raise Refusal(5, path="args.channel", message=f"channel {n} outside 1..{len(se.channels)}")
+        ch = se.channels[n - 1]            # strips are 1-based, the collection 0-based
+        old = ch.name
+        ch.name = args["name"]
+        if args.get("mute") is not None:
+            ch.mute = bool(args["mute"])
+        return {"changed": [f"{se.id_data.name}: channel {n} '{old}' -> '{ch.name}'"]}
 
     def op_vse_add_color_strip(self, args):
         _, se = self._vse(args.get("scene"))
@@ -1619,10 +1729,15 @@ class BridgeStore:
         sc, se = self._vse(args.get("scene"))
         strips = [{"name": st.name, "type": st.type, "channel": int(st.channel),
                    "frame_start": int(st.frame_start),
-                   "frame_end": int(st.frame_final_end)}
+                   "frame_end": int(st.frame_final_end),
+                   "pan": (round(float(st.pan), 3) if st.type == "SOUND" else None),
+                   "sound": (os.path.basename(st.sound.filepath) if st.type == "SOUND" and st.sound else None)}
                   for st in sorted(self._vse_strips(se), key=lambda s: (s.channel,
                                                                     s.frame_start))]
-        return {"scene": sc.name, "n_strips": len(strips), "strips": strips}
+        used = sorted({s["channel"] for s in strips})
+        names = {n: se.channels[n - 1].name for n in used if n <= len(se.channels)}
+        return {"scene": sc.name, "n_strips": len(strips), "strips": strips,
+                "channel_names": names}
 
     def op_solid_box(self, args):
         """A CLOSED solid: bmesh cube scaled to size, centered at
@@ -2022,6 +2137,8 @@ IMPLS = {
     "vse.add_color_strip": BridgeStore.op_vse_add_color_strip,
     "vse.add_text_strip": BridgeStore.op_vse_add_text_strip,
     "vse.add_marker": BridgeStore.op_vse_add_marker,
+    "vse.channel_name": BridgeStore.op_vse_channel_name,
+    "gp.draw": BridgeStore.op_gp_draw,
     "object.add_grease_pencil": BridgeStore.op_object_add_grease_pencil,
     "scene.range": BridgeStore.op_scene_range,
     "ui.scene": BridgeStore.op_ui_scene,

@@ -20,11 +20,11 @@ Compiled from the cue DSL, songs.json and mix.json in this vault. Edit those, no
 
 | t | scene | cue | what | form | diegetic | engine | bus | gain | in / out | rule |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 00:58.0–01:10.0 | P | P-010 | **Bipode More Rokkha Koro** (1906, Iman-Kalyan) | hummed, no lyrics | diegetic | voice tier (a person humming in the room) | dialogue | -10 dB | 1.5s / 2s | A person humming in the room is sound IN the room, not a song track, so it takes the room. Its idea: do not spare me the danger; let me bear it. |
-| 05:16.5–05:16.5 | S3 | S3-012 | **Je Rate Mor Duarguli Bhanglo Jhore** (1914, Bageshree) | instrumental swell | score | ace-step | music | -6 dB | 8s / 0s | cut at 05:16.5 (hard at the impact (the next sfx in the scene)); Voice rule 4: the impact gets no music. The swell exists to be cut. v2 places the M() after the last line, so it gets 0 s before the cut: move the M() above the last two V.O. lines (or off=-14) so it swells UNDER them. |
-| 10:55.8–11:20.8 | S5 | S5-030 | **Bipode More Rokkha Koro** (1906, Iman-Kalyan) | instrumental, pulse at 72 BPM | score | ace-step | music | -14 dB | 2s / 3s | duck under dialogue; The bass pulse follows the EEG; ducked under the surgeon's lines, the technician and the decoder's first word. |
-| 22:06.5–22:16.5 | S10 | S10-023 | **Dinguli Mor Sonar Khanchay** (1918, Iman-Purvi) | single felt-piano line, no voice | score | ace-step | music | -8 dB | 1s / 4s | Enters as the door opens. The cage the days could not stay in; the shadow-birds. |
-| 22:55.8–23:09.8 | S11 | S11-008 | **Jakhon Esechhile Andhokare** (1924, Pilu-Barwan) | instrumental, sparse | score | ace-step | music | -16 dB | 3s / 1s | duck under replay; ends where the voicemail ends; The garland left on the path, meant for someone: the ring and the voicemail. Under the replay, never over it. |
+| 00:50.4–01:02.4 | P | P-010 | **Bipode More Rokkha Koro** (1906, Iman-Kalyan) | hummed, no lyrics | diegetic | voice tier (a person humming in the room) | dialogue | -10 dB | 1.5s / 2s | A person humming in the room is sound IN the room, not a song track, so it takes the room. Its idea: do not spare me the danger; let me bear it. |
+| 04:54.1–04:54.1 | S3 | S3-012 | **Je Rate Mor Duarguli Bhanglo Jhore** (1914, Bageshree) | instrumental swell | score | ace-step | music | -6 dB | 8s / 0s | cut at 04:54.1 (hard at the impact (the next sfx in the scene)); Voice rule 4: the impact gets no music. The swell exists to be cut. v2 places the M() after the last line, so it gets 0 s before the cut: move the M() above the last two V.O. lines (or off=-14) so it swells UNDER them. |
+| 10:15.8–10:40.8 | S5 | S5-030 | **Bipode More Rokkha Koro** (1906, Iman-Kalyan) | instrumental, pulse at 72 BPM | score | ace-step | music | -14 dB | 2s / 3s | duck under dialogue; The bass pulse follows the EEG; ducked under the surgeon's lines, the technician and the decoder's first word. |
+| 21:03.3–21:13.3 | S10 | S10-023 | **Dinguli Mor Sonar Khanchay** (1918, Iman-Purvi) | single felt-piano line, no voice | score | ace-step | music | -8 dB | 1s / 4s | Enters as the door opens. The cage the days could not stay in; the shadow-birds. |
+| 21:55.2–22:09.2 | S11 | S11-008 | **Jakhon Esechhile Andhokare** (1924, Pilu-Barwan) | instrumental, sparse | score | ace-step | music | -16 dB | 3s / 1s | duck under replay; ends where the voicemail ends; The garland left on the path, meant for someone: the ring and the voicemail. Under the replay, never over it. |
 | proposed | S11 | — | **Tumi Robe Nirabe** (1895, Behag) | esraj only, no vocal | score | ace-step | music | -8 dB | 4s in | not in the DSL: from MEERA's grammar line ('...সারাজীবন অপেক্ষা করব') under the final V.O. to BLACK, about 40 s | v1 planned it ('the ventilator is just a ventilator now'); v2 has no music after the voicemail. Proposed, not in the DSL: add an M() line to accept it. |
 
 ## Candidates not placed
@@ -32,16 +32,22 @@ Compiled from the cue DSL, songs.json and mix.json in this vault. Edit those, no
 - **Tomar Pujar Chhole** (1914, Pilu): an old record, crackle, a real and ruined voice — v1 scene 6: Prithwish plays a record in the data hall; v2's S6 is the home office with no record. Bring it back only with the scene. If placed: bus sfx (a device in the room, ray-traced), gain -12, under the last four lines.
 - **Bhenge Mor Ghorer Chabi** (1918, Baul): hummed by Chhoto — v1 scene 9; v2's S9 (Body and Shadow) has no music. A copy humming is a screen humming: bus dialogue through the tablet speaker, gain -16, under 'তুমি থাকো'.
 
-## Buses and the VSE channel map
+## Channels: what each one holds and why it exists
 
-| channel | bus | strip | render | gain |
-|---|---|---|---|---|
-| 1 | scenes | color | — | — |
-| 2 | dialogue | sound | 3d | 0 |
-| 3 | music | sound | none | -8 |
-| 4 | sfx | sound | 3d | -4 |
-| 5 | silence | color | none | — |
-| 6 | subtitles | text | — | — |
+Every channel is named in Blender's sequencer (owner, 19 Dec: no 'channel 1 2 3 4').
+
+1. **PICTURE  shot scenes** (color): what the camera sees: one scene strip per film scene, the boards are drawn inside it Strip type color, render —, gain 0 dB.
+
+2. **VOICE  lines by speaker** (sound): every spoken line at its cue frame; colour = speaker, pan = where the voice sits; stand-in voices until the owner's are recorded Strip type sound, render 3d, gain 0 dB.
+
+3. **MUSIC  songs** (sound): the Tagore songs as stems where the script places them; never ray traced; ducked under every line Strip type sound, render none, gain -8 dB.
+
+4. **SFX  in the room** (sound): ventilator, beeps, the impact, rain: sounds that happen in the space; dry now, rendered in the room after the blockout lock Strip type sound, render 3d, gain -4 dB.
+
+5. **SILENCE  written** (color): a written silence admits no music and no dialogue: the strip is the rule made visible, so anyone cutting sees where not to put sound Strip type color, render none, gain 0 dB.
+
+6. **SUBTITLES  bn + en** (text): for review only, off while boarding; never part of the picture Strip type text, render —, gain 0 dB.
+
 
 Markers: scene titles at scene starts; song titles at music cue starts.
 
@@ -90,26 +96,26 @@ Master: -16 LUFS. Ducking: −10 dB by volume keyframes on the music strip while
 
 ## Silence strips (channel 5)
 
-- 00:41.5–00:43.5 P-007: Silence. Only the ventilator.
-- 01:19.6–01:24.6 S1-003: She counts ten under her breath. She never assumes.
-- 03:05.7–03:07.2 S2-007: Behind him, the rain keeps falling.
-- 03:41.6–03:44.1 S2-018: She looks at her hands. They are shaking.
-- 05:16.5–05:19.5 S3-014: SILENCE. Rain only. No music, no score.
-- 05:49.4–05:52.4 S4-006: The cleaner nods as if he's heard worse. He keeps mopping.
-- 06:28.0–06:39.0 S4-013: Eleven seconds. The ventilator. Then his eyes rise, slowly, and hold.
-- 07:23.0–07:24.5 S5-003: Down.
-- 07:27.3–07:28.8 S5-005: Down.
-- 07:33.0–07:34.5 S5-007: Down.
-- 10:39.3–10:42.3 S5-026: Up. Without hesitation.
-- 13:13.4–13:15.9 S6-019: Prithwish winces. The racks are not here; only a refrigerator hum from the kitchen.
-- 15:05.2–15:07.2 S6-038: A beat. He turns his cup a quarter-turn on its saucer.
-- 17:05.0–17:07.0 S7-014: Down. Not angry.
-- 18:01.2–18:03.2 S8-010: The room tightens.
-- 18:26.9–18:29.4 S8-016: His eyes rise. Yes.
-- 18:37.9–18:40.4 S8-019: Down. Down.
-- 21:46.8–21:48.8 S10-018: His eyes go up.
-- 21:51.4–21:55.4 S10-020: His eyes are still up. They do not move. She will say later she doesn't know which question he answered.
-- 22:34.9–22:37.9 S11-003: Down. She nods. She opens the curtains. First light.
-- 22:47.7–22:50.7 S11-006: Meera's whole body folds. She says nothing. She takes her phone out of her bag.
-- 23:03.8–23:06.8 S11-010: SILENCE.
-- 24:39.4–24:43.4 S11-032: BLACK. One voice stops. We cannot tell which.
+- 00:36.3–00:38.3 P-007: Silence. Only the ventilator.
+- 01:11.6–01:16.6 S1-003: She counts ten under her breath. She never assumes.
+- 02:55.4–02:56.9 S2-007: Behind him, the rain keeps falling.
+- 03:28.0–03:30.5 S2-018: She looks at her hands. They are shaking.
+- 04:54.1–04:57.1 S3-014: SILENCE. Rain only. No music, no score.
+- 05:28.5–05:31.5 S4-006: The cleaner nods as if he's heard worse. He keeps mopping.
+- 06:07.8–06:18.8 S4-013: Eleven seconds. The ventilator. Then his eyes rise, slowly, and hold.
+- 06:57.9–06:59.4 S5-003: Down.
+- 07:01.8–07:03.3 S5-005: Down.
+- 07:08.3–07:09.8 S5-007: Down.
+- 10:00.8–10:03.8 S5-026: Up. Without hesitation.
+- 12:26.5–12:29.0 S6-019: Prithwish winces. The racks are not here; only a refrigerator hum from the kitchen.
+- 14:12.2–14:14.2 S6-038: A beat. He turns his cup a quarter-turn on its saucer.
+- 16:07.6–16:09.6 S7-014: Down. Not angry.
+- 17:02.5–17:04.5 S8-010: The room tightens.
+- 17:27.8–17:30.3 S8-016: His eyes rise. Yes.
+- 17:39.0–17:41.5 S8-019: Down. Down.
+- 20:43.9–20:45.9 S10-018: His eyes go up.
+- 20:47.5–20:51.5 S10-020: His eyes are still up. They do not move. She will say later she doesn't know which question he answered.
+- 21:33.3–21:36.3 S11-003: Down. She nods. She opens the curtains. First light.
+- 21:48.3–21:51.3 S11-006: Meera's whole body folds. She says nothing. She takes her phone out of her bag.
+- 22:03.2–22:06.2 S11-010: SILENCE.
+- 23:29.1–23:33.1 S11-032: BLACK. One voice stops. We cannot tell which.

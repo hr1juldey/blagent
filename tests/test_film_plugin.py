@@ -211,13 +211,26 @@ def test_vse_ops_follow_the_channel_map_and_prefer_stems(tmp_path):
     (tmp_path / "stems").mkdir()
     (tmp_path / "stems" / "T-002.wav").write_bytes(b"RIFF")
     ops, counts = vse.build_ops(film, str(tmp_path))
+    # every channel is NAMED with what it holds (owner: no 'channel 1 2 3 4')
+    names = {o["args"]["channel"]: o["args"]["name"] for o in ops if o["op"] == "vse.channel_name"}
+    assert names[1].startswith("PICTURE") and names[2].startswith("VOICE") and names[5].startswith("SILENCE")
+    assert all(o["op"] != "vse.channel_name" or o["args"]["name"] for o in ops)
     chans = {o["args"]["name"].split()[0]: o["args"].get("channel") for o in ops
              if o["op"] in ("vse.add_color_strip", "vse.add_sound_strip")}
     assert chans["T"] == 1 and chans["T-002"] == 2 and chans["T-003"] == 3 and chans["T-004"] == 5
-    assert any(o["op"] == "vse.add_sound_strip" for o in ops)        # the stem replaced the placeholder
+    snd = [o for o in ops if o["op"] == "vse.add_sound_strip"]
+    assert snd and snd[0]["args"]["path"].endswith("T-002.wav") and "pan" in snd[0]["args"]
     assert any(o["op"] == "vse.add_text_strip" for o in ops)
     assert any(o["op"] == "vse.add_marker" and "♪" in o["args"]["name"] for o in ops)
     assert ops[0]["op"] == "vse.clear" and ops[-1]["op"] == "vse.state"
+    # the stand-in render is used only when no real stem exists, and is NAMED so
+    os.remove(os.path.join(str(tmp_path), "stems", "T-002.wav"))
+    (tmp_path / "stems" / "standin").mkdir()
+    (tmp_path / "stems" / "standin" / "T-002.wav").write_bytes(b"RIFF")
+    (tmp_path / "cast.json").write_text(json.dumps({"speakers": {"ARKA": {"pan": -0.25}}, "spatial": {}}), encoding="utf-8")
+    ops2, counts2 = vse.build_ops(film, str(tmp_path))
+    s2 = [o for o in ops2 if o["op"] == "vse.add_sound_strip"][0]["args"]
+    assert s2["name"].startswith("stand-in ") and s2["pan"] == -0.25 and counts2["standin"] == 1
 
 
 def test_storyboard_ops_keep_existing_shot_scenes_and_recut_the_edit(tmp_path):

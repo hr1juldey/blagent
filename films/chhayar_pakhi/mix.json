@@ -17,7 +17,9 @@
    "channel": 1,
    "kind": "color",
    "color": "accent",
-   "content": "scene strips by accent until the 3D scene strips exist"
+   "content": "scene strips by accent until the 3D scene strips exist",
+   "channel_name": "PICTURE  shot scenes",
+   "reason": "what the camera sees: one scene strip per film scene, the boards are drawn inside it"
   },
   {
    "name": "dialogue",
@@ -43,7 +45,9 @@
     "PRITHWISH": "home office / airport lounge / doorway",
     "MAA": "the phone at his ear, held by Sabitri-di",
     "OTHER": "where the blockout places the speaker"
-   }
+   },
+   "channel_name": "VOICE  lines by speaker",
+   "reason": "every spoken line at its cue frame; colour = speaker, pan = where the voice sits; stand-in voices until the owner's are recorded"
   },
   {
    "name": "music",
@@ -60,7 +64,9 @@
     "dialogue",
     "replay"
    ],
-   "engine": "ACE-Step 1.5 instrumental renditions (songs are exempt from the 3D render: owner law)"
+   "engine": "ACE-Step 1.5 instrumental renditions (songs are exempt from the 3D render: owner law)",
+   "channel_name": "MUSIC  songs",
+   "reason": "the Tagore songs as stems where the script places them; never ray traced; ducked under every line"
   },
   {
    "name": "sfx",
@@ -81,7 +87,9 @@
     "phone": "the phone speaker: beep, voicemail, the restored record",
     "impact": "tyres and impact: the car interior, then nothing but rain",
     "click": "the bridge switch at the bed"
-   }
+   },
+   "channel_name": "SFX  in the room",
+   "reason": "ventilator, beeps, the impact, rain: sounds that happen in the space; dry now, rendered in the room after the blockout lock"
   },
   {
    "name": "silence",
@@ -93,7 +101,9 @@
     0.2
    ],
    "render": "none",
-   "rule": "no music, no dialogue inside"
+   "rule": "no music, no dialogue inside",
+   "channel_name": "SILENCE  written",
+   "reason": "a written silence admits no music and no dialogue: the strip is the rule made visible, so anyone cutting sees where not to put sound"
   },
   {
    "name": "subtitles",
@@ -104,7 +114,9 @@
     1,
     1
    ],
-   "content": "bn line + en gloss, for review"
+   "content": "bn line + en gloss, for review",
+   "channel_name": "SUBTITLES  bn + en",
+   "reason": "for review only, off while boarding; never part of the picture"
   }
  ],
  "markers": [

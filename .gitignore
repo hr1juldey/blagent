@@ -13,3 +13,7 @@ logs_p0_blender_launch.log
 # bridge heartbeat + local artifacts
 src/blagent/bridge/.hb/
 vault/*.blend1
+
+# rendered audio never enters the repo (voice/sfx stems, stand-in or final)
+films/*/stems/
+films/*/stems
