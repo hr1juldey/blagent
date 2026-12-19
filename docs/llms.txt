@@ -26,3 +26,14 @@
 - `docs/guidelines.md`: what went wrong and what is right, one rule each.
 - `src/blagent/plugins/film/plan.py`: the owner's laws as data (buses with a name and a reason, the ray-trace hold, the quality gate).
 - sand3d: `docs/api.md` whole, `docs/guidelines.md` for assemblies, `docs/guides/` one guide per technique, read only when needed.
+
+## geo: node graphs (nodekit, the procedural-blender-nodes skill)
+
+`import` nothing from sand3d here: nodekit is the Geometry Nodes vocabulary (one kernel, two vocabularies with s3d).
+- `blagent geo run <program>` builds a corpus program in the live Blender's "NK Corpus" scene and prints the proof:
+  nodes, verts, curves, closed, size in meters, scale verdict, warnings, digest (must equal tests/golden in the skill).
+  Programs: house_gn | sdf_blend | closure_scatter | bundle_parts | growth_repeat | csv_points | gizmo_control | hair_cap | cloth_flag | fence_run
+- `blagent geo golden [--write]` library and corpus built twice in fresh Blenders (seeds 0/1, reversed); 29 digests.
+- `blagent geo catalog` the node catalog (338 nodes) held to the live Blender. `blagent geo verbs`, `blagent geo guard`.
+- The skill's own llms.txt (the vocabulary, the 5.2+ verbs, the laws) is ~/.agents/skills/procedural-blender-nodes/llms.txt.
+- Units are meters at human scale: over 1000 m fails the build, over 100 m is flagged (owner, 19 Dec 2026).

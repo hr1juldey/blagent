@@ -54,3 +54,18 @@ One rule each, from measured faults (19 Dec 2026). Read this when a sync, a voic
 
 **Wrong:** a test written so that failure is the expected outcome.
 **Right:** tests state what the owner needs over the whole film; a failure means the code is wrong. `board()` returns what it drew so a test can assert "nobody present is missing", never a stroke shape.
+
+## Geometry Nodes (nodekit), measured 19 Dec 2026 on 5.3.0
+
+- A hidden socket is not a missing one: the guard names the property that enables it (Density Max needs
+  distribute_method POISSON; Mesh 1/Mesh 2 exist only for DIFFERENCE). Fix the property, never the name.
+- Item collections (`closure.input_items`, `bundle_items`, `list_items`, `repeat_items`) take KEYWORD arguments:
+  `new(socket_type="GEOMETRY", name="Body")`. Positional ones crash Blender with no traceback.
+- Closures, Closure to List and Evaluate Closure match items by name: a list item called "Item" against a closure
+  giving "Geometry" evaluates to nothing, silently. Use the closure's names.
+- A list is read one item at a time with a constant index; per point variants go through Pick Instance over instances.
+- A zone's initial geometry must not depend on the zone's own state; Blender refuses that link (a cycle).
+- A digest must not include pointer properties (their repr carries a memory address) or descriptions.
+- Build in the owner's Blender one request per program; a job that raised inside the bridge's timer with rollback
+  reloaded the file and killed the heartbeat twice before this rule.
+- Units: meters at human scale; the evaluated bounds are read after every build (1000 m fails, 100 m flags).
