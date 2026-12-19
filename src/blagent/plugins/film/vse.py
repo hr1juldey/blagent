@@ -180,6 +180,18 @@ def build_ops(film: FilmScript, vault: str | None, scene: str = "Timeline",
     return p.ops, p.counts
 
 
+def scene_cuts(film: FilmScript) -> dict[str, float]:
+    """Where each scene's picture ends: the next scene's first frame, or
+    the film's end. Measured re-timing made P's song outlast P by 0.3 s
+    into S1; the cut is still the cut (the song carries over on its row)."""
+    cuts = {}
+    scenes = film.scenes
+    for i, s in enumerate(scenes):
+        nxt = scenes[i + 1].t0() if i + 1 < len(scenes) else s.t1()
+        cuts[s.id] = max(s.t0() + 0.5, min(s.t1(), nxt))
+    return cuts
+
+
 def build_storyboard_ops(film: FilmScript, vault: str | None, edit_scene: str = EDIT_SCENE,
                          known: dict[str, Any] | None = None, subtitles: bool = False,
                          markers: bool = True, save: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -204,9 +216,13 @@ def build_storyboard_ops(film: FilmScript, vault: str | None, edit_scene: str = 
         if info is None or not info.get("grease_pencil"):
             p.ops.append({"op": "object.add_grease_pencil",
                           "args": {"scene": shot, "name": f"Stroke.{shot}"}})
-        # the shot scene is as long as the scene it boards (1..n frames at the film's fps)
+        # the shot scene is as long as the scene it boards, and a scene ENDS
+        # where the next scene's picture starts (a song may carry over the
+        # cut on its own channel; two scene strips may never overlap: the
+        # bridge pushes an overlapping strip down onto the voice row)
+        cut = scene_cuts(film)[s.id]
         p.ops.append({"op": "scene.range", "args": {
-            "scene": shot, "frame_start": 1, "frame_end": max(2, p.frames(s.t1() - s.t0())),
+            "scene": shot, "frame_start": 1, "frame_end": max(2, p.frames(cut - s.t0())),
             "fps": p.fps}})
         # one Grease Pencil board per action beat, drawn into the shot's own
         # stroke object at its frame (the owner draws over these by hand)
@@ -225,7 +241,7 @@ def build_storyboard_ops(film: FilmScript, vault: str | None, edit_scene: str = 
         p.ops.append({"op": "vse.add_scene_strip", "args": {
             "scene": edit_scene, "source": shot, "name": f"{s.id} {s.title}",
             "channel": p.bus["scenes"]["channel"], "frame_start": p.frames(s.t0()),
-            "frame_end": max(p.frames(s.t0()) + 1, p.frames(s.t1()))}})
+            "frame_end": max(p.frames(s.t0()) + 1, p.frames(cut))}})
         p.counts["scene_strips"] = p.counts.get("scene_strips", 0) + 1
     p.timing(film, edit_scene, subtitles, markers, scene_strips=True)
     p.ops.append({"op": "ui.scene", "args": {"scene": edit_scene}})

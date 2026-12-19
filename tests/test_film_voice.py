@@ -1,4 +1,5 @@
 """The performance model: emotion as an eased, contextual path."""
+import json
 import sys
 from pathlib import Path
 
@@ -165,3 +166,61 @@ def test_breaking_event_is_chosen_by_meaning():
     assert V.breaking_event(sc) is None
     sc.cues = [C(CueKind.SFX, 150.0, "soft click")]      # no hard word: the last sfx
     assert V.breaking_event(sc) == 150.0
+
+
+# ---------------------------------------------------------------- what the owner sees in Blender
+def test_scene_strips_never_overlap_and_end_at_the_cut():
+    """Measured re-timing let P's song run 0.3 s into S1; two scene strips
+    on one row made the bridge push S1 down onto the VOICE row."""
+    from blagent.plugins.film import vse
+    film = compile_vault_film(str(VAULT))
+    cuts = vse.scene_cuts(film)
+    ops, _ = vse.build_storyboard_ops(film, str(VAULT), save=False)
+    strips = sorted((o["args"]["frame_start"], o["args"]["frame_end"], o["args"]["name"])
+                    for o in ops if o["op"] == "vse.add_scene_strip")
+    assert len(strips) == len(film.scenes) == 12
+    for (a0, a1, an), (b0, b1, bn) in zip(strips, strips[1:]):
+        assert a1 <= b0, (an, a1, bn, b0)
+    for s in film.scenes:
+        assert cuts[s.id] <= s.t1() + 1e-9 and cuts[s.id] > s.t0()
+    p, s1 = film.scenes[0], film.scenes[1]
+    assert cuts[p.id] == s1.t0()                      # P's picture ends where S1's starts
+    # every scene strip and every shot scene length uses the cut
+    ranges = {o["args"]["scene"]: o["args"]["frame_end"] for o in ops if o["op"] == "scene.range"}
+    assert ranges["P"] == max(2, int(round((cuts[p.id] - p.t0()) * 24)))
+
+
+def test_every_voice_row_sound_is_on_its_own_channel():
+    from blagent.plugins.film import vse
+    film = compile_vault_film(str(VAULT))
+    ops, _ = vse.build_storyboard_ops(film, str(VAULT), save=False)
+    names = {o["args"]["channel"]: o["args"]["name"] for o in ops if o["op"] == "vse.channel_name"}
+    for ch, name in names.items():
+        assert name.split()[0] in ("PICTURE", "VOICE", "MUSIC", "SFX", "SILENCE", "SUBTITLES")
+    voice = [o for o in ops if o["op"] == "vse.add_sound_strip" and o["args"]["channel"] == 2]
+    assert voice and all("♪" not in o["args"]["name"] for o in voice)    # no song on the voice row
+    assert all(o["args"]["channel"] == 2 for o in ops if o["op"] == "vse.add_sound_strip" and "replay" in o["args"]["name"])
+
+
+def test_replay_is_cut_from_its_source_recording(tmp_path):
+    import numpy as np, soundfile as sf
+    from blagent.plugins.film.cues import Cue, CueKind, FilmScene, FilmScript
+    from blagent.plugins.film import voice as V
+    vault = tmp_path
+    (vault / "stems" / "standin" / "parts").mkdir(parents=True)
+    sr = 8000
+    for k in (1, 2, 3):
+        sf.write(vault / "stems" / "standin" / "parts" / f"S3-001~{k}.wav", np.zeros(sr // 2, dtype="float32"), sr)
+    (vault / "stems" / "standin" / "manifest.json").write_text(json.dumps({"engine": "t", "clips": {}}))
+    film = FilmScript(title="t", scenes=[FilmScene(id="S3", title="a", why="w", cues=[
+        Cue(kind=CueKind.VO, speaker="MEERA_REC", bn="শিলং মনে আছে? আমি আসছি। গেটে দাঁড়িয়ে থাকব। যখন বলব।", dur=4.0)]),
+        FilmScene(id="S11", title="b", why="w", cues=[
+        Cue(kind=CueKind.REPLAY, text="Voicemail replay: '...শিলং মনে আছে?... যখন বলব।'", dur=8.0)])]).timed()
+    made = V.build_replays(str(vault), film)
+    assert made == {"S11-001": "S3-001"}                                      # the source line is found
+    f = vault / "stems" / "standin" / "S11-001.wav"
+    assert f.exists()
+    y, _ = sf.read(f, dtype="float32")
+    assert abs(len(y) / sr - (0.5 + 0.25 + 0.5)) < 0.05                          # parts 1 and 3 with one gap: not part 2
+    man = json.loads((vault / "stems" / "standin" / "manifest.json").read_text())
+    assert man["clips"]["S11-001"]["replay_of"] == "S3-001"

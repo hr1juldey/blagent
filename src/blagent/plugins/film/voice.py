@@ -405,6 +405,65 @@ def sf_read(path: Path):
     return sf.read(path, dtype="float32")
 
 
+_BN_IN = chr(0x0980) + "-" + chr(0x09FF)             # the Bengali block, for a regex class
+_BN = "[" + _BN_IN + "]"
+_BN_TAIL = "[" + _BN_IN + r"\s,?!'" + chr(0x0964) + "]*"   # what a quoted fragment may contain
+
+
+def build_replays(vault: str, film: FilmScript) -> dict[str, str]:
+    """A REPLAY cue is an excerpt of a recording the film already made
+    (S11-009 replays Meera's voicemail of S3-002). Its stem is CUT from
+    the source line's sentence parts, in the order the cue quotes them,
+    with the cue's ellipses as short gaps: the same recording heard
+    again, never a new render. Returns {replay cue: source line}."""
+    import re
+    import numpy as np
+    import soundfile as sf
+    out = Path(vault) / "stems" / "standin"
+    parts = out / "parts"
+    spoken = {c.id: c for s in film.scenes for c in s.cues if c.is_spoken()}
+    made: dict[str, str] = {}
+    for s in film.scenes:
+        for c in s.cues:
+            if c.kind != CueKind.REPLAY:
+                continue
+            frags = [f.strip(" ,?'" + chr(0x0964)) for f in
+                     re.findall(_BN + "+" + _BN_TAIL, c.text or "")]
+            frags = [f for f in frags if len(f) > 3]
+            best, best_n = None, 0
+            for cid, line in spoken.items():
+                sents = perf.sentences(line.bn)
+                n = sum(1 for f in frags if any(f[:12] in x or x[:12] in f for x in sents))
+                if n > best_n:
+                    best, best_n = (cid, sents), n
+            if not best:
+                continue
+            cid, sents = best
+            pieces, sr = [], None
+            for k, x in enumerate(sents, 1):
+                if not any(f[:12] in x or x[:12] in f for f in frags):
+                    continue
+                f = parts / f"{cid}~{k}.wav"
+                if not f.exists():
+                    f = out / f"{cid}.wav"
+                if not f.exists():
+                    continue
+                y, sr = sf.read(f, dtype="float32")
+                pieces += [y, np.zeros(int(0.25 * sr), dtype="float32")]
+            if not pieces:
+                continue
+            audio = np.concatenate(pieces[:-1])
+            sf.write(out / f"{c.id}.wav", audio, sr, subtype="PCM_16")
+            man_p = out / "manifest.json"
+            man = json.loads(man_p.read_text(encoding="utf-8"))
+            man["clips"][c.id] = {"file": f"{c.id}.wav", "seconds": round(len(audio) / sr, 3), "sample_rate": int(sr),
+                                  "text": c.text, "caption": f"replay of {cid}", "speaker": spoken[cid].speaker or "",
+                                  "replay_of": cid}
+            man_p.write_text(json.dumps(man, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+            made[c.id] = cid
+    return made
+
+
 def stage(vault: str, limit: int = 0, render: bool = True) -> dict[str, Any]:
     from .gate import compile_vault_film
     film = compile_vault_film(vault)
@@ -427,6 +486,8 @@ def stage(vault: str, limit: int = 0, render: bool = True) -> dict[str, Any]:
         man = json.loads((Path(vault) / "stems" / "standin" / "manifest.json").read_text(encoding="utf-8"))
         q = quality(vault, man)
         q["still_silent"] = still
+    res["replays"] = build_replays(vault, film)
+    man = json.loads((Path(vault) / "stems" / "standin" / "manifest.json").read_text(encoding="utf-8"))
     res["measured_csv"] = str(write_measured(vault, man))
     res["wall_s"] = man.get("wall_s")
     res["quality"] = q

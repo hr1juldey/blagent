@@ -1056,9 +1056,14 @@ class BridgeStore:
         exists (owner, 19 Dec); 'Channel 3' says nothing."""
         _, se = self._vse(args.get("scene"))
         n = int(args["channel"])
-        if not (1 <= n <= len(se.channels)):
-            raise Refusal(5, path="args.channel", message=f"channel {n} outside 1..{len(se.channels)}")
-        ch = se.channels[n - 1]            # strips are 1-based, the collection 0-based
+        if not (1 <= n < len(se.channels)):
+            raise Refusal(5, path="args.channel", message=f"channel {n} outside 1..{len(se.channels) - 1}")
+        ch = se.channels[n]                # 5.3 measured: the row of strip channel c IS channels[c]
+        # channel names are unique per scene: a stale copy of this name on
+        # another row (an earlier off-by-one run) goes back to its default
+        for i, other in enumerate(se.channels):
+            if i != n and other.name == args["name"]:
+                other.name = f"Channel {i}"
         old = ch.name
         ch.name = args["name"]
         if args.get("mute") is not None:
@@ -1735,7 +1740,7 @@ class BridgeStore:
                   for st in sorted(self._vse_strips(se), key=lambda s: (s.channel,
                                                                     s.frame_start))]
         used = sorted({s["channel"] for s in strips})
-        names = {n: se.channels[n - 1].name for n in used if n <= len(se.channels)}
+        names = {n: se.channels[n].name for n in used if n < len(se.channels)}
         return {"scene": sc.name, "n_strips": len(strips), "strips": strips,
                 "channel_names": names}
 
