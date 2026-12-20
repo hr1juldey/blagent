@@ -37,6 +37,9 @@ example pack (a pack that rewrites one is refused at that line). The formats, ex
     .type lc NAME FRAME NUM NUM NUM         a frame offset along the PARENT's OWN axes (never world)
     .type bx NAME COUNT NUM NUM NUM         a box SX SY SZ in its frame's axes, centred on it
     .type rv NAME COUNT COUNT PAIRS         a revolved profile: (radius, height) pairs about the frame's normal
+    .type rg NAME PART COUNT NUM NUM NUM    N heads on a ring: radius, height, roll (revolved hub faces)
+    .type gd NAME PART COUNT COUNT NUM NUM  a grid of screws on a part's top face: nx ny px py
+    .type cp NAME PART                      a copy of a part
     .type hl PART FRAME                     bore the part at the frame (the frame's pin_r is the radius)
     .type at PART FRAME                     place the part's centre on the frame
     .type mt PART COLOR COLOR COLOR         material colour
