@@ -1,0 +1,183 @@
+# THE BUILD ENGINE: the complete state map (21 Dec 2026, 04:25 IST)
+
+Owner's order: "map every option and every branch and everything on the state machine; as long as
+you don't know the outcome of all the states with all permutations and combinations, you cannot
+go further." This is that map. Nothing is built from it until the owner has read it.
+
+Read first (internals, this night): Bob (bndrwe/bob: closed language, per-part checks, errors with
+the fix, proved watertightness, fixed five-step loop, builds recorded as stages), Dust3D (typed
+document -> one deterministic cached generator), Pi (a loop of boundaries with steering at turn
+starts and hooks around every call), OpenClaw (custody: one admission, append-only tree transcript).
+
+## 1. What is a state, an event, a slot
+
+STATE  = the whole build as data (view, tree, sizes, relations, cycle, counters). Never a chat.
+STEP   = which question is due. Set by the previous handler. One of S0..S13 below.
+EVENT  = what came back: the oracle's answer, classified into E1..E7.
+SLOT   = a typed field the answer fills (view.front, node.x.kind, size.leaf, rel.leaf, patch).
+MENU   = the legal answers for the step, computed from STATE by a pure function.
+The only loop in the engine is the retry (at most 3) inside an oracle step. Every handler returns
+exactly one next step. There is no other branch in code: step x event is a table lookup.
+
+## 2. Steps
+
+    S0 TASK     a card: object, OWNER numbers, picture?, golden?, brain, budgets. Deterministic.
+    S1 VIEW     oracle. "From where are you looking?"          slot: front (+y | -y), picture view tag
+    S2 WHAT     oracle. "What is <object>?"                     slot: root -> 2..6 named parts
+    S3 DEFINE   oracle, once per pending part. "What is <part>?" slot: part -> box | revolve | 2..6 children
+    S4 SIZE     oracle, once per leaf. "How long is <leaf>?"    slot: 3 numbers | profile pairs, KIND, cite
+    S5 RESIDE   oracle, once per leaf. "How does <leaf> sit?"   slot: one relation line
+    S6 TRANS    deterministic: invariants -> offsets -> pack -> (cycle)
+    S7 MEASURE  deterministic: the cycle's numbers -> verdict
+    S8 PATCH    oracle, once per failed measure. "Which line is wrong?"  slot: relation | size | tree | stop
+    S9 DONE_PASS   S10 DONE_FAIL (patch budget spent)   S11 DONE_REFUSED (design invariant, unfixable)
+    S12 DONE_ERROR (engine/worker)   S13 DONE_ABORT (inbox)   S14 DONE_SPEC (the oracle says the spec is wrong)
+    S15 DONE_BUDGET (turns)   S16 DONE_MODEL (model error 3 times running)
+INBOX  read at every step boundary: {none | override(slot=value) | skip | abort | note(text)}
+
+## 3. Events (how an answer is classified, in this order)
+
+    E1 VALID       parses and is inside the menu
+    E2 MALFORMED   does not parse (grammar)
+    E3 OFFMENU     parses but names something not offered (unknown parent, wrong verb, MEASURED without a picture)
+    E4 EMPTY       empty reply, finish=length, or tool-call noise instead of a line
+    E5 MODELERROR  transport/HTTP/timeout
+    E6 INBOX       a steering message was waiting (handled before E1..E5 are looked at)
+    E7 OK          deterministic steps: the engine ran
+
+## 4. The transition table (step x event -> effect, next)
+
+S1 VIEW
+  E1  store front (+y default when absent), view tag if picture   -> S2
+  E2  retry (<=3) -> S1 ; attempts exhausted: front=-y, note 'default view'  -> S2
+  E3  (cannot happen: any line with a sign is accepted; a line with none is E2)
+  E4  as E2
+  E5  retry after 5 s (<=3) ; exhausted -> S16
+  E6  override -> store, -> S2 | skip -> default view, -> S2 | abort -> S13
+
+S2 WHAT
+  E1  root = children (2..6, unique names)                        -> S3
+  E2  retry ; exhausted: root = body (single leaf)                 -> S3
+  E3  1 child -> accepted, noted ; >6 -> first 6 ; synonyms of box/revolve as the
+      whole answer (e.g. 'chair = box') -> root is a leaf           -> S3
+  E4  as E2        E5  as S1        E6  override/skip (-> body)/abort
+
+S3 DEFINE (part p)
+  E1  box | revolve | 2..6 children                                  -> S3 (next pending) or S4 (none pending)
+  E3  one child -> group of one (kept, noted) ; unknown primitive word -> synonym table
+      {cube,block,plank,panel->box; cylinder,disc,ring,tube,cone,sphere,torus,bowl->revolve};
+      still unknown -> retry ; a child name already defined -> retry ('names are unique');
+      depth would exceed 3 -> p forced box, noted ; leaves would exceed 40 -> p forced box
+  E2  retry ; exhausted: p = box, noted 'fallback'                   -> S3/S4
+  E4  as E2        E5  as S1        E6  override(kind)/skip(-> box)/abort
+
+S4 SIZE (leaf l)
+  E1  box: 3 numbers > 0 | revolve: >= 4 numbers, even count (r z pairs), r >= 0; KIND valid;
+      MEASURED only with a picture; DERIVED allowed with a formula in the cite   -> S4 (next) or S5
+  E3  odd count -> retry ('pairs'); 0 or negative -> retry; MEASURED without picture -> retry
+      ('no picture: use OWNER or STANDARD'); box given as 2 numbers -> retry
+  E2  retry ; exhausted: 100 100 100 OWNER 'fallback: no size parsed' -> S4/S5
+  E4  as E2        E5  as S1        E6  override(size)/skip(-> fallback)/abort
+
+S5 RESIDE (leaf l)
+  E1  relation parses; parent = root or a sized leaf other than l; verb 'in' only with root  -> S5 (next) or S6
+  E3  parent not sized/unknown -> retry with the sized list ; 'in' with a non-root -> retry ;
+      beside without an edge -> retry ; l in itself -> retry
+  E2  retry ; exhausted: base leaf -> 'in root on floor' ; other -> 'on <first leaf>', noted  -> S5/S6
+  E4  as E2        E5  as S1        E6  override(rel)/skip(-> fallback)/abort
+
+S6 TRANS (deterministic, E7)
+  invariants, in order: I1 every leaf has a size and a relation ; I2 the residence graph is
+  acyclic (a cycle of 'on' is refused naming the loop) ; I3 at least one leaf resides in root ;
+  I4 names unique ; I5 no zero extent ; I6 root frame at z 0.
+  all hold -> offsets, pack, cycle -> S7
+  I2 fails -> S8 with the loop named (a PATCH question) ; any other invariant fails (cannot,
+  by construction, after the fallbacks) -> S11
+
+S7 MEASURE (deterministic, E7)
+  PASS -> S9
+  FAIL and patches < 6 -> S8 ; FAIL and patches >= 6 -> S10
+  cycle error: retry once ; error again -> S12
+
+S8 PATCH (one oracle call)
+  E1 relation line (parent valid) -> replace rel -> S6
+      size line -> replace size -> S6
+      tree line 'part = ...' -> replace node, new pending parts -> S3
+      'stop' / 'spec wrong' -> S14
+  E2/E3 counted as a patch, nothing replaced -> S6 (re-measure is cheap; the next question shows the same failure)
+  E4  as E2        E5  as S1        E6  override/skip(-> S6)/abort
+
+S9..S16 terminal: write the ledger line in a finally (one admission, always closed), close the
+transcript, release the worker. No step leaves these.
+
+## 5. Completeness: every step has an outcome for every event
+
+Count the cells: S1,S2,S3,S4,S5,S8 are oracle steps with E1,E2,E3,E4,E5,E6 = 6 events each = 36;
+S6,S7 are deterministic with their own outcomes (S6: pass, I2 loop, other = 3; S7: pass, fail<6,
+fail>=6, error twice = 4); 10 terminal steps, no events. 36 + 7 + 10 = 53 cells, all written above.
+No cell says 'later'.
+
+## 6. Permutations: why every path ends, and in which terminal step
+
+The oracle steps consume counters: S3 consumes pending parts (<= 8 groups), S4 and S5 consume
+leaves (<= 40 each), S8 consumes patches (<= 6). A retry consumes attempts (<= 3) and then applies
+a fallback that ADVANCES the same counter. So every turn strictly decreases (pending + leaves +
+(6 - patches) + attempts left) or ends the run. Turns are also capped (<= 80). Hence every path
+terminates. The shape of the tree is free (depth <= 3, breadth <= 6, leaves <= 40): the handlers
+never look at the shape, only at the counters, so the shape adds no new branches.
+
+The terminal outcome is decided by exactly one of: PASS (S9), the patch budget (S10), an invariant
+the fallbacks cannot repair (S11, only I2 after 6 patches... see note), the engine (S12), the
+inbox (S13), the oracle's 'spec wrong' (S14), the turn budget (S15), the model (S16).
+
+Note on I2: a residence cycle is found at S6, questioned at S8, and if the oracle's line still
+cycles it is questioned again; after 6 patches the run is S10 (FAIL), never S11. S11 is reachable
+only if a fallback itself violates I2, which 'in root on floor' and 'on <first leaf>' cannot
+(the first leaf resides in root). S11 is kept as the honest name for 'cannot happen'; a test
+asserts it is unreachable.
+
+## 7. Menus (the legal answers, computed from STATE)
+
+    S1   front: +y | -y                       (picture: front | top | three-quarter | side)
+    S2   free names, 2..6, grammar 'a = b + c'
+    S3   box | revolve | free names 2..6      synonyms mapped, then rejected
+    S4   size sx sy sz KIND "cite" | size profile r z ... KIND "cite"   KIND in {MEASURED(with picture), DERIVED, OWNER, STANDARD}
+    S5   under P | on P | under|on P flush EDGE [inset N] | beside P EDGE touching [flush EDGE2] |
+         in root on floor | in root height H | in root at X Y Z   [gap N]   P in {root} U sized leaves \ {l}
+    S8   a relation line for a named leaf | a size line for a named leaf | 'part = ...' | stop
+
+## 8. Facts per question (what the oracle sees; everything else stays out)
+
+    S1   object, picture
+    S2   object
+    S3   part, the defined names
+    S4   leaf, its kind, its group, OWNER numbers, the skill snippet for its kind, picture
+    S5   leaf + extent, the sized parents + extents, the vocabulary
+    S8   the failing lines (seats with gaps, clashes, floating), the current lines of the named parts
+Target: under 300 tokens a question; measured per turn in the ledger.
+
+## 9. What Bob, Dust3D, Pi and OpenClaw change in this map
+
+    Bob     the engine's answer per part must name the likely mistake and the fix (our cycle
+            reports seats/clashes/floating; add per-part box, pieces and near-touch to the
+            report so S8's facts read like Bob's); the build is recorded as STAGES (each leaf
+            placed is a stage: the transcript gains a stage index; a stage can be replayed).
+    Dust3D  STATE is a typed document with semantic flags per leaf (kind, join: seat|clearance,
+            material) and a component tree; the generator is deterministic and cached (ours: the
+            cycle at 0.4 s; nothing to add).
+    Pi      every step boundary emits an event; the inbox is drained only at boundaries; a
+            truncated answer (finish=length) is E4, never executed; before/after hooks on the
+            oracle call (usage, refusal counting).
+    OpenClaw one admission per run: the ledger line is written in finally; the transcript is
+            append-only with parent ids (a branch per repetition); the owner's stop is S13.
+
+## 10. Open before building (owner's word)
+
+    a. S3 depth 3 / breadth 6 / leaves 40: enough for furniture and the jet parts? (a fan: hub,
+       blades x3 as separate leaves, guard ring, wires x8, stand, base = 15 leaves; a gear stage:
+       disc + 16 teeth = 17 leaves -> within 40.)
+    b. Round leaves are a revolved profile with pairs as numbers; a bent hose = N short revolve
+       leaves each on its own relation (beside ... touching): accepted as 'more parts', not a
+       new primitive? (Bob has sweep/tube; we do not, kernel frozen.)
+    c. S8's menu includes 'stop': should a weak model be allowed to end a run? (yes: it is the
+       honest DONE_SPEC; the ledger counts it.)
