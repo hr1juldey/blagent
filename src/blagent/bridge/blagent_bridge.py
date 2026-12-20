@@ -37,7 +37,7 @@ import threading
 import time
 import traceback
 
-PORT = 9841
+PORT = int(os.environ.get("BLAGENT_PORT", "9841"))   # a worker pool runs one bridge per headless Blender, one port each
 VALID_METHODS = ("act", "observe", "ping", "catalog", "api.map", "api.nodes")
 TICK_TIME_BUDGET_S = 0.025  # max main-thread plan work per 50 ms tick
 CENSUS_TIME_BUDGET_S = 0.025  # same law for the API census walk
@@ -2817,6 +2817,16 @@ def _fail_safe():
     HUD["progress"] = ""
 
 
+def _pump_rearm(name=None):
+    """load_post: after ANY file reload (e.g. a script.run rollback), re-arm the pump
+    timer if the reload unregistered it, so the bridge never hangs on its own port."""
+    try:
+        if not bpy.app.timers.is_registered(pump):
+            bpy.app.timers.register(pump, first_interval=0.25, persistent=True)
+    except Exception:
+        pass
+
+
 def pump():  # MAIN thread, between UI events — flat by design
     HUD["queue"] = SERVER.jobs.qsize() if SERVER else 0
     try:
@@ -2898,8 +2908,25 @@ def start():
         return
     SERVER = BridgeServer(PORT)
     threading.Thread(target=_serve_forever_healed, daemon=True).start()
+    if bpy.app.background:
+        # HEADLESS WORKER: no timers in -b mode, so the pump runs on the main thread in a plain loop (same flat
+        # design as the GUI: every job executes between beats, never inside the server thread). The loop also keeps
+        # Blender alive. The pool manager kills and respawns a worker that stops answering (hard timeout, memory cap).
+        _hb("worker: background pump on the main thread, port %d" % PORT)
+        print("blagent worker: 127.0.0.1:%d" % PORT, flush=True)
+        while True:
+            pump()
+            time.sleep(0.05)
     if not bpy.app.background:  # GUI mode: timer pump + HUD + EEVEE
-        bpy.app.timers.register(pump, first_interval=0.25)
+        # PERSISTENT PUMP (S1d owner item): a script.run rollback reloads the file
+        # (wm.open_mainfile) and that UNREGISTERS the pump timer - the port keeps
+        # listening and every later request hangs. Register the timer persistent
+        # AND re-arm it from a persistent load_post handler, so a refused script
+        # costs one refused request and the next request succeeds.
+        bpy.app.timers.register(pump, first_interval=0.25, persistent=True)
+        if _pump_rearm not in bpy.app.handlers.load_post:
+            _pump_rearm.__persistent__ = True
+            bpy.app.handlers.load_post.append(_pump_rearm)
         _hud_handle = bpy.types.SpaceView3D.draw_handler_add(
             hud_draw_callback, (), "WINDOW", "POST_PIXEL")
         _enable_realtime_viewport()

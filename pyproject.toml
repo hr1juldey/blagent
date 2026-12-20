@@ -17,7 +17,9 @@ dependencies = [
     "opencv-python-headless>=5.1.0.95",
     "pycolmap>=4.2.1",
     "pydantic>=2",
+    "python-toon>=0.2.0",
     "soundfile>=0.14.0",
+    "tiktoken>=0.14.0",
     "torch>=2.16.0",
     "websockets>=17.4",
 ]

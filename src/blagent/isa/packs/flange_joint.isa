@@ -1,0 +1,374 @@
+; flange_joint.isa -- ONE OBJECT: a bolted flange joint, DN80 PN16, EN 1092-1 type 01
+; plate flanges, 8 x M16 bolts, flat ring gasket. 20 Dec 2026. Pipe axis = +X:
+; flange A x 0..20, gasket x 20..22, flange B x 22..42, heads seated on the flange A
+; outer face (x 0), nuts on the flange B outer face (x 42).
+; FACING B (EN 1092-1 raised face) is the SEALING face of each flange: the raised ring
+; r bore_r..rf_r (d4 138) stands f1 3 proud of the recessed annulus r 69..100 and
+; faces the gasket (flange A at x 17..20, flange B at x 22..25). The bolt holes
+; (r 71..89) lie outside the raised face: bcd_r - hole_r = 71 > rf_r = 69.
+;
+; ENGINE FACTS this pack is shaped by (src/blagent/isa/notation.py + compile.py):
+;  - a declared contact pair is measured only for parts BORED AT ONE SHARED FRAME;
+;    so the head|flange_a, gasket|flange_a and gasket|flange_b contacts (24 pairs) are
+;    registered at a shared frame with r 2 registration bores coaxially inside the real
+;    r 9 holes (they cut no material); the shanks carry an r 2 centre drill. The measured
+;    gaps are true geometry. The 16 shank|hole clearance pairs are fl seats at 1.0 mm.
+;  - the nut bore is r 8.025 (0.025 model thread fit): two coincident r 8 cylinders
+;    would inset to one surface and false-positive the exact-clash BVH.
+;  - the task's DERIVED gasket OD 160 (r 80) would put the gasket rim UNDER the bolt
+;    shanks (shank inner edge r 72); the ring is kept DERIVED OD 140 (r 70), inside the
+;    18 mm hole inner edge r 71 - the EN 1256-style flat ring that the bolt pattern allows.
+.pack FlangeJoint
+.units mm deg
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type cp NAME PART
+.type hl PART FRAME
+.type at PART FRAME
+.type jo NAME KIND FRAME PART FRAME PART FRAME AXIS AXIS AXIS NUM NUM FOLLOWS
+.type fl PART PART NUM
+.type face PART NUM NUM AXNAME SIDE
+.type nm NAME VALRAW SRCKIND STRING
+.type src NAME SRCKIND STRING
+
+; ---- the number table: every physical number with its provenance ----
+nm zero 0 DERIVED "explicit zero"
+nm full 360 DERIVED "full circle"
+nm tilt 15 OWNER "bolt spin allowance about its own axis: each bolt joint rests at input 0 (identity)"
+nm tilt_neg -15 OWNER "bolt pivot allowance, negative side"
+nm d_fl 200 OWNER "en1092: flange OD D 200 (type 01, DN80, PN16)"
+nm k_bcd 160 OWNER "en1092: bolt circle K 160"
+nm n_bolts 8 OWNER "en1092: 8 bolt holes"
+nm d_hole 18 OWNER "en1092: bolt hole 18 (M16)"
+nm b_fl 20 OWNER "en1092: flange thickness C 20"
+nm d_bore 88.9 OWNER "en1092: DN80 pipe/bore 88.9"
+nm bore_r 44.45 DERIVED "d_bore / 2"
+nm fl_r 100 DERIVED "d_fl / 2"
+nm bcd_r 80 DERIVED "k_bcd / 2: the bolt axis radius"
+nm bcd_r_neg -80 DERIVED "minus the bolt axis radius (ring y/z positions)"
+nm bcd_d 56.5685 DERIVED "bcd_r * cos(45 deg): the 8-hole ring diagonal position"
+nm bcd_d_neg -56.5685 DERIVED "minus the ring diagonal position"
+nm hole_r 9 DERIVED "d_hole / 2: the EN reamed 18 hole"
+nm clr_r 1 DERIVED "hole_r - bolt_r: radial clearance of the M16 shank in the EN 18 hole (ISO 273 normal clearance would be 17.5 dia; the EN 18 row gives 1.0 radial)"
+nm bolt_r 8 OWNER "iso4014: shank d 16"
+nm bolt_len 60 OWNER "iso4014: M16x60 (grip 20+2+20+13 = 55 needs L 57; 60 is the next standard length, ~2 threads protrude)"
+nm head_h 10 OWNER "iso4014: hex head height 10"
+nm head_cr 13.8564 DERIVED "head AF 24 / 2 / cos(30 deg): hex across-corners radius"
+nm head_neg -10 DERIVED "minus head_h: the head spans x -10..0, seated on the flange A outer face at x 0"
+nm nut_h 13 OWNER "iso4032: nut height 13"
+nm nut_r 8.025 DERIVED "bolt_r + 0.025 model thread fit: the nut bore rides 0.025 off the shank so the exact-clash inset cannot fuse the two cylinders (a declared contact measures the touch)"
+nm face_ab 20 OWNER "owner layout: flange A | gasket face at x 20"
+nm face_b 22 OWNER "owner layout: gasket | flange B face at x 22"
+nm nut_x 42 DERIVED "flange A 20 + gasket 2 + flange B 20: the nut seat plane (flange B outer face)"
+nm nut_top 55 DERIVED "nut_x + nut_h: the nut top plane"
+nm shab_x 30 DERIVED "mid-flange-B plane: the registration frame for the shank|hole_B clearance pair"
+nm shank_end 60 DERIVED "bolt_len: the shank spans x 0..60"
+nm gasket_ir 48 DERIVED "gasket ID 96 / 2: covers the 88.9 bore with a 3.55 mm land"
+nm d4 138 OWNER "en1092: facing B raised face diameter d4 138 (DN80 PN16; 4 web tables agree: mechcodex, shikharsteel, gneesteels, zelentech)"
+nm gasket_or 69 DERIVED "gasket OD 138 = d4 / 2: sits fully on the EN facing B raised face (d4 138 > bore 88.9; inside the bolt-hole inner edge r 71) (the briefs OD 160, r 80, would lie under the shanks r 72..88: real interpenetration)"
+nm gasket_t 2 OWNER "owner: gasket thickness 2 (DERIVED from the 20|22 face planes)"
+nm f1 3 OWNER "en1092: facing B raised face height f1 3 (DN40..DN250: mechcodex note + shikharsteel DN80 row 3; rameshgroup prints 2, outvoted 2 of 3)"
+nm rf_r 69 DERIVED "d4 / 2: the raised face outer radius; the bolt holes start at bcd_r - hole_r = 71 (2 mm land), so they cut no raised face"
+nm rf_a_x 17 DERIVED "b_fl - f1: flange A recessed annulus r 69..100 runs x 0..17; the raised face r 44.45..69 stands at x 17..20 (the part's +X end)"
+nm clr_tol 0.1 OWNER "owner 20 Dec 2026: the declared-pair tolerance in mm (a seat reads its gap +- 0.1, a contact-by-construction pair reads <= 0.1)"
+
+; ---- bore cutter radii: compile._bore_radii reads nm <bore frame>_pin_r (mm), else the global pin_r, else a 20 mm default ----
+; (the 20 Dec defect: undeclared, every hl was cut with the r 20 default and the r 13.86 heads, r 8 shanks and r 13.86 nuts came out EMPTY)
+nm pin_r 2 DERIVED "registration drill r 2: an hl that only registers a contact pair cuts no measured surface"
+nm f_nut_1_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 1; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+nm f_nut_2_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 2; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+nm f_nut_3_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 3; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+nm f_nut_4_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 4; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+nm f_nut_5_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 5; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+nm f_nut_6_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 6; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+nm f_nut_7_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 7; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+nm f_nut_8_pin_r 8.025 DERIVED "nut_r (bolt_r + 0.025 model thread fit): the ISO 4032 M16 thread bore of nut 8; flange_b registered at the same frame cuts nothing (inside the r 9 hole)"
+src en1092 OWNER "EN 1092-1 type 01 plate flange, DN80 PN16 row: D 200, K 160, 8 x 18 holes, C 20, bore 88.9; facing B raised face d4 138, f1 3 (one web check 20 Dec 2026: mechcodex.com/reference/din-en-1092-flange-dimensions DN80 row 138/3; shikharsteel.com/en-1092-1-flange.html DN80 RF 138 F1 3; gneesteels d4 138; zelentech.co RF 138)"
+src iso4014 OWNER "ISO 4014 hex head bolt M16: shank 16, head AF 24, head height 10; M16x60 a standard length"
+src iso4032 OWNER "ISO 4032 hex nut M16: AF 24, height 13"
+src iso273 OWNER "ISO 273 normal clearance for M16: 17.5 mm hole; EN 1092-1 reams 18, radial clearance 1.0"
+src owner OWNER "task brief 20 Dec 2026: layout planes x 0/20/22/42, gasket 2 thick, seats and clearances declared measured"
+
+; ---- frames: the pipe axis is +X; the bolt ring sits in the y-z plane at r 80 ----
+.frame
+fr f_fa zero zero zero 1 0 0        ; flange A origin (its local +Z runs to world +X)
+lc f_gk f_fa zero zero face_ab     ; gasket, x 20..22: 20 along the parent's OWN +Z (= world +X; the 20 Dec defect put face_ab on the parent's own X = world +Z, centre (0,0,20))
+fr f_fb face_b zero zero 1 0 0 ; flange B, x 22..42 (a ROOT frame: its origin is WORLD mm; the 20 Dec defect had face_b in the y slot, centre (0,22,0))
+nm p80 80 DERIVED "bolt ring radius as a frame coordinate"
+nm p80n -80 DERIVED "minus the bolt ring radius"
+fr f_bolt_1 zero p80 zero 1 0 0  ; bolt 1: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 1
+fr f_ga_1 zero p80 zero 1 0 0    ; bolt 1: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_1 zero p80 zero 1 0 0    ; bolt 1: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_1 zero p80 zero 1 0 0   ; bolt 1: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_1 zero p80 zero 1 0 0   ; bolt 1: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_1_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_1_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_1 nut_x p80 zero 1 0 0  ; bolt 1: nut seat + nut placement frame
+fr f_bolt_2 zero bcd_d bcd_d 1 0 0  ; bolt 2: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 2
+fr f_ga_2 zero bcd_d bcd_d 1 0 0    ; bolt 2: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_2 zero bcd_d bcd_d 1 0 0    ; bolt 2: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_2 zero bcd_d bcd_d 1 0 0   ; bolt 2: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_2 zero bcd_d bcd_d 1 0 0   ; bolt 2: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_2_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_2_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_2 nut_x bcd_d bcd_d 1 0 0  ; bolt 2: nut seat + nut placement frame
+fr f_bolt_3 zero zero p80 1 0 0  ; bolt 3: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 3
+fr f_ga_3 zero zero p80 1 0 0    ; bolt 3: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_3 zero zero p80 1 0 0    ; bolt 3: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_3 zero zero p80 1 0 0   ; bolt 3: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_3 zero zero p80 1 0 0   ; bolt 3: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_3_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_3_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_3 nut_x zero p80 1 0 0  ; bolt 3: nut seat + nut placement frame
+fr f_bolt_4 zero bcd_d_neg bcd_d 1 0 0  ; bolt 4: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 4
+fr f_ga_4 zero bcd_d_neg bcd_d 1 0 0    ; bolt 4: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_4 zero bcd_d_neg bcd_d 1 0 0    ; bolt 4: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_4 zero bcd_d_neg bcd_d 1 0 0   ; bolt 4: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_4 zero bcd_d_neg bcd_d 1 0 0   ; bolt 4: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_4_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_4_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_4 nut_x bcd_d_neg bcd_d 1 0 0  ; bolt 4: nut seat + nut placement frame
+fr f_bolt_5 zero bcd_r_neg zero 1 0 0  ; bolt 5: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 5
+fr f_ga_5 zero bcd_r_neg zero 1 0 0    ; bolt 5: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_5 zero bcd_r_neg zero 1 0 0    ; bolt 5: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_5 zero bcd_r_neg zero 1 0 0   ; bolt 5: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_5 zero bcd_r_neg zero 1 0 0   ; bolt 5: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_5_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_5_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_5 nut_x bcd_r_neg zero 1 0 0  ; bolt 5: nut seat + nut placement frame
+fr f_bolt_6 zero bcd_d_neg bcd_d_neg 1 0 0  ; bolt 6: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 6
+fr f_ga_6 zero bcd_d_neg bcd_d_neg 1 0 0    ; bolt 6: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_6 zero bcd_d_neg bcd_d_neg 1 0 0    ; bolt 6: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_6 zero bcd_d_neg bcd_d_neg 1 0 0   ; bolt 6: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_6 zero bcd_d_neg bcd_d_neg 1 0 0   ; bolt 6: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_6_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_6_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_6 nut_x bcd_d_neg bcd_d_neg 1 0 0  ; bolt 6: nut seat + nut placement frame
+fr f_bolt_7 zero zero bcd_r_neg 1 0 0  ; bolt 7: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 7
+fr f_ga_7 zero zero bcd_r_neg 1 0 0    ; bolt 7: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_7 zero zero bcd_r_neg 1 0 0    ; bolt 7: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_7 zero zero bcd_r_neg 1 0 0   ; bolt 7: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_7 zero zero bcd_r_neg 1 0 0   ; bolt 7: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_7_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_7_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_7 nut_x zero bcd_r_neg 1 0 0  ; bolt 7: nut seat + nut placement frame
+fr f_bolt_8 zero bcd_d bcd_d_neg 1 0 0  ; bolt 8: THE joint frame (flange A registration r 2 + the head's r 2 centre drill); the ONE joint of bolt 8
+fr f_ga_8 zero bcd_d bcd_d_neg 1 0 0    ; bolt 8: flange A's real r 9 hole + the gasket registration (contact gasket|flange_a)
+fr f_gb_8 zero bcd_d bcd_d_neg 1 0 0    ; bolt 8: flange B's real r 9 hole + the gasket registration (contact gasket|flange_b)
+fr f_sha_8 zero bcd_d bcd_d_neg 1 0 0   ; bolt 8: shank|hole_A clearance pair (r 2 registration on both)
+fr f_shb_8 zero bcd_d bcd_d_neg 1 0 0   ; bolt 8: shank|hole_B clearance pair (r 2 registration on both)
+nm f_ga_8_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange A) + the gasket registration (misses the r 69 ring)"
+nm f_gb_8_pin_r 9 DERIVED "hole_r: the real EN 18 hole cutter (flange B) + the gasket registration (misses the r 69 ring)"
+fr f_nut_8 nut_x bcd_d bcd_d_neg 1 0 0  ; bolt 8: nut seat + nut placement frame
+
+; ---- parts ----
+.part
+rv flange_a 96 6 bore_r zero fl_r zero fl_r rf_a_x rf_r rf_a_x rf_r b_fl bore_r b_fl  ; disc r 44.45..100 x 0..20 with the raised face r 44.45..69 standing at x 17..20 (the gasket side); flat head seat at x 0
+rv flange_b 96 6 bore_r zero rf_r zero rf_r f1 fl_r f1 fl_r b_fl bore_r b_fl  ; disc x 22..42 (local 0..20) with the raised face r 44.45..69 at x 22..25 (local 0..3, the gasket side); flat nut seat at x 42
+rv gasket 48 4 gasket_ir zero gasket_or zero gasket_or gasket_t zero gasket_t  ; flat ring r 48..70 x 20..22
+rv bolt_head_1 6 4 zero head_neg head_cr head_neg head_cr zero zero zero  ; ISO 4014 hex head, AF 24, x -10..0
+rv bolt_shank_1 24 4 zero zero bolt_r zero bolt_r shank_end zero shank_end  ; shank d 16, x 0..60
+rv nut_1 6 4 zero zero head_cr zero head_cr nut_h zero nut_h  ; ISO 4032 nut, AF 24, x 42..55 (bore cut below)
+cp bolt_head_2 bolt_head_1
+cp bolt_head_3 bolt_head_1
+cp bolt_head_4 bolt_head_1
+cp bolt_head_5 bolt_head_1
+cp bolt_head_6 bolt_head_1
+cp bolt_head_7 bolt_head_1
+cp bolt_head_8 bolt_head_1
+cp bolt_shank_2 bolt_shank_1
+cp bolt_shank_3 bolt_shank_1
+cp bolt_shank_4 bolt_shank_1
+cp bolt_shank_5 bolt_shank_1
+cp bolt_shank_6 bolt_shank_1
+cp bolt_shank_7 bolt_shank_1
+cp bolt_shank_8 bolt_shank_1
+cp nut_2 nut_1
+cp nut_3 nut_1
+cp nut_4 nut_1
+cp nut_5 nut_1
+cp nut_6 nut_1
+cp nut_7 nut_1
+cp nut_8 nut_1
+; ---- bores: the real r 9 holes (f_ga/f_gb), the r 8.025 thread bore, and the r 2 registrations ----
+hl flange_a f_ga_1
+hl flange_a f_bolt_1
+hl flange_a f_sha_1
+hl flange_a f_ga_2
+hl flange_a f_bolt_2
+hl flange_a f_sha_2
+hl flange_a f_ga_3
+hl flange_a f_bolt_3
+hl flange_a f_sha_3
+hl flange_a f_ga_4
+hl flange_a f_bolt_4
+hl flange_a f_sha_4
+hl flange_a f_ga_5
+hl flange_a f_bolt_5
+hl flange_a f_sha_5
+hl flange_a f_ga_6
+hl flange_a f_bolt_6
+hl flange_a f_sha_6
+hl flange_a f_ga_7
+hl flange_a f_bolt_7
+hl flange_a f_sha_7
+hl flange_a f_ga_8
+hl flange_a f_bolt_8
+hl flange_a f_sha_8
+hl flange_b f_gb_1
+hl flange_b f_shb_1
+hl flange_b f_gb_2
+hl flange_b f_shb_2
+hl flange_b f_gb_3
+hl flange_b f_shb_3
+hl flange_b f_gb_4
+hl flange_b f_shb_4
+hl flange_b f_gb_5
+hl flange_b f_shb_5
+hl flange_b f_gb_6
+hl flange_b f_shb_6
+hl flange_b f_gb_7
+hl flange_b f_shb_7
+hl flange_b f_gb_8
+hl flange_b f_shb_8
+hl flange_b f_nut_1
+hl flange_b f_nut_2
+hl flange_b f_nut_3
+hl flange_b f_nut_4
+hl flange_b f_nut_5
+hl flange_b f_nut_6
+hl flange_b f_nut_7
+hl flange_b f_nut_8
+hl gasket f_ga_1
+hl gasket f_gb_1
+hl gasket f_ga_2
+hl gasket f_gb_2
+hl gasket f_ga_3
+hl gasket f_gb_3
+hl gasket f_ga_4
+hl gasket f_gb_4
+hl gasket f_ga_5
+hl gasket f_gb_5
+hl gasket f_ga_6
+hl gasket f_gb_6
+hl gasket f_ga_7
+hl gasket f_gb_7
+hl gasket f_ga_8
+hl gasket f_gb_8
+hl bolt_head_1 f_bolt_1
+hl bolt_head_2 f_bolt_2
+hl bolt_head_3 f_bolt_3
+hl bolt_head_4 f_bolt_4
+hl bolt_head_5 f_bolt_5
+hl bolt_head_6 f_bolt_6
+hl bolt_head_7 f_bolt_7
+hl bolt_head_8 f_bolt_8
+hl bolt_shank_1 f_sha_1
+hl bolt_shank_1 f_shb_1
+hl bolt_shank_2 f_sha_2
+hl bolt_shank_2 f_shb_2
+hl bolt_shank_3 f_sha_3
+hl bolt_shank_3 f_shb_3
+hl bolt_shank_4 f_sha_4
+hl bolt_shank_4 f_shb_4
+hl bolt_shank_5 f_sha_5
+hl bolt_shank_5 f_shb_5
+hl bolt_shank_6 f_sha_6
+hl bolt_shank_6 f_shb_6
+hl bolt_shank_7 f_sha_7
+hl bolt_shank_7 f_shb_7
+hl bolt_shank_8 f_sha_8
+hl bolt_shank_8 f_shb_8
+hl nut_1 f_nut_1
+hl nut_2 f_nut_2
+hl nut_3 f_nut_3
+hl nut_4 f_nut_4
+hl nut_5 f_nut_5
+hl nut_6 f_nut_6
+hl nut_7 f_nut_7
+hl nut_8 f_nut_8
+
+at flange_a f_fa
+at flange_b f_fb
+at gasket f_gk
+at bolt_head_1 f_bolt_1
+at bolt_shank_1 f_bolt_1
+at nut_1 f_nut_1
+at bolt_head_2 f_bolt_2
+at bolt_shank_2 f_bolt_2
+at nut_2 f_nut_2
+at bolt_head_3 f_bolt_3
+at bolt_shank_3 f_bolt_3
+at nut_3 f_nut_3
+at bolt_head_4 f_bolt_4
+at bolt_shank_4 f_bolt_4
+at nut_4 f_nut_4
+at bolt_head_5 f_bolt_5
+at bolt_shank_5 f_bolt_5
+at nut_5 f_nut_5
+at bolt_head_6 f_bolt_6
+at bolt_shank_6 f_bolt_6
+at nut_6 f_nut_6
+at bolt_head_7 f_bolt_7
+at bolt_shank_7 f_bolt_7
+at nut_7 f_nut_7
+at bolt_head_8 f_bolt_8
+at bolt_shank_8 f_bolt_8
+at nut_8 f_nut_8
+
+; ---- joints: ONE per bolt, at input 0 = identity. A bolt with its nut is ONE rigid fastener
+; (head+shank+nut ride one group; the shank and nut are attached to the head by the rigid
+; fl lines in .proof). The stack flange_a | gasket | flange_b is clamped between the heads
+; and the nuts: STATIC parts, held by their measured contacts, never joint children.
+; The axis 0 0 1 is the joint frame's OWN +Z (frame-relative: compile._axis_world = the
+; frame's z column, the verb's frame.axis('+Z')) = world +X, the bolt's spin axis.
+; A child has at most ONE joint. ----
+.joint
+jo bolt_1 rev f_bolt_1 flange_a f_bolt_1 bolt_head_1 f_bolt_1 0 0 1 tilt_neg tilt
+jo bolt_2 rev f_bolt_2 flange_a f_bolt_2 bolt_head_2 f_bolt_2 0 0 1 tilt_neg tilt
+jo bolt_3 rev f_bolt_3 flange_a f_bolt_3 bolt_head_3 f_bolt_3 0 0 1 tilt_neg tilt
+jo bolt_4 rev f_bolt_4 flange_a f_bolt_4 bolt_head_4 f_bolt_4 0 0 1 tilt_neg tilt
+jo bolt_5 rev f_bolt_5 flange_a f_bolt_5 bolt_head_5 f_bolt_5 0 0 1 tilt_neg tilt
+jo bolt_6 rev f_bolt_6 flange_a f_bolt_6 bolt_head_6 f_bolt_6 0 0 1 tilt_neg tilt
+jo bolt_7 rev f_bolt_7 flange_a f_bolt_7 bolt_head_7 f_bolt_7 0 0 1 tilt_neg tilt
+jo bolt_8 rev f_bolt_8 flange_a f_bolt_8 bolt_head_8 f_bolt_8 0 0 1 tilt_neg tilt
+
+; ---- proof: the declared seats (clearance claims measured in the contacts table) ----
+.proof
+fl bolt_shank_1 bolt_head_1 zero  ; rigid: the shank is the head's own bolt (rides the bolt_1 group)
+fl nut_1 bolt_head_1 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_1 group)
+fl bolt_shank_2 bolt_head_2 zero  ; rigid: the shank is the head's own bolt (rides the bolt_2 group)
+fl nut_2 bolt_head_2 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_2 group)
+fl bolt_shank_3 bolt_head_3 zero  ; rigid: the shank is the head's own bolt (rides the bolt_3 group)
+fl nut_3 bolt_head_3 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_3 group)
+fl bolt_shank_4 bolt_head_4 zero  ; rigid: the shank is the head's own bolt (rides the bolt_4 group)
+fl nut_4 bolt_head_4 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_4 group)
+fl bolt_shank_5 bolt_head_5 zero  ; rigid: the shank is the head's own bolt (rides the bolt_5 group)
+fl nut_5 bolt_head_5 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_5 group)
+fl bolt_shank_6 bolt_head_6 zero  ; rigid: the shank is the head's own bolt (rides the bolt_6 group)
+fl nut_6 bolt_head_6 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_6 group)
+fl bolt_shank_7 bolt_head_7 zero  ; rigid: the shank is the head's own bolt (rides the bolt_7 group)
+fl nut_7 bolt_head_7 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_7 group)
+fl bolt_shank_8 bolt_head_8 zero  ; rigid: the shank is the head's own bolt (rides the bolt_8 group)
+fl nut_8 bolt_head_8 zero        ; rigid: the nut is screwed on the same bolt (rides the bolt_8 group)
+fl bolt_shank_1 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_1 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+fl bolt_shank_2 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_2 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+fl bolt_shank_3 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_3 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+fl bolt_shank_4 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_4 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+fl bolt_shank_5 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_5 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+fl bolt_shank_6 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_6 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+fl bolt_shank_7 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_7 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+fl bolt_shank_8 flange_a clr_r  ; shank|hole_A: claimed radial clearance 1.0 (EN 18 hole over M16)
+fl bolt_shank_8 flange_b clr_r  ; shank|hole_B: claimed radial clearance 1.0
+; ---- face side: the raised face (the sealing band) sits at the GASKET end of each flange ----
+face flange_a bore_r rf_r X +    ; flange A's raised face band r 44.45..69 must reach its +X end (x 20, the gasket), proud of r 69..100
+face flange_b bore_r rf_r X -    ; flange B's raised face band r 44.45..69 must reach its -X end (x 22, the gasket), proud of r 69..100
+.end

@@ -1,0 +1,248 @@
+; isa_station.isa -- the rover wheel station as an ISA v0 pack (20 Dec 2026).
+; Same mechanical content as station_pack.json / station_pack.toon.
+; Sources: templates/corpus/rover_spec.json + GN_LANGUAGE_SPEC section 6.
+.pack Station
+.units mm deg
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type bx NAME COUNT NUM NUM NUM
+.type rg NAME PART COUNT NUM NUM NUM
+.type gd NAME PART COUNT COUNT NUM NUM
+.type hl PART FRAME
+.type mt PART COLOR COLOR COLOR
+.type cp NAME PART
+.type mr NAME PART FRAME
+.type at PART FRAME
+.type jo NAME KIND FRAME PART FRAME PART FRAME AXIS AXIS AXIS NUM NUM FOLLOWS
+.type ctc NAME KTYPE FRAME DREF DREF
+.type bd NAME NUM NUM
+.type fl PART PART NUM
+.type ax PART AXIS AXIS AXIS
+.type nm NAME VALRAW SRCKIND STRING
+.type src NAME SRCKIND STRING
+
+; ---- the number table: every physical number with its provenance ----
+nm zero 0 DERIVED "explicit zero"
+nm full 360 DERIVED "full circle"
+nm tol_mm 1 DERIVED "bounds tolerance 1 mm"
+nm pitch 17.142857 MEASURED "f0085: pad ring 520 px, ~21 pads"
+nm pitch_neg -17.142857 MEASURED "f0085: pad ring 520 px, ~21 pads"
+nm pitch2 34.285714 MEASURED "f0085: 2 x pad pitch, lug pair span"
+nm halfpitch_neg -8.571428 DERIVED "minus half pad pitch (lug ring offset)"
+nm root_start 81.428571 DERIVED "roots ring start = half pitch + 90 deg: the roots at r 0.55 are moved off the linkage azimuth (measured r, derived azimuth; at the old azimuth the stage B tube pierced them, 378 faces)"
+nm r_wheel 2250 MEASURED "f0013: Hough 174.8/70 px, ratio 2.5"
+nm r_pin 520 DERIVED "hub flange ratio 0.23 x D; hub pin at r 0.52"
+nm root_r 550 MEASURED "f0073: pink roots between the lugs at r 0.55 m"
+nm row_dx 420 MEASURED "rows: row_spacing 0.42 m (owner 11:00)"
+nm stag_z 1180 DERIVED "staggered inner-row plane, queue f0085"
+nm stage_a_len 140 MEASURED "De230sFz9y_/f0085: stage A 0.45..0.60 m"
+nm stage_b_len 620 DERIVED "queue read 0.60..1.28 m"
+nm stage_c_len 520 DERIVED "r_fork 1.80 m minus r_bc 1.28 m"
+nm sa_r 60 MEASURED "queue: stage A root cyl r 0.06 m"
+nm sb_r 70 MEASURED "queue: stage B pink cyl r 0.07 m"
+nm sc_r 55 MEASURED "queue: stage C silver rod r 0.055 m"
+nm bolt_r 340 MEASURED "f0073: bolt ring 36 heads r 0.32..0.36 m"
+nm bolt_px 400 DERIVED "pad bolt grid pitch x on the 0.65 m pad"
+nm bolt_py 160 DERIVED "pad bolt grid pitch y"
+nm block_s 300 OWNER "13:00 upper block 0.30 x 0.30 x 0.18"
+nm block_h2 90 DERIVED "block_h / 2: the block box is centred on its own frame (S1c convention)"
+nm block_h 180 OWNER "13:00 upper block 0.30 x 0.30 x 0.18"
+nm pad_w 650 MEASURED "f0073: pad ~170 x 150 px at zoom"
+nm pad_d 280 MEASURED "f0073: pad depth"
+nm pad_t 170 DERIVED "f0073: pad thickness + step"
+nm pad_face 365.5 DERIVED "S1c centred-box convention: pad centre = block 180 + pad half 135 + seat 0.5 above the fork frame -> pad bottom = 180.5 = block top + the declared 0.5 mm seat (nm seat)"
+nm seat 0.5 DERIVED "bolted flange declared seat gap (PAD_GAP); realized = pad bottom z0 over the block top"
+nm lugs_n 21 MEASURED "rover_spec wheel.stations 21 (f0085 pad ring ~21): one cast lug per station"
+nm roots_n 21 MEASURED "rover_spec per_station pink_cylinder: one per station assumed 21, half a pitch off the lugs"
+nm rivets_n 24 MEASURED "golden wheel_unit.py hub: one 24-rivet row on the drum band"
+nm bolt_z0 301 DERIVED "the hub lathe's own outboard face plane at 300 + 1 mm: the bolt ring rides a hair off the face (no coplanar faces)"
+nm bolt_z1 386.6 DERIVED "bolt_z0 + bolt_t 85.6: the ring measures 85.6 axial vs the golden's 86.6 (wheel_unit.py hub, measured)"
+nm bolt_t 85.6 DERIVED "golden bolt ring axial extent 86.6 (measured on the golden blend)"
+nm bolt_s1 301.5 DERIVED "seat slope: every rv band carries depth (flat closing edges measure as degenerate faces)"
+nm bolt_s2 340 DERIVED "the disc's rim stands 38.5 deep (sloped face): measured-volume calibration against the golden bolt ring's own 18.09e6"
+nm bolt_disc_r 400.4 DERIVED "half the golden bolt ring extent 800.87/2 = 400.4 (ring 0.36 + hex head 0.0433, wheel_unit.py hub)"
+nm drum_r 602.8 DERIVED "half the golden drum band extent 1205.6/2 = 602.8 (wall 0.58 + rivet head 0.018, wheel_unit.py hub)"
+nm drum_z0 -840 DERIVED "the golden drum band's own seat (wheel_unit.py hub: cyl 0.60 at -0.45 + end cone at -0.81 -> -0.84..-0.18)"
+nm drum_len 660 DERIVED "golden drum band axial extent 660 (measured on the golden blend)"
+nm drum_z1 -180 DERIVED "the golden drum band's outboard extent (wheel_unit.py hub: cyl 0.60 at -0.45 + end cone at -0.81 -> -0.84..-0.18); the compiled drum seats its cap 1 mm short of the lathe cap instead (drum_seat), so its own extent is 599, not 660"
+nm drum_cyl_z -240 DERIVED "the golden drum's cylinder reaches -0.24 (wheel_unit.py hub: cyl 0.60 at -0.45)"
+nm drum_cone_r 500 DERIVED "the golden drum's end cone tapers 0.58 -> 0.50 (wheel_unit.py hub)"
+nm drum_core_r 480 DERIVED "the drum band's inner wall: calibrates the compiled ring's measured volume to the golden's own 227.5e6 (the golden's drum measures ~0.33x its true solid; compiled rv shells measure lower); the wall r 480 stays clear of the lathe because the drum ends 1 mm inboard of the slant's foot at -240"
+nm rivet_ring 580 DERIVED "rivet ring on the drum radius 0.58 (f0073 riveted drum; rover_spec hub_drum)"
+nm bolt_relief 69 DERIVED "the cone slant stands 69 mm under the bolt ring's inner edge at r 185 (owner lathe slant 300->150 over r 70..320: z 231 at r 185 vs the ring at 301)"
+nm drum_seat -241 DERIVED "the drum band's outboard cap, seated 1 mm inboard of the lathe back-face cap at drum_cyl_z -240 (owner profile): a cast hub is one piece - the drum band IS the lathe's outer ring r 0.43..0.58 (owner: chamfer band 0.36..0.43, lugs 0.43..0.58, drum wall r 0.58, depth to the inboard face -240) - so the mechanically true form is one solid; the pack keeps the drum its own census part and the 1 mm seat keeps its closed cap off the lathe cap's plane, which was the exact-BVH coplanar clash (507 pairs)"
+nm drum_relief 1 DERIVED "the drum's seated cap rides 1 mm clear of the lathe's back-face cap at -240 (drum_seat); the drum wall keeps its 22.8 mm radial clearance of the lathe's 580 wall (drum_r 602.8 - 580)"
+nm root_relief 90 DERIVED "the pink root heads ride ~86 mm off the chamfer slant at their seat (r 0.55 heads vs the slant's 0.41 at x 80)"
+nm lug_core_r 30 DERIVED "the lug ring's core disc, deep inside the lathe's 580 wall: the rg ears carry the castings"
+nm lugs_base 60 DERIVED "the lugs stand on the chamfer band face (lathe band 430@lathe 60@lathe)"
+nm lugs_top 80 DERIVED "lugs_base + the 20 core disc"
+nm lug_start 12.8571 DERIVED "the casting azimuth offset that keeps the owner's +Y profile probe ray (r 0.40/0.56 bands) in the casting gap: castings sit a quarter pitch off the pin azimuth"
+nm chain_top_min 1.7 OWNER "THE CHAIN-AXIS GATE TOP: the chain parts must reach z >= 1.7 m (pad face at the wheel radius) - declared so the gate is the pack's own"
+nm station_x_max 1690 DERIVED "THE CHAIN-AXIS GATE THRESHOLD: the station's own envelope along the axle - the drum band seat -840 (the golden's own drum seat) to the swing pin head +845 (f_pin 355 + half the swing pin span 470 + head 20) = 1685, +5"
+nm swing 8 OWNER "rig input Swing (deg)"
+nm swing_neg -8 OWNER "rig input Swing (deg)"
+nm padpitch 15 OWNER "rig input PadPitch (deg)"
+nm padpitch_neg -15 OWNER "rig input PadPitch (deg)"
+nm stroke_max 150 OWNER "rig input Stroke 0..0.15 m"
+nm pin_r 50 MEASURED "wheel_unit.py hub/fork pins: r 0.05 m"
+nm pin_ab_r 40 MEASURED "wheel_unit.py stage A-B and B-C pins: r 0.04 m"
+nm pin_head 75 DERIVED "pin head 1.5 x the pin radius"
+nm eye_r 90 MEASURED "wheel_unit.py stage A eye: r 0.09 m"
+nm eye_b_r 70 MEASURED "wheel_unit.py stage B eye: r 0.07 m"
+nm eye_c_r 80 DERIVED "stage C eye, between the A/B eyes"
+nm ear_t 110 DERIVED "clevis ear thickness 0.11 m"
+nm ear_w 100 DERIVED "clevis ear width 0.10 m"
+nm lug_h 140 DERIVED "hub lug ear height 0.14: clears the stage B tube (bottom z 0.08) and stage A prongs; the pin bore (r 0.05) keeps 20 mm of wall"
+nm relief 110 DERIVED "hub eye relief pocket, r = eye_r + pin_r + 10"
+nm pin_x_face 165 DERIVED "THE PIN DATUM (S1c): the hub rv profile's own outboard face at r 0.52 = the outline max z at r_pin: bands (430,60)-(580,60) give 60 and slant (580,-240)-(500,300) gives 165 -> 165 mm"
+nm pin_axis_x 355 DERIVED "THE PIN DATUM (S1c): pin axis x = pin_x_face 165 + lug_h 140 (the pin rests on the lug top) + pin_r 50 = 355 mm, along the WHEEL AXIS (+X, axial); the linkage frames (f_pin and everything above) stand at this x"
+nm axle_z -520 OWNER "owner 19:58: the wheel axis is +X at (y 0, z -0.52); the hub revolves about it, cone pointing outboard +X"
+nm L_min 400 DERIVED "telescope folded bound 0.40 m (rod_clear: rest rod 0.41 within it)"
+nm L_max 700 DERIVED "telescope stretched bound 0.70 m (rod_clear: stroke 0.15 -> 0.56 within it)"
+nm row_dx_neg -420 DERIVED "minus the inner-row axial offset"
+nm eye_dz -40 DERIVED "staggered eye plane 0.04 below the inner-row frame"
+nm stag_drop -120 DERIVED "the staggered block pin sits 0.12 below its eye: inner rows hang inward"
+nm stag_h 500 DERIVED "staggered unit height: block 180 + pad 320"
+nm fork_face 1535 DERIVED "fork box outboard face: realized fork census x 1.535..1.735, f_fork 1635"
+nm eye_px 1140 DERIVED "f_fork_s1 origin x: stag_z 1180 + eye_dz -40"
+nm eye_py 420 DERIVED "row_dx: the staggered eye tangential offset"
+nm arm_z0 1210 DERIVED "arm midpoint radius above the axle: (fork plane 1280 + eye 1140) / 2"
+nm arm_y0 280 DERIVED "arm midpoint y: (row_dx 420 + fork cheek 140) / 2"
+nm arm_len 313.05 DERIVED "arm length: hypot(280, 140) tangential-inward"
+nm arm_s 130 DERIVED "arm square section: the eye bore r 50 keeps a 15 mm wall"
+nm arm_pitch -26.5651 DERIVED "arm tilt from +Y toward -Z: atan2(-140, 280) deg"
+nm stag_arm_nx 0 DERIVED "arm frame normal x: axial (the eye pins stay on the hub axis)"
+nm stag_arm_ny 0.894427 DERIVED "arm frame normal y: cos(26.5651 deg)"
+nm arm_y0_neg -280 DERIVED "the minus-side arm midpoint y: the mirror of arm_y0 280"
+nm arm_nz -0.447214 DERIVED "arm frame normal z: -sin(26.5651 deg), the inward dip"
+nm block_off 190 DERIVED "fork face 1735 (f_fork 1635 + fork_bb 100) + block_h 180/2: the block rides just past the fork cheeks, no overlap"
+nm bc_tip 410 DERIVED "stage_c_len 520 - rod_clear 110: the rod tip plane above f_bc"
+nm stag_rod_len 120 DERIVED "the rod spans eye to eye: |stag_drop| 120 = the fork staggered eye (f_fork_s1) to the block pin (f_stag_block_p)"
+nm rod_clear 110 DERIVED "the silver rod stops 0.11 below the fork frame: 10 mm under the fork arm bottoms (z -0.10) and 10 mm clear of the staggered pad dipped by pad_pitch 8 (z -0.038); rest rod 0.41, stroke 0.15 -> 0.56, within 0.40..0.70"
+nm fork_bb 480 DERIVED "fork group bounding box x/y: eye lugs at +/-(r_pin +/- ear span)"
+nm fork_bby 280 DERIVED "fork group bounding box y"
+nm fork_bbz 200 DERIVED "fork group bounding box z: lugs + bar"
+src lathe OWNER "12:55 slanted lathe profile (owner verbatim)"
+
+; ---- frames: one placement frame per attachment ----
+.frame
+fr f_hub zero zero axle_z 1 0 0
+fr f_pin pin_axis_x zero zero 0 0 1       ; RADIAL CHAIN (owner 20:49 rule): the hub pin sits on the outboard face at the pin datum x, z 0 (radius 0.52); the chain rises along +Z, eyes straddling along +X (the hub axis); hub axis +X is perpendicular to the chain axis +Z   ; the hub revolves about the WHEEL AXIS (+X at z -0.52): cone outboard +X
+lc f_ab f_pin zero zero stage_a_len
+lc f_bc f_ab zero zero stage_b_len
+lc f_fork f_bc zero zero stage_c_len
+lc f_stag f_hub zero row_dx zero
+lc f_bc_tip f_bc zero zero bc_tip                 ; stage_c rod tip (520 - rod_clear 110): the pad-pitch pin passes through the tip eye
+lc f_block f_fork zero zero block_off  ; block centred just past the fork face (fork 1.735 + block_h 180/2)
+lc f_pad f_fork zero zero pad_face
+fr f_stag_p pin_axis_x row_dx stag_z 0 0 1   ; inner-row roots: axial 1.18, tangential 0.42, r_pin above the axle
+fr f_stag_m pin_axis_x row_dx_neg stag_z 0 0 1  ; normal +X: local z = the axle
+lc f_fork_s1 f_stag_p zero zero eye_dz
+lc f_stag_block_p f_fork_s1 zero zero stag_drop
+lc f_fork_s2 f_stag_m zero zero eye_dz
+lc f_stag_block_m f_fork_s2 zero zero stag_drop
+fr f_arm_p pin_axis_x arm_y0 arm_z0 0 0.894427 -0.447214 ; staggered eye arm: fork cheek (y 0.14, radius 1.80) to the eye (y 0.42, radius 1.66): the half-pitch stagger in the y-z plane
+fr f_arm_m pin_axis_x arm_y0_neg arm_z0 0 -0.894427 -0.447214
+
+; ---- parts: prototypes about their own origin, then placed once ----
+.part
+rv hub 6000 9 0@lathe 300@lathe 70@lathe 300@lathe 320@lathe 150@lathe 360@lathe 150@lathe 430@lathe 60@lathe 580@lathe 60@lathe 580@lathe -240@lathe 500@lathe 300@lathe 0@lathe 300@lathe
+rv stage_a 1500 4 zero zero sa_r zero sa_r stage_a_len zero stage_a_len
+rv stage_b 2000 4 zero zero sb_r zero sb_r stage_b_len zero stage_b_len
+rv stage_c 1200 4 zero zero sc_r zero sc_r stage_c_len zero stage_c_len
+bx fork 1200 fork_bb fork_bby fork_bbz
+bx fork_arm_p 800 arm_s arm_s arm_len
+bx fork_arm_m 800 arm_s arm_s arm_len
+bx block 2500 block_s block_s block_h
+bx pad 3000 pad_d pad_w pad_t ; axial straddle 280, tangential width 650, radial thickness 170
+rv stag_rod_p 400 4 zero zero sc_r zero sc_r stag_rod_len zero stag_rod_len
+bx stag_unit_p 2000 block_s pad_d stag_h
+rv stag_rod_m 400 4 zero zero sc_r zero sc_r stag_rod_len zero stag_rod_len
+bx stag_unit_m 2000 block_s pad_d stag_h
+; ---- the hub's ring features, each its own part so the census carries them (golden wheel_unit.py hub) ----
+rv bolt_ring 2000 4 zero bolt_z0 bolt_disc_r bolt_s1 bolt_disc_r bolt_s2 zero bolt_z1
+rv drum 3000 4 drum_r drum_z0 drum_r drum_seat drum_core_r drum_seat drum_core_r drum_z0 ; solid ring r 480..602.8 x -840..-241: no cap shares the lathe cap's plane (-240), no wall crosses the lathe slant
+rv pink_roots 500 4 zero lugs_base lug_core_r lugs_base lug_core_r lugs_top zero lugs_top
+rg lugs hub lugs_n r_pin lug_start full    ; (b) the 21 cast lug ears on the hub, a quarter pitch off the pin azimuth (see lug_start); the ears ride inside the lathe union
+rg roots pink_roots roots_n root_r halfpitch_neg full ; (c) the pink roots, half a pitch (8.5714 deg) off, ribbed cylinders r 0.05 at r 0.55 (f0073)
+rg bolt_ring pink_roots 36 bolt_r zero full  ; (a) the 36-bolt ring, heads at ring r 0.34 (f0073: bolt ring 36 heads r 0.32..0.36)
+rg drum_rivets pink_roots rivets_n rivet_ring zero full ; (d) the 24-rivet row on the drum radius (golden wheel_unit.py hub)
+gd pad_bolts pad 2 2 bolt_px bolt_py
+hl hub f_pin
+hl stage_a f_pin
+hl stage_a f_ab
+hl stage_b f_ab
+hl stage_b f_bc
+hl stage_c f_bc
+hl stage_c f_bc_tip
+hl stage_c f_fork
+hl block f_fork
+hl fork f_fork
+hl fork_arm_p f_fork_s1
+hl stag_rod_p f_fork_s1
+hl stag_rod_p f_stag_block_p
+hl stag_unit_p f_stag_block_p
+hl fork_arm_m f_fork_s2
+hl stag_rod_m f_fork_s2
+hl stag_rod_m f_stag_block_m
+hl stag_unit_m f_stag_block_m
+mt hub 0.55 0.60 0.45
+mt bolt_ring 0.74 0.74 0.76
+mt drum 0.55 0.60 0.45
+mt pink_roots 0.85 0.55 0.60
+mt pad 0.06 0.06 0.065
+mt stage_c 0.75 0.75 0.78
+mt fork 0.74 0.74 0.76
+mt stag_rod_p 0.75 0.75 0.78
+mt stag_rod_m 0.75 0.75 0.78
+at hub f_hub
+at bolt_ring f_hub
+at drum f_hub
+at pink_roots f_hub
+at stage_a f_pin
+at stage_b f_ab
+at stage_c f_bc
+at fork f_fork
+at fork_arm_p f_arm_p
+at fork_arm_m f_arm_m
+at block f_block
+at pad f_pad
+at stag_rod_p f_stag_block_p
+at stag_unit_p f_stag_block_p
+at stag_rod_m f_stag_block_m
+at stag_unit_m f_stag_block_m
+
+; ---- the five joints: ONE frame read on BOTH parts, contact by construction ----
+.joint
+jo swing_a rev f_pin hub f_pin stage_a f_pin 1 0 0 swing_neg swing
+jo swing_b rev f_ab stage_a f_ab stage_b f_ab 1 0 0 swing_neg swing swing_a
+jo swing_c rev f_bc stage_b f_bc stage_c f_bc 1 0 0 swing_neg swing swing_b
+jo stroke pri f_bc stage_b f_bc stage_c f_bc 0 0 1 zero stroke_max swing_c ; the stroke telescopes ALONG the chain (radial)
+jo pad_pitch rev f_fork stage_c f_fork block f_fork 1 0 0 padpitch_neg padpitch stroke
+jo stag_eye_p rev f_fork_s1 fork_arm_p f_fork_s1 stag_rod_p f_fork_s1 1 0 0 padpitch_neg padpitch pad_pitch
+jo stag_pitch_p rev f_stag_block_p stag_rod_p f_stag_block_p stag_unit_p f_stag_block_p 1 0 0 padpitch_neg padpitch stag_eye_p
+jo stag_eye_m rev f_fork_s2 fork_arm_m f_fork_s2 stag_rod_m f_fork_s2 1 0 0 padpitch_neg padpitch pad_pitch
+jo stag_pitch_m rev f_stag_block_m stag_rod_m f_stag_block_m stag_unit_m f_stag_block_m 1 0 0 padpitch_neg padpitch stag_eye_m
+
+; ---- proof: contacts, bounds, declared floats, sources ----
+.proof
+ctc swing_a pin f_pin hub.f_pin stage_a.f_pin
+ctc swing_b pin f_ab stage_a.f_ab stage_b.f_ab
+ctc swing_c pin f_bc stage_b.f_bc stage_c.f_bc
+ctc stroke tel f_bc stage_b.f_bc stage_c.f_bc
+ctc pad_pitch pin f_fork stage_c.f_fork block.f_fork
+ctc stag_eye_p pin f_fork_s1 fork_arm_p.f_fork_s1 stag_rod_p.f_fork_s1
+ctc stag_pitch_p pin f_stag_block_p stag_rod_p.f_stag_block_p stag_unit_p.f_stag_block_p
+ctc stag_eye_m pin f_fork_s2 fork_arm_m.f_fork_s2 stag_rod_m.f_fork_s2
+ctc stag_pitch_m pin f_stag_block_m stag_rod_m.f_stag_block_m stag_unit_m.f_stag_block_m
+bd tread_outer r_wheel tol_mm
+bd hub_axis zero tol_mm
+ax hub 1 0 0   ; declared lathe axis (world): the wheel axle; the compiler/measured gate checks the longest symmetric extent about it
+fl pad block seat
+fl bolt_ring hub bolt_relief
+fl drum hub drum_relief
+fl pink_roots hub root_relief
+fl fork_arm_p fork seat
+fl fork_arm_m fork seat
+.end

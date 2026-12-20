@@ -1,0 +1,404 @@
+name: Station
+frames[13]:
+  - name: f_hub
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: null
+    local: null
+  - name: f_pin
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_hub
+    local[3]: 0.52,0,0
+  - name: f_ab
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_pin
+    local[3]: 0,0,0.14
+  - name: f_bc
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_ab
+    local[3]: 0,0,0.62
+  - name: f_fork
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_bc
+    local[3]: 0,0,0.52
+  - name: f_stag
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_hub
+    local[3]: 0,0.42,1.18
+  - name: f_pad
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_fork
+    local[3]: 0,0,0.18
+  - name: f_stag_p
+    origin[3]: 0.52,0.42,1.18
+    normal[3]: 0,0,1
+    parent: null
+    local: null
+  - name: f_stag_m
+    origin[3]: 0.52,-0.42,1.18
+    normal[3]: 0,0,1
+    parent: null
+    local: null
+  - name: f_fork_s1
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_stag_p
+    local[3]: 0,0,-0.04
+  - name: f_stag_block_p
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_fork_s1
+    local[3]: 0,0,-0.12
+  - name: f_fork_s2
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_stag_m
+    local[3]: 0,0,-0.04
+  - name: f_stag_block_m
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_fork_s2
+    local[3]: 0,0,-0.12
+parts[11]:
+  - name: hub
+    kind: revolved
+    frame: f_hub
+    faces_bound: 6000
+    profile[9]:
+      - [2]: 0,0.3
+      - [2]: 0.07,0.3
+      - [2]: 0.32,0.15
+      - [2]: 0.36,0.15
+      - [2]: 0.43,0.06
+      - [2]: 0.58,0.06
+      - [2]: 0.58,-0.24
+      - [2]: 0.5,0.3
+      - [2]: 0,0.3
+    size: null
+    bores[1]: f_pin
+    mirrored: false
+    mirror_frame: null
+  - name: stage_a
+    kind: revolved
+    frame: f_pin
+    faces_bound: 1500
+    profile[4]:
+      - [2]: 0,0
+      - [2]: 0.06,0
+      - [2]: 0.06,0.14
+      - [2]: 0,0.14
+    size: null
+    bores[2]: f_pin,f_ab
+    mirrored: false
+    mirror_frame: null
+  - name: stage_b
+    kind: revolved
+    frame: f_ab
+    faces_bound: 2000
+    profile[4]:
+      - [2]: 0,0
+      - [2]: 0.07,0
+      - [2]: 0.07,0.62
+      - [2]: 0,0.62
+    size: null
+    bores[2]: f_ab,f_bc
+    mirrored: false
+    mirror_frame: null
+  - name: stage_c
+    kind: revolved
+    frame: f_bc
+    faces_bound: 1200
+    profile[4]:
+      - [2]: 0,0
+      - [2]: 0.055,0
+      - [2]: 0.055,0.52
+      - [2]: 0,0.52
+    size: null
+    bores[2]: f_bc,f_fork
+    mirrored: false
+    mirror_frame: null
+  - name: fork
+    kind: boxed
+    frame: f_fork
+    faces_bound: 1200
+    profile: null
+    size[3]: 0.48,0.28,0.2
+    bores[3]: f_fork,f_fork_s1,f_fork_s2
+    mirrored: false
+    mirror_frame: null
+  - name: block
+    kind: boxed
+    frame: f_fork
+    faces_bound: 2500
+    profile: null
+    size[3]: 0.3,0.3,0.18
+    bores[1]: f_fork
+    mirrored: false
+    mirror_frame: null
+  - name: pad
+    kind: boxed
+    frame: f_pad
+    faces_bound: 3000
+    profile: null
+    size[3]: 0.65,0.28,0.27
+    bores: []
+    mirrored: false
+    mirror_frame: null
+  - name: stag_rod_p
+    kind: revolved
+    frame: f_fork_s1
+    faces_bound: 400
+    profile[4]:
+      - [2]: 0,0
+      - [2]: 0.055,0
+      - [2]: 0.055,0.2
+      - [2]: 0,0.2
+    size: null
+    bores[2]: f_fork_s1,f_stag_block_p
+    mirrored: false
+    mirror_frame: null
+  - name: stag_unit_p
+    kind: boxed
+    frame: f_stag_block_p
+    faces_bound: 2000
+    profile: null
+    size[3]: 0.3,0.28,0.5
+    bores[1]: f_stag_block_p
+    mirrored: false
+    mirror_frame: null
+  - name: stag_rod_m
+    kind: revolved
+    frame: f_fork_s2
+    faces_bound: 400
+    profile[4]:
+      - [2]: 0,0
+      - [2]: 0.055,0
+      - [2]: 0.055,0.2
+      - [2]: 0,0.2
+    size: null
+    bores[2]: f_fork_s2,f_stag_block_m
+    mirrored: false
+    mirror_frame: null
+  - name: stag_unit_m
+    kind: boxed
+    frame: f_stag_block_m
+    faces_bound: 2000
+    profile: null
+    size[3]: 0.3,0.28,0.5
+    bores[1]: f_stag_block_m
+    mirrored: false
+    mirror_frame: null
+rings[3]{name,part,n,r_m,start_deg,sweep_deg}:
+  bolt_ring,hub,36,0.34,0,360
+  lugs,hub,3,0.52,-17.142857,34.285714
+  roots,hub,2,0.55,81.428571,17.142857
+grids[1]{name,part,nx,ny,dx_m,dy_m}:
+  pad_bolts,pad,2,2,0.4,0.16
+wires: []
+materials[6]:
+  - part: hub
+    rgb[3]: 0.55,0.6,0.45
+  - part: pad
+    rgb[3]: 0.06,0.06,0.065
+  - part: stage_c
+    rgb[3]: 0.75,0.75,0.78
+  - part: fork
+    rgb[3]: 0.74,0.74,0.76
+  - part: stag_rod_p
+    rgb[3]: 0.75,0.75,0.78
+  - part: stag_rod_m
+    rgb[3]: 0.75,0.75,0.78
+joints[9]:
+  - name: swing_a
+    kind: revolute
+    frame: f_pin
+    part_a: hub
+    bore_a: f_pin
+    part_b: stage_a
+    pin_b: f_pin
+    axis[3]: 1,0,0
+    range[2]: -8,8
+    follows: null
+  - name: swing_b
+    kind: revolute
+    frame: f_ab
+    part_a: stage_a
+    bore_a: f_ab
+    part_b: stage_b
+    pin_b: f_ab
+    axis[3]: 1,0,0
+    range[2]: -8,8
+    follows: swing_a
+  - name: swing_c
+    kind: revolute
+    frame: f_bc
+    part_a: stage_b
+    bore_a: f_bc
+    part_b: stage_c
+    pin_b: f_bc
+    axis[3]: 1,0,0
+    range[2]: -8,8
+    follows: swing_b
+  - name: stroke
+    kind: prismatic
+    frame: f_bc
+    part_a: stage_b
+    bore_a: f_bc
+    part_b: stage_c
+    pin_b: f_bc
+    axis[3]: 0,0,1
+    range[2]: 0,0.15
+    follows: swing_c
+  - name: pad_pitch
+    kind: revolute
+    frame: f_fork
+    part_a: stage_c
+    bore_a: f_fork
+    part_b: block
+    pin_b: f_fork
+    axis[3]: 1,0,0
+    range[2]: -15,15
+    follows: stroke
+  - name: stag_eye_p
+    kind: revolute
+    frame: f_fork_s1
+    part_a: fork
+    bore_a: f_fork_s1
+    part_b: stag_rod_p
+    pin_b: f_fork_s1
+    axis[3]: 1,0,0
+    range[2]: -15,15
+    follows: pad_pitch
+  - name: stag_pitch_p
+    kind: revolute
+    frame: f_stag_block_p
+    part_a: stag_rod_p
+    bore_a: f_stag_block_p
+    part_b: stag_unit_p
+    pin_b: f_stag_block_p
+    axis[3]: 1,0,0
+    range[2]: -15,15
+    follows: stag_eye_p
+  - name: stag_eye_m
+    kind: revolute
+    frame: f_fork_s2
+    part_a: fork
+    bore_a: f_fork_s2
+    part_b: stag_rod_m
+    pin_b: f_fork_s2
+    axis[3]: 1,0,0
+    range[2]: -15,15
+    follows: pad_pitch
+  - name: stag_pitch_m
+    kind: revolute
+    frame: f_stag_block_m
+    part_a: stag_rod_m
+    bore_a: f_stag_block_m
+    part_b: stag_unit_m
+    pin_b: f_stag_block_m
+    axis[3]: 1,0,0
+    range[2]: -15,15
+    follows: stag_eye_m
+contacts[9]:
+  - name: swing_a
+    type: pin_through_bore
+    frame: f_pin
+    reads[2]: hub.f_pin,stage_a.f_pin
+  - name: swing_b
+    type: pin_through_bore
+    frame: f_ab
+    reads[2]: stage_a.f_ab,stage_b.f_ab
+  - name: swing_c
+    type: pin_through_bore
+    frame: f_bc
+    reads[2]: stage_b.f_bc,stage_c.f_bc
+  - name: stroke
+    type: telescopes
+    frame: f_bc
+    reads[2]: stage_b.f_bc,stage_c.f_bc
+  - name: pad_pitch
+    type: pin_through_bore
+    frame: f_fork
+    reads[2]: stage_c.f_fork,block.f_fork
+  - name: stag_eye_p
+    type: pin_through_bore
+    frame: f_fork_s1
+    reads[2]: fork.f_fork_s1,stag_rod_p.f_fork_s1
+  - name: stag_pitch_p
+    type: pin_through_bore
+    frame: f_stag_block_p
+    reads[2]: stag_rod_p.f_stag_block_p,stag_unit_p.f_stag_block_p
+  - name: stag_eye_m
+    type: pin_through_bore
+    frame: f_fork_s2
+    reads[2]: fork.f_fork_s2,stag_rod_m.f_fork_s2
+  - name: stag_pitch_m
+    type: pin_through_bore
+    frame: f_stag_block_m
+    reads[2]: stag_rod_m.f_stag_block_m,stag_unit_m.f_stag_block_m
+bounds[2]{name,value_m,tol_mm}:
+  tread_outer,2.25,1
+  hub_axis,0,1
+floats[1]{part_a,part_b,gap_mm}:
+  pad,block,0.5
+sources[54]{name,kind,cite}:
+  zero,DERIVED,explicit zero
+  full,DERIVED,full circle
+  tol_mm,DERIVED,bounds tolerance 1 mm
+  pitch,MEASURED,"f0085: pad ring 520 px, ~21 pads"
+  pitch_neg,MEASURED,"f0085: pad ring 520 px, ~21 pads"
+  pitch2,MEASURED,"f0085: 2 x pad pitch, lug pair span"
+  halfpitch_neg,DERIVED,minus half pad pitch (lug ring offset)
+  root_start,DERIVED,"roots ring start = half pitch + 90 deg: the roots at r 0.55 are moved off the linkage azimuth (measured r, derived azimuth; at the old azimuth the stage B tube pierced them, 378 faces)"
+  r_wheel,MEASURED,"f0013: Hough 174.8/70 px, ratio 2.5"
+  r_pin,DERIVED,hub flange ratio 0.23 x D; hub pin at r 0.52
+  root_r,MEASURED,"f0073: pink roots between the lugs at r 0.55 m"
+  row_dx,MEASURED,"rows: row_spacing 0.42 m (owner 11:00)"
+  stag_z,DERIVED,"staggered inner-row plane, queue f0085"
+  stage_a_len,MEASURED,"De230sFz9y_/f0085: stage A 0.45..0.60 m"
+  stage_b_len,DERIVED,queue read 0.60..1.28 m
+  stage_c_len,DERIVED,r_fork 1.80 m minus r_bc 1.28 m
+  sa_r,MEASURED,"queue: stage A root cyl r 0.06 m"
+  sb_r,MEASURED,"queue: stage B pink cyl r 0.07 m"
+  sc_r,MEASURED,"queue: stage C silver rod r 0.055 m"
+  bolt_r,MEASURED,"f0073: bolt ring 36 heads r 0.32..0.36 m"
+  bolt_px,DERIVED,pad bolt grid pitch x on the 0.65 m pad
+  bolt_py,DERIVED,pad bolt grid pitch y
+  block_s,OWNER,"13:00 upper block 0.30 x 0.30 x 0.18"
+  block_h,OWNER,"13:00 upper block 0.30 x 0.30 x 0.18"
+  pad_w,MEASURED,"f0073: pad ~170 x 150 px at zoom"
+  pad_d,MEASURED,"f0073: pad depth"
+  pad_t,MEASURED,"f0073: pad thickness + step"
+  pad_face,DERIVED,"block 180 mm; the declared 0.5 mm seat is the pad's own z0 (one source: nm seat)"
+  seat,DERIVED,bolted flange declared seat gap (PAD_GAP); realized = pad bottom z0 over the block top
+  swing,OWNER,rig input Swing (deg)
+  swing_neg,OWNER,rig input Swing (deg)
+  padpitch,OWNER,rig input PadPitch (deg)
+  padpitch_neg,OWNER,rig input PadPitch (deg)
+  stroke_max,OWNER,rig input Stroke 0..0.15 m
+  pin_r,MEASURED,"wheel_unit.py hub/fork pins: r 0.05 m"
+  pin_ab_r,MEASURED,"wheel_unit.py stage A-B and B-C pins: r 0.04 m"
+  pin_head,DERIVED,pin head 1.5 x the pin radius
+  eye_r,MEASURED,"wheel_unit.py stage A eye: r 0.09 m"
+  eye_b_r,MEASURED,"wheel_unit.py stage B eye: r 0.07 m"
+  eye_c_r,DERIVED,"stage C eye, between the A/B eyes"
+  ear_t,DERIVED,clevis ear thickness 0.11 m
+  ear_w,DERIVED,clevis ear width 0.10 m
+  lug_h,DERIVED,"hub lug ear height 0.14: clears the stage B tube (bottom z 0.08) and stage A prongs; the pin bore (r 0.05) keeps 20 mm of wall"
+  relief,DERIVED,"hub eye relief pocket, r = eye_r + pin_r + 10"
+  row_dx_neg,DERIVED,minus the inner-row axial offset
+  eye_dz,DERIVED,staggered eye plane 0.04 below the inner-row frame
+  stag_drop,DERIVED,"the staggered block pin sits 0.12 below its eye: inner rows hang inward"
+  stag_h,DERIVED,"staggered unit height: block 180 + pad 320"
+  stag_rod_len,DERIVED,"the staggered rod piece: eye disk to the blade tips"
+  rod_clear,DERIVED,"the silver rod stops 0.11 below the fork frame: 10 mm under the fork arm bottoms (z -0.10) and 10 mm clear of the staggered pad dipped by pad_pitch 8 (z -0.038); rest rod 0.41, stroke 0.15 -> 0.56, within 0.40..0.70"
+  fork_bb,DERIVED,"fork group bounding box x/y: eye lugs at +/-(r_pin +/- ear span)"
+  fork_bby,DERIVED,fork group bounding box y
+  fork_bbz,DERIVED,"fork group bounding box z: lugs + bar"
+  lathe,OWNER,"12:55 slanted lathe profile (owner verbatim)"

@@ -164,7 +164,7 @@ V("ARKA_VO", "রোজ রাতে একটা সেকেন্ড ফি�
   "the only line where he does not sound amused", post=1.0)
 
 # ---------- SCENE 1
-H("S1", "দিনগুলি মোর সোনার খাঁচায়", "The Golden Cage", "INT. BHOWANIPORE FLAT, CONVERTED ICU. MORNING, RAIN.")
+H("S1", "দিনগুলি মোর সোনার খাঁচায়", "The Golden Cage", "INT. MULUND FLAT, CONVERTED ICU. MUMBAI. MORNING, RAIN.")
 A("Rain heavy on the glass. SABITRI-DI (55, East-Bengal born, steady hands) puts drops in his eyes before she does anything else.", 4)
 D("SABITRI", "আইজ খুব বিষ্টি, অর্কদা। জানলাটা খুলি?", "It's raining hard today, Arka-da. Shall I open the window?")
 X("She counts ten under her breath. She never assumes.", 5)
@@ -216,7 +216,7 @@ D("MEERA", "জানি না। ওই 'জানি না'টাই আম�
 A("The call ends. She snaps the tiffin lid shut. She sits on the step and cries for ninety seconds, exactly, the way a surgeon schedules it.", 5)
 
 # ---------- SCENE 3
-H("S3", "যে রাতে মোর দুয়ারগুলি", "The Night the Doors Broke", "EXT./INT. EM BYPASS, KOLKATA, 1:04 A.M. ELEVEN MONTHS EARLIER. MONSOON.")
+H("S3", "যে রাতে মোর দুয়ারগুলি", "The Night the Doors Broke", "EXT./INT. EASTERN EXPRESS HIGHWAY, MUMBAI, 1:04 A.M. ELEVEN MONTHS EARLIER. MONSOON.")
 A("Empty road, rain, wipers. A phone on speaker, ringing.", 3)
 D("MEERA_REC", "আমি ডাক্তার মীরা রায়। অপারেশনে আছি। জরুরি হলে ওয়ার্ডে ফোন করুন। জরুরি না হলে আমি ফিরে ফোন করব, এমন সময়ে, যাতে আপনি বিরক্ত হন।",
   "This is Dr. Meera Roy. I'm in theatre. If it's urgent, call the ward. If not, I'll call back at an hour you'll resent.")
@@ -236,8 +236,8 @@ F("His thumb finds the screen to end the call.", 1.5)
 V("CHHOTO_VO", "ফাইলে আছে, স্ক্রিনের দিকে তাকিয়েছিল এক দশমিক চার সেকেন্ড। ফাইলটা খুব নিখুঁত।",
   "The file says he looked at the screen for one point four seconds. The file is very precise.",
   "enters mid-thought, no breath, warmer and faster than Arka")
-V("CHHOTO_VO", "ও খুশি ছিল। এটা রেকর্ডে থাকুক। রাত একটা চার মিনিটে, কলকাতার সবচেয়ে ফাঁকা রাস্তায়, ও জীবনে সবচেয়ে খুশি ছিল।",
-  "He was happy. Let that be on record. At one-oh-four a.m., on the emptiest road in Kolkata, he was the happiest he had ever been.")
+V("CHHOTO_VO", "ও খুশি ছিল। এটা রেকর্ডে থাকুক। রাত একটা চার মিনিটে, মুম্বাইয়ের সবচেয়ে ফাঁকা রাস্তায়, ও জীবনে সবচেয়ে খুশি ছিল।",
+  "He was happy. Let that be on record. At one-oh-four a.m., on the emptiest road in Mumbai, he was the happiest he had ever been.")
 M("'Je Rate Mor Duarguli Bhanglo Jhore' (instrumental swell)", "swells under the last line; HARD CUT on impact", 9)
 F("Tyres lose grip. IMPACT. Then nothing but rain.", 3)
 X("SILENCE. Rain only. No music, no score.", 3)
@@ -326,7 +326,7 @@ V("ARKA_VO", "ক্র্যাশের পর প্রথম শব্দ।
   "The first word after the crash. I said it to her. She answered like a professional. In that moment it was the kindest thing she could do.")
 
 # ---------- SCENE 6
-H("S6", "খাত", "The Ledger", "INT. PRITHWISH'S HOME OFFICE, SECTOR V, 2 A.M. / INT. KOLKATA AIRPORT LOUNGE, 11 P.M., TWO WEEKS LATER")
+H("S6", "খাত", "The Ledger", "INT. PRITHWISH'S HOME OFFICE, KORAMANGALA, BENGALURU, 2 A.M. / INT. KEMPEGOWDA AIRPORT LOUNGE, BENGALURU, 11 P.M., TWO WEEKS LATER")
 A("Two empty mugs. PRITHWISH, unshaven. On the monitor CHHOTO in the sunny flat that does not exist.", 3)
 D("CHHOTO", "পৃথুদা, তোমাকে ভয়ংকর দেখাচ্ছে।", "Prithu-da, you look terrible.")
 D("PRITHWISH", "আমি যখন হিসেব রাউন্ড-আপ করি, আমাকে এরকমই দেখায়।", "This is what I look like when I round up.")
@@ -371,7 +371,7 @@ D("VIKRAM", "যার টাকা, তার নামে।", "Whoever's mone
 D("PRITHWISH", "ও সই করবে কীভাবে?", "How will he sign?")
 D("VIKRAM", "সেটা তোমার সমস্যা। আমার সমস্যা সোমবার সকালের বোর্ড। ওর পরিবার? কেউ আছে?",
   "That's your problem. Mine is Monday morning's board. His family? Is there anyone?")
-D("PRITHWISH", "মা। দুর্গাপুরে। উনি জানেন না।", "His mother. In Durgapur. She doesn't know.")
+D("PRITHWISH", "মা। মাটুঙ্গায়। উনি জানেন না।", "His mother. In Matunga. She doesn't know.")
 D("VIKRAM", "তাহলে জানানোর সময় হল। দেরিতে জানানো জিনিস সবসময় বেশি দামে ফেরে।",
   "Then it's time to tell her. Things told late always come back at a higher price.")
 D("MEERA", "মিস্টার ভাদুড়ি, আমি একটা অনুরোধ করব। আপনি কিছু জানেন না, সেটাই থাকুক। আমি আপনাকে আর কোনওদিন বিরক্ত করব না।",
@@ -393,8 +393,8 @@ D("PRITHWISH", "আমরা সবাই গুনছি, না?", "We're all 
 D("MEERA", "ও গোনে না। ও শুধু হিসেব রাখে।", "He doesn't count. He just keeps the ledger.")
 
 # ---------- SCENE 7
-H("S7", "মা", "Maa", "INT. DURGAPUR VERANDAH / INT. BHOWANIPORE ICU. SUNDAY, 11 A.M.")
-A("MAA (68), cotton sari, steel glass of tea, a landline in sunlight. In Bhowanipore SABITRI-DI holds a phone to the tablet. Arka's eyes on the ceiling.", 5)
+H("S7", "মা", "Maa", "INT. MATUNGA VERANDAH, MUMBAI / INT. MULUND ICU. SUNDAY, 11 A.M.")
+A("MAA (68), cotton sari, steel glass of tea, a landline in sunlight. In Mulund SABITRI-DI holds a phone to the tablet. Arka's eyes on the ceiling.", 5)
 D("MAA", "হ্যালো? খোকা?", "Hello? Khoka?")
 D("CHHOTO", "হ্যাঁ, মা।", "Yes, Ma.")
 D("MAA", "তোর গলাটা আগের মতো নেই রে। ডাক্তাররা বলেছিল গলার যন্ত্রটা সময় নেবে।",
