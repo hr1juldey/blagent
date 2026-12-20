@@ -77,6 +77,11 @@ Sections in order: numbers, `.frame`, `.part`, `.joint`, `.proof`, `.end`.
 8. The first line of the program is a comment naming the object, its datum and its main dimensions.
 9. When the set cannot express a construction (a notch, a curve), choose a real construction it CAN
    express (an L-shaped rear leg instead of a notched seat) and say so in a comment.
+10. An operand is a number, a name from the number table, or a "quoted string". Never an expression:
+    write `nm leg_h 725 DERIVED "desk_h 750 - top_t 25"` and use leg_h; `750-25`, `desk_h/2` or `2*x`
+    in an operand is refused (the arithmetic lives in the DERIVED comment). A comment starts with `;`.
+11. A number name is defined once (`nm`), used many times; parts and frames have unique names.
+12. The assembler's refusals name the line and the rule; fix that line with patch_pack and run again.
 
 ## Worked example 1: a table (static; every relation a seat at 0 mm)
 
