@@ -198,7 +198,7 @@ def cycle_lines(pack: Path) -> tuple[bool, str]:
     return ("round PASS" in out), text
 
 
-THINKING_BUDGET = 3000   # the bonsai deliberated 11,463 tokens on one turn (21 Dec) and never wrote; the server closes the thinking at the cap and makes it answer
+THINKING_BUDGET = 4096   # owner's number (21 Dec); the bonsai deliberated 11,463 tokens on one turn and never wrote; the server closes the thinking at the cap and makes it answer
 
 
 def chat(model_url: str, name: str, messages: list, image: str | None, max_tokens: int, tools=None) -> tuple[dict, dict]:
