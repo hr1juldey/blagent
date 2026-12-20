@@ -236,7 +236,8 @@ def cycle_lines(pack: Path) -> tuple[bool, str]:
 THINKING_BUDGET = 4096   # owner's number (21 Dec); the bonsai deliberated 11,463 tokens on one turn and never wrote; the server closes the thinking at the cap and makes it answer
 
 
-def chat(model_url: str, name: str, messages: list, image: str | None, max_tokens: int, tools=None) -> tuple[dict, dict]:
+def chat(model_url: str, name: str, messages: list, image: str | None, max_tokens: int, tools=None,
+         thinking_budget: int = THINKING_BUDGET, api_key_env: str | None = None) -> tuple[dict, dict]:
     """The message and its usage. The bonsai is a thinking model: it reasons first (reasoning_content,
     hidden from content) and then writes; a budget that fits only the program is cut inside it
     (21 Dec: 1,500 tokens = 3,200 characters of thinking and half a program). 12,000 holds both."""
@@ -252,9 +253,13 @@ def chat(model_url: str, name: str, messages: list, image: str | None, max_token
     if tools:
         body["tools"] = tools
         body["tool_choice"] = "auto"
-        body["thinking_budget"] = THINKING_BUDGET   # NInfer extension: a positive per-request cap on the thinking block
+        if thinking_budget > 0:
+            body["thinking_budget"] = thinking_budget   # NInfer extension: a positive per-request cap on the thinking block
+    headers = {"Content-Type": "application/json"}
+    if api_key_env and os.environ.get(api_key_env):
+        headers["Authorization"] = "Bearer " + os.environ[api_key_env]
     req = urllib.request.Request(model_url.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
+                                 headers=headers)
     with urllib.request.urlopen(req, timeout=1800) as resp:
         data = json.loads(resp.read())
     msg = data["choices"][0]["message"]
@@ -344,7 +349,7 @@ def _transcript(out: Path, heading: str, body: str) -> None:
 
 
 def run(task: str, image: str | None, model_url: str, name: str, max_turns: int, scripted: str | None,
-        max_tokens: int = 12000, session: str | None = None) -> int:
+        max_tokens: int = 12000, session: str | None = None, thinking_budget: int = THINKING_BUDGET, api_key_env: str | None = None) -> int:
     out = SCRATCH / ("agent_" + time.strftime("%H%M%S"))
     out.mkdir(parents=True, exist_ok=True)
     log = {"task": task, "image": image, "model": (name if not scripted else "scripted"), "turns": [], "tools": []}
@@ -372,7 +377,7 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
                 msg = {"role": "assistant", "content": turns[t - 1]}
                 usage = {}
             else:
-                msg, usage = chat(model_url, name, messages, image, max_tokens, None if turns is not None else TOOLS)
+                msg, usage = chat(model_url, name, messages, image, max_tokens, None if turns is not None else TOOLS, thinking_budget, api_key_env)
                 reasoning = usage.pop("reasoning", "")
                 if reasoning:
                     (out / ("turn_%03d_reasoning.md" % t)).write_text(reasoning)
@@ -447,13 +452,15 @@ def add_parser(p):
     p.add_argument("--max-tokens", type=int, default=12000, help="reply budget: thinking + program (the bonsai thinks 2-3k tokens first)")
     p.add_argument("--serve", action="store_true", help="hold the readout and inbox in memory and answer the agent-to-agent protocol on --port")
     p.add_argument("--port", type=int, default=AGENT_PORT)
+    p.add_argument("--thinking-budget", type=int, default=THINKING_BUDGET, help="per-request cap on the thinking block (0 = off; the local NInfer server only)")
+    p.add_argument("--api-key-env", help="environment variable holding a bearer token for --model (never printed)")
     p.add_argument("--scripted", help="harness test without a model: a file of replies separated by '=== TURN' lines")
 
 
 def run_cli(a) -> int:
     if a.serve:
         serve(a.port)
-    rc = run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens)
+    rc = run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens, a.thinking_budget, a.api_key_env)
     if a.serve:
         print("agent done; buffer held on port %d until Ctrl+C" % a.port)
         try:
