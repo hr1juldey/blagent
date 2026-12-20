@@ -155,10 +155,10 @@ def q_reside(s: State) -> str:
     leaf = next(l for l in s.leaves() if l not in s.rels)
     first = leaf == s.leaves()[0]
     cands = ["root (the floor)"] if first else ["%s %s" % (p, s.fmt(s.extent(p))) for p in s.sized_parents(leaf)]
-    lead = ("The part '%s' stands on the floor: answer exactly: in root on floor" % leaf) if first else (
-        "The part '%s' (%s) sits on one of: %s. Answer with ONE line, e.g. 'under %s front left inset 20 inset2 20' or 'on %s back inset 20' or 'beside %s back touching height 900'." % (
-            leaf, s.fmt(s.extent(leaf)), ", ".join(cands), s.leaves()[0], s.leaves()[0], s.sized_parents(leaf)[0] if s.sized_parents(leaf) else s.leaves()[0]))
-    lead += "\nunder = below the parent, touching its underside; on = above the parent, touching its top; beside = next to it, face to face. One line, nothing else."
+    lead = ("The part '%s' stands on the floor. Answer exactly: parent=root floor=yes" % leaf) if first else (
+        "The part '%s' (%s) sits on a parent. Answer ONE line in the form parent=PARENT verb=VERB edge=E inset=N: verbs under (below the parent, touching its underside), on (above it, touching its top), beside (next to it, face to face; add height=H or floor=yes). "
+        "Example: parent=%s verb=under edge=front edge2=left inset=20.  Parents: %s." % (leaf, s.fmt(s.extent(leaf)), s.sized_parents(leaf)[0] if s.sized_parents(leaf) else s.leaves()[0], ", ".join(cands)))
+    lead += "\nOne line, nothing else. (A relation line such as 'under seat front left inset 20' is also accepted.)"
     return lead + "\nKnown numbers: " + s.numbers if s.numbers else lead + "\n" + relations.VOCAB
 
 
@@ -274,9 +274,51 @@ def v_size(s, a):
     return Event.VALID, Slot("size", leaf, {"vals": vals, "kind": kind, "src": src, "cite": cite}, "oracle"), ""
 
 
+def typed_relation(a: str) -> str:
+    """'parent=seat verb=under edge=front edge2=left inset=20 inset2=20 height=900 floor=yes gap=3' -> a relation line.
+    Keys: parent, verb (under|on|beside|in), edge, edge2, inset, inset2, height, floor, gap, at (x y z). Unknown keys are refused."""
+    kv = {}
+    m_at = re.search(r"\bat\s*[:=]\s*((?:%s\s*){3})" % NUM, a.lower())
+    if m_at:
+        kv["at"] = " ".join(m_at.group(1).split())
+        a = (a[:m_at.start()] + " " + a[m_at.end():])
+    for tok in re.split(r"[\s,;|]+", a.strip().strip(".")):
+        if not tok:
+            continue
+        m = re.match(r"^([a-z0-9]+)\s*[:=]\s*(.+)$", tok.lower())
+        if not m:
+            raise relations.Unknown("'%s' is not key=value" % tok)
+        if m.group(1) not in ("parent", "verb", "edge", "edge2", "inset", "inset2", "height", "floor", "gap", "at", "touching"):
+            raise relations.Unknown("'%s' is not a relation key (parent verb edge edge2 inset inset2 height floor gap at)" % m.group(1))
+        kv[m.group(1)] = m.group(2)
+    if "parent" not in kv:
+        raise relations.Unknown("no parent= given")
+    parent = kv["parent"]
+    verb = kv.get("verb") or ("in" if parent == "root" else "under")
+    words = [verb, parent]
+    if parent == "root":
+        match (kv.get("floor"), kv.get("height"), kv.get("at")):
+            case (f, _, _) if f in ("yes", "true", "1", ""):
+                words += ["on", "floor"]
+            case (_, h, _) if h:
+                words += ["height", h]
+            case (_, _, at) if at:
+                words += ["at"] + at.split()
+            case _:
+                words += ["on", "floor"]
+    else:
+        if kv.get("edge"):
+            words = words[:2] + [kv["edge"]] + (["inset", kv["inset"]] if kv.get("inset") else []) + ([kv["edge2"]] if kv.get("edge2") else []) + (["inset2", kv["inset2"]] if kv.get("inset2") else [])
+        words += ["on", "floor"] if kv.get("floor") in ("yes", "true", "1") else []
+        words += ["height", kv["height"]] if kv.get("height") else []
+        words += ["gap", kv["gap"]] if kv.get("gap") else []
+    return " ".join(words)
+
+
 def v_reside(s, a):
     leaf = next(l for l in s.leaves() if l not in s.rels)
     try:
+        a = typed_relation(a) if re.search(r"\b(parent|verb|edge|floor|height|inset)\s*[:=]", a.lower()) else a
         rel = relations.parse(a)
     except relations.Unknown as e:
         return Event.MALFORMED, None, "not a relation line: %s" % e
@@ -312,6 +354,7 @@ def _v_patch_one(s, a):
     owner = next((l for l in sorted(s.rels, key=len, reverse=True) if re.match(re.escape(l) + r"\s*[:=]?\s+(under|on|beside|in)\b", a.lower())), None)
     body = re.sub(r"^\s*%s\s*[:=]?\s+" % re.escape(owner), "", a, flags=re.I) if owner else a
     try:
+        body = typed_relation(body) if re.search(r"\b(parent|verb|edge|floor|height|inset)\s*[:=]", body.lower()) else body
         rel = relations.parse(body)
     except relations.Unknown:
         rel = None
