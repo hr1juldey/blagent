@@ -154,17 +154,40 @@ def q_size(s: State) -> str:
 def q_reside(s: State) -> str:
     leaf = next(l for l in s.leaves() if l not in s.rels)
     first = leaf == s.leaves()[0]
-    cands = ["root (the floor)"] if first else ["root"] + ["%s %s" % (p, s.fmt(s.extent(p))) for p in s.sized_parents(leaf)]
+    cands = ["root (the floor)"] if first else ["%s %s" % (p, s.fmt(s.extent(p))) for p in s.sized_parents(leaf)]
     lead = ("The part '%s' stands on the floor: answer exactly: in root on floor" % leaf) if first else (
         "The part '%s' (%s) sits on one of: %s. Answer with ONE line, e.g. 'under %s front left inset 20 inset2 20' or 'on %s back inset 20' or 'beside %s back touching height 900'." % (
             leaf, s.fmt(s.extent(leaf)), ", ".join(cands), s.leaves()[0], s.leaves()[0], s.sized_parents(leaf)[0] if s.sized_parents(leaf) else s.leaves()[0]))
+    lead += "\nunder = below the parent, touching its underside; on = above the parent, touching its top; beside = next to it, face to face. One line, nothing else."
     return lead + "\nKnown numbers: " + s.numbers if s.numbers else lead + "\n" + relations.VOCAB
 
 
+def faults(s: State) -> tuple[list, list]:
+    """The measured faults as named lines (clashes with their overlap, floating parts, seats off their declared gap, the floor), and the leaves they name."""
+    j = agent.SCRATCH / ("%s_cycle.json" % ("isa_" + re.sub(r"[^a-z0-9_]", "_", s.name.lower())))
+    lines, named = [], set()
+    d = json.loads(j.read_text()) if j.exists() else {}
+    from .make import classify
+    for c in classify(d.get("census") or {}).get("clashing", [])[:8]:
+        pair = "|".join(str(x).split(": ")[-1] for x in c[:2]); named.update(pair.split("|"))
+        lines.append("clash %s overlap %s mm" % (pair, " x ".join("%g" % (v * 1000) for v in c[2])))
+    for f in (d.get("floating_make") or [])[:8]:
+        n = str(f).split(": ")[-1]; named.add(n); lines.append("floating %s (touches nothing)" % n)
+    for pair, v in (d.get("seats") or {}).items():
+        if isinstance(v, dict) and not v.get("ok", True):
+            named.update(pair.split("|")); lines.append("seat %s gap %s mm, declared %s mm" % (pair, v.get("gap_mm"), v.get("seat_mm")))
+    for pair, v in (d.get("contacts") or {}).items():
+        if isinstance(v, dict) and not v.get("ok", True):
+            named.update(str(pair).split("|")); lines.append("contact %s gap %s mm" % (pair, v.get("gap_mm")))
+    extra = [l for l in s.cycle.get("report", "").splitlines() if l.startswith(("floor:", "residence cycle", "vision:"))]
+    lines += extra[:4]
+    return lines, sorted(named & set(s.leaves()))
+
+
 def q_patch(s: State) -> str:
-    fails = [l for l in s.cycle.get("report", "").splitlines() if re.search(r"clash|floating|seat|FAIL|gap|cycle", l, re.I)]
-    named = sorted({n for l in s.leaves() for n in [l] if any(l in f for f in fails)}) or s.leaves()[:6]
-    return "Measured (mm):\n%s\nCurrent lines:\n%s\nWhich ONE line is wrong? Give the corrected line alone, in the same form as above (a relation line such as 'post_l beside leg_rl back touching height 900', or 'size 420 420 25 OWNER \"cite\"', or 'part = box', or 'stop')." % (
+    fails, named = faults(s)
+    named = named or s.leaves()[:6]
+    return "Measured (mm):\n%s\nCurrent lines:\n%s\nWhich ONE line is wrong? Give the corrected line alone, in the same form as above (a relation line such as 'post_l beside leg_rl back touching height 900', or 'seat size 420 420 25 OWNER \"cite\"', or 'part = box', or 'stop')." % (
         "\n".join(fails[:10]), "\n".join("%s: %s | %s %s" % (l, s.rels.get(l, ""), s.fmt(s.extent(l)) if l in s.sizes else "", s.sizes.get(l, {}).get("src", "")) for l in named))
 
 
@@ -271,18 +294,25 @@ def v_reside(s, a):
 
 
 def v_patch(s, a):
+    cands = [c.strip() for c in re.split(r"\||\n", a) if c.strip()]
+    res = [_v_patch_one(s, c) for c in cands[:4]]
+    return next((r for r in res if r[0] is Event.VALID), res[0])
+
+
+def _v_patch_one(s, a):
     if re.match(r"^\s*(stop|spec( is)? wrong|impossible)", a, re.I):
         return Event.VALID, Slot("stop", "", a, "oracle"), ""
     m = SIZE_RE.search(a)
-    if m and re.match(r"^\s*([a-z][a-z0-9_]*)\s+size\b", a, re.I):
-        leaf = re.match(r"^\s*([a-z][a-z0-9_]*)\s+size\b", a, re.I).group(1)
+    if m and re.match(r"^\s*([a-z][a-z0-9_]*)\s*[:=]?\s+size\b", a, re.I):
+        leaf = re.match(r"^\s*([a-z][a-z0-9_]*)\s*[:=]?\s+size\b", a, re.I).group(1)
         vals = [float(v) for v in m.group(2).split()]
         if leaf in s.sizes and ((len(vals) == 3) or (len(vals) >= 4 and len(vals) % 2 == 0)):
             return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": "revolve" if m.group(1) else "box", "src": m.group(3), "cite": m.group(4)}, "oracle"), ""
         return Event.OFFMENU, None, "not a sized leaf or a bad size: %s" % leaf
-    owner = next((l for l in sorted(s.rels, key=len, reverse=True) if a.lower().startswith(l + " ")), None)
+    owner = next((l for l in sorted(s.rels, key=len, reverse=True) if re.match(re.escape(l) + r"\s*[:=]?\s+(under|on|beside|in)\b", a.lower())), None)
+    body = re.sub(r"^\s*%s\s*[:=]?\s+" % re.escape(owner), "", a, flags=re.I) if owner else a
     try:
-        rel = relations.parse(a[len(owner) + 1:] if owner else a)
+        rel = relations.parse(body)
     except relations.Unknown:
         rel = None
     if rel and owner and (rel["parent"] == "root" or rel["parent"] in s.sizes) and (rel["verb"] != "in" or rel["parent"] == "root"):
@@ -292,6 +322,8 @@ def v_patch(s, a):
         rhs = m.group(2).strip().lower()
         if rhs in PRIMITIVES or rhs in SYNONYMS:
             return Event.VALID, Slot("patch_tree", m.group(1).lower(), SYNONYMS.get(rhs, rhs), "oracle"), ""
+        if re.match(r"^(under|on|beside|in)\b", rhs) or ":" in rhs:
+            return Event.MALFORMED, None, "that is a relation line: write '%s under|on|beside <parent> ...' or '%s in root ...'" % (m.group(1).lower(), m.group(1).lower())
         kids = [k for k in dict.fromkeys(re.sub(r"[^a-z0-9_]", "_", n) for n in _names(rhs)) if k not in JUNK]
         if not kids:
             return Event.MALFORMED, None, "no parts read after '='"
@@ -343,7 +375,7 @@ def n_what(s): return Phase.DEFINE if s.pending() else Phase.SIZE
 def n_define(s): return Phase.DEFINE if s.pending() else Phase.SIZE
 def n_size(s): return Phase.SIZE if len(s.sizes) < len(s.leaves()) else Phase.RESIDE
 def n_reside(s): return Phase.RESIDE if len(s.rels) < len(s.leaves()) else Phase.TRANS
-def n_patch(s): return Phase.DONE_SPEC if s.notes and s.notes[-1].startswith("oracle: stop") else Phase.TRANS
+def n_patch(s): return Phase.DONE_SPEC if s.notes and s.notes[-1].startswith("oracle: stop") else (Phase.DEFINE if s.pending() else Phase.TRANS)
 
 
 ADVANCE = {Phase.VIEW: n_view, Phase.WHAT: n_what, Phase.DEFINE: n_define, Phase.SIZE: n_size, Phase.RESIDE: n_reside, Phase.PATCH: n_patch}
@@ -377,8 +409,9 @@ TARGET = {Phase.VIEW: lambda s: "front", Phase.WHAT: lambda s: "root", Phase.DEF
 # --------------------------------------------------------------------------- the run
 class Run:
     def __init__(self, state: State, out: Path, model_url: str, model: str, image: str | None = None,
-                 thinking: str = "budget", thinking_budget: int = 4096, api_key_env: str | None = None, max_tokens: int = 1200):
+                 thinking: str = "budget", thinking_budget: int = 4096, api_key_env: str | None = None, max_tokens: int = 1200, vision: bool = True):
         self.s, self.out, self.model_url, self.model, self.image = state, out, model_url, model, image
+        self.vision = vision
         self.thinking, self.thinking_budget, self.api_key_env, self.max_tokens = thinking, thinking_budget, api_key_env, max_tokens
         self.phase = Phase.VIEW
         self.inbox: deque = deque()
@@ -441,6 +474,10 @@ class Run:
                         if low is not None and abs(low) > 1.0:
                             report += "\nfloor: the lowest point is at z %g mm (must be 0: the object stands on the floor)" % low
                             ok = False
+                        if ok and self.vision:
+                            verdict = self.look()
+                            report += "\nvision: %s" % verdict
+                            ok = not verdict.lower().startswith("no")
                         s.cycle = {"round": "PASS" if ok else "FAIL", "report": report, "refused": False}
                         self.emit(Event.OK, None, "cycle %s" % s.cycle["round"], time.time() - t)
                         return Phase.DONE_PASS if ok else (Phase.PATCH if s.patches < MAX_PATCH else Phase.DONE_FAIL)
@@ -512,7 +549,7 @@ class Run:
         return step
 
     def tree_text(self) -> str:
-        return "\n".join("%s = %s" % (n, " + ".join(c) if isinstance(c, list) else c) for n, c in ((r, self.s.nodes[r]) for r in self.s.order))
+        return "\n".join("%s = %s" % (n, " + ".join(c) if isinstance(c, list) else c) for n, c in ((r, self.s.nodes[r]) for r in self.s.order if r in self.s.nodes))
 
     def drop_below(self, leaf: str, seen=()) -> float:
         """How far the parts hang below a leaf's underside: the deepest chain of 'under' children (a child's full height + its gap, recursively)."""
@@ -563,6 +600,22 @@ class Run:
                                                                        "profile " if sz["kind"] == "revolve" else "", " ".join("%g" % v for v in sz["vals"]), sz["src"], sz["cite"]))
         return lines
 
+    def look(self) -> str:
+        """The shape gate: the sheet back to the model, one question. 'yes' or 'no: the fault'."""
+        sheet = agent.SCRATCH / ("isa_%s_sheet.png" % re.sub(r"[^a-z0-9_]", "_", self.s.name.lower()))
+        if not sheet.exists():
+            return "no sheet to look at"
+        messages = [{"role": "system", "content": "You look at a rendered picture of a 3D object and judge its shape. ONE line."},
+                    {"role": "user", "content": "The picture shows an object meant to be: %s. Is it a sound %s (every part where it belongs, nothing stuck through another, nothing missing)? Answer ONE line: yes | no: <the fault in under fifteen words>." % (self.s.object, self.s.object)}]
+        try:
+            msg, usage = chat(self.model_url, self.model, messages, str(sheet), 200, None, 1024, self.api_key_env, self.thinking)
+            self.s.turns += 1
+            self.s.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+            self.s.completion_tokens += int(usage.get("completion_tokens") or 0)
+            return (msg.get("content") or "").strip().splitlines()[0][:160] or "no answer"
+        except Exception as e:
+            return "vision call failed: %s" % repr(e)[:80]
+
     def lowest_point(self):
         j = agent.SCRATCH / ("%s_cycle.json" % ("isa_" + re.sub(r"[^a-z0-9_]", "_", self.s.name.lower())))
         if not j.exists():
@@ -605,12 +658,13 @@ def add_parser(p):
     p.add_argument("--max-turns", type=int, default=80)
     p.add_argument("--out")
     p.add_argument("--ledger", help="append the summary line to this jsonl")
+    p.add_argument("--no-vision", action="store_true", help="skip the shape gate (the sheet judged by the model)")
 
 
 def run_cli(a) -> int:
     out = Path(a.out) if a.out else Path.home() / ".hermes/cache/scratch/make" / ("build_%s_%s" % (a.name, time.strftime("%H%M%S")))
     s = State(object=a.object, name=a.name, numbers=a.numbers)
-    r = Run(s, out, a.model, a.model_name, a.image, a.thinking, a.thinking_budget, a.api_key_env, a.max_tokens)
+    r = Run(s, out, a.model, a.model_name, a.image, a.thinking, a.thinking_budget, a.api_key_env, a.max_tokens, not a.no_vision)
     summ = r.drive(a.max_turns)
     if a.ledger:
         with Path(a.ledger).open("a") as f:
