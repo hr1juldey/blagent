@@ -7,21 +7,33 @@
 
 What it is: a system prompt (docs/AGENT_INSTRUCTION.md, short), four tools, a session, a stop.
 The ONE difference from the main harness: its readout is exposed and steerable.
-  <session>/transcript.md   the readable readout: every turn's reasoning size, reply, tool calls, results
-  <session>/messages.json   the exact context the model carries (resume reads it)
-  <session>/inbox.md        INJECTION: write an instruction here at any time; at its next turn the agent
-                            receives it as a user message (the main harness steers the sub-harness)
-  <session>/status.json     verdict, turns, tool calls, cycles passed, kernel freeze before/after
+  uv run blagent agent --task "..." --serve [--port 9844]     the agent as a served process
+  uv run blagent agent-ctl --read 0 | --inject "instruction" | --status | --stop | --save PATH
+
+THE READOUT AND THE INBOX ARE IN MEMORY (owner, 21 Dec: "in a buffer, not on disk, and that buffer
+will be directly controlled by you through Hermes in an agent to agent protocol"). The transcript
+buffer holds every turn record (reply, tool calls, results); the inbox buffer holds instructions the
+main harness injects; the loop drains the inbox before each model call. Nothing is written to disk
+unless `save` asks for it. Agent-to-agent protocol: JSON lines over TCP on 127.0.0.1:9844 (the
+project's bridge convention: 9841 live Blender, 9842 second window, 9843 worker, 9844 the agent).
+  {"op":"status"}                      -> {running, turn, tool_calls, cycles_pass, cycles, verdict}
+  {"op":"read","since":N}              -> {next, entries:[{i, kind, head, body}...]}   the readout
+  {"op":"inject","text":"..."}         -> {queued}   delivered as the next user message
+  {"op":"stop"}                        -> {stopping}  the loop ends after the current turn
+  {"op":"save","path":"..."}           -> {saved, entries}   the only disk write
 Tools: write_pack, run_cycle, read_file (docs/, packs, tests/, cycle JSONs), finish. Nothing else.
 The model has no tool that touches anything but its own pack files. The kernel freeze test runs before
 and after.
 """
 from __future__ import annotations
 
+import collections
 import json
 import os
 import re
+import socketserver
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -35,6 +47,82 @@ ENV = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "CONDA_PR
 FENCE = re.compile(r"```(?:isa|ISA)?\s*\n(.*?)```", re.S)
 NAME_OK = re.compile(r"^[a-z0-9_]{1,40}$")
 MAX_TOOL_CALLS = 60
+AGENT_PORT = 9844
+
+
+class Buffer:
+    """The agent's readout and inbox, in memory. The transcript is a list of records; the inbox a queue."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.entries = []
+        self.inbox = collections.deque()
+        self.state = {"running": False, "turn": 0, "tool_calls": 0, "cycles_pass": 0, "cycles": 0, "verdict": None}
+        self.stop_requested = False
+
+    def add(self, kind, head, body):
+        with self.lock:
+            self.entries.append({"i": len(self.entries), "kind": kind, "head": head, "body": body})
+
+    def read(self, since):
+        with self.lock:
+            return self.entries[since:]
+
+    def inject(self, text):
+        with self.lock:
+            self.inbox.append(text)
+
+    def take_inbox(self):
+        with self.lock:
+            out = list(self.inbox)
+            self.inbox.clear()
+            return out
+
+    def set(self, **kw):
+        with self.lock:
+            self.state.update(kw)
+
+
+BUF = Buffer()
+
+
+class _Handler(socketserver.StreamRequestHandler):
+    def handle(self):
+        for line in self.rfile:
+            try:
+                req = json.loads(line.decode("utf-8", "replace"))
+            except json.JSONDecodeError:
+                self.wfile.write(b'{"error":"not json"}\n'); continue
+            op = req.get("op")
+            if op == "status":
+                res = dict(BUF.state)
+            elif op == "read":
+                since = int(req.get("since", 0))
+                es = BUF.read(since)
+                res = {"next": since + len(es), "entries": es[-int(req.get("limit", 200)):]}
+            elif op == "inject":
+                BUF.inject(req.get("text", ""))
+                res = {"queued": len(BUF.inbox)}
+            elif op == "stop":
+                BUF.stop_requested = True
+                res = {"stopping": True}
+            elif op == "save":
+                path = Path(req["path"]).expanduser()
+                path.write_text("\n".join("## %s\n\n%s\n" % (e["head"], e["body"]) for e in BUF.read(0)))
+                res = {"saved": str(path), "entries": len(BUF.read(0))}
+            else:
+                res = {"error": "ops: status read inject stop save"}
+            self.wfile.write((json.dumps(res) + "\n").encode())
+
+
+class _Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def serve(port: int):
+    srv = _Server(("127.0.0.1", port), _Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
 
 TOOLS = [
     {"type": "function", "function": {
@@ -197,44 +285,32 @@ def tool_exec(call: dict, log: dict, out: Path) -> str:
 
 
 def _transcript(out: Path, heading: str, body: str) -> None:
-    with (out / "transcript.md").open("a") as f:
-        f.write("\n## %s\n\n%s\n" % (heading, body))
+    BUF.add("record", heading, body)
 
 
 def run(task: str, image: str | None, model_url: str, name: str, max_turns: int, scripted: str | None,
         max_tokens: int = 12000, session: str | None = None) -> int:
-    out = Path(session).resolve() if session else SCRATCH / ("agent_" + time.strftime("%H%M%S"))
+    out = SCRATCH / ("agent_" + time.strftime("%H%M%S"))
     out.mkdir(parents=True, exist_ok=True)
-    inbox = out / "inbox.md"
-    if not inbox.exists():
-        inbox.write_text("")
     log = {"task": task, "image": image, "model": (name if not scripted else "scripted"), "turns": [], "tools": []}
-    if session and (out / "log.json").exists():
-        old = json.loads((out / "log.json").read_text())
-        log["tools"] = old.get("tools", [])
-        log["resumed_from"] = old.get("verdict")
     freeze_before = kernel_freeze_ok()
     system = INSTRUCTION.read_text() + (TOOLS_TEXT % MAX_TOOL_CALLS if not scripted else "")
-    if session and (out / "messages.json").exists():
-        messages = json.loads((out / "messages.json").read_text())
-        messages[0] = {"role": "system", "content": system}
-        messages.append({"role": "user", "content": "SESSION RESUMED. Continue the task; the work so far is in the context above."})
-    else:
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": "TASK: " + task}]
-    (out / "transcript.md").open("a").write("\n# build agent session %s\n\nTASK: %s\n" % (out.name, task))
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": "TASK: " + task}]
+    BUF.add("task", "task", task)
+    BUF.set(running=True, turn=0, tool_calls=0, cycles_pass=0, cycles=0, verdict=None, task=task)
     verdict = "MAX TURNS"
     turns = scripted_turns(scripted) if scripted else None
     seen = set()
-    inbox_seen = inbox.stat().st_size
     t = 0
     while t < max_turns and len(log["tools"]) < MAX_TOOL_CALLS:
-        # the injection channel: new text in inbox.md becomes the next user message
-        if inbox.stat().st_size != inbox_seen:
-            txt = inbox.read_text()[inbox_seen:] if inbox.stat().st_size > inbox_seen else inbox.read_text()
-            inbox_seen = inbox.stat().st_size
+        if BUF.stop_requested:
+            verdict = "STOPPED BY THE MAIN HARNESS"; break
+        # the injection channel: instructions in the inbox buffer become the next user messages
+        for txt in BUF.take_inbox():
             messages.append({"role": "user", "content": "INSTRUCTION (injected by the main harness):\n" + txt.strip()})
             _transcript(out, "injected instruction (turn %d)" % (t + 1), txt.strip())
         t += 1
+        BUF.set(turn=t)
         t0 = time.time()
         try:
             if turns is not None:
@@ -253,7 +329,6 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
             log["turns"].append({"turn": t, "model_error": repr(e)[:300]}); verdict = "MODEL ERROR"; break
         reply = msg.get("content") or ""
         calls = msg.get("tool_calls") or []
-        (out / "messages.json").write_text(json.dumps(messages, indent=0))
         dt = time.time() - t0
         head = "turn %d | %.0f s | %s" % (t, dt, {k: usage.get(k) for k in ("completion_tokens", "reasoning_chars", "finish") if usage.get(k) is not None})
         _transcript(out, head, (reply or "(no text)") + ("\n\nTOOL CALLS: " + ", ".join(c["function"]["name"] for c in calls) if calls else ""))
@@ -271,8 +346,8 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
                 messages.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": result})
                 _transcript(out, "tool %s -> %s" % (c["function"]["name"], c["function"]["arguments"][:120].replace("\n", " ")), result[:3000])
                 print("    %s -> %s" % (c["function"]["name"], result[:300].replace("\n", " | ")))
-            (out / "messages.json").write_text(json.dumps(messages, indent=0))
-            (out / "log.json").write_text(json.dumps(log, indent=1))
+            BUF.set(tool_calls=len(log["tools"]), cycles=sum(1 for x in log["tools"] if x.get("tool") == "run_cycle"),
+                    cycles_pass=sum(1 for x in log["tools"] if x.get("tool") == "run_cycle" and x.get("pass")))
             if finished:
                 break
             continue
@@ -300,10 +375,9 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
     cycles = [x for x in log["tools"] if x.get("tool") == "run_cycle"]
     log["verdict"] = verdict
     log["kernel_freeze"] = {"before": freeze_before, "after": freeze_after}
-    (out / "log.json").write_text(json.dumps(log, indent=1))
-    (out / "messages.json").write_text(json.dumps(messages, indent=0))
-    summary = "AGENT VERDICT: %s | turns %d | tool calls %d | cycles PASS %d of %d | kernel frozen before %s after %s | session %s" % (
-        verdict, len(log["turns"]), len(log["tools"]), sum(1 for x in cycles if x.get("pass")), len(cycles), freeze_before, freeze_after, out)
+    BUF.set(running=False, verdict=verdict, tool_calls=len(log["tools"]), cycles=len(cycles), cycles_pass=sum(1 for x in cycles if x.get("pass")))
+    summary = "AGENT VERDICT: %s | turns %d | tool calls %d | cycles PASS %d of %d | kernel frozen before %s after %s | buffer entries %d" % (
+        verdict, len(log["turns"]), len(log["tools"]), sum(1 for x in cycles if x.get("pass")), len(cycles), freeze_before, freeze_after, len(BUF.read(0)))
     print(summary)
     _transcript(out, "verdict", summary)
     return 0 if verdict in ("PASS", "FINISHED") and freeze_after else 1
@@ -316,15 +390,63 @@ def add_parser(p):
     p.add_argument("--name", default="bonsai2.5-27b", help="model name the endpoint serves")
     p.add_argument("--max-turns", type=int, default=40)
     p.add_argument("--max-tokens", type=int, default=12000, help="reply budget: thinking + program (the bonsai thinks 2-3k tokens first)")
-    p.add_argument("--session", help="a session directory to resume (reads messages.json; its inbox.md stays the injection channel)")
+    p.add_argument("--serve", action="store_true", help="hold the readout and inbox in memory and answer the agent-to-agent protocol on --port")
+    p.add_argument("--port", type=int, default=AGENT_PORT)
     p.add_argument("--scripted", help="harness test without a model: a file of replies separated by '=== TURN' lines")
 
 
 def run_cli(a) -> int:
-    return run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens, a.session)
+    if a.serve:
+        serve(a.port)
+    rc = run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens)
+    if a.serve:
+        print("agent done; buffer held on port %d until Ctrl+C" % a.port)
+        try:
+            threading.Event().wait()
+        except KeyboardInterrupt:
+            pass
+    return rc
+
+
+def ctl_parser(p):
+    p.add_argument("--port", type=int, default=AGENT_PORT)
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--status", action="store_true")
+    g.add_argument("--read", type=int, metavar="SINCE", help="transcript entries since index SINCE")
+    g.add_argument("--inject", metavar="TEXT", help="put an instruction into the agent's inbox buffer")
+    g.add_argument("--stop", action="store_true")
+    g.add_argument("--save", metavar="PATH", help="write the transcript to a file (the only disk write)")
+
+
+def run_ctl(a) -> int:
+    import socket
+    op = ("status" if a.status else "read" if a.read is not None else "inject" if a.inject is not None
+          else "stop" if a.stop else "save")
+    req = {"op": op}
+    if op == "read": req["since"] = a.read
+    if op == "inject": req["text"] = a.inject
+    if op == "save": req["path"] = a.save
+    with socket.create_connection(("127.0.0.1", a.port), timeout=10) as s:
+        s.sendall((json.dumps(req) + "\n").encode())
+        data = b""
+        while not data.endswith(b"\n"):
+            chunk = s.recv(1 << 20)
+            if not chunk:
+                break
+            data += chunk
+    res = json.loads(data.decode() or "{}")
+    if op == "read":
+        for e in res.get("entries", []):
+            print("[%d] %s\n%s\n" % (e["i"], e["head"], e["body"][:4000]))
+        print("next: %s" % res.get("next"))
+    else:
+        print(json.dumps(res)[:2000])
+    return 0
 
 
 def register() -> None:
     from blagent import extensions
     extensions.register_command("agent", add_parser, run_cli,
-                                help="the build agent: a model + the instruction file + tools (write_pack, run_cycle, read_file, finish); readout in <session>/transcript.md, steering via <session>/inbox.md")
+                                help="the build agent: a model + the instruction file + tools (write_pack, run_cycle, read_file, finish); readout and inbox in memory over the agent-to-agent socket with --serve")
+    extensions.register_command("agent-ctl", ctl_parser, run_ctl,
+                                help="drive a served build agent: --status, --read SINCE, --inject TEXT, --stop, --save PATH")
