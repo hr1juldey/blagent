@@ -162,15 +162,28 @@ def q_reside(s: State) -> str:
     return lead + "\nKnown numbers: " + s.numbers if s.numbers else lead + "\n" + relations.VOCAB
 
 
+def pair_faults(census: dict, tol: float = 0.0015) -> list:
+    """AABB pair scan in mm: a positive overlap on every axis is a clash; one box inside the other is 'same place'."""
+    items = [(str(k).split(": ")[-1], [v[1], v[2], v[3], v[4], v[5], v[6]]) for k, v in census.items() if isinstance(v, list) and len(v) >= 7 and k]
+    out = []
+    for i, (ka, a) in enumerate(items):
+        for kb, b in items[i + 1:]:
+            d = [min(a[2 * j + 1], b[2 * j + 1]) - max(a[2 * j], b[2 * j]) for j in range(3)]
+            if min(d) > tol:
+                out.append("clash %s|%s overlap %s mm" % (ka, kb, " x ".join("%g" % (v * 1000) for v in d)))
+            elif all(a[2 * j] <= b[2 * j] + tol and b[2 * j + 1] <= a[2 * j + 1] + tol for j in range(3)) or all(b[2 * j] <= a[2 * j] + tol and a[2 * j + 1] <= b[2 * j + 1] + tol for j in range(3)):
+                out.append("clash %s|%s same place" % (ka, kb))
+    return out
+
+
 def faults(s: State) -> tuple[list, list]:
     """The measured faults as named lines (clashes with their overlap, floating parts, seats off their declared gap, the floor), and the leaves they name."""
     j = agent.SCRATCH / ("%s_cycle.json" % ("isa_" + re.sub(r"[^a-z0-9_]", "_", s.name.lower())))
     lines, named = [], set()
     d = json.loads(j.read_text()) if j.exists() else {}
-    from .make import classify
-    for c in classify(d.get("census") or {}).get("clashing", [])[:8]:
-        pair = "|".join(str(x).split(": ")[-1] for x in c[:2]); named.update(pair.split("|"))
-        lines.append("clash %s overlap %s mm" % (pair, " x ".join("%g" % (v * 1000) for v in c[2])))
+    lines += [l for l in pair_faults(d.get("census") or {})[:8]]
+    named.update(w.split("|")[0] for l in lines if l.startswith("clash") for w in [l.split()[1]])
+    named.update(w for l in lines if l.startswith("clash") for w in l.split()[1].split("|"))
     for f in (d.get("floating_make") or [])[:8]:
         n = str(f).split(": ")[-1]; named.add(n); lines.append("floating %s (touches nothing)" % n)
     for pair, v in (d.get("seats") or {}).items():
