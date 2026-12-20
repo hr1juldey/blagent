@@ -48,7 +48,7 @@ def parse_tree(text: str) -> tuple[dict, dict, str]:
     leaves: dict[str, str] = {}
     order: list[str] = []
     for raw in text.splitlines():
-        line = raw.split(";")[0].strip()
+        line = _strip_comment(raw).strip()
         if not line:
             continue
         if "=" in line:
@@ -93,6 +93,17 @@ def parse_tree(text: str) -> tuple[dict, dict, str]:
     return groups, leaves, root
 
 
+def _strip_comment(line: str) -> str:
+    """Cut at the first ';' that is outside the citation quotes (a citation may hold ';' and formulas)."""
+    q = False
+    for i, c in enumerate(line):
+        if c == '"':
+            q = not q
+        elif c == ";" and not q:
+            return line[:i]
+    return line
+
+
 def _num(tok: str, where: str) -> float:
     if not re.fullmatch(NUM, tok):
         raise Refused("Q3/Q4: '%s' is not a plain number (%s); write the value, the formula goes in the citation" % (tok, where))
@@ -102,7 +113,7 @@ def _num(tok: str, where: str) -> float:
 def parse_residences(text: str, leaves: dict) -> dict:
     res: dict[str, dict] = {}
     for raw in text.splitlines():
-        line = raw.split(";")[0].strip()
+        line = _strip_comment(raw).strip()
         if not line:
             continue
         t = _tokens(line)
