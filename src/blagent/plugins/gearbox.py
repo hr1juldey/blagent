@@ -783,13 +783,12 @@ class Run:
         rel = relations.parse(s.rels[base])
         if not (rel["verb"] == "in" and rel["floor"]):
             return out
-        for child, line in s.rels.items():
-            r = relations.parse(line)
-            if r["parent"] == base and r["verb"] == "under":
-                bottom = self.world(child)[2] - s.extent(child)[2] / 2
-                if abs(bottom) > 1.0:
-                    out.append("floor: %s ends at z %g mm (the parts under %s must all reach the floor: %s size %s, bottom %g; the others reach 0)" % (
-                        child, bottom, base, child, s.fmt(s.extent(child)), bottom))
+        hanging = [(c, self.world(c)[2] - s.extent(c)[2] / 2) for c, line in s.rels.items() if (lambda rr: rr["parent"] == base and rr["verb"] == "under")(relations.parse(line))]
+        for child, bottom in hanging:
+            if abs(bottom) > 1.0:
+                out.append("floor: %s ends at z %g mm (size %s). Every part under %s must reach the floor at z 0. The parts under it: %s. %s top is at z %g." % (
+                    child, bottom, s.fmt(s.extent(child)), base,
+                    ", ".join("%s %s tall bottom %g" % (c, s.fmt(s.extent(c)), b) for c, b in hanging), base, self.world(base)[2] + s.extent(base)[2] / 2))
         return out
 
     def lowest_point(self):
