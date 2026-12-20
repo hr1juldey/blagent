@@ -77,6 +77,9 @@ Sections in order: numbers, `.frame`, `.part`, `.joint`, `.proof`, `.end`.
 8. The first line of the program is a comment naming the object, its datum and its main dimensions.
 9. When the set cannot express a construction (a notch, a curve), choose a real construction it CAN
    express (an L-shaped rear leg instead of a notched seat) and say so in a comment.
+4b. `lc NAME PARENT DX DY DZ` has exactly THREE offsets along the parent's own axes and nothing
+   else (no direction operand). A negative offset is a negative number or a negative name
+   (`nm wall_half -25 DERIVED "..."`), never `-wall_t/2`.
 10. An operand is a number, a name from the number table, or a "quoted string". Never an expression:
     write `nm leg_h 725 DERIVED "desk_h 750 - top_t 25"` and use leg_h; `750-25`, `desk_h/2` or `2*x`
     in an operand is refused (the arithmetic lives in the DERIVED comment). A comment starts with `;`.
@@ -104,6 +107,7 @@ Sections in order: numbers, `.frame`, `.part`, `.joint`, `.proof`, `.end`.
     nm rail_zc 685 DERIVED "table_h 750 - top_t 25 - rail_h/2 40"
     nm rail_l 960 DERIVED "between the legs' inner faces: 2 x leg_cx 510 - leg_s 60"
     nm rail_sy 281 DERIVED "legs' outer face y 290 - rail_t/2 9"
+    nm rail_drop -52.5 DERIVED "rail_zc 685 - top_zc 737.5: the rail centre below the top centre"
     nm rail_sx 531 DERIVED "legs' outer face x 540 - rail_t/2 9"
     nm rail_sl 460 DERIVED "between the legs' inner faces along y: 2 x leg_cy 260 - leg_s 60"
     nm zero 0 DERIVED "a face seat"
@@ -113,7 +117,7 @@ Sections in order: numbers, `.frame`, `.part`, `.joint`, `.proof`, `.end`.
     fr f_leg_b -510 leg_cy leg_zc 0 0 1
     fr f_leg_c leg_cx -260 leg_zc 0 0 1
     fr f_leg_d -510 -260 leg_zc 0 0 1
-    fr f_rail_lp zero rail_sy rail_zc 0 0 1
+    lc f_rail_lp f_top zero rail_sy rail_drop
     fr f_rail_lm zero -281 rail_zc 0 0 1
     fr f_rail_sp rail_sx zero rail_zc 0 0 1
     fr f_rail_sm -531 zero rail_zc 0 0 1

@@ -44,7 +44,8 @@ fr f_leg_a leg_cx leg_cy leg_zc 0 0 1
 fr f_leg_b leg_cx_neg leg_cy leg_zc 0 0 1
 fr f_leg_c leg_cx leg_cy_neg leg_zc 0 0 1
 fr f_leg_d leg_cx_neg leg_cy_neg leg_zc 0 0 1
-fr f_rail_lp zero rail_sy rail_zc 0 0 1     ; the +y rail runs along x
+nm rail_drop -52.5 DERIVED "rail_zc 685 - top_zc 737.5: the rail centre below the top centre"
+lc f_rail_lp f_top zero rail_sy rail_drop   ; the +y rail: an offset (dx dy dz) along the top frame's own axes, exactly three operands, no direction
 fr f_rail_lm zero rail_sy_neg rail_zc 0 0 1
 fr f_rail_sp rail_sx zero rail_zc 0 0 1     ; the +x rail runs along y
 fr f_rail_sm rail_sx_neg zero rail_zc 0 0 1
