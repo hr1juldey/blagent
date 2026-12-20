@@ -680,7 +680,14 @@ def compile_pack(text_or_scene: str | Scene, pack_text: str | None = None) -> tu
             v = [o[k] - po[k] for k in range(3)]
             loc = [sum(inv[i][j] * v[j] for j in range(3)) for i in range(3)]
             j = joint_at.get(bf)
-            d_world = _axis_world(bm, j.axis) if j is not None else (0.0, 0.0, 1.0)
+            # a bore's direction: the joint's axis when the frame carries one, else the HOST PART'S OWN AXIS
+            # (a revolved part's lathe axis): the 20 Dec 2026 defect cut the flange's EN 18 holes with world Z,
+            # i.e. vertically through the disc rim, and the bolts passed through solid material.
+            if j is not None:
+                d_world = _axis_world(bm, j.axis)
+            else:
+                pm = wf[p.frame]["m"]
+                d_world = tuple(pm[i][2] for i in range(3))
             d_loc = _local_dir(inv, d_world)
             br = bore_r.get(bf, DEFAULT_BORE_R)
             # A cutter whose disc covers the part's whole radial extent annihilates it (the 20 Dec 2026 defect: with no
@@ -917,7 +924,10 @@ def compile_pack(text_or_scene: str | Scene, pack_text: str | None = None) -> tu
     chain_gate = {"declared": False, "parts": [], "x_max_m": None, "top_min_m": None}
     if _len(regs, "station_x_max") is not None and _len(regs, "chain_top_min") is not None:
         chain_gate = {"declared": True,
-                      "parts": sorted({p for j in scene.joints for p in (j.part_a, j.part_b)}),
+                      # the chain's parts: every part a `jo` names PLUS the parts seated on them (`fl A B`: A rides B),
+                      # so the pad (seated on the block, not jointed) is measured as the chain's top, as the owner saw it
+                      "parts": sorted({p for j in scene.joints for p in (j.part_a, j.part_b)}
+                                      | {f.part_a for f in scene.floats if f.part_b in {p for j in scene.joints for p in (j.part_a, j.part_b)}}),
                       "x_max_m": round(_len(regs, "station_x_max"), 6),
                       "top_min_m": round(_len(regs, "chain_top_min"), 6)}
     src = src.replace("__CHAIN_GATE__", repr(chain_gate))

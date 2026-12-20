@@ -452,12 +452,13 @@ def make_measure(shell=None, watch=None, sector=None):
             d = [min(a[1 + 2 * j], b[1 + 2 * j]) - max(a[2 * j], b[2 * j]) for j in range(3)]
             if min(d) <= 0.0005:
                 continue
-            if all(a[2 * j] <= b[2 * j] + 0.0005 and b[1 + 2 * j] <= a[1 + 2 * j] + 0.0005 for j in range(3)) or all(b[2 * j] <= a[2 * j] + 0.0005 and a[1 + 2 * j] <= b[1 + 2 * j] + 0.0005 for j in range(3)):
-                continue                      # one box inside the other: nested, judged only if they pierce
+            # (20 Dec 2026: the former "nested boxes are skipped" rule is gone: a part buried inside another is
+            #  BVH-tested like any other; it hid pins inside blocks.)
             dc = ent.get("declared_contacts") or []   # contact-by-construction pairs: the mating
+            clr = {frozenset((str(a), str(b))) for a, b, g in (ent.get("declared_floats") or []) if float(g) > 0.0}
             bases = {ka.split(": ", 1)[-1], kb.split(": ", 1)[-1]}   # surfaces coincide by design; their
-            if any(bases == pair for pair in dc):                    # contact is proven by the float probe
-                continue
+            if any(bases == pair for pair in dc) and bases not in clr:   # contact is proven by the float probe; a
+                continue                      # CLEARANCE pair (declared gap > 0) is never exempt: it is BVH-tested
             bva, face_of_a = bvh(ka)
             bvb, face_of_b = bvh(kb)
             pairs = bva.overlap(bvb)
@@ -704,7 +705,7 @@ def make_round(program, shell=None, watch=None, sector=None):
    .replace("__CLASH_INSET__", repr(CLASH_INSET_M)).replace("__MIN_POINTS", repr(CONTACT_MIN_POINTS)) \
    .replace("__SAMPLER__", _SAMPLER_SRC).replace("__FACE__", _FACE_SRC)
 
-_LIB_VERSION = 51  # bump to re-send the library to a live session after editing _LIB
+_LIB_VERSION = 52  # bump to re-send the library to a live session after editing _LIB
 
 
 class _Refused(Exception):
