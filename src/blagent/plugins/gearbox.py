@@ -411,24 +411,32 @@ def v_reside(s, a):
 def v_patch(s, a):
     """Every well-formed candidate in the answer applies (a relation line, then a size line, is one answer)."""
     cands = [c.strip() for c in re.split(r"\||\n", a) if c.strip()]
-    res = [_v_patch_one(s, c) for c in cands[:4]]
+    res, hint = [], None
+    for c in cands[:4]:
+        r = _v_patch_one(s, c, hint)
+        hint = r[1].key if (r[0] is Event.VALID and r[1] is not None) else hint
+        res.append(r)
     good = [r[1] for r in res if r[0] is Event.VALID]
     if any(r[1] is not None and r[1].kind == "stop" for r in res if r[0] is Event.VALID):
         return Event.VALID, [r[1] for r in res if r[0] is Event.VALID][0], ""
     return (Event.VALID, good, "") if good else res[0]
 
 
-def _v_patch_one(s, a):
+def _v_patch_one(s, a, owner_hint: str | None = None):
     a = _norm(a)
     if re.match(r"^\s*(stop|spec( is)? wrong|impossible)", a, re.I):
         return Event.VALID, Slot("stop", "", a, "oracle"), ""
     m = SIZE_RE.search(a)
-    if m and re.match(r"^\s*([a-z][a-z0-9_]*)\s*[:=]?\s+size\b", a, re.I):
-        leaf = re.match(r"^\s*([a-z][a-z0-9_]*)\s*[:=]?\s+size\b", a, re.I).group(1)
-        vals = [float(v) for v in m.group(2).split()]
+    bare = None if m else re.match(r"^\s*((?:%s\s+){2}%s)\s+(MEASURED|DERIVED|OWNER|STANDARD)\b" % (NUM, NUM), a)
+    if m or bare:
+        named = re.match(r"^\s*([a-z][a-z0-9_]*)\s*[:=]?\s+size\b", a, re.I)
+        leaf = named.group(1) if named else owner_hint
+        prof, nums, src = (m.group(1), m.group(2), m.group(3)) if m else (None, bare.group(1), bare.group(2))
+        cite = (m.group(4) if m else None) or "no citation"
+        vals = [float(v) for v in nums.split()]
         if leaf in s.sizes and ((len(vals) == 3) or (len(vals) >= 4 and len(vals) % 2 == 0)):
-            return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": "revolve" if m.group(1) else "box", "src": m.group(3), "cite": m.group(4)}, "oracle"), ""
-        return Event.OFFMENU, None, "not a sized leaf or a bad size: %s" % leaf
+            return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": "revolve" if prof else "box", "src": src, "cite": cite}, "oracle"), ""
+        return Event.OFFMENU, None, ("not a sized leaf or a bad size: %s" % leaf) if leaf else "a size line needs the part's name first (seat size 420 420 25 OWNER)"
     owner = next((l for l in sorted(s.rels, key=len, reverse=True) if re.match(re.escape(l) + r"\s*[:=]?\s+(under|on|beside|in)\b", a.lower())), None)
     body = re.sub(r"^\s*%s\s*[:=]?\s+" % re.escape(owner), "", a, flags=re.I) if owner else a
     try:
@@ -601,6 +609,12 @@ class Run:
                     return Phase.TRANS if s.patches < MAX_PATCH else Phase.DONE_FAIL
                 lines = self.residence_lines()
                 pre = self.pre_faults()
+                if pre and all(l.startswith("derived:") for l in pre):
+                    for l in pre:
+                        s.notes.append(l)
+                    self.emit(Event.OK, None, "lengths derived: %d" % len(pre))
+                    lines = self.residence_lines()
+                    pre = []
                 if pre:
                     s.cycle = {"round": "FAIL", "report": "\n".join(pre), "refused": False}
                     self.emit(Event.OK, None, "pre-measure faults: %d" % len(pre))
@@ -768,9 +782,33 @@ class Run:
         except Exception as e:
             return "vision call failed: %s" % repr(e)[:80]
 
+    def derive_hanging(self, base: str) -> None:
+        """Q4 by arithmetic, not by a model turn: every part hanging under the base gets the one length that reaches the floor.
+        With an OWNER top for the base: top - the base's thickness. Else: the tallest hanging part's length (all reach the floor together)."""
+        s = self.s
+        kids = [(c, relations.parse(line)) for c, line in s.rels.items() if (lambda rr: rr["parent"] == base and rr["verb"] == "under")(relations.parse(line))]
+        if not kids:
+            return
+        tops = [v for n, k, v in owner_constraints(s.numbers) if k == "top_z" and base in _leaves_for(s, n)]
+        want = (tops[0] - s.extent(base)[2]) if tops else max(s.extent(c)[2] + r["gap"] for c, r in kids)
+        notes = []
+        for c, r in kids:
+            need = want - r["gap"]
+            if abs(s.extent(c)[2] - need) > 0.5 and s.sizes[c]["kind"] == "box":
+                s.sizes[c]["vals"][2] = need
+                s.sizes[c]["src"], s.sizes[c]["cite"] = "DERIVED", "%s top %g minus %s thickness %g minus gap %g (harness arithmetic)" % (base, want + s.extent(base)[2], base, s.extent(base)[2], r["gap"])
+                notes.append("derived: %s length %g (%s top at %g, %s %g thick, gap %g)" % (c, need, base, want + s.extent(base)[2], base, s.extent(base)[2], r["gap"]))
+        self._derived = notes or None
+        self._world = {}
+
     def pre_faults(self) -> list:
         """Before the engine: every part hanging under the grounded base must reach the floor (its bottom at z 0 +- 1 mm)."""
         s, out = self.s, []
+        base0 = s.leaves()[0]
+        if base0 in s.rels and relations.parse(s.rels[base0])["verb"] == "in":
+            self.derive_hanging(base0)
+            if getattr(self, "_derived", None):
+                out.extend(self._derived); self._derived = None
         for name, kind, val in owner_constraints(s.numbers):
           for leaf in _leaves_for(s, name)[:12]:
             if kind == "top_z" and abs(self.world(leaf)[2] + s.extent(leaf)[2] / 2 - val) > 1.0:
@@ -784,6 +822,9 @@ class Run:
         if not (rel["verb"] == "in" and rel["floor"]):
             return out
         hanging = [(c, self.world(c)[2] - s.extent(c)[2] / 2) for c, line in s.rels.items() if (lambda rr: rr["parent"] == base and rr["verb"] == "under")(relations.parse(line))]
+        derived = [l for l in out if l.startswith("derived:")]
+        if derived and len(derived) == len(out):
+            return out
         for child, bottom in hanging:
             if abs(bottom) > 1.0:
                 out.append("floor: %s ends at z %g mm (size %s). Every part under %s must reach the floor at z 0. The parts under it: %s. %s top is at z %g." % (
