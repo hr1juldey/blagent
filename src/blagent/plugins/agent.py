@@ -237,7 +237,7 @@ THINKING_BUDGET = 4096   # owner's number (21 Dec); the bonsai deliberated 11,46
 
 
 def chat(model_url: str, name: str, messages: list, image: str | None, max_tokens: int, tools=None,
-         thinking_budget: int = THINKING_BUDGET, api_key_env: str | None = None) -> tuple[dict, dict]:
+         thinking_budget: int = THINKING_BUDGET, api_key_env: str | None = None, thinking: str = "budget") -> tuple[dict, dict]:
     """The message and its usage. The bonsai is a thinking model: it reasons first (reasoning_content,
     hidden from content) and then writes; a budget that fits only the program is cut inside it
     (21 Dec: 1,500 tokens = 3,200 characters of thinking and half a program). 12,000 holds both."""
@@ -253,8 +253,10 @@ def chat(model_url: str, name: str, messages: list, image: str | None, max_token
     if tools:
         body["tools"] = tools
         body["tool_choice"] = "auto"
-        if thinking_budget > 0:
+        if thinking == "budget" and thinking_budget > 0:
             body["thinking_budget"] = thinking_budget   # NInfer extension: a positive per-request cap on the thinking block
+        elif thinking != "budget":
+            body["thinking"] = {"type": thinking}       # z.ai: off | low | high | max (glm-5.4 always thinks; 'off' is accepted)
     headers = {"Content-Type": "application/json"}
     if api_key_env and os.environ.get(api_key_env):
         headers["Authorization"] = "Bearer " + os.environ[api_key_env]
@@ -349,7 +351,8 @@ def _transcript(out: Path, heading: str, body: str) -> None:
 
 
 def run(task: str, image: str | None, model_url: str, name: str, max_turns: int, scripted: str | None,
-        max_tokens: int = 12000, session: str | None = None, thinking_budget: int = THINKING_BUDGET, api_key_env: str | None = None) -> int:
+        max_tokens: int = 12000, session: str | None = None, thinking_budget: int = THINKING_BUDGET, api_key_env: str | None = None,
+        thinking: str = "budget") -> int:
     out = SCRATCH / ("agent_" + time.strftime("%H%M%S"))
     out.mkdir(parents=True, exist_ok=True)
     log = {"task": task, "image": image, "model": (name if not scripted else "scripted"), "turns": [], "tools": []}
@@ -377,7 +380,7 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
                 msg = {"role": "assistant", "content": turns[t - 1]}
                 usage = {}
             else:
-                msg, usage = chat(model_url, name, messages, image, max_tokens, None if turns is not None else TOOLS, thinking_budget, api_key_env)
+                msg, usage = chat(model_url, name, messages, image, max_tokens, None if turns is not None else TOOLS, thinking_budget, api_key_env, thinking)
                 reasoning = usage.pop("reasoning", "")
                 if reasoning:
                     (out / ("turn_%03d_reasoning.md" % t)).write_text(reasoning)
@@ -457,6 +460,8 @@ def add_parser(p):
     p.add_argument("--port", type=int, default=AGENT_PORT)
     p.add_argument("--thinking-budget", type=int, default=THINKING_BUDGET, help="per-request cap on the thinking block (0 = off; the local NInfer server only)")
     p.add_argument("--api-key-env", help="environment variable holding a bearer token for --model (never printed)")
+    p.add_argument("--thinking", choices=["budget", "off", "low", "high", "max"], default="budget",
+                   help="budget: the NInfer thinking cap (--thinking-budget); off/low/high/max: the z.ai thinking level")
     p.add_argument("--scripted", help="harness test without a model: a file of replies separated by '=== TURN' lines")
 
 
@@ -464,7 +469,7 @@ def run_cli(a) -> int:
     if a.serve:
         serve(a.port)
     rc = run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens,
-             thinking_budget=a.thinking_budget, api_key_env=a.api_key_env)
+             thinking_budget=a.thinking_budget, api_key_env=a.api_key_env, thinking=a.thinking)
     if a.serve:
         print("agent done; buffer held on port %d until Ctrl+C" % a.port)
         try:
