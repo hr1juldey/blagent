@@ -221,6 +221,33 @@ def _names(rhs: str) -> list:
     return [c.strip().lower() for c in re.split(r"\+|,|>| and ", rhs.lower()) if c.strip()]
 
 
+def owner_constraints(numbers: str) -> list:
+    """OWNER numbers typed from the task text: 'seat height 450 (top at z 450)' -> ('seat', 'top_z', 450.0);
+    'seat 420 x 420 x 25' -> ('seat', 'size', (420, 420, 25)); 'legs 35 square' -> ('legs', 'square', 35.0)."""
+    out = []
+    for part in re.split(r"[;\n]", numbers or ""):
+        part = part.strip()
+        m = re.match(r"^([a-z][a-z0-9_ ]*?)\s+(?:height|top at z|h)\s+(%s)\b" % NUM, part.lower())
+        if m:
+            out.append((m.group(1).strip(), "top_z", float(m.group(2)))); continue
+        m = re.match(r"^([a-z][a-z0-9_ ]*?)\s+(%s)\s*[x×]\s*(%s)\s*[x×]\s*(%s)\b" % (NUM, NUM, NUM), part.lower())
+        if m:
+            out.append((m.group(1).strip(), "size", (float(m.group(2)), float(m.group(3)), float(m.group(4))))); continue
+        m = re.match(r"^([a-z][a-z0-9_ ]*?)\s+(%s)\s*(?:mm\s*)?square\b" % NUM, part.lower())
+        if m:
+            out.append((m.group(1).strip(), "square", float(m.group(2))))
+    return out
+
+
+def _leaves_for(s: State, name: str) -> list:
+    """The leaves a task name denotes: the leaf itself, or every leaf named '<singular>_*' (legs -> leg_fl, leg_fr, ...)."""
+    n = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    if n in s.nodes and isinstance(s.nodes[n], str):
+        return [n]
+    pre = n.rstrip("s")
+    return [l for l in s.leaves() if l.startswith(pre + "_")] or ([pre] if pre in s.nodes and isinstance(s.nodes[pre], str) else [])
+
+
 def _line(answer: str) -> str:
     for l in answer.splitlines():
         l = l.strip().strip("`").strip()
@@ -382,9 +409,13 @@ def v_reside(s, a):
 
 
 def v_patch(s, a):
+    """Every well-formed candidate in the answer applies (a relation line, then a size line, is one answer)."""
     cands = [c.strip() for c in re.split(r"\||\n", a) if c.strip()]
     res = [_v_patch_one(s, c) for c in cands[:4]]
-    return next((r for r in res if r[0] is Event.VALID), res[0])
+    good = [r[1] for r in res if r[0] is Event.VALID]
+    if any(r[1] is not None and r[1].kind == "stop" for r in res if r[0] is Event.VALID):
+        return Event.VALID, [r[1] for r in res if r[0] is Event.VALID][0], ""
+    return (Event.VALID, good, "") if good else res[0]
 
 
 def _v_patch_one(s, a):
@@ -639,10 +670,12 @@ class Run:
         if not _line(answer):
             return self.retry_or(Event.EMPTY, None, "empty answer (finish %s)" % usage.get("finish_reason"))
         event, slot, note = VALIDATE[step](s, _line(answer))
-        self.emit(event, slot, note, secs, usage)
+        slots = slot if isinstance(slot, list) else ([slot] if slot else [])
+        self.emit(event, slots[0] if slots else None, note + (" (+%d more lines)" % (len(slots) - 1) if len(slots) > 1 else ""), secs, usage)
         match event:
             case Event.VALID:
-                APPLY[slot.kind](s, slot)
+                for sl in slots:
+                    APPLY[sl.kind](s, sl)
                 s.patches += step is Phase.PATCH
                 return ADVANCE[step](s)
             case Event.OFFMENU | Event.MALFORMED if step is Phase.PATCH:
@@ -738,6 +771,14 @@ class Run:
     def pre_faults(self) -> list:
         """Before the engine: every part hanging under the grounded base must reach the floor (its bottom at z 0 +- 1 mm)."""
         s, out = self.s, []
+        for name, kind, val in owner_constraints(s.numbers):
+          for leaf in _leaves_for(s, name)[:12]:
+            if kind == "top_z" and abs(self.world(leaf)[2] + s.extent(leaf)[2] / 2 - val) > 1.0:
+                out.append("owner: %s top is at z %g mm, the task says %g" % (leaf, self.world(leaf)[2] + s.extent(leaf)[2] / 2, val))
+            if kind == "size" and any(abs(a - b) > 0.5 for a, b in zip(s.extent(leaf), val)):
+                out.append("owner: %s size %s, the task says %s" % (leaf, s.fmt(s.extent(leaf)), s.fmt(val)))
+            if kind == "square" and (abs(s.extent(leaf)[0] - val) > 0.5 or abs(s.extent(leaf)[1] - val) > 0.5):
+                out.append("owner: %s section %gx%g, the task says %g square" % (leaf, s.extent(leaf)[0], s.extent(leaf)[1], val))
         base = s.leaves()[0]
         rel = relations.parse(s.rels[base])
         if not (rel["verb"] == "in" and rel["floor"]):
