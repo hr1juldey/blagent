@@ -30,7 +30,11 @@ def _num(tok: str) -> float:
     return float(tok)
 
 
+EDGE_SYNONYMS = {"rear": "back", "rearside": "back", "frontside": "front", "leftside": "left", "rightside": "right", "backside": "back"}
+
+
 def _edge(tok: str) -> str:
+    tok = EDGE_SYNONYMS.get(tok, tok)
     if tok not in EDGES:
         raise Unknown("'%s' is not an edge (front | back | left | right)" % tok)
     return tok
@@ -50,10 +54,10 @@ def parse(line: str) -> dict:
     i = 2
     while i < len(t):
         match t[i]:
-            case tok if rel["flush"] is None and tok in EDGES:
-                rel["flush"] = tok; i += 1
-            case tok if rel["flush2"] is None and tok in EDGES:
-                rel["flush2"] = tok; i += 1
+            case tok if rel["flush"] is None and (tok in EDGES or tok in EDGE_SYNONYMS):
+                rel["flush"] = EDGE_SYNONYMS.get(tok, tok); i += 1
+            case tok if rel["flush2"] is None and (tok in EDGES or tok in EDGE_SYNONYMS):
+                rel["flush2"] = EDGE_SYNONYMS.get(tok, tok); i += 1
             case "flush" if rel["flush"] is None:
                 rel["flush"] = _edge(t[i + 1]); i += 2
             case "flush":

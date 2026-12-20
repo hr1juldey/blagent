@@ -33,7 +33,12 @@ SYNONYMS = {"cube": "box", "block": "box", "plank": "box", "panel": "box", "slab
             "cylinder": "revolve", "disc": "revolve", "disk": "revolve", "ring": "revolve", "tube": "revolve",
             "cone": "revolve", "sphere": "revolve", "ball": "revolve", "torus": "revolve", "bowl": "revolve", "lathe": "revolve"}
 MAX_ASKS, MAX_PATCH, MAX_LEAVES, MAX_DEPTH, MAX_BREADTH = 3, 6, 40, 3, 6
-SIZE_RE = re.compile(r"size\s+(profile\s+)?((?:%s\s*){3,})\s+(MEASURED|DERIVED|OWNER|STANDARD)\s+\"([^\"]+)\"" % NUM)
+SIZE_RE = re.compile(r"size\s+(profile\s+)?((?:%s\s*){3,})\s+(MEASURED|DERIVED|OWNER|STANDARD)(?:\s+\"([^\"]*)\")?" % NUM)
+
+
+def _norm(a: str) -> str:
+    """'35x35x450' -> '35 35 450'; a citation may be absent."""
+    return re.sub(r"(?<=[0-9])\s*[xX×*]\s*(?=[-0-9])", " ", a)
 NAME_RE = re.compile(r"^\s*(?:what is\s+)?([a-z][a-z0-9_]*)\s*(?:is|=|:)\s*(.+?)\s*$", re.I)
 
 
@@ -158,6 +163,8 @@ def q_reside(s: State) -> str:
     lead = ("The part '%s' stands on the floor. Answer exactly: parent=root floor=yes" % leaf) if first else (
         "The part '%s' (%s) sits on a parent. Answer ONE line in the form parent=PARENT verb=VERB edge=E inset=N: verbs under (below the parent, touching its underside), on (above it, touching its top), beside (next to it, face to face; add height=H or floor=yes). "
         "Example: parent=%s verb=under edge=front edge2=left inset=20.  Parents: %s." % (leaf, s.fmt(s.extent(leaf)), s.sized_parents(leaf)[0] if s.sized_parents(leaf) else s.leaves()[0], ", ".join(cands)))
+    guess = suggested_relation(s, leaf) if not first else None
+    lead += ("\nThe harness suggests from the part's name: %s. Answer with it, or correct it." % typed_form(guess)) if guess else ""
     lead += "\nOne line, nothing else. (A relation line such as 'under seat front left inset 20' is also accepted.)"
     return lead + "\nKnown numbers: " + s.numbers if s.numbers else lead + "\n" + relations.VOCAB
 
@@ -270,12 +277,12 @@ def v_define(s, a):
 
 def v_size(s, a):
     leaf = next(l for l in s.leaves() if l not in s.sizes)
-    m = SIZE_RE.search(a)
+    m = SIZE_RE.search(_norm(a))
     if not m:
         return Event.MALFORMED, None, "no 'size sx sy sz KIND \"citation\"' line"
     vals = [float(v) for v in m.group(2).split()]
     kind = "revolve" if (m.group(1) or s.nodes[leaf] == "revolve") else "box"
-    src, cite = m.group(3), m.group(4)
+    src, cite = m.group(3), m.group(4) or "no citation"
     match (kind, len(vals), min(vals), src):
         case (_, _, _, "MEASURED") if not s.image:
             return Event.OFFMENU, None, "no picture: MEASURED needs one; use OWNER or STANDARD"
@@ -331,6 +338,27 @@ def typed_relation(a: str) -> str:
     return " ".join(words)
 
 
+def typed_form(line: str) -> str:
+    """A relation line back to the typed form (for suggestions): 'under seat front inset 20 left' -> 'parent=seat verb=under edge=front edge2=left inset=20'."""
+    r = relations.parse(line)
+    words = ["parent=root"] if r["verb"] == "in" else ["parent=%s" % r["parent"], "verb=%s" % r["verb"]]
+    if r["flush"]:
+        words.append("edge=%s" % r["flush"])
+    if r["inset"]:
+        words.append("inset=%g" % r["inset"])
+    if r["flush2"]:
+        words.append("edge2=%s" % r["flush2"])
+    if r["inset2"]:
+        words.append("inset2=%g" % r["inset2"])
+    if r["floor"]:
+        words.append("floor=yes")
+    if r["height"] is not None:
+        words.append("height=%g" % r["height"])
+    if r["gap"]:
+        words.append("gap=%g" % r["gap"])
+    return " ".join(words)
+
+
 def v_reside(s, a):
     leaf = next(l for l in s.leaves() if l not in s.rels)
     try:
@@ -360,6 +388,7 @@ def v_patch(s, a):
 
 
 def _v_patch_one(s, a):
+    a = _norm(a)
     if re.match(r"^\s*(stop|spec( is)? wrong|impossible)", a, re.I):
         return Event.VALID, Slot("stop", "", a, "oracle"), ""
     m = SIZE_RE.search(a)
@@ -400,10 +429,31 @@ def f_view(s): return Slot("view", "front", {"front": "-y", "pic": ""}, "fallbac
 def f_what(s): return Slot("root", s.root_hint(), {"kids": [s.root_hint() + "_body"], "leaf": "box"}, "fallback")
 def f_define(s): p = s.pending()[0]; return Slot("node", p, "box", "fallback")
 def f_size(s): leaf = next(l for l in s.leaves() if l not in s.sizes); return Slot("size", leaf, {"vals": [100.0, 100.0, 100.0], "kind": "box", "src": "OWNER", "cite": "fallback: no size parsed"}, "fallback")
+SUFFIX = {"fl": ("front", "left"), "fr": ("front", "right"), "bl": ("back", "left"), "br": ("back", "right"), "rl": ("back", "left"), "rr": ("back", "right"),
+          "lf": ("front", "left"), "rf": ("front", "right"), "lb": ("back", "left"), "rb": ("back", "right"), "l": ("", "left"), "r": ("", "right")}
+
+
+def suggested_relation(s, leaf: str) -> str | None:
+    """The residence a part's own name already states: leg_fl is a leg at the front-left corner -> under the base part there."""
+    if leaf == s.leaves()[0]:
+        return "in root on floor"
+    m = re.match(r"^(leg|legs|foot|feet|post|upright|stile)s?[_-]?([a-z]{1,2})$", leaf)
+    if not m:
+        return None
+    edges = SUFFIX.get(m.group(2))
+    if not edges:
+        return None
+    base = s.leaves()[0]
+    if m.group(1) in ("leg", "legs", "foot", "feet"):
+        return " ".join(["under", base] + [e for e in edges if e] + ["inset", "20", "inset2", "20"])
+    side = edges[1]
+    leg = next((l for l in s.leaves() if re.match(r"^leg([s_]+)?[a-z]{1,2}$", l) and SUFFIX.get(l[-2:], ("", "")) == ("back", side)), None)
+    return "beside %s back height %g" % (leg, s.extent(leaf)[2]) if leg else None
+
+
 def f_reside(s):
     leaf = next(l for l in s.leaves() if l not in s.rels)
-    base = leaf == s.leaves()[0]
-    return Slot("rel", leaf, "in root on floor" if base else "on %s" % s.leaves()[0], "fallback")
+    return Slot("rel", leaf, suggested_relation(s, leaf) or "on %s" % s.leaves()[0], "fallback")
 def f_patch(s): return Slot("stop", "", "stop: patches exhausted on malformed lines", "fallback")
 
 
