@@ -67,7 +67,10 @@ def cycle_lines(pack: Path) -> tuple[bool, str]:
     return ("round PASS" in out), text
 
 
-def chat(model_url: str, name: str, messages: list, image: str | None) -> str:
+def chat(model_url: str, name: str, messages: list, image: str | None, max_tokens: int = 12000) -> tuple[str, dict]:
+    """The reply and its usage. The bonsai is a thinking model: it reasons first (reasoning_content,
+    hidden from content) and then writes; a budget that fits only the program is cut inside it
+    (21 Dec: 1,500 tokens = 3,200 characters of thinking and half a program). 12,000 holds both."""
     content = messages[-1]["content"]
     if image and messages[-1]["role"] == "user":
         b64 = Path(image).read_bytes()
@@ -76,12 +79,18 @@ def chat(model_url: str, name: str, messages: list, image: str | None) -> str:
         content = [{"type": "text", "text": content},
                    {"type": "image_url", "image_url": {"url": "data:%s;base64,%s" % (mime, base64.b64encode(b64).decode())}}]
     body = {"model": name, "messages": messages[:-1] + [{"role": "user", "content": content}],
-            "temperature": 0.2, "max_tokens": 6000}
+            "temperature": 0.2, "max_tokens": max_tokens}
     req = urllib.request.Request(model_url.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as resp:
+    with urllib.request.urlopen(req, timeout=1800) as resp:
         data = json.loads(resp.read())
-    return data["choices"][0]["message"]["content"]
+    msg = data["choices"][0]["message"]
+    usage = dict(data.get("usage") or {})
+    usage["finish"] = data["choices"][0].get("finish_reason")
+    reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+    usage["reasoning_chars"] = len(reasoning)
+    usage["reasoning"] = reasoning
+    return (msg.get("content") or ""), usage
 
 
 def scripted_turns(path: str) -> list:
@@ -89,7 +98,7 @@ def scripted_turns(path: str) -> list:
     return [t.strip() for t in re.split(r"^=== TURN\s*$", txt, flags=re.M) if t.strip()]
 
 
-def run(task: str, image: str | None, model_url: str, name: str, max_turns: int, scripted: str | None) -> int:
+def run(task: str, image: str | None, model_url: str, name: str, max_turns: int, scripted: str | None, max_tokens: int = 12000) -> int:
     stamp = time.strftime("%H%M%S")
     out = SCRATCH / ("agent_" + stamp)
     out.mkdir(parents=True, exist_ok=True)
@@ -102,7 +111,13 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
     seen = set()
     for t in range(1, max_turns + 1):
         try:
-            reply = turns[t - 1] if turns is not None else chat(model_url, name, messages, image)
+            usage = {}
+            if turns is not None:
+                reply = turns[t - 1]
+            else:
+                reply, usage = chat(model_url, name, messages, image, max_tokens)
+                if usage.get("reasoning"):
+                    (out / ("turn_%02d_reasoning.md" % t)).write_text(usage.pop("reasoning"))
         except urllib.error.HTTPError as e:
             verdict = "MODEL HTTP %s: %s" % (e.code, e.read()[:300])
             break
@@ -116,7 +131,7 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
             verdict = "DONE"
             break
         pack_text = extract_pack(reply)
-        entry = {"turn": t, "pack": None, "pass": False, "cycle": None}
+        entry = {"turn": t, "pack": None, "pass": False, "cycle": None, "usage": usage}
         if pack_text is None:
             entry["cycle"] = "NO PROGRAM IN REPLY (no ```isa block with .pack)"
             log["turns"].append(entry)
@@ -131,7 +146,7 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
         entry["pass"], entry["cycle"] = ok, lines
         log["turns"].append(entry)
         (out / "log.json").write_text(json.dumps(log, indent=1))
-        print("--- turn %d: %s" % (t, "PASS" if ok else "FAIL"))
+        print("--- turn %d: %s | %s" % (t, "PASS" if ok else "FAIL", {k: usage.get(k) for k in ("completion_tokens", "reasoning_chars", "finish") if usage.get(k) is not None}))
         print(lines)
         if ok:
             verdict = "PASS"
@@ -161,11 +176,12 @@ def add_parser(p):
     p.add_argument("--model", default="http://127.0.0.1:8188/v1", help="OpenAI-compatible base URL")
     p.add_argument("--name", default="bonsai2.5-27b", help="model name the endpoint serves")
     p.add_argument("--max-turns", type=int, default=12)
+    p.add_argument("--max-tokens", type=int, default=12000, help="reply budget: thinking + program (the bonsai thinks 2-3k tokens first)")
     p.add_argument("--scripted", help="harness test without a model: a file of replies separated by '=== TURN' lines")
 
 
 def run_cli(a) -> int:
-    return run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted)
+    return run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens)
 
 
 def register() -> None:
