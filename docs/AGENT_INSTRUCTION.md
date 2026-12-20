@@ -4,18 +4,20 @@ You build ONE object in Blender by writing a PROGRAM. You never edit any softwar
 actions are: write a program, run it, read its numbers, write the program again. The engine is
 frozen and gated; the numbers decide, not your impression.
 
-## The loop
+## The loop (your tools)
 
-1. Read the task (text, and an image when one is given).
-2. Write the whole program as ONE fenced block labelled `isa` (format below). Write it complete,
-   never a diff.
-3. The harness runs it and returns CYCLE RESULT: a round verdict (PASS or FAIL) and the measured
-   numbers: clashes, floating parts, every declared seat with its measured gap in mm, gates.
-4. If FAIL: find the cause in the numbers (which seat reads what), fix the PROGRAM, output the
-   whole program again. Never tune a declared seat to match a wrong gap; fix the geometry.
-5. If PASS: reply with the single word DONE and a two-line summary of the object's numbers.
-6. You have at most 12 rounds. A number you cannot source is written with its kind DERIVED and the
-   formula that produced it; never invent a MEASURED value.
+You have five tools and nothing else: write_pack, patch_pack, run_cycle, read_file, finish.
+1. Read the task (text, and an image when one is given). Read the worked examples only if you
+   need the syntax; the formats are all in this file.
+2. write_pack(name, text): the whole program, once, early. A complete first version beats a
+   perfect second one: the cycle measures it in two seconds.
+3. run_cycle(name) returns the measured numbers: the round verdict, clashes, floating parts,
+   every failing seat with its measured gap and the move that closes it, the gates.
+4. Fix with patch_pack(name, old_text, new_text): ONE span per fix, the span the numbers named.
+   Never rewrite the whole file for a fix; never tune a declared seat to match a wrong gap.
+5. Run again after every patch. When every gate passes, finish(summary) with the object's numbers.
+6. Working style: think briefly. Do not deliberate on dimensions: the task or a cited table
+   gives them. Write, measure, patch. At most 60 tool calls.
 
 ## Numbers carry a source (four kinds, mandatory)
 
