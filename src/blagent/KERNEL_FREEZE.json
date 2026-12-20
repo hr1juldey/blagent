@@ -1,0 +1,18 @@
+{
+ "law": "The kernel is frozen: a new object is a program (a .isa pack), never a kernel edit. Any kernel change needs a ledger entry {commit, reason, object} and a new baseline hash; the test tests/test_kernel_freeze.py fails otherwise. Born 21 Dec 2026 after the owner's question: 'what kind of an architecture did you make that you have to always change the software to build new things?'",
+ "baseline_commit": "687eb88",
+ "files": {
+  "src/blagent/isa/notation.py": "6df2e738db7da07a0cc347454230e2f6c0b07d9d112cdd2e45319c5e3d35831c",
+  "src/blagent/isa/compile.py": "81a25b7547740f4dd0c0d35c3c8b6ba122f7a3bb63bea5868f4c64eb356aadd6",
+  "src/blagent/plugins/make.py": "1df94bb4da4cc3c58c8667c0838aed924c798ad7e4bcda7b89155649fa4e5e2d",
+  "src/blagent/plugins/cycle.py": "2b84f7878745c9128c3a0a4813bf0d56fde4d7ea50ecd395a9572c1b2adf4da6",
+  "/home/riju279/.agents/skills/procedural-blender-nodes/nodekit/verbs.py": "3040edc9618e8a23e12bb5eab0b704132221b749a288cf7a3785e2921f4ab389"
+ },
+ "changes": [
+  {
+   "commit": "687eb88",
+   "reason": "before the freeze: hidden box chamfer removed, seat gate, place-aware matcher, STANDARD source kind",
+   "object": "table, chair"
+  }
+ ]
+}
