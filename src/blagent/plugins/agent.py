@@ -463,7 +463,8 @@ def add_parser(p):
 def run_cli(a) -> int:
     if a.serve:
         serve(a.port)
-    rc = run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens, a.thinking_budget, a.api_key_env)
+    rc = run(a.task, a.image, a.model, a.name, a.max_turns, a.scripted, a.max_tokens,
+             thinking_budget=a.thinking_budget, api_key_env=a.api_key_env)
     if a.serve:
         print("agent done; buffer held on port %d until Ctrl+C" % a.port)
         try:
