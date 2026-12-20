@@ -33,11 +33,11 @@ def _edit(old: str, new: str) -> tuple[str, int]:
 def test_station_parses() -> None:
     scene = load_isa(ISA_TEXT)
     assert scene.name == "Station"
-    assert len(scene.frames) == 13
-    assert len(scene.parts) == 11         # 7 prototypes + fork + the two staggered rod/unit pairs
+    assert len(scene.frames) == 19   # 21 Dec: + the two fork cheek frames
+    assert len(scene.parts) == 17         # 21 Dec: + fork_cheek_m
     assert len(scene.joints) == 9
     assert len(scene.contacts) == 9
-    assert len(scene.rings) == 3          # bolt ring, lugs, roots
+    assert len(scene.rings) == 4          # bolt ring, lugs, roots, drum rivets
     assert len(scene.grids) == 1          # pad bolts
     assert len(scene.sources) >= 30
     # the five joints, one frame read on both parts, non-empty ranges
@@ -89,7 +89,7 @@ def test_wrong_copy_joint_on_mismatched_surface_fails() -> None:
 
 
 def test_wrong_copy_number_without_source_fails() -> None:
-    txt, line = _edit("bx pad 3000 pad_w pad_d pad_t\n", "bx pad 3000 650 pad_d pad_t\n")
+    txt, line = _edit("bx pad 3000 pad_d pad_w pad_t ; axial straddle 280, tangential width 650, radial thickness 170\n", "bx pad 3000 pad_d 650 pad_t ; axial straddle 280, tangential width 650, radial thickness 170\n")
     with pytest.raises(IsaError) as ei:
         load_isa(txt)
     msg = str(ei.value)
@@ -99,8 +99,8 @@ def test_wrong_copy_number_without_source_fails() -> None:
 
 
 def test_wrong_copy_unknown_opcode_fails() -> None:
-    txt, line = _edit("bx pad 3000 pad_w pad_d pad_t\n",
-                      "bx pad 3000 pad_w pad_d pad_t\nzz foo 1 2\n")
+    txt, line = _edit("bx pad 3000 pad_d pad_w pad_t ; axial straddle 280, tangential width 650, radial thickness 170\n",
+                      "bx pad 3000 pad_d pad_w pad_t\nzz foo 1 2\n")
     with pytest.raises(IsaError) as ei:
         load_isa(txt)
     msg = str(ei.value)
@@ -110,13 +110,13 @@ def test_wrong_copy_unknown_opcode_fails() -> None:
 
 
 def test_wrong_copy_wrong_operand_count_fails() -> None:
-    txt, line = _edit("fr f_hub zero zero zero 0 0 1\n",
-                      "fr f_hub zero zero zero 0 1\n")
+    txt, line = _edit("fr f_hub zero zero axle_z 1 0 0\n",
+                      "fr f_hub zero zero axle_z 1 0\n")
     with pytest.raises(IsaError) as ei:
         load_isa(txt)
     msg = str(ei.value)
     assert msg.startswith(f"line {line}: "), msg
-    assert "expects 7 operands" in msg, msg
+    assert "expects 7+1 (roll deg) operands, got 6" in msg, msg
     assert "fr NAME NUM NUM NUM DIR DIR DIR" in msg, msg
 
 

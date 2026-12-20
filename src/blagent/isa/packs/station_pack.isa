@@ -50,8 +50,8 @@ nm block_h2 90 DERIVED "block_h / 2: the block box is centred on its own frame (
 nm block_h 180 OWNER "13:00 upper block 0.30 x 0.30 x 0.18"
 nm pad_w 650 MEASURED "f0073: pad ~170 x 150 px at zoom"
 nm pad_d 280 MEASURED "f0073: pad depth"
-nm pad_t 170 DERIVED "f0073: pad thickness + step"
-nm pad_face 365.5 DERIVED "S1c centred-box convention: pad centre = block 180 + pad half 135 + seat 0.5 above the fork frame -> pad bottom = 180.5 = block top + the declared 0.5 mm seat (nm seat)"
+nm pad_t 270 MEASURED "wheel_unit.py PAD_DZ 0.27 (170 body + 60 step + 40): the pad spans radial 1.9805..2.2505"
+nm pad_face 315.5 DERIVED "offset from the fork pin: block_h 180 + seat 0.5 + pad half 135 = 315.5, so the pad spans radial 1.9805..2.2505 (wheel_unit.py PAD_GAP, PAD_DZ)"
 nm seat 0.5 DERIVED "bolted flange declared seat gap (PAD_GAP); realized = pad bottom z0 over the block top"
 nm lugs_n 21 MEASURED "rover_spec wheel.stations 21 (f0085 pad ring ~21): one cast lug per station"
 nm roots_n 21 MEASURED "rover_spec per_station pink_cylinder: one per station assumed 21, half a pitch off the lugs"
@@ -116,13 +116,15 @@ nm stag_arm_nx 0 DERIVED "arm frame normal x: axial (the eye pins stay on the hu
 nm stag_arm_ny 0.894427 DERIVED "arm frame normal y: cos(26.5651 deg)"
 nm arm_y0_neg -280 DERIVED "the minus-side arm midpoint y: the mirror of arm_y0 280"
 nm arm_nz -0.447214 DERIVED "arm frame normal z: -sin(26.5651 deg), the inward dip"
-nm block_off 190 DERIVED "fork face 1735 (f_fork 1635 + fork_bb 100) + block_h 180/2: the block rides just past the fork cheeks, no overlap"
+nm block_off 90 DERIVED "block_h/2: the block spans radial 1.80..1.98 (wheel_unit.py BLOCK_DZ 0.18) with the fork pin through its bore; the 20 Dec value 190 cleared a solid fork box the golden does not have"
 nm bc_tip 410 DERIVED "stage_c_len 520 - rod_clear 110: the rod tip plane above f_bc"
 nm stag_rod_len 120 DERIVED "the rod spans eye to eye: |stag_drop| 120 = the fork staggered eye (f_fork_s1) to the block pin (f_stag_block_p)"
 nm rod_clear 110 DERIVED "the silver rod stops 0.11 below the fork frame: 10 mm under the fork arm bottoms (z -0.10) and 10 mm clear of the staggered pad dipped by pad_pitch 8 (z -0.038); rest rod 0.41, stroke 0.15 -> 0.56, within 0.40..0.70"
-nm fork_bb 480 DERIVED "fork group bounding box x/y: eye lugs at +/-(r_pin +/- ear span)"
-nm fork_bby 280 DERIVED "fork group bounding box y"
-nm fork_bbz 200 DERIVED "fork group bounding box z: lugs + bar"
+nm cheek_x 180 MEASURED "wheel_unit.py FORK_CHEEK_X 0.18: the two fork cheeks centred +/-180 mm from the pin axis, so the 300 mm block sits between them (5 mm a side)"
+nm cheek_x_neg -180 DERIVED "-cheek_x"
+nm cheek_dx 50 MEASURED "wheel_unit.py FORK_CHEEK_DX 0.05: cheek thickness"
+nm cheek_dy 140 MEASURED "wheel_unit.py FORK_CHEEK_DY 0.14: cheek width"
+nm cheek_dz 240 MEASURED "wheel_unit.py FORK_CHEEK_DZ 0.24: cheek height, centred on the pin"
 src lathe OWNER "12:55 slanted lathe profile (owner verbatim)"
 
 ; ---- frames: one placement frame per attachment ----
@@ -136,6 +138,8 @@ lc f_stag f_hub zero row_dx zero
 lc f_bc_tip f_bc zero zero bc_tip                 ; stage_c rod tip (520 - rod_clear 110): the pad-pitch pin passes through the tip eye
 lc f_block f_fork zero zero block_off  ; block centred just past the fork face (fork 1.735 + block_h 180/2)
 lc f_pad f_fork zero zero pad_face
+lc f_cheek_p f_fork cheek_x zero zero   ; the +x cheek, 180 mm outboard of the pin axis
+lc f_cheek_m f_fork cheek_x_neg zero zero ; the -x cheek
 fr f_stag_p pin_axis_x row_dx stag_z 0 0 1   ; inner-row roots: axial 1.18, tangential 0.42, r_pin above the axle
 fr f_stag_m pin_axis_x row_dx_neg stag_z 0 0 1  ; normal +X: local z = the axle
 lc f_fork_s1 f_stag_p zero zero eye_dz
@@ -151,7 +155,8 @@ rv hub 6000 9 0@lathe 300@lathe 70@lathe 300@lathe 320@lathe 150@lathe 360@lathe
 rv stage_a 1500 4 zero zero sa_r zero sa_r stage_a_len zero stage_a_len
 rv stage_b 2000 4 zero zero sb_r zero sb_r stage_b_len zero stage_b_len
 rv stage_c 1200 4 zero zero sc_r zero sc_r stage_c_len zero stage_c_len
-bx fork 1200 fork_bb fork_bby fork_bbz
+bx fork 200 cheek_dx cheek_dy cheek_dz
+bx fork_cheek_m 200 cheek_dx cheek_dy cheek_dz
 bx fork_arm_p 800 arm_s arm_s arm_len
 bx fork_arm_m 800 arm_s arm_s arm_len
 bx block 2500 block_s block_s block_h
@@ -179,6 +184,7 @@ hl stage_c f_bc_tip
 hl stage_c f_fork
 hl block f_fork
 hl fork f_fork
+hl fork_cheek_m f_fork
 hl fork_arm_p f_fork_s1
 hl stag_rod_p f_fork_s1
 hl stag_rod_p f_stag_block_p
@@ -203,7 +209,8 @@ at pink_roots f_hub
 at stage_a f_pin
 at stage_b f_ab
 at stage_c f_bc
-at fork f_fork
+at fork f_cheek_p
+at fork_cheek_m f_cheek_m
 at fork_arm_p f_arm_p
 at fork_arm_m f_arm_m
 at block f_block

@@ -581,6 +581,24 @@ def make_measure(shell=None, watch=None, sector=None):
                                      "pin_mediated": bool(mediated and not ok)}
         if not ok and not mediated:
             contact_failures.append([a, b, g])
+    # THE SEATS (owner 20 Dec law: a declared contact is a CLAIM that must be MEASURED): every `fl A B gap`
+    # seat pair reports its realized gap (whole clouds, both directions, true surface) and FAILS when it reads
+    # more than 0.5 mm off its declared seat. Until 20 Dec a seat only exempted a part from the floating gate.
+    seats = {}
+    seat_failures = []
+    for da, db, dgn in declared:
+        ka, kb = bare.get(da), bare.get(db)
+        key = da + "|" + db
+        if ka is None or kb is None or ka not in census_geo or kb not in census_geo:
+            seats[key] = {"gap_mm": None, "seat_mm": dgn, "ok": False, "why": "no realized cloud"}
+            seat_failures.append([da, db, None])
+            continue
+        m = declared_pair_gap(pts[ka], pts[kb], bvh(ka, 0.0)[0], bvh(kb, 0.0)[0], _mu.Vector)
+        g = None if m is None else round(m[0] * 1000.0, 3)
+        ok = g is not None and abs(g - float(dgn)) <= 0.5
+        seats[key] = {"gap_mm": g, "seat_mm": dgn, "ok": bool(ok)}
+        if not ok:
+            seat_failures.append([da, db, g])
     T["float_s"] = round(_time.time() - _t, 2)
     T["float_kernel"] = kernel
     T["cloud_z"] = {k: [round(float(pts[k][:, 2].min()), 3), round(float(pts[k][:, 2].max()), 3)] for k in names}
@@ -689,6 +707,7 @@ def make_measure(shell=None, watch=None, sector=None):
             "profile": profile,
             "face_proof": faces,
             "contacts": contacts_rep, "contact_failures": contact_failures,
+            "seats": seats, "seat_failures": seat_failures,
             "contact_tol_mm": float(ent.get("contact_tol_mm") or 0.1),
             "census": {k: [d[0]] + [round(x, 3) for x in d[1:]] for k, d in sorted(census.items())},
             "outside": outside, "assembly": asm.check() if asm is not None else None, "sector": sector, "timing": T}
@@ -705,7 +724,7 @@ def make_round(program, shell=None, watch=None, sector=None):
    .replace("__CLASH_INSET__", repr(CLASH_INSET_M)).replace("__MIN_POINTS", repr(CONTACT_MIN_POINTS)) \
    .replace("__SAMPLER__", _SAMPLER_SRC).replace("__FACE__", _FACE_SRC)
 
-_LIB_VERSION = 52  # bump to re-send the library to a live session after editing _LIB
+_LIB_VERSION = 53  # bump to re-send the library to a live session after editing _LIB
 
 
 class _Refused(Exception):
@@ -805,11 +824,12 @@ def make(program: str, port: int = 9841, sheet: str | None = None, views=None, s
         out["chain_axis"] = {"declared": True, "chain_top_z_mm": round(chain_hi * 1000.0, 1),
                              "station_x_span_mm": round((x_hi - x_lo) * 1000.0, 1),
                              "threshold_mm": round(thr * 1000.0, 1), "ok": chain_ok}
-    gates_ok = (not out.get("contact_failures") and all(v.get("ok") for v in (out.get("axis") or {}).values())
+    gates_ok = (not out.get("contact_failures") and not out.get("seat_failures")
+                and all(v.get("ok") for v in (out.get("axis") or {}).values())
                 and all(v.get("ok") for v in (out.get("profile") or {}).values()) and chain_ok
                 and all(v.get("ok") for v in (out.get("face_proof") or {}).values()))
     out["round"] = "PASS" if gates_ok else "FAIL"
-    out["gate_failures"] = {"contacts": out.get("contact_failures"),
+    out["gate_failures"] = {"contacts": out.get("contact_failures"), "seats": out.get("seat_failures"),
                             "axis": [k for k, v in (out.get("axis") or {}).items() if not v.get("ok")],
                             "profile": [k for k, v in (out.get("profile") or {}).items() if not v.get("ok")],
                             "face_proof": [k for k, v in (out.get("face_proof") or {}).items() if not v.get("ok")],

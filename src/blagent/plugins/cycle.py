@@ -192,9 +192,40 @@ def _float_probe(program: str) -> dict:
     return {"error": (r.stdout + r.stderr)[-400:]}
 
 
+POS_MAX_MM = 20.0       # a pair is MATCHED only if its centre lies within this of the golden after the datum shift
+
+
+def _golden_shift(pack: Path, golden: str) -> tuple:
+    """The declared placement shift (<pack>.golden.json, with its source) or None when undeclared."""
+    side = pack.with_suffix(".golden.json")
+    if side.exists():
+        try:
+            d = json.loads(side.read_text()).get(golden) or {}
+            sh = d.get("shift_mm")
+            if sh and len(sh) == 3:
+                return [float(x) for x in sh], d.get("source", "declared")
+        except (ValueError, OSError):
+            pass
+    return None, None
+
+
+def _datum_shift(pairs: list, built: dict, golden: dict) -> list:
+    """The rigid translation that puts the build on the golden's placement: the per-axis MEDIAN of
+    (golden centre - built centre) over the size-matched pairs. The two are built in different
+    placements (the station's hub pin: built (355, 0, -520) mm, golden (810, 602.8, 1122.8)); the
+    median takes the dominant datum and lets the odd parts show their own offset."""
+    rows = [[golden["parts"][gn]["centre_mm"][k] - built["parts"][bn]["centre_mm"][k] for k in range(3)]
+            for bn, gn in pairs if gn is not None]
+    if not rows:
+        return [0.0, 0.0, 0.0]
+    return [sorted(r[k] for r in rows)[len(rows) // 2] for k in range(3)]
+
+
 def _match(built: dict, golden: dict) -> tuple[list, list]:
-    """Greedy nearest-shape match of built parts to golden parts (size + volume)."""
-    pairs, used = [], set()
+    """Greedy nearest-shape match of built parts to golden parts (size + volume), then a PLACE test:
+    after the median datum shift a pair counts as matched only within POS_MAX_MM. Until 21 Dec the
+    matcher compared sizes alone: a lathe cap 600 mm from the golden's part read as 'matched'."""
+    pairs0, used = [], set()
     for bn, bp in built["parts"].items():
         best, bs = None, None
         for gn, gp in golden["parts"].items():
@@ -210,10 +241,24 @@ def _match(built: dict, golden: dict) -> tuple[list, list]:
                 best, bs = gn, s
         if best is not None and bs <= MATCH_MAX:
             used.add(best)
-            pairs.append((bn, best))
+            pairs0.append((bn, best))
+        else:
+            pairs0.append((bn, None))
+    shift = list(getattr(_match, "shift", None) or _datum_shift(pairs0, built, golden))
+    pairs, misplaced = [], []
+    for bn, gn in pairs0:
+        if gn is None:
+            pairs.append((bn, None))
+            continue
+        off = [built["parts"][bn]["centre_mm"][k] + shift[k] - golden["parts"][gn]["centre_mm"][k]
+               for k in range(3)]
+        if max(abs(x) for x in off) <= POS_MAX_MM:
+            pairs.append((bn, gn))
         else:
             pairs.append((bn, None))
+            misplaced.append([bn, gn, [round(x, 1) for x in off]])
     unmatched = [g for g in golden["parts"] if g not in used]
+    _match.last = {"shift_mm": [round(x, 1) for x in shift], "misplaced": misplaced}
     return pairs, unmatched
 
 
@@ -228,7 +273,9 @@ def _delta_table(pairs: list, built: dict, golden: dict) -> list:
             continue
         d = [round(bp["size_mm"][k] - gp["size_mm"][k], 2) for k in range(3)]
         vr = round(bp["vol_mm3"] / max(gp["vol_mm3"], 1e-9), 4)
-        rows.append({"part": bn, "golden": gn, "delta_mm": d, "vol_ratio": vr,
+        sh = getattr(_match, "last", {}).get("shift_mm", [0.0, 0.0, 0.0])
+        off = [round(bp["centre_mm"][k] + sh[k] - gp["centre_mm"][k], 1) for k in range(3)]
+        rows.append({"part": bn, "golden": gn, "delta_mm": d, "vol_ratio": vr, "centre_off_mm": off,
                      "contacts": [len(built["contacts"].get(bn, [])),
                                   len(golden["contacts"].get(gn, []))]})
     worst = sorted((r for r in rows if r["delta_mm"] is not None),
@@ -312,6 +359,8 @@ def cycle(pack_path: str, golden: str | None = None, live: bool = False,
     report["face_proof"] = rep.get("face_proof")       # .proof face: band vs part extent per part
     report["census"] = rep.get("census")               # every realized part box (m): two runs must match
     report["declared_contact_failures"] = rep.get("contact_failures")
+    report["seats"] = rep.get("seats") or {}
+    report["seat_failures"] = rep.get("seat_failures")
     T["gates_s"] = round(time.time() - s, 2)
 
     # 5 the golden delta, read in the same worker
@@ -332,11 +381,15 @@ def cycle(pack_path: str, golden: str | None = None, live: bool = False,
                 if "error" in out:
                     delta = out
                 else:
+                    _match.shift, _match.shift_src = _golden_shift(pack, golden)
                     pairs, unmatched = _match(out["built"], out["golden"])
                     worst = _delta_table(pairs, out["built"], out["golden"])
                     delta = {"matched": sum(1 for _, g in pairs if g),
                              "built_parts": len(pairs), "golden_parts": len(out["golden"]["parts"]),
-                             "unmatched_golden": unmatched, "rows": worst, "top5": worst[:5]}
+                             "unmatched_golden": unmatched, "rows": worst, "top5": worst[:5],
+                             "datum_shift_mm": getattr(_match, "last", {}).get("shift_mm"),
+                             "datum_shift_source": getattr(_match, "shift_src", None) or "estimated: median of size-matched pairs",
+                             "misplaced": getattr(_match, "last", {}).get("misplaced", [])}
             except Exception as e:
                 delta = {"error": repr(e)[:400]}
         T["delta_s"] = round(time.time() - s, 2)
@@ -399,17 +452,22 @@ def cycle(pack_path: str, golden: str | None = None, live: bool = False,
         "exact %d clashes, floating %d of %d census + %d probe-float (gap %.1f mm), outside shell %d"
         % (report["exact"], len(report["floating_make"]), len(rep.get("census") or {}), probe_fl,
            GAP_MM, sum((report["outside_shell"] or {}).values())),
-        "declared contacts: %d failures of %d declared pairs" % (len(report["declared_contact_failures"] or []),
-                                                                 len(declared)),
+        "declared contacts: %d failures of %d declared pairs, seats %d failures of %d"
+        % (len(report["declared_contact_failures"] or []), len(declared),
+           len(report["seat_failures"] or []), len(report["seats"] or {})),
         "gates axis %d/%d profile %d/%d chain %s (top z %s mm, x span %s mm)"
         % (ax_ok, len(rep.get("axis") or {}), pr_ok, len(rep.get("profile") or {}),
            ("not declared" if report["chain_axis"].get("declared") is False else "ok") if not gf["chain_axis"] else "FAIL",
            report["chain_axis"].get("chain_top_z_mm", 0), report["chain_axis"].get("station_x_span_mm", 0)),
     ]
     if delta and "error" not in delta:
-        lines.append("delta vs golden %s: %d of %d built parts matched (%d golden parts, %d unmatched golden)"
-                     % (golden, delta["matched"], delta["built_parts"], delta["golden_parts"],
+        lines.append("delta vs golden %s: %d of %d built parts matched, %d misplaced (> %d mm after the datum shift %s)"
+                     " (%d golden parts, %d unmatched golden)"
+                     % (golden, delta["matched"], delta["built_parts"], len(delta.get("misplaced") or []),
+                        POS_MAX_MM, delta.get("datum_shift_mm"), delta["golden_parts"],
                         len(delta["unmatched_golden"])))
+        for bn, gn, off in (delta.get("misplaced") or [])[:6]:
+            lines.append("  MISPLACED %s -> %s  centre off %s mm" % (bn, gn, off))
         for r in delta["top5"]:
             lines.append("  %s -> %s  d %+0.2f %+0.2f %+0.2f mm  vol x%0.3f  contacts %s->%s"
                          % (r["part"], r["golden"], r["delta_mm"][0], r["delta_mm"][1],

@@ -1,0 +1,6 @@
+{
+  "wheel_unit": {
+    "shift_mm": [455.0, 602.8, 1122.8],
+    "source": "MEASURED 21 Dec on the worker: the golden's fork pin shaft centre (810, 602.8, 2402.8) minus the build's fork pin centre (355, 0, 1280); the same shift puts the hub pin on (810, 602.8, 1122.8) and the tread pad within 19 mm of the golden's (810, 602.8, 2748.3)"
+  }
+}

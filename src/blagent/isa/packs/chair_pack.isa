@@ -1,0 +1,140 @@
+; chair_pack.isa -- ONE OBJECT: a wooden side chair. Seat 420 x 420 at 450 on four 35 mm square legs,
+; apron rails under the seat, and an L-shaped rear leg: the rear leg sits under the seat flush with
+; the seat's rear corners; the back post stands behind it, face to face, up to 900, and carries the
+; top rail and one mid slat. Static furniture: every relation is a face seat at 0 mm, MEASURED by
+; the make round's seat loop. The sitter faces -y (the back is at +y). Datum: floor z 0, seat centred.
+.pack Chair
+.units mm deg
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type bx NAME COUNT NUM NUM NUM
+.type mt PART COLOR COLOR COLOR
+.type at PART FRAME
+.type fl PART PART NUM
+.type nm NAME VALRAW SRCKIND STRING
+.type src NAME SRCKIND STRING
+
+nm seat_l 420 STANDARD "side chair seat 420 x 420 (common furniture dimension tables)"
+nm seat_w 420 STANDARD "side chair seat 420 x 420"
+nm seat_h 450 STANDARD "chair seat height 430..460 -> 450"
+nm seat_t 25 STANDARD "seat thickness 25 mm"
+nm leg_s 35 STANDARD "chair leg 35 x 35"
+nm back_h 900 STANDARD "chair back height 900 above the floor"
+nm rail_t 18 STANDARD "chair apron rail 18 thick x 60 high"
+nm rail_h 60 STANDARD "chair apron rail 18 thick x 60 high"
+nm back_rail_h 80 STANDARD "back top rail 20 thick x 80 high"
+nm back_rail_t 20 STANDARD "back top rail 20 thick x 80 high"
+nm slat_h 60 STANDARD "back mid slat 18 thick x 60 high"
+nm slat_t 18 STANDARD "back mid slat 18 thick x 60 high"
+nm front_inset 20 DERIVED "the front legs' outer face sits 20 mm in from the seat edge"
+nm front_c 172.5 DERIVED "seat_l/2 210 - front_inset 20 - leg_s/2 17.5: the front leg centre on both axes"
+nm front_c_neg -172.5 DERIVED "-front_c"
+nm rear_c 192.5 DERIVED "rear leg: outer faces flush with the seat's side and rear edges: 210 - leg_s/2 17.5"
+nm rear_c_neg -192.5 DERIVED "-rear_c"
+nm post_yc 227.5 DERIVED "the back post stands behind the rear leg, face to face: 210 + leg_s/2 17.5"
+nm leg_h 425 DERIVED "seat_h 450 - seat_t 25: the legs run from the floor to the seat's underside"
+nm leg_zc 212.5 DERIVED "leg_h/2"
+nm post_zc 450 DERIVED "back_h 900 / 2"
+nm seat_zc 437.5 DERIVED "seat_h 450 - seat_t/2 12.5"
+nm rail_zc 395 DERIVED "seat_h 450 - seat_t 25 - rail_h/2 30: the rail's top face on the seat's underside"
+nm front_rail_yc -181 DERIVED "front legs' outer face y -190 + rail_t/2 9: the rail's outer face flush with the legs'"
+nm rear_rail_yc 201 DERIVED "rear legs' outer face y 210 - rail_t/2 9"
+nm side_rail_xc 181 DERIVED "front legs' outer face x 190 - rail_t/2 9"
+nm side_rail_xc_neg -181 DERIVED "-side_rail_xc"
+nm front_rail_l 310 DERIVED "between the front legs' inner faces: 2 x front_c 172.5 - leg_s 35"
+nm rear_rail_l 350 DERIVED "between the rear legs' inner faces: 2 x rear_c 192.5 - leg_s 35"
+nm side_rail_l 330 DERIVED "from the front legs' inner face y -155 to the rear legs' inner face y 175"
+nm side_rail_yc 10 DERIVED "(-155 + 175) / 2: the side rail's centre"
+nm back_rail_zc 860 DERIVED "back_h 900 - back_rail_h/2 40"
+nm back_rail_yc 220 DERIVED "the post's front face y 210 + back_rail_t/2 10"
+nm slat_zc 670 DERIVED "the top rail's underside 820 - 90 - slat_h/2 30: the slat centred 150 below the top rail"
+nm slat_yc 219 DERIVED "the post's front face y 210 + slat_t/2 9"
+nm zero 0 DERIVED "explicit zero: a face seat"
+
+.frame
+fr f_seat zero zero seat_zc 0 0 1
+fr f_leg_fl front_c_neg front_c_neg leg_zc 0 0 1   ; front left (-y is the front)
+fr f_leg_fr front_c front_c_neg leg_zc 0 0 1       ; front right
+fr f_leg_rl rear_c_neg rear_c leg_zc 0 0 1        ; rear left, under the seat, flush with the corners
+fr f_leg_rr rear_c rear_c leg_zc 0 0 1             ; rear right
+fr f_post_l rear_c_neg post_yc post_zc 0 0 1      ; back posts behind the rear legs
+fr f_post_r rear_c post_yc post_zc 0 0 1
+fr f_rail_f zero front_rail_yc rail_zc 0 0 1       ; the front rail runs along x
+fr f_rail_b zero rear_rail_yc rail_zc 0 0 1        ; the rear rail runs along x
+fr f_rail_l side_rail_xc_neg side_rail_yc rail_zc 0 0 1   ; the side rails run along y
+fr f_rail_r side_rail_xc side_rail_yc rail_zc 0 0 1
+fr f_back_rail zero back_rail_yc back_rail_zc 0 0 1
+fr f_slat zero slat_yc slat_zc 0 0 1
+
+.part
+bx seat 100 seat_l seat_w seat_t
+bx leg_fl 100 leg_s leg_s leg_h
+bx leg_fr 100 leg_s leg_s leg_h
+bx leg_rl 100 leg_s leg_s leg_h
+bx leg_rr 100 leg_s leg_s leg_h
+bx post_l 100 leg_s leg_s back_h
+bx post_r 100 leg_s leg_s back_h
+bx rail_f 100 front_rail_l rail_t rail_h
+bx rail_b 100 rear_rail_l rail_t rail_h
+bx rail_l 100 rail_t side_rail_l rail_h
+bx rail_r 100 rail_t side_rail_l rail_h
+bx back_rail 100 rear_rail_l back_rail_t back_rail_h
+bx slat 100 rear_rail_l slat_t slat_h
+mt seat 0.70 0.52 0.30
+mt leg_fl 0.45 0.30 0.18
+mt leg_fr 0.45 0.30 0.18
+mt leg_rl 0.45 0.30 0.18
+mt leg_rr 0.45 0.30 0.18
+mt post_l 0.45 0.30 0.18
+mt post_r 0.45 0.30 0.18
+mt rail_f 0.52 0.36 0.22
+mt rail_b 0.52 0.36 0.22
+mt rail_l 0.52 0.36 0.22
+mt rail_r 0.52 0.36 0.22
+mt back_rail 0.70 0.52 0.30
+mt slat 0.70 0.52 0.30
+at seat f_seat
+at leg_fl f_leg_fl
+at leg_fr f_leg_fr
+at leg_rl f_leg_rl
+at leg_rr f_leg_rr
+at post_l f_post_l
+at post_r f_post_r
+at rail_f f_rail_f
+at rail_b f_rail_b
+at rail_l f_rail_l
+at rail_r f_rail_r
+at back_rail f_back_rail
+at slat f_slat
+
+.joint
+
+.proof
+; the seat on its four legs
+fl leg_fl seat zero
+fl leg_fr seat zero
+fl leg_rl seat zero
+fl leg_rr seat zero
+; the apron rails under the seat, ends on the legs
+fl rail_f seat zero
+fl rail_b seat zero
+fl rail_l seat zero
+fl rail_r seat zero
+fl rail_f leg_fl zero
+fl rail_f leg_fr zero
+fl rail_b leg_rl zero
+fl rail_b leg_rr zero
+fl rail_l leg_fl zero
+fl rail_l leg_rl zero
+fl rail_r leg_fr zero
+fl rail_r leg_rr zero
+; the back posts: on the rear legs' rear faces and on the seat's rear edge
+fl post_l leg_rl zero
+fl post_r leg_rr zero
+fl post_l seat zero
+fl post_r seat zero
+; the back rail and the slat on the posts
+fl back_rail post_l zero
+fl back_rail post_r zero
+fl slat post_l zero
+fl slat post_r zero
+.end

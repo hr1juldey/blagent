@@ -387,7 +387,10 @@ def _diff(g, label, a, cuts, solver="EXACT"):
                   **{"Mesh 1": a, "Mesh 2": join(g, label + " cutters", cuts), **extra})["Mesh"]
 
 
-def _chull(g, label, size, loc, mat, ch=0.012):
+def _chull(g, label, size, loc, mat, ch=0.0):
+    """A box is its declared size, square edges. Until 21 Dec every bx carried a hidden 12 mm chamfer
+    (three shrunken blanks hulled): a rail end 18 x 80 came out 2 x 56 and a declared 0 mm seat read 1.414.
+    A chamfer is a number like any other: none unless a pack declares it."""
     blanks = []
     for i in range(3):
         s = [float(v) for v in size]
@@ -447,7 +450,7 @@ def _build_part(g, spec):
         geo = _place(g, name, geo, mat=mat)
     else:
         sx, sy, sz = spec["size"]
-        geo = _chull(g, name, (sx, sy, sz), (0, 0, 0), mat)
+        geo = _chull(g, name, (sx, sy, sz), (0, 0, 0), mat, ch=0.0)
         bounds = ((-sx / 2, -sy / 2, -sz / 2), (sx / 2, sy / 2, sz / 2))
     for rs in spec["rings"]:
         geo = join(g, name, [geo, _ring_feature(g, rs, mat)])

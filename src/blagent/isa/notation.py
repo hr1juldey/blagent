@@ -301,7 +301,7 @@ OPCODES: dict[str, tuple[str, str, list[str], Optional[str]]] = {
 
 JOINT_KINDS = {"rev": "revolute", "pri": "prismatic", "bal": "ball"}
 CONTACT_TYPES = {"pin": "pin_through_bore", "tel": "telescopes", "flg": "bolted_flange"}
-SOURCE_KINDS = {"MEASURED", "DERIVED", "OWNER"}
+SOURCE_KINDS = {"MEASURED", "DERIVED", "OWNER", "STANDARD"}   # STANDARD: a published table (EN, DIN, furniture dimension tables); owner law 20 Dec names four kinds
 SECTIONS = {".frame", ".part", ".joint", ".proof"}
 
 _TYPE_SPEC = {
@@ -311,7 +311,7 @@ _TYPE_SPEC = {
     AXIS: "axis direction (-1, 0 or 1)", COLOR: "colour 0..1",
     KIND: "joint kind: rev | pri | bal", KTYPE: "contact type: pin | tel | flg",
     AXNAME: "axis letter: X | Y | Z (world, at the pack's rest)", SIDE: "end of the part along the axis: + or -",
-    SRCKIND: "source kind: MEASURED | DERIVED | OWNER",
+    SRCKIND: "source kind: MEASURED | DERIVED | OWNER | STANDARD",
     STRING: '"quoted string"', DREF: "part.bore reference", DIR: "direction -1..1",
 }
 

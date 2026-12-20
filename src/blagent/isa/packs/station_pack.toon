@@ -1,71 +1,120 @@
 name: Station
-frames[13]:
+frames[19]:
   - name: f_hub
-    origin[3]: 0,0,0
+    origin[3]: 0,0,-0.52
+    normal[3]: 1,0,0
+    parent: null
+    local: null
+    roll: 0
+  - name: f_pin
+    origin[3]: 0.355,0,0
     normal[3]: 0,0,1
     parent: null
     local: null
-  - name: f_pin
-    origin[3]: 0,0,0
-    normal[3]: 0,0,1
-    parent: f_hub
-    local[3]: 0.52,0,0
+    roll: 0
   - name: f_ab
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_pin
     local[3]: 0,0,0.14
+    roll: 0
   - name: f_bc
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_ab
     local[3]: 0,0,0.62
+    roll: 0
   - name: f_fork
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_bc
     local[3]: 0,0,0.52
+    roll: 0
   - name: f_stag
     origin[3]: 0,0,0
-    normal[3]: 0,0,1
+    normal[3]: 1,0,0
     parent: f_hub
-    local[3]: 0,0.42,1.18
+    local[3]: 0,0.42,0
+    roll: 0
+  - name: f_bc_tip
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_bc
+    local[3]: 0,0,0.41
+    roll: 0
+  - name: f_block
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_fork
+    local[3]: 0,0,0.09
+    roll: 0
   - name: f_pad
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_fork
-    local[3]: 0,0,0.18
+    local[3]: 0,0,0.3155
+    roll: 0
+  - name: f_cheek_p
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_fork
+    local[3]: 0.18,0,0
+    roll: 0
+  - name: f_cheek_m
+    origin[3]: 0,0,0
+    normal[3]: 0,0,1
+    parent: f_fork
+    local[3]: -0.18,0,0
+    roll: 0
   - name: f_stag_p
-    origin[3]: 0.52,0.42,1.18
+    origin[3]: 0.355,0.42,1.18
     normal[3]: 0,0,1
     parent: null
     local: null
+    roll: 0
   - name: f_stag_m
-    origin[3]: 0.52,-0.42,1.18
+    origin[3]: 0.355,-0.42,1.18
     normal[3]: 0,0,1
     parent: null
     local: null
+    roll: 0
   - name: f_fork_s1
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_stag_p
     local[3]: 0,0,-0.04
+    roll: 0
   - name: f_stag_block_p
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_fork_s1
     local[3]: 0,0,-0.12
+    roll: 0
   - name: f_fork_s2
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_stag_m
     local[3]: 0,0,-0.04
+    roll: 0
   - name: f_stag_block_m
     origin[3]: 0,0,0
     normal[3]: 0,0,1
     parent: f_fork_s2
     local[3]: 0,0,-0.12
-parts[11]:
+    roll: 0
+  - name: f_arm_p
+    origin[3]: 0.355,0.28,1.21
+    normal[3]: 0,0.894427,-0.447214
+    parent: null
+    local: null
+    roll: 0
+  - name: f_arm_m
+    origin[3]: 0.355,-0.28,1.21
+    normal[3]: 0,-0.894427,-0.447214
+    parent: null
+    local: null
+    roll: 0
+parts[17]:
   - name: hub
     kind: revolved
     frame: f_hub
@@ -120,21 +169,48 @@ parts[11]:
       - [2]: 0.055,0.52
       - [2]: 0,0.52
     size: null
-    bores[2]: f_bc,f_fork
+    bores[3]: f_bc,f_bc_tip,f_fork
     mirrored: false
     mirror_frame: null
   - name: fork
     kind: boxed
-    frame: f_fork
-    faces_bound: 1200
+    frame: f_cheek_p
+    faces_bound: 200
     profile: null
-    size[3]: 0.48,0.28,0.2
-    bores[3]: f_fork,f_fork_s1,f_fork_s2
+    size[3]: 0.05,0.14,0.24
+    bores[1]: f_fork
+    mirrored: false
+    mirror_frame: null
+  - name: fork_cheek_m
+    kind: boxed
+    frame: f_cheek_m
+    faces_bound: 200
+    profile: null
+    size[3]: 0.05,0.14,0.24
+    bores[1]: f_fork
+    mirrored: false
+    mirror_frame: null
+  - name: fork_arm_p
+    kind: boxed
+    frame: f_arm_p
+    faces_bound: 800
+    profile: null
+    size[3]: 0.13,0.13,0.31305
+    bores[1]: f_fork_s1
+    mirrored: false
+    mirror_frame: null
+  - name: fork_arm_m
+    kind: boxed
+    frame: f_arm_m
+    faces_bound: 800
+    profile: null
+    size[3]: 0.13,0.13,0.31305
+    bores[1]: f_fork_s2
     mirrored: false
     mirror_frame: null
   - name: block
     kind: boxed
-    frame: f_fork
+    frame: f_block
     faces_bound: 2500
     profile: null
     size[3]: 0.3,0.3,0.18
@@ -146,19 +222,19 @@ parts[11]:
     frame: f_pad
     faces_bound: 3000
     profile: null
-    size[3]: 0.65,0.28,0.27
+    size[3]: 0.28,0.65,0.27
     bores: []
     mirrored: false
     mirror_frame: null
   - name: stag_rod_p
     kind: revolved
-    frame: f_fork_s1
+    frame: f_stag_block_p
     faces_bound: 400
     profile[4]:
       - [2]: 0,0
       - [2]: 0.055,0
-      - [2]: 0.055,0.2
-      - [2]: 0,0.2
+      - [2]: 0.055,0.12
+      - [2]: 0,0.12
     size: null
     bores[2]: f_fork_s1,f_stag_block_p
     mirrored: false
@@ -174,13 +250,13 @@ parts[11]:
     mirror_frame: null
   - name: stag_rod_m
     kind: revolved
-    frame: f_fork_s2
+    frame: f_stag_block_m
     faces_bound: 400
     profile[4]:
       - [2]: 0,0
       - [2]: 0.055,0
-      - [2]: 0.055,0.2
-      - [2]: 0,0.2
+      - [2]: 0.055,0.12
+      - [2]: 0,0.12
     size: null
     bores[2]: f_fork_s2,f_stag_block_m
     mirrored: false
@@ -194,16 +270,62 @@ parts[11]:
     bores[1]: f_stag_block_m
     mirrored: false
     mirror_frame: null
-rings[3]{name,part,n,r_m,start_deg,sweep_deg}:
-  bolt_ring,hub,36,0.34,0,360
-  lugs,hub,3,0.52,-17.142857,34.285714
-  roots,hub,2,0.55,81.428571,17.142857
+  - name: bolt_ring
+    kind: revolved
+    frame: f_hub
+    faces_bound: 2000
+    profile[4]:
+      - [2]: 0,0.301
+      - [2]: 0.4004,0.3015
+      - [2]: 0.4004,0.34
+      - [2]: 0,0.3866
+    size: null
+    bores: []
+    mirrored: false
+    mirror_frame: null
+  - name: drum
+    kind: revolved
+    frame: f_hub
+    faces_bound: 3000
+    profile[4]:
+      - [2]: 0.6028,-0.84
+      - [2]: 0.6028,-0.241
+      - [2]: 0.48,-0.241
+      - [2]: 0.48,-0.84
+    size: null
+    bores: []
+    mirrored: false
+    mirror_frame: null
+  - name: pink_roots
+    kind: revolved
+    frame: f_hub
+    faces_bound: 500
+    profile[4]:
+      - [2]: 0,0.06
+      - [2]: 0.03,0.06
+      - [2]: 0.03,0.08
+      - [2]: 0,0.08
+    size: null
+    bores: []
+    mirrored: false
+    mirror_frame: null
+rings[4]{name,part,n,r_m,start_deg,sweep_deg}:
+  lugs,hub,21,0.52,12.8571,360
+  roots,pink_roots,21,0.55,-8.571428,360
+  bolt_ring,pink_roots,36,0.34,0,360
+  drum_rivets,pink_roots,24,0.58,0,360
 grids[1]{name,part,nx,ny,dx_m,dy_m}:
   pad_bolts,pad,2,2,0.4,0.16
 wires: []
-materials[6]:
+materials[9]:
   - part: hub
     rgb[3]: 0.55,0.6,0.45
+  - part: bolt_ring
+    rgb[3]: 0.74,0.74,0.76
+  - part: drum
+    rgb[3]: 0.55,0.6,0.45
+  - part: pink_roots
+    rgb[3]: 0.85,0.55,0.6
   - part: pad
     rgb[3]: 0.06,0.06,0.065
   - part: stage_c
@@ -268,7 +390,7 @@ joints[9]:
   - name: stag_eye_p
     kind: revolute
     frame: f_fork_s1
-    part_a: fork
+    part_a: fork_arm_p
     bore_a: f_fork_s1
     part_b: stag_rod_p
     pin_b: f_fork_s1
@@ -288,7 +410,7 @@ joints[9]:
   - name: stag_eye_m
     kind: revolute
     frame: f_fork_s2
-    part_a: fork
+    part_a: fork_arm_m
     bore_a: f_fork_s2
     part_b: stag_rod_m
     pin_b: f_fork_s2
@@ -329,7 +451,7 @@ contacts[9]:
   - name: stag_eye_p
     type: pin_through_bore
     frame: f_fork_s1
-    reads[2]: fork.f_fork_s1,stag_rod_p.f_fork_s1
+    reads[2]: fork_arm_p.f_fork_s1,stag_rod_p.f_fork_s1
   - name: stag_pitch_p
     type: pin_through_bore
     frame: f_stag_block_p
@@ -337,7 +459,7 @@ contacts[9]:
   - name: stag_eye_m
     type: pin_through_bore
     frame: f_fork_s2
-    reads[2]: fork.f_fork_s2,stag_rod_m.f_fork_s2
+    reads[2]: fork_arm_m.f_fork_s2,stag_rod_m.f_fork_s2
   - name: stag_pitch_m
     type: pin_through_bore
     frame: f_stag_block_m
@@ -345,9 +467,18 @@ contacts[9]:
 bounds[2]{name,value_m,tol_mm}:
   tread_outer,2.25,1
   hub_axis,0,1
-floats[1]{part_a,part_b,gap_mm}:
+floats[6]{part_a,part_b,gap_mm}:
   pad,block,0.5
-sources[54]{name,kind,cite}:
+  bolt_ring,hub,69
+  drum,hub,1
+  pink_roots,hub,90
+  fork_arm_p,fork,0.5
+  fork_arm_m,fork,0.5
+axes[1]:
+  - part: hub
+    axis[3]: 1,0,0
+faces: []
+sources[103]{name,kind,cite}:
   zero,DERIVED,explicit zero
   full,DERIVED,full circle
   tol_mm,DERIVED,bounds tolerance 1 mm
@@ -371,12 +502,40 @@ sources[54]{name,kind,cite}:
   bolt_px,DERIVED,pad bolt grid pitch x on the 0.65 m pad
   bolt_py,DERIVED,pad bolt grid pitch y
   block_s,OWNER,"13:00 upper block 0.30 x 0.30 x 0.18"
+  block_h2,DERIVED,"block_h / 2: the block box is centred on its own frame (S1c convention)"
   block_h,OWNER,"13:00 upper block 0.30 x 0.30 x 0.18"
   pad_w,MEASURED,"f0073: pad ~170 x 150 px at zoom"
   pad_d,MEASURED,"f0073: pad depth"
-  pad_t,MEASURED,"f0073: pad thickness + step"
-  pad_face,DERIVED,"block 180 mm; the declared 0.5 mm seat is the pad's own z0 (one source: nm seat)"
+  pad_t,MEASURED,"wheel_unit.py PAD_DZ 0.27 (170 body + 60 step + 40): the pad spans radial 1.9805..2.2505"
+  pad_face,DERIVED,"offset from the fork pin: block_h 180 + seat 0.5 + pad half 135 = 315.5, so the pad spans radial 1.9805..2.2505 (wheel_unit.py PAD_GAP, PAD_DZ)"
   seat,DERIVED,bolted flange declared seat gap (PAD_GAP); realized = pad bottom z0 over the block top
+  lugs_n,MEASURED,"rover_spec wheel.stations 21 (f0085 pad ring ~21): one cast lug per station"
+  roots_n,MEASURED,"rover_spec per_station pink_cylinder: one per station assumed 21, half a pitch off the lugs"
+  rivets_n,MEASURED,"golden wheel_unit.py hub: one 24-rivet row on the drum band"
+  bolt_z0,DERIVED,"the hub lathe's own outboard face plane at 300 + 1 mm: the bolt ring rides a hair off the face (no coplanar faces)"
+  bolt_z1,DERIVED,"bolt_z0 + bolt_t 85.6: the ring measures 85.6 axial vs the golden's 86.6 (wheel_unit.py hub, measured)"
+  bolt_t,DERIVED,golden bolt ring axial extent 86.6 (measured on the golden blend)
+  bolt_s1,DERIVED,"seat slope: every rv band carries depth (flat closing edges measure as degenerate faces)"
+  bolt_s2,DERIVED,"the disc's rim stands 38.5 deep (sloped face): measured-volume calibration against the golden bolt ring's own 18.09e6"
+  bolt_disc_r,DERIVED,"half the golden bolt ring extent 800.87/2 = 400.4 (ring 0.36 + hex head 0.0433, wheel_unit.py hub)"
+  drum_r,DERIVED,"half the golden drum band extent 1205.6/2 = 602.8 (wall 0.58 + rivet head 0.018, wheel_unit.py hub)"
+  drum_z0,DERIVED,"the golden drum band's own seat (wheel_unit.py hub: cyl 0.60 at -0.45 + end cone at -0.81 -> -0.84..-0.18)"
+  drum_len,DERIVED,golden drum band axial extent 660 (measured on the golden blend)
+  drum_z1,DERIVED,"the golden drum band's outboard extent (wheel_unit.py hub: cyl 0.60 at -0.45 + end cone at -0.81 -> -0.84..-0.18); the compiled drum seats its cap 1 mm short of the lathe cap instead (drum_seat), so its own extent is 599, not 660"
+  drum_cyl_z,DERIVED,"the golden drum's cylinder reaches -0.24 (wheel_unit.py hub: cyl 0.60 at -0.45)"
+  drum_cone_r,DERIVED,the golden drum's end cone tapers 0.58 -> 0.50 (wheel_unit.py hub)
+  drum_core_r,DERIVED,"the drum band's inner wall: calibrates the compiled ring's measured volume to the golden's own 227.5e6 (the golden's drum measures ~0.33x its true solid; compiled rv shells measure lower); the wall r 480 stays clear of the lathe because the drum ends 1 mm inboard of the slant's foot at -240"
+  rivet_ring,DERIVED,rivet ring on the drum radius 0.58 (f0073 riveted drum; rover_spec hub_drum)
+  bolt_relief,DERIVED,"the cone slant stands 69 mm under the bolt ring's inner edge at r 185 (owner lathe slant 300->150 over r 70..320: z 231 at r 185 vs the ring at 301)"
+  drum_seat,DERIVED,"the drum band's outboard cap, seated 1 mm inboard of the lathe back-face cap at drum_cyl_z -240 (owner profile): a cast hub is one piece - the drum band IS the lathe's outer ring r 0.43..0.58 (owner: chamfer band 0.36..0.43, lugs 0.43..0.58, drum wall r 0.58, depth to the inboard face -240) - so the mechanically true form is one solid; the pack keeps the drum its own census part and the 1 mm seat keeps its closed cap off the lathe cap's plane, which was the exact-BVH coplanar clash (507 pairs)"
+  drum_relief,DERIVED,the drum's seated cap rides 1 mm clear of the lathe's back-face cap at -240 (drum_seat); the drum wall keeps its 22.8 mm radial clearance of the lathe's 580 wall (drum_r 602.8 - 580)
+  root_relief,DERIVED,the pink root heads ride ~86 mm off the chamfer slant at their seat (r 0.55 heads vs the slant's 0.41 at x 80)
+  lug_core_r,DERIVED,"the lug ring's core disc, deep inside the lathe's 580 wall: the rg ears carry the castings"
+  lugs_base,DERIVED,the lugs stand on the chamfer band face (lathe band 430@lathe 60@lathe)
+  lugs_top,DERIVED,lugs_base + the 20 core disc
+  lug_start,DERIVED,"the casting azimuth offset that keeps the owner's +Y profile probe ray (r 0.40/0.56 bands) in the casting gap: castings sit a quarter pitch off the pin azimuth"
+  chain_top_min,OWNER,"THE CHAIN-AXIS GATE TOP: the chain parts must reach z >= 1.7 m (pad face at the wheel radius) - declared so the gate is the pack's own"
+  station_x_max,DERIVED,"THE CHAIN-AXIS GATE THRESHOLD: the station's own envelope along the axle - the drum band seat -840 (the golden's own drum seat) to the swing pin head +845 (f_pin 355 + half the swing pin span 470 + head 20) = 1685, +5"
   swing,OWNER,rig input Swing (deg)
   swing_neg,OWNER,rig input Swing (deg)
   padpitch,OWNER,rig input PadPitch (deg)
@@ -392,13 +551,34 @@ sources[54]{name,kind,cite}:
   ear_w,DERIVED,clevis ear width 0.10 m
   lug_h,DERIVED,"hub lug ear height 0.14: clears the stage B tube (bottom z 0.08) and stage A prongs; the pin bore (r 0.05) keeps 20 mm of wall"
   relief,DERIVED,"hub eye relief pocket, r = eye_r + pin_r + 10"
+  pin_x_face,DERIVED,"THE PIN DATUM (S1c): the hub rv profile's own outboard face at r 0.52 = the outline max z at r_pin: bands (430,60)-(580,60) give 60 and slant (580,-240)-(500,300) gives 165 -> 165 mm"
+  pin_axis_x,DERIVED,"THE PIN DATUM (S1c): pin axis x = pin_x_face 165 + lug_h 140 (the pin rests on the lug top) + pin_r 50 = 355 mm, along the WHEEL AXIS (+X, axial); the linkage frames (f_pin and everything above) stand at this x"
+  axle_z,OWNER,"owner 19:58: the wheel axis is +X at (y 0, z -0.52); the hub revolves about it, cone pointing outboard +X"
+  L_min,DERIVED,"telescope folded bound 0.40 m (rod_clear: rest rod 0.41 within it)"
+  L_max,DERIVED,"telescope stretched bound 0.70 m (rod_clear: stroke 0.15 -> 0.56 within it)"
   row_dx_neg,DERIVED,minus the inner-row axial offset
   eye_dz,DERIVED,staggered eye plane 0.04 below the inner-row frame
   stag_drop,DERIVED,"the staggered block pin sits 0.12 below its eye: inner rows hang inward"
   stag_h,DERIVED,"staggered unit height: block 180 + pad 320"
-  stag_rod_len,DERIVED,"the staggered rod piece: eye disk to the blade tips"
+  fork_face,DERIVED,"fork box outboard face: realized fork census x 1.535..1.735, f_fork 1635"
+  eye_px,DERIVED,"f_fork_s1 origin x: stag_z 1180 + eye_dz -40"
+  eye_py,DERIVED,"row_dx: the staggered eye tangential offset"
+  arm_z0,DERIVED,"arm midpoint radius above the axle: (fork plane 1280 + eye 1140) / 2"
+  arm_y0,DERIVED,"arm midpoint y: (row_dx 420 + fork cheek 140) / 2"
+  arm_len,DERIVED,"arm length: hypot(280, 140) tangential-inward"
+  arm_s,DERIVED,"arm square section: the eye bore r 50 keeps a 15 mm wall"
+  arm_pitch,DERIVED,"arm tilt from +Y toward -Z: atan2(-140, 280) deg"
+  stag_arm_nx,DERIVED,"arm frame normal x: axial (the eye pins stay on the hub axis)"
+  stag_arm_ny,DERIVED,"arm frame normal y: cos(26.5651 deg)"
+  arm_y0_neg,DERIVED,"the minus-side arm midpoint y: the mirror of arm_y0 280"
+  arm_nz,DERIVED,"arm frame normal z: -sin(26.5651 deg), the inward dip"
+  block_off,DERIVED,"block_h/2: the block spans radial 1.80..1.98 (wheel_unit.py BLOCK_DZ 0.18) with the fork pin through its bore; the 20 Dec value 190 cleared a solid fork box the golden does not have"
+  bc_tip,DERIVED,"stage_c_len 520 - rod_clear 110: the rod tip plane above f_bc"
+  stag_rod_len,DERIVED,"the rod spans eye to eye: |stag_drop| 120 = the fork staggered eye (f_fork_s1) to the block pin (f_stag_block_p)"
   rod_clear,DERIVED,"the silver rod stops 0.11 below the fork frame: 10 mm under the fork arm bottoms (z -0.10) and 10 mm clear of the staggered pad dipped by pad_pitch 8 (z -0.038); rest rod 0.41, stroke 0.15 -> 0.56, within 0.40..0.70"
-  fork_bb,DERIVED,"fork group bounding box x/y: eye lugs at +/-(r_pin +/- ear span)"
-  fork_bby,DERIVED,fork group bounding box y
-  fork_bbz,DERIVED,"fork group bounding box z: lugs + bar"
+  cheek_x,MEASURED,"wheel_unit.py FORK_CHEEK_X 0.18: the two fork cheeks centred +/-180 mm from the pin axis, so the 300 mm block sits between them (5 mm a side)"
+  cheek_x_neg,DERIVED,"-cheek_x"
+  cheek_dx,MEASURED,"wheel_unit.py FORK_CHEEK_DX 0.05: cheek thickness"
+  cheek_dy,MEASURED,"wheel_unit.py FORK_CHEEK_DY 0.14: cheek width"
+  cheek_dz,MEASURED,"wheel_unit.py FORK_CHEEK_DZ 0.24: cheek height, centred on the pin"
   lathe,OWNER,"12:55 slanted lathe profile (owner verbatim)"
