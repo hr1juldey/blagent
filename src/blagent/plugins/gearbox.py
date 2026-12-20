@@ -122,7 +122,7 @@ RULE = {
     Phase.VIEW: "You build one object in a 3D engine by answering questions in ONE line each. No preamble.",
     Phase.WHAT: "Decompose the object into 2 to 6 named parts. ONE line exactly: name = part + part + ...",
     Phase.DEFINE: "Classify one part. If the engine has it as a primitive: part = box (a flat, square or rectangular solid) or part = revolve (a disc, ring, tube, cone, sphere, torus). Otherwise decompose it into 2 to 6 named parts: part = child + child. ONE line.",
-    Phase.SIZE: "Size one part in millimetres. ONE line exactly: size sx sy sz KIND \"citation\"  (round part: size profile r z r z ... KIND \"citation\"). KIND: " + " | ".join(KINDS) + ".",
+    Phase.SIZE: "Size one part in millimetres. ONE line exactly: size sx sy sz KIND \"citation\"  (sx = left-right, sy = front-back, sz = height; a round part: size profile r z r z ... KIND \"citation\"). KIND: " + " | ".join(KINDS) + ".",
     Phase.RESIDE: "Place one part on its parent with ONE relation line from the vocabulary given. Nothing else.",
     Phase.PATCH: "A measured gate failed. Give the ONE corrected line: a relation line, or a size line, or 'part = child + child', or 'stop' if the task itself is impossible. ONE line.",
 }
@@ -186,7 +186,10 @@ def faults(s: State) -> tuple[list, list]:
 
 def q_patch(s: State) -> str:
     fails, named = faults(s)
+    vision = [l for l in fails if l.startswith("vision:")]
     named = named or s.leaves()[:6]
+    said = [l for l in s.leaves() if any(w in " ".join(vision).lower() for w in (l, l.replace("_", " ")))]
+    named = said + [l for l in named if l not in said]
     return "Measured (mm):\n%s\nCurrent lines:\n%s\nWhich ONE line is wrong? Give the corrected line alone, in the same form as above (a relation line such as 'post_l beside leg_rl back touching height 900', or 'seat size 420 420 25 OWNER \"cite\"', or 'part = box', or 'stop')." % (
         "\n".join(fails[:10]), "\n".join("%s: %s | %s %s" % (l, s.rels.get(l, ""), s.fmt(s.extent(l)) if l in s.sizes else "", s.sizes.get(l, {}).get("src", "")) for l in named))
 
@@ -649,7 +652,7 @@ class Run:
         if not sheet.exists():
             return "no sheet to look at"
         messages = [{"role": "system", "content": "You look at a rendered picture of a 3D object and judge its shape. ONE line."},
-                    {"role": "user", "content": "The picture shows an object meant to be: %s. Is it a sound %s (every part where it belongs, nothing stuck through another, nothing missing)? Answer ONE line: yes | no: <the fault in under fifteen words>." % (self.s.object, self.s.object)}]
+                    {"role": "user", "content": "The picture shows an object meant to be: %s. Is it a sound %s (every part where it belongs, nothing lying flat that should stand, nothing stuck through another, nothing missing)? Answer ONE line: yes | no: <the name of the wrong part> <what is wrong>, under fifteen words>." % (self.s.object, self.s.object)}]
         try:
             msg, usage = chat(self.model_url, self.model, messages, str(sheet), 200, None, 1024, self.api_key_env, self.thinking)
             self.s.turns += 1
