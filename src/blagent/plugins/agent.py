@@ -386,7 +386,10 @@ def run(task: str, image: str | None, model_url: str, name: str, max_turns: int,
         except IndexError:
             verdict = "SCRIPTED TURNS EXHAUSTED"; break
         except Exception as e:
-            log["turns"].append({"turn": t, "model_error": repr(e)[:300]}); verdict = "MODEL ERROR"; break
+            log["turns"].append({"turn": t, "model_error": repr(e)[:300]})
+            BUF.add("error", "model error (turn %d)" % t, repr(e)[:600])
+            print("MODEL ERROR (turn %d): %s" % (t, repr(e)[:600]))
+            verdict = "MODEL ERROR"; break
         reply = msg.get("content") or ""
         calls = msg.get("tool_calls") or []
         dt = time.time() - t0
