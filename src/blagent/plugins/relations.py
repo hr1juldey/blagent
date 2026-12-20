@@ -89,6 +89,8 @@ def parse(line: str) -> dict:
             rel["touching"] = rel["touching"] or rel["gap"] == 0.0
         case "in" if not (rel["floor"] or rel["height"] is not None or rel["at"]):
             raise Unknown("in root needs: on floor | height H | at X Y Z")
+        case ("under" | "on") if rel["floor"] or rel["height"] is not None:
+            raise Unknown("'on floor' and 'height H' go with 'in root' or 'beside', not with under/on")
         case _:
             pass
     return rel

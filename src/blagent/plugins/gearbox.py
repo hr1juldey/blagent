@@ -341,6 +341,8 @@ def v_reside(s, a):
     match (rel["verb"], rel["parent"], leaf):
         case ("in", "root", _):
             return Event.VALID, Slot("rel", leaf, a.lower(), "oracle"), ""
+        case (_, _, l) if l == s.leaves()[0]:
+            return Event.OFFMENU, None, "%s is the base part: it stands on the floor. Answer exactly: parent=root floor=yes" % l
         case ("in", p, _) if p != "root":
             return Event.OFFMENU, None, "'in' takes root only"
         case (_, p, l) if p == l:
@@ -509,10 +511,13 @@ class Run:
             case Phase.TRANS:
                 loop = residence_cycle(s)
                 if loop:
-                    s.cycle = {"round": "FAIL", "report": "residence cycle: " + " in ".join(loop)}
-                    s.notes.append("I2 loop: " + " in ".join(loop))
-                    self.emit(Event.OK, None, "I2 residence cycle", 0.0)
-                    return Phase.PATCH if s.patches < MAX_PATCH else Phase.DONE_FAIL
+                    base = next((l for l in loop if l == s.leaves()[0]), loop[0])
+                    slot = FALLBACK[Phase.RESIDE](s) if base == s.leaves()[0] else Slot("rel", base, "in root on floor", "fallback")
+                    slot.key = base
+                    APPLY[slot.kind](s, slot); s.patches += 1
+                    s.fallbacks.append("%s (residence cycle %s)" % (base, " in ".join(loop)))
+                    self.emit(Event.OK, slot, "I2 residence cycle %s: %s grounded" % (" in ".join(loop), base))
+                    return Phase.TRANS if s.patches < MAX_PATCH else Phase.DONE_FAIL
                 lines = self.residence_lines()
                 try:
                     d = design(s.name, self.tree_text(), "\n".join(lines))
