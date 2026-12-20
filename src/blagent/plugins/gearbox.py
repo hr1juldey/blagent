@@ -20,6 +20,7 @@ from enum import Enum
 from pathlib import Path
 
 from . import relations
+from . import agent
 from .agent import chat, cycle_lines
 from .design import Refused, design
 
@@ -152,8 +153,12 @@ def q_size(s: State) -> str:
 
 def q_reside(s: State) -> str:
     leaf = next(l for l in s.leaves() if l not in s.rels)
-    cands = ["root (the floor)"] if leaf == s.leaves()[0] else ["root"] + ["%s %s" % (p, s.fmt(s.extent(p))) for p in s.sized_parents(leaf)]
-    return "How does the part '%s' (%s) sit? Parents: %s.\n%s" % (leaf, s.fmt(s.extent(leaf)), "; ".join(cands), relations.VOCAB)
+    first = leaf == s.leaves()[0]
+    cands = ["root (the floor)"] if first else ["root"] + ["%s %s" % (p, s.fmt(s.extent(p))) for p in s.sized_parents(leaf)]
+    lead = ("The part '%s' stands on the floor: answer exactly: in root on floor" % leaf) if first else (
+        "The part '%s' (%s) sits on one of: %s. Answer with ONE line, e.g. 'under %s front left inset 20 inset2 20' or 'on %s back inset 20' or 'beside %s back touching height 900'." % (
+            leaf, s.fmt(s.extent(leaf)), ", ".join(cands), s.leaves()[0], s.leaves()[0], s.sized_parents(leaf)[0] if s.sized_parents(leaf) else s.leaves()[0]))
+    return lead + "\nKnown numbers: " + s.numbers if s.numbers else lead + "\n" + relations.VOCAB
 
 
 def q_patch(s: State) -> str:
@@ -233,12 +238,12 @@ def v_size(s, a):
     kind = "revolve" if (m.group(1) or s.nodes[leaf] == "revolve") else "box"
     src, cite = m.group(3), m.group(4)
     match (kind, len(vals), min(vals), src):
+        case (_, _, _, "MEASURED") if not s.image:
+            return Event.OFFMENU, None, "no picture: MEASURED needs one; use OWNER or STANDARD"
         case ("box", 3, _, _) if min(vals) > 0:
             pass
         case ("revolve", n, _, _) if n >= 4 and n % 2 == 0 and min(vals) >= 0:
             pass
-        case (_, _, _, "MEASURED") if not s.image:
-            return Event.OFFMENU, None, "no picture: MEASURED needs one; use OWNER or STANDARD"
         case ("revolve", n, _, _) if n % 2:
             return Event.OFFMENU, None, "a profile is (r z) pairs: an even count, got %d" % n
         case _:
@@ -432,6 +437,10 @@ class Run:
                 for attempt in (1, 2):
                     try:
                         ok, report = cycle_lines(ROOT / "src/blagent/isa/packs" / ("%s_pack.isa" % s.name))
+                        low = self.lowest_point()
+                        if low is not None and abs(low) > 1.0:
+                            report += "\nfloor: the lowest point is at z %g mm (must be 0: the object stands on the floor)" % low
+                            ok = False
                         s.cycle = {"round": "PASS" if ok else "FAIL", "report": report, "refused": False}
                         self.emit(Event.OK, None, "cycle %s" % s.cycle["round"], time.time() - t)
                         return Phase.DONE_PASS if ok else (Phase.PATCH if s.patches < MAX_PATCH else Phase.DONE_FAIL)
@@ -505,14 +514,61 @@ class Run:
     def tree_text(self) -> str:
         return "\n".join("%s = %s" % (n, " + ".join(c) if isinstance(c, list) else c) for n, c in ((r, self.s.nodes[r]) for r in self.s.order))
 
+    def drop_below(self, leaf: str, seen=()) -> float:
+        """How far the parts hang below a leaf's underside: the deepest chain of 'under' children (a child's full height + its gap, recursively)."""
+        s = self.s
+        best = 0.0
+        for child, line in s.rels.items():
+            r = relations.parse(line)
+            if r["parent"] == leaf and r["verb"] == "under" and child not in seen:
+                d = s.extent(child)[2] + r["gap"] + self.drop_below(child, seen + (leaf,))
+                best = max(best, d)
+        return best
+
+    def world(self, leaf: str, memo: dict | None = None) -> tuple:
+        """The leaf's centre in the world (mm): parent frame + relation; 'on floor' and 'height H' are WORLD heights."""
+        memo = self._world if memo is None else memo
+        if leaf in memo:
+            return memo[leaf]
+        s = self.s; rel = relations.parse(s.rels[leaf]); ext = s.extent(leaf)
+        if rel["verb"] == "in":
+            off = relations.resolve(rel, None, ext)
+            if rel["floor"]:
+                drop = self.drop_below(leaf)
+                off = (off[0], off[1], off[2] + drop)
+                if drop:
+                    s.notes.append("grounded: %s lifted %g mm (the parts under it reach the floor)" % (leaf, drop))
+            w = off
+        else:
+            pw = self.world(rel["parent"], memo)
+            off = relations.resolve(rel, s.extent(rel["parent"]), ext)
+            match (rel["floor"], rel["height"]):
+                case (True, _):
+                    off = (off[0], off[1], ext[2] / 2 - pw[2])
+                case (_, h) if h is not None:
+                    off = (off[0], off[1], h - ext[2] / 2 - pw[2])
+            w = (pw[0] + off[0], pw[1] + off[1], pw[2] + off[2])
+        memo[leaf] = w
+        return w
+
     def residence_lines(self) -> list:
-        s, lines = self.s, []
+        """One design line per leaf in the parent's frame (frame = the parent's centre; root = the world)."""
+        s, lines, self._world = self.s, [], {}
         for leaf in s.leaves():
             rel = relations.parse(s.rels[leaf]); sz = s.sizes[leaf]
-            psize = s.extent(rel["parent"]) if rel["parent"] != "root" else None
-            off = relations.resolve(rel, psize, s.extent(leaf))
-            lines.append("%s in %s at %g %g %g size %s%s %s \"%s\"" % (leaf, rel["parent"], off[0], off[1], off[2], "profile " if sz["kind"] == "revolve" else "", " ".join("%g" % v for v in sz["vals"]), sz["src"], sz["cite"]))
+            w = self.world(leaf)
+            parent = "root" if rel["verb"] == "in" else rel["parent"]
+            pw = (0.0, 0.0, 0.0) if parent == "root" else self.world(parent)
+            lines.append("%s in %s at %g %g %g size %s%s %s \"%s\"" % (leaf, parent, w[0] - pw[0], w[1] - pw[1], w[2] - pw[2],
+                                                                       "profile " if sz["kind"] == "revolve" else "", " ".join("%g" % v for v in sz["vals"]), sz["src"], sz["cite"]))
         return lines
+
+    def lowest_point(self):
+        j = agent.SCRATCH / ("%s_cycle.json" % ("isa_" + re.sub(r"[^a-z0-9_]", "_", self.s.name.lower())))
+        if not j.exists():
+            return None
+        boxes = [v[5] for v in (json.loads(j.read_text()).get("census") or {}).values() if isinstance(v, list) and len(v) >= 7]
+        return round(min(boxes) * 1000.0, 1) if boxes else None
 
     def drive(self, max_turns: int) -> dict:
         self.s.max_turns = max_turns

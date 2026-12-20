@@ -275,12 +275,14 @@ def pencil_json(scene: Scene, specs: dict, wf: dict) -> dict:
         f = wf[p.frame]
         m = f["m"]
         spec = specs[p.name]
-        xy = spec["xy"]
+        # DEFECT 2 (ledger 21 Dec 2026): the proxy squared every box footprint (xy = max(sx, sy) / 2 on
+        # both axes), so a 350 x 20 panel drew as a 350 x 350 block and the containment gate was loose.
+        hx, hy = (spec["size"][0] / 2.0, spec["size"][1] / 2.0) if spec["op"] == "bx" else (spec["xy"], spec["xy"])
         z0, z1 = spec["z"]
         lo = [1e9] * 3
         hi = [-1e9] * 3
-        for sx in (-xy, xy):
-            for sy in (-xy, xy):
+        for sx in (-hx, hx):
+            for sy in (-hy, hy):
                 for sz in (z0, z1):
                     for k in range(3):
                         w = _origin(m)[k] + sum(m[i][k] * c for i, c in enumerate((sx, sy, sz)))

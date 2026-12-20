@@ -59,7 +59,15 @@ def parse(line: str) -> dict:
             case "flush":
                 rel["flush2"] = _edge(t[i + 1]); i += 2
             case "inset":
-                rel["inset"] = _num(t[i + 1]); i += 2
+                n = _num(t[i + 1])
+                match (rel["flush2"] is not None, rel["inset"]):
+                    case (True, 0.0):
+                        rel["inset"] = rel["inset2"] = n      # one inset after two edges: both edges
+                    case (True, _):
+                        rel["inset2"] = n
+                    case _:
+                        rel["inset"] = n
+                i += 2
             case "inset2":
                 rel["inset2"] = _num(t[i + 1]); i += 2
             case "touching":
