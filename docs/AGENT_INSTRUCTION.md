@@ -29,19 +29,34 @@ frozen and gated; the numbers decide, not your impression.
 
     .pack NAME                      the program's name
     .units mm deg                   millimetres and degrees, Z up
-    nm NAME VAL KIND "cite"         a named number with its source
-    fr NAME X Y Z NX NY NZ          a root frame in world mm, its normal axis (0 0 1 = +Z)
-    lc NAME PARENT DX DY DZ         a frame offset along the PARENT's OWN axes (never world)
-    bx NAME COUNT SX SY SZ          a box of size SX SY SZ in its frame's axes (centred on it)
-    rv NAME COUNT SEGMENTS R Z R Z  ... a revolved profile (radius, height) pairs about the frame's normal
-    rg NAME PART N R Z ROLL         N heads on a ring of radius R on a revolved part
+Every program opens with its `.type` lines. They are FIXED formats: copy them verbatim from an
+example pack (a pack that rewrites one is refused at that line). The formats, exactly:
+
+    .type nm NAME VALRAW SRCKIND STRING     a named number with its source (MEASURED/DERIVED/OWNER/STANDARD)
+    .type fr NAME NUM NUM NUM DIR DIR DIR   a root frame: world mm, its normal axis (0 0 1 = +Z)
+    .type lc NAME FRAME NUM NUM NUM         a frame offset along the PARENT's OWN axes (never world)
+    .type bx NAME COUNT NUM NUM NUM         a box SX SY SZ in its frame's axes, centred on it
+    .type rv NAME COUNT COUNT PAIRS         a revolved profile: (radius, height) pairs about the frame's normal
+    .type hl PART FRAME                     bore the part at the frame (the frame's pin_r is the radius)
+    .type at PART FRAME                     place the part's centre on the frame
+    .type mt PART COLOR COLOR COLOR         material colour
+    .type jo NAME KIND FRAME PART FRAME PART FRAME AXIS AXIS AXIS NUM NUM FOLLOWS   a joint (moving parts only; see the station pack)
+    .type fl PART PART NUM                  A and B are N mm apart: a seat (0) or a clearance; measured
+    .end                                    end of program
+
+Usage of each line (the operands in order):
+    nm NAME VAL KIND "cite"         the number table: every physical number with its source
+    fr NAME X Y Z NX NY NZ          a root frame in world mm
+    lc NAME PARENT DX DY DZ         a child frame offset along the parent's own axes
+    bx NAME COUNT SX SY SZ          a box (COUNT is 1 unless instanced)
+    rv NAME COUNT SEGMENTS R Z R Z  ... a revolved profile
+    rg NAME PART N R Z ROLL         N heads on a ring of radius R on a revolved part (hub faces)
     gd NAME PART NX NY PX PY        a grid of screws on a part's top face
-    hl PART FRAME                   bore the part at the frame (the frame's pin_r is the radius)
-    at PART FRAME                   place the part's centre on the frame
-    mt PART R G B                   material colour
-    jo NAME KIND FRAME CHILD CFRAME PARENT PFRAME AX AX AX ...   a joint (moving parts only)
-    fl A B GAP                      A and B are GAP mm apart: a seat (0) or a clearance; MEASURED
-    .end                            end of program
+    hl PART FRAME                   a bore
+    at PART FRAME                   placement
+    mt PART R G B                   colour
+    jo NAME KIND ...                a joint, moving parts only
+    fl A B GAP                      a declared seat or clearance, measured by the cycle
 
 Sections in order: numbers, `.frame`, `.part`, `.joint`, `.proof`, `.end`.
 
