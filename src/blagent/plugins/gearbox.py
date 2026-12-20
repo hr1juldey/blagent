@@ -519,6 +519,11 @@ class Run:
                     self.emit(Event.OK, slot, "I2 residence cycle %s: %s grounded" % (" in ".join(loop), base))
                     return Phase.TRANS if s.patches < MAX_PATCH else Phase.DONE_FAIL
                 lines = self.residence_lines()
+                pre = self.pre_faults()
+                if pre:
+                    s.cycle = {"round": "FAIL", "report": "\n".join(pre), "refused": False}
+                    self.emit(Event.OK, None, "pre-measure faults: %d" % len(pre))
+                    return Phase.PATCH if s.patches < MAX_PATCH else Phase.DONE_FAIL
                 try:
                     d = design(s.name, self.tree_text(), "\n".join(lines))
                 except Refused as e:
@@ -679,6 +684,22 @@ class Run:
             return (msg.get("content") or "").strip().splitlines()[0][:160] or "no answer"
         except Exception as e:
             return "vision call failed: %s" % repr(e)[:80]
+
+    def pre_faults(self) -> list:
+        """Before the engine: every part hanging under the grounded base must reach the floor (its bottom at z 0 +- 1 mm)."""
+        s, out = self.s, []
+        base = s.leaves()[0]
+        rel = relations.parse(s.rels[base])
+        if not (rel["verb"] == "in" and rel["floor"]):
+            return out
+        for child, line in s.rels.items():
+            r = relations.parse(line)
+            if r["parent"] == base and r["verb"] == "under":
+                bottom = self.world(child)[2] - s.extent(child)[2] / 2
+                if abs(bottom) > 1.0:
+                    out.append("floor: %s ends at z %g mm (the parts under %s must all reach the floor: %s size %s, bottom %g; the others reach 0)" % (
+                        child, bottom, base, child, s.fmt(s.extent(child)), bottom))
+        return out
 
     def lowest_point(self):
         j = agent.SCRATCH / ("%s_cycle.json" % ("isa_" + re.sub(r"[^a-z0-9_]", "_", self.s.name.lower())))
