@@ -21,7 +21,7 @@ project's bridge convention: 9841 live Blender, 9842 second window, 9843 worker,
   {"op":"inject","text":"..."}         -> {queued}   delivered as the next user message
   {"op":"stop"}                        -> {stopping}  the loop ends after the current turn
   {"op":"save","path":"..."}           -> {saved, entries}   the only disk write
-Tools: write_pack, run_cycle, read_file (docs/, packs, tests/, cycle JSONs), finish. Nothing else.
+Tools: write_pack, patch_pack (one span, the fix tool), run_cycle, read_file (docs/, packs, tests/, cycle JSONs), finish.
 The model has no tool that touches anything but its own pack files. The kernel freeze test runs before
 and after.
 """
@@ -133,6 +133,14 @@ TOOLS = [
             "text": {"type": "string", "description": "the whole .isa program"}},
             "required": ["name", "text"]}}},
     {"type": "function", "function": {
+        "name": "patch_pack",
+        "description": "Change ONE span of a pack you wrote: old_text must occur exactly once in the file and is replaced by new_text. Use this for every fix; rewrite the whole file only for a new object. Returns a unified diff.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string", "description": "the pack name"},
+            "old_text": {"type": "string", "description": "the exact existing span (a line or a few lines)"},
+            "new_text": {"type": "string", "description": "the replacement"}},
+            "required": ["name", "old_text", "new_text"]}}},
+    {"type": "function", "function": {
         "name": "run_cycle",
         "description": "Build and measure a pack you wrote: runs `blagent cycle` (assemble, compile, make round with every gate). Returns the round verdict (PASS/FAIL), clashes, floating parts, every failing seat with its measured gap, the gates, and the path of the full JSON.",
         "parameters": {"type": "object", "properties": {
@@ -155,7 +163,7 @@ TOOLS = [
 TOOLS_TEXT = """
 ## Your interface
 
-You have four tools: write_pack, run_cycle, read_file, finish. Decide your own course: read the
+You have five tools: write_pack, patch_pack, run_cycle, read_file, finish. Decide your own course: read the
 examples if you need them, write a program, run it, read the numbers, rewrite, run again, finish.
 Rules: never ask for another tool; never touch anything but your own pack; the kernel is frozen.
 At most %d tool calls. Instructions may arrive mid-run as user messages; obey the latest.
@@ -178,6 +186,23 @@ def extract_pack(text: str) -> str | None:
     return blocks[-1].strip() + "\n" if blocks else None
 
 
+def _fix_hint(a: str, ba: list, b: str, bb: list) -> str:
+    """The fix stated by the numbers: per axis, how far the boxes are apart and which way A must move
+    to meet B (a face seat: two axes overlap, the third closes). Harness text, never a kernel edit."""
+    parts, move = [], []
+    for ax, i in zip("xyz", (0, 2, 4)):
+        alo, ahi, blo, bhi = ba[i], ba[i + 1], bb[i], bb[i + 1]
+        gap = max(blo - ahi, alo - bhi, 0.0)
+        if gap > 0:
+            sign = -1 if alo >= bhi else 1
+            move.append("%s %+.1f" % (ax, sign * gap))
+        parts.append("%s A %g..%g B %g..%g%s" % (ax, alo, ahi, blo, bhi, ("" if gap == 0 else " apart %.1f" % gap)))
+    return "  fix: %s %s [mm] | %s %s [mm] | %s | move %s by (%s) to meet %s, keep the other axes overlapping" % (
+        a, " ".join("%s %g..%g" % (ax, ba[i], ba[i + 1]) for ax, i in zip("xyz", (0, 2, 4))),
+        b, " ".join("%s %g..%g" % (ax, bb[i], bb[i + 1]) for ax, i in zip("xyz", (0, 2, 4))),
+        "; ".join(parts), a, ", ".join(move) if move else "0, 0, 0 (they overlap in every axis: the gap is not a box gap)", b)
+
+
 def cycle_lines(pack: Path) -> tuple[bool, str]:
     rel = str(pack.relative_to(ROOT))
     r = _uv("blagent", "cycle", rel)
@@ -191,8 +216,18 @@ def cycle_lines(pack: Path) -> tuple[bool, str]:
         j = SCRATCH / (m.group(1) + "_cycle.json")
         if j.exists():
             d = json.loads(j.read_text())
-            bad = ["SEAT FAIL %s: measured %s mm, declared %s mm" % (k, v["gap_mm"], v["seat_mm"])
-                   for k, v in (d.get("seats") or {}).items() if not v.get("ok")]
+            census = {}
+            for ck, cb in (d.get("census") or {}).items():
+                if isinstance(cb, (list, tuple)) and len(cb) >= 7:
+                    census[ck.split(": ", 1)[-1]] = [round(float(x) * 1000, 1) for x in cb[1:7]]   # mm: xmin xmax ymin ymax zmin zmax
+            bad = []
+            for k, v in (d.get("seats") or {}).items():
+                if v.get("ok"):
+                    continue
+                bad.append("SEAT FAIL %s: measured %s mm, declared %s mm" % (k, v["gap_mm"], v["seat_mm"]))
+                a, b = k.split("|", 1)
+                if a in census and b in census:
+                    bad.append(_fix_hint(a, census[a], b, census[b]))
             text += "\n" + "\n".join(bad)
             text += "\nfull report: make/%s_cycle.json" % m.group(1)
     return ("round PASS" in out), text
@@ -268,6 +303,20 @@ def tool_exec(call: dict, log: dict, out: Path) -> str:
         (out / ("pack_%s_%03d.isa" % (args["name"], len(log["tools"]) + 1))).write_text(text)
         log["tools"].append({"tool": "write_pack", "name": args["name"], "bytes": len(text)})
         return "wrote %s (%d bytes, %d lines)" % (p.relative_to(ROOT), len(text), text.count("\n"))
+    if fn == "patch_pack":
+        p = _pack_path(args.get("name", ""))
+        if p is None or not p.exists():
+            return "ERROR: no pack of that name; write_pack it first"
+        old, new = args.get("old_text", ""), args.get("new_text", "")
+        text = p.read_text()
+        n = text.count(old)
+        if n != 1:
+            return "ERROR: old_text occurs %d times in the pack (must be exactly once); include more context" % n
+        import difflib
+        p.write_text(text.replace(old, new))
+        diff = "".join(difflib.unified_diff(text.splitlines(True), p.read_text().splitlines(True), "before", "after", n=1))
+        log["tools"].append({"tool": "patch_pack", "name": args["name"], "diff": diff})
+        return "patched %s\n%s" % (p.relative_to(ROOT), diff[:3000])
     if fn == "run_cycle":
         p = _pack_path(args.get("name", ""))
         if p is None or not p.exists():
