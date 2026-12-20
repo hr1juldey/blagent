@@ -159,6 +159,8 @@ You have four tools: write_pack, run_cycle, read_file, finish. Decide your own c
 examples if you need them, write a program, run it, read the numbers, rewrite, run again, finish.
 Rules: never ask for another tool; never touch anything but your own pack; the kernel is frozen.
 At most %d tool calls. Instructions may arrive mid-run as user messages; obey the latest.
+Working style: think briefly; do not deliberate on dimensions, pick STANDARD values and cite them.
+Write a complete first program early, run it, and refine from the measured numbers.
 """
 
 
@@ -196,6 +198,9 @@ def cycle_lines(pack: Path) -> tuple[bool, str]:
     return ("round PASS" in out), text
 
 
+THINKING_BUDGET = 3000   # the bonsai deliberated 11,463 tokens on one turn (21 Dec) and never wrote; the server closes the thinking at the cap and makes it answer
+
+
 def chat(model_url: str, name: str, messages: list, image: str | None, max_tokens: int, tools=None) -> tuple[dict, dict]:
     """The message and its usage. The bonsai is a thinking model: it reasons first (reasoning_content,
     hidden from content) and then writes; a budget that fits only the program is cut inside it
@@ -212,6 +217,7 @@ def chat(model_url: str, name: str, messages: list, image: str | None, max_token
     if tools:
         body["tools"] = tools
         body["tool_choice"] = "auto"
+        body["thinking_budget"] = THINKING_BUDGET   # NInfer extension: a positive per-request cap on the thinking block
     req = urllib.request.Request(model_url.rstrip("/") + "/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=1800) as resp:
