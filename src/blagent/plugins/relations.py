@@ -1,20 +1,15 @@
-"""RELATIONS: the typed placement vocabulary of the build protocol. Pure functions, no branching.
+"""RELATIONS: the typed placement vocabulary of the build protocol. Pure functions, a tokenizer, a match.
 
 A model states HOW a part sits on its parent (one line, fixed grammar); the harness resolves the
 line into the offset (dx dy dz) along the parent's own axes from the two sizes. The model never
 does arithmetic. Boxes only: a parent frame is its centre, axes x right, y back, z up.
 
-Grammar (one line):
-    under P                          below the parent, touching, centred
-    on P                             above the parent, touching, centred
-    under P flush EDGE [inset N]     below, the child's outer face on EDGE of the parent (N mm inside)
-    on P flush EDGE [inset N]
-    beside P EDGE touching           next to the parent on EDGE, face to face, centred on the other axes
-    beside P EDGE touching flush EDGE2
-    in root on floor                 the base part: standing on the floor, centred on x 0 y 0
-    in root height H                 the base part: its TOP at z H, centred on x 0 y 0
-    in root at X Y Z                 explicit
-Any line may end with 'gap N' (a clearance instead of contact along the placing axis).
+Grammar (one line, keywords in this order; the bracketed parts are optional):
+    under P [EDGE1 [inset N]] [EDGE2 [inset2 M]] [gap N]
+    on P    [EDGE1 [inset N]] [EDGE2 [inset2 M]] [gap N]
+    beside P EDGE [inset N] touching [EDGE2 [inset2 M]] [on floor | height H] [gap N]
+    The word 'flush' may be dropped before an edge; two edges place a corner.
+    in root on floor | in root height H | in root at X Y Z
 EDGES: front (-y) back (+y) left (-x) right (+x).
 """
 from __future__ import annotations
@@ -23,38 +18,87 @@ import re
 
 NUM = r"-?\d+(?:\.\d+)?"
 EDGES = {"front": (1, -1), "back": (1, 1), "left": (0, -1), "right": (0, 1)}   # axis index, sign
-REL = re.compile(r"^(under|on|beside|in)\s+(\w+)(?:\s+(flush)\s+(front|back|left|right))?(?:\s+(?:inset)\s+(%s))?"
-                 r"(?:\s+(touching))?(?:\s+(flush)\s+(front|back|left|right))?(?:\s+(on)\s+(floor)|\s+(height)\s+(%s)|\s+at\s+(%s)\s+(%s)\s+(%s))?"
-                 r"(?:\s+gap\s+(%s))?\s*$" % (NUM, NUM, NUM, NUM, NUM, NUM))
 
 
 class Unknown(Exception):
     pass
 
 
+def _num(tok: str) -> float:
+    if not re.fullmatch(NUM, tok):
+        raise Unknown("'%s' is not a plain number" % tok)
+    return float(tok)
+
+
+def _edge(tok: str) -> str:
+    if tok not in EDGES:
+        raise Unknown("'%s' is not an edge (front | back | left | right)" % tok)
+    return tok
+
+
 def parse(line: str) -> dict:
-    m = REL.match(line.strip().lower())
-    if not m:
-        raise Unknown("not a relation line: %s" % line)
-    g = m.groups()
-    return {"verb": g[0], "parent": g[1], "flush": g[2] and g[3], "inset": float(g[4] or 0), "touching": bool(g[5]), "flush2": g[6] and g[7],
-            "floor": g[8] == "on", "height": g[9], "at": (g[11], g[12], g[13]) if g[11] is not None else None, "gap": float(g[14] or 0)}
+    t = line.strip().lower().strip(".,").split()
+    t = [x for x in t if x not in ("the", "of", "its")]
+    rel = {"verb": "", "parent": "", "flush": None, "inset": 0.0, "touching": False, "flush2": None, "inset2": 0.0, "floor": False, "height": None, "at": None, "gap": 0.0}
+    match t[:2]:
+        case [verb, parent] if verb in ("under", "on", "beside") and parent != "root":
+            rel.update(verb=verb, parent=parent)
+        case ["in", "root"]:
+            rel.update(verb="in", parent="root")
+        case _:
+            raise Unknown("a relation starts with: under P | on P | beside P EDGE | in root")
+    i = 2
+    while i < len(t):
+        match t[i]:
+            case tok if rel["flush"] is None and tok in EDGES:
+                rel["flush"] = tok; i += 1
+            case tok if rel["flush2"] is None and tok in EDGES:
+                rel["flush2"] = tok; i += 1
+            case "flush" if rel["flush"] is None:
+                rel["flush"] = _edge(t[i + 1]); i += 2
+            case "flush":
+                rel["flush2"] = _edge(t[i + 1]); i += 2
+            case "inset":
+                rel["inset"] = _num(t[i + 1]); i += 2
+            case "inset2":
+                rel["inset2"] = _num(t[i + 1]); i += 2
+            case "touching":
+                rel["touching"] = True; i += 1
+            case "gap":
+                rel["gap"] = _num(t[i + 1]); i += 2
+            case "on" if i + 1 < len(t) and t[i + 1] == "floor":
+                rel["floor"] = True; i += 2
+            case "height":
+                rel["height"] = _num(t[i + 1]); i += 2
+            case "at":
+                rel["at"] = (_num(t[i + 1]), _num(t[i + 2]), _num(t[i + 3])); i += 4
+            case tok:
+                raise Unknown("cannot read '%s' in the relation" % tok)
+    match rel["verb"]:
+        case "beside" if rel["flush"] is None:
+            raise Unknown("beside needs an edge: beside P front|back|left|right")
+        case "beside":
+            rel["touching"] = rel["touching"] or rel["gap"] == 0.0
+        case "in" if not (rel["floor"] or rel["height"] is not None or rel["at"]):
+            raise Unknown("in root needs: on floor | height H | at X Y Z")
+        case _:
+            pass
+    return rel
 
 
-def resolve(rel: dict, parent_size: tuple[float, float, float] | None, child_size: tuple[float, float, float]) -> tuple[float, float, float]:
-    """The child's centre offset in the parent's frame (or in root)."""
+def resolve(rel: dict, parent_size, child_size) -> tuple[float, float, float]:
+    """The child's centre offset in the parent's frame (or in root). Boxes only."""
     cx, cy, cz = child_size
     half = (cx / 2, cy / 2, cz / 2)
-    out = [0.0, 0.0, 0.0]
     match rel["verb"]:
         case "in":
             match (rel["floor"], rel["height"], rel["at"]):
                 case (True, _, _):
                     return (0.0, 0.0, cz / 2)
                 case (_, h, _) if h is not None:
-                    return (0.0, 0.0, float(h) - cz / 2)
+                    return (0.0, 0.0, h - cz / 2)
                 case (_, _, at) if at is not None:
-                    return tuple(float(v) for v in at)
+                    return (float(at[0]), float(at[1]), float(at[2]))
                 case _:
                     raise Unknown("in root needs: on floor | height H | at X Y Z")
         case "under" | "on" | "beside":
@@ -62,24 +106,36 @@ def resolve(rel: dict, parent_size: tuple[float, float, float] | None, child_siz
                 raise Unknown("the parent's size is not known yet")
             px, py, pz = parent_size
             phalf = (px / 2, py / 2, pz / 2)
-            sign = -1.0 if rel["verb"] == "under" else 1.0
-            gap = rel["gap"]
+            out = [0.0, 0.0, 0.0]
             if rel["verb"] == "beside":
-                ax, sg = EDGES[rel["flush"]] if rel["flush"] in EDGES else (1, -1)
-                out[ax] = sg * (phalf[ax] + half[ax] + gap)
+                ax, sg = EDGES[rel["flush"]]
+                out[ax] = sg * (phalf[ax] + half[ax] + rel["gap"])
                 if rel["flush2"] in EDGES:
                     ax2, sg2 = EDGES[rel["flush2"]]
-                    out[ax2] = sg2 * (phalf[ax2] - half[ax2] - rel["inset"])
-                return tuple(out)
-            out[2] = sign * (phalf[2] + half[2] + gap)
-            if rel["flush"] in EDGES:
-                ax, sg = EDGES[rel["flush"]]
-                out[ax] = sg * (phalf[ax] - half[ax] - rel["inset"])
-            return tuple(out)
+                    out[ax2] = sg2 * (phalf[ax2] - half[ax2] - rel["inset2"])
+                match (rel["floor"], rel["height"]):
+                    case (True, _):
+                        out[2] = cz / 2
+                    case (_, h) if h is not None:
+                        out[2] = h - cz / 2
+                    case _:
+                        out[2] = 0.0
+                return (out[0], out[1], out[2])
+            sign = -1.0 if rel["verb"] == "under" else 1.0
+            out[2] = sign * (phalf[2] + half[2] + rel["gap"])
+            for edge, inset in ((rel["flush"], rel["inset"]), (rel["flush2"], rel["inset2"])):
+                if edge in EDGES:
+                    ax, sg = EDGES[edge]
+                    out[ax] = sg * (phalf[ax] - half[ax] - inset)
+            return (out[0], out[1], out[2])
         case _:
             raise Unknown("unknown verb %s" % rel["verb"])
 
 
-VOCAB = """RELATIONS (answer exactly one):
-under P | on P | under P flush EDGE [inset N] | on P flush EDGE [inset N] | beside P EDGE touching | beside P EDGE touching flush EDGE2 | in root on floor | in root height H | in root at X Y Z   (optional suffix: gap N)
-EDGE is front (-y) back (+y) left (-x) right (+x). A box's frame is its centre; its size must be answered first."""
+VOCAB = ("RELATIONS, answer exactly one:\n"
+         "under P  |  on P  |  under P EDGE1 [inset N] EDGE2 [inset2 M]  |  on P EDGE1 [inset N] EDGE2 [inset2 M]  |  "
+         "beside P EDGE touching [on floor | height H]  |  beside P EDGE touching EDGE2  |  in root on floor  |  in root height H  |  in root at X Y Z\n"
+         "(optional at the end: gap N). EDGE is front back left right (front is -y, the user's side). "
+         "A box's frame is its centre; under = below the parent touching it; an edge after the parent = the child's outer face level with that edge "
+         "of the parent (two edges place a corner: 'under seat front left inset 20'); inset N = that face N mm inside; height H = the part's top at z H; "
+         "on floor = the part stands on the floor. beside P EDGE touching = next to P, face to face; give it on floor or height H.")

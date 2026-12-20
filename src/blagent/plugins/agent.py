@@ -141,6 +141,14 @@ TOOLS = [
             "new_text": {"type": "string", "description": "the replacement"}},
             "required": ["name", "old_text", "new_text"]}}},
     {"type": "function", "function": {
+        "name": "design",
+        "description": "THE BUILD PROTOCOL (docs/BUILD_PROTOCOL.md): answer Q2 the part tree and Q3/Q4 every leaf's residence and size with a source; this tool checks the answers (refusing the leaf and the missing question) and writes the pack, then runs the cycle and returns its numbers. tree: lines 'name = child + child' (a group) or 'name = box' / 'name = revolve' (a leaf). residences: one line per leaf 'LEAF in PARENT at DX DY DZ size SX SY SZ KIND \"cite\"' (PARENT is a leaf or root; a box frame is its centre) or 'LEAF in PARENT at DX DY DZ size profile R Z R Z ... KIND \"cite\"' (a revolved profile; its frame is the base plane); add 'gap N' before KIND for a clearance. KIND: MEASURED | DERIVED | OWNER | STANDARD.",
+        "parameters": {"type": "object", "properties": {
+            "name": {"type": "string", "description": "the pack name (lowercase, digits, underscore)"},
+            "tree": {"type": "string", "description": "Q2: the decomposition, one line per part"},
+            "residences": {"type": "string", "description": "Q3+Q4: one line per leaf: parent, offset, size, source, citation"}},
+            "required": ["name", "tree", "residences"]}}},
+    {"type": "function", "function": {
         "name": "run_cycle",
         "description": "Build and measure a pack you wrote: runs `blagent cycle` (assemble, compile, make round with every gate). Returns the round verdict (PASS/FAIL), clashes, floating parts, every failing seat with its measured gap, the gates, and the path of the full JSON.",
         "parameters": {"type": "object", "properties": {
@@ -310,6 +318,18 @@ def tool_exec(call: dict, log: dict, out: Path) -> str:
         (out / ("pack_%s_%03d.isa" % (args["name"], len(log["tools"]) + 1))).write_text(text)
         log["tools"].append({"tool": "write_pack", "name": args["name"], "bytes": len(text)})
         return "wrote %s (%d bytes, %d lines)" % (p.relative_to(ROOT), len(text), text.count("\n"))
+    if fn == "design":
+        from blagent.plugins.design import design, Refused
+        try:
+            d = design(args.get("name", ""), args.get("tree", ""), args.get("residences", ""))
+        except Refused as e:
+            log["tools"].append({"tool": "design", "name": args.get("name"), "refused": str(e)})
+            return "DESIGN REFUSED (answer the question, call design again): %s" % e
+        p = _pack_path(args.get("name", ""))
+        (out / ("pack_%s_%03d.isa" % (args["name"], len(log["tools"]) + 1))).write_text(d["text"])
+        ok, lines = cycle_lines(p)
+        log["tools"].append({"tool": "design", "name": args["name"], "leaves": d["leaves"], "seats": d["seats"], "pass": ok, "cycle": lines})
+        return "design ok: %d leaves, %d seats -> %s\n%s" % (d["leaves"], d["seats"], d["pack"], lines)
     if fn == "patch_pack":
         p = _pack_path(args.get("name", ""))
         if p is None or not p.exists():

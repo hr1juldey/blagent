@@ -824,10 +824,16 @@ def make(program: str, port: int = 9841, sheet: str | None = None, views=None, s
         out["chain_axis"] = {"declared": True, "chain_top_z_mm": round(chain_hi * 1000.0, 1),
                              "station_x_span_mm": round((x_hi - x_lo) * 1000.0, 1),
                              "threshold_mm": round(thr * 1000.0, 1), "ok": chain_ok}
+    # DEFECT 1 (ledger 21 Dec 2026, found by the gearbox dry run on a chair): the verdict ignored
+    # interpenetration and floating parts. A part touching nothing fails unless a declared contact
+    # (a pin-mediated pair, a joint) holds it; any exact clash fails.
+    held = {name.lower() for pair in (out.get("contacts") or {}) for name in str(pair).split("|")}
+    out["floating_unheld"] = [f for f in (out.get("floating") or []) if f.split(": ", 1)[-1].lower() not in held]
     gates_ok = (not out.get("contact_failures") and not out.get("seat_failures")
                 and all(v.get("ok") for v in (out.get("axis") or {}).values())
                 and all(v.get("ok") for v in (out.get("profile") or {}).values()) and chain_ok
-                and all(v.get("ok") for v in (out.get("face_proof") or {}).values()))
+                and all(v.get("ok") for v in (out.get("face_proof") or {}).values())
+                and not out["floating_unheld"] and not out.get("exact"))
     out["round"] = "PASS" if gates_ok else "FAIL"
     out["gate_failures"] = {"contacts": out.get("contact_failures"), "seats": out.get("seat_failures"),
                             "axis": [k for k, v in (out.get("axis") or {}).items() if not v.get("ok")],

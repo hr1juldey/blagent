@@ -1,0 +1,569 @@
+"""THE GEARBOX: the build engine as a state machine (docs/BUILD_ENGINE_STATE_MAP.md).
+
+Custody (the Rust lesson): the run owns STATE; the model only ever receives a frozen borrow (the
+facts of one question) and returns one typed line, which is moved into the state or refused. One
+writer per step: the inbox is drained at the boundary BEFORE the oracle is called. The transcript
+is append-only with parent ids; the ledger line is the destructor, written on every exit.
+
+Tables are data: RULE, QUESTION, MENU, VALIDATE, FALLBACK, APPLY, ADVANCE. The transition is one
+match on (step, event); no step has an outcome that is not written in the state map.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+from collections import deque
+from dataclasses import asdict, dataclass, field
+from enum import Enum
+from pathlib import Path
+
+from . import relations
+from .agent import chat, cycle_lines
+from .design import Refused, design
+
+ROOT = Path(__file__).resolve().parents[3]
+NUM = r"-?\d+(?:\.\d+)?"
+KINDS = ("MEASURED", "DERIVED", "OWNER", "STANDARD")
+PRIMITIVES = {"box": "box", "revolve": "revolve"}
+JUNK = {"child", "children", "part", "parts", "kids", "a", "an", "the", "and", "of"}
+SYNONYMS = {"cube": "box", "block": "box", "plank": "box", "panel": "box", "slab": "box", "bar": "box",
+            "cylinder": "revolve", "disc": "revolve", "disk": "revolve", "ring": "revolve", "tube": "revolve",
+            "cone": "revolve", "sphere": "revolve", "ball": "revolve", "torus": "revolve", "bowl": "revolve", "lathe": "revolve"}
+MAX_ASKS, MAX_PATCH, MAX_LEAVES, MAX_DEPTH, MAX_BREADTH = 3, 6, 40, 3, 6
+SIZE_RE = re.compile(r"size\s+(profile\s+)?((?:%s\s*){3,})\s+(MEASURED|DERIVED|OWNER|STANDARD)\s+\"([^\"]+)\"" % NUM)
+NAME_RE = re.compile(r"^\s*(?:what is\s+)?([a-z][a-z0-9_]*)\s*(?:is|=|:)\s*(.+?)\s*$", re.I)
+
+
+class Phase(str, Enum):
+    VIEW = "view"; WHAT = "what"; DEFINE = "define"; SIZE = "size"; RESIDE = "reside"; TRANS = "trans"
+    MEASURE = "measure"; PATCH = "patch"
+    DONE_PASS = "DONE_PASS"; DONE_FAIL = "DONE_FAIL"; DONE_REFUSED = "DONE_REFUSED"; DONE_ERROR = "DONE_ERROR"
+    DONE_ABORT = "DONE_ABORT"; DONE_SPEC = "DONE_SPEC"; DONE_BUDGET = "DONE_BUDGET"; DONE_MODEL = "DONE_MODEL"
+
+
+class Event(str, Enum):
+    VALID = "E1"; OFFMENU = "E3"; MALFORMED = "E2"; EMPTY = "E4"; MODELERROR = "E5"; INBOX = "E6"; OK = "E7"
+
+
+ORACLE = (Phase.VIEW, Phase.WHAT, Phase.DEFINE, Phase.SIZE, Phase.RESIDE, Phase.PATCH)
+
+
+@dataclass
+class Slot:
+    kind: str            # view | root | node | size | rel | patch_rel | patch_size | patch_tree | stop
+    key: str             # the target (part or leaf name)
+    value: object
+    src: str             # oracle | inbox | fallback
+
+
+@dataclass
+class State:
+    object: str
+    name: str
+    numbers: str = ""
+    image: str | None = None
+    front: str = "-y"
+    pic_view: str = ""
+    root: str = ""
+    nodes: dict = field(default_factory=dict)      # name -> [children] | 'box' | 'revolve'
+    order: list = field(default_factory=list)
+    sizes: dict = field(default_factory=dict)      # leaf -> {"vals", "kind", "src", "cite"}
+    rels: dict = field(default_factory=dict)       # leaf -> relation line
+    cycle: dict = field(default_factory=dict)
+    attempts: dict = field(default_factory=dict)
+    patches: int = 0
+    turns: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    fallbacks: list = field(default_factory=list)
+    notes: list = field(default_factory=list)
+    max_turns: int = 80
+
+    def root_hint(self) -> str:
+        return re.sub(r"[^a-z0-9]+", "_", self.object.lower()).strip("_") or "object"
+
+    def hash(self) -> str:
+        return hashlib.sha1(json.dumps(asdict(self), sort_keys=True, default=str).encode()).hexdigest()[:12]
+
+    # ---- pure views of the state (the frozen borrows)
+    def leaves(self) -> list:
+        return [n for n in self.order if isinstance(self.nodes.get(n), str)]
+
+    def pending(self) -> list:
+        named = [c for n in self.order if isinstance(self.nodes[n], list) for c in self.nodes[n]]
+        return [c for c in dict.fromkeys(named) if c not in self.nodes]
+
+    def depth_of(self, name: str) -> int:
+        d, cur = 1, name
+        while cur != self.root:
+            cur = next((p for p in self.order if isinstance(self.nodes[p], list) and cur in self.nodes[p]), self.root)
+            d += 1
+        return d
+
+    def group_of(self, leaf: str) -> str:
+        return next((p for p in self.order if isinstance(self.nodes[p], list) and leaf in self.nodes[p]), self.root)
+
+    def extent(self, leaf: str) -> tuple:
+        v = self.sizes[leaf]["vals"]
+        return (v[0], v[1], v[2]) if self.sizes[leaf]["kind"] == "box" else (2 * max(v[0::2]), 2 * max(v[0::2]), max(v[1::2]) - min(v[1::2]))
+
+    def fmt(self, t: tuple) -> str:
+        return "x".join("%g" % x for x in t)
+
+    def sized_parents(self, leaf: str) -> list:
+        return [l for l in self.leaves() if l != leaf and l in self.sizes]
+
+
+# --------------------------------------------------------------------------- the question tables (data)
+RULE = {
+    Phase.VIEW: "You build one object in a 3D engine by answering questions in ONE line each. No preamble.",
+    Phase.WHAT: "Decompose the object into 2 to 6 named parts. ONE line exactly: name = part + part + ...",
+    Phase.DEFINE: "Classify one part. If the engine has it as a primitive: part = box (a flat, square or rectangular solid) or part = revolve (a disc, ring, tube, cone, sphere, torus). Otherwise decompose it into 2 to 6 named parts: part = child + child. ONE line.",
+    Phase.SIZE: "Size one part in millimetres. ONE line exactly: size sx sy sz KIND \"citation\"  (round part: size profile r z r z ... KIND \"citation\"). KIND: " + " | ".join(KINDS) + ".",
+    Phase.RESIDE: "Place one part on its parent with ONE relation line from the vocabulary given. Nothing else.",
+    Phase.PATCH: "A measured gate failed. Give the ONE corrected line: a relation line, or a size line, or 'part = child + child', or 'stop' if the task itself is impossible. ONE line.",
+}
+
+
+def q_view(s: State) -> str:
+    q = "Object: %s. From where are you looking? ONE line: front +y or front -y (floor is z 0, the object is centred on x 0)." % s.object
+    return q + ("  The picture shows the object; add which view: front | top | side | three-quarter." if s.image else "")
+
+
+def q_what(s: State) -> str:
+    return "What is %s? ONE line naming 2 to 6 parts by their own names, for example a table = top + leg_fl + leg_fr + leg_rl + leg_rr" % s.object
+
+
+def q_define(s: State) -> str:
+    p = s.pending()[0]
+    return "What is %s? (defined: %s)  ONE line: %s = box | %s = revolve | %s = part + part (parts by their own names)" % (p, ", ".join(s.order), p, p, p)
+
+
+def q_size(s: State) -> str:
+    leaf = next(l for l in s.leaves() if l not in s.sizes)
+    q = "How long is the part '%s' (a %s of the %s)? ONE line: size sx sy sz KIND \"citation\"" % (leaf, s.nodes[leaf], s.group_of(leaf))
+    q += "  (round: size profile r z r z ... KIND \"citation\")" if s.nodes[leaf] == "revolve" else ""
+    q += "\nKnown numbers: " + s.numbers if s.numbers else ""
+    q += "\nThe picture shows the object: proportions may be MEASURED; absolute sizes are OWNER or STANDARD." if s.image else ""
+    return q
+
+
+def q_reside(s: State) -> str:
+    leaf = next(l for l in s.leaves() if l not in s.rels)
+    cands = ["root (the floor)"] if leaf == s.leaves()[0] else ["root"] + ["%s %s" % (p, s.fmt(s.extent(p))) for p in s.sized_parents(leaf)]
+    return "How does the part '%s' (%s) sit? Parents: %s.\n%s" % (leaf, s.fmt(s.extent(leaf)), "; ".join(cands), relations.VOCAB)
+
+
+def q_patch(s: State) -> str:
+    fails = [l for l in s.cycle.get("report", "").splitlines() if re.search(r"clash|floating|seat|FAIL|gap|cycle", l, re.I)]
+    named = sorted({n for l in s.leaves() for n in [l] if any(l in f for f in fails)}) or s.leaves()[:6]
+    return "Measured (mm):\n%s\nCurrent lines:\n%s\nWhich ONE line is wrong? Give the corrected line alone, in the same form as above (a relation line such as 'post_l beside leg_rl back touching height 900', or 'size 420 420 25 OWNER \"cite\"', or 'part = box', or 'stop')." % (
+        "\n".join(fails[:10]), "\n".join("%s: %s | %s %s" % (l, s.rels.get(l, ""), s.fmt(s.extent(l)) if l in s.sizes else "", s.sizes.get(l, {}).get("src", "")) for l in named))
+
+
+QUESTION = {Phase.VIEW: q_view, Phase.WHAT: q_what, Phase.DEFINE: q_define, Phase.SIZE: q_size, Phase.RESIDE: q_reside, Phase.PATCH: q_patch}
+
+
+def _names(rhs: str) -> list:
+    return [c.strip().lower() for c in re.split(r"\+|,|>| and ", rhs.lower()) if c.strip()]
+
+
+def _line(answer: str) -> str:
+    for l in answer.splitlines():
+        l = l.strip().strip("`").strip()
+        if l and not l.startswith("#"):
+            return l
+    return ""
+
+
+# --------------------------------------------------------------------------- validators: answer -> (Event, Slot, note)
+def v_view(s, a):
+    m = re.search(r"front\s*([+-])y", a, re.I)
+    pic = re.search(r"\b(front|top|side|three-quarter|three quarter|3/4)\b", a, re.I)
+    return (Event.VALID, Slot("view", "front", {"front": ("-y", "+y")[m.group(1) == "+"], "pic": (pic.group(1).lower() if pic else "")}, "oracle"), "") if m else \
+           (Event.MALFORMED, None, "no 'front +y' or 'front -y' in the line")
+
+
+def v_what(s, a):
+    m = NAME_RE.match(a)
+    if not m:
+        return Event.MALFORMED, None, "no 'name = ...' line"
+    root, kids = m.group(1).lower(), m.group(2).strip().lower().rstrip(".")
+    if kids in PRIMITIVES or kids in SYNONYMS:
+        return Event.VALID, Slot("root", root, {"kids": [root + "_body"], "leaf": SYNONYMS.get(kids, kids)}, "oracle"), "the object itself is a primitive; one leaf"
+    names = [re.sub(r"[^a-z0-9_]", "_", n) for n in _names(kids)]
+    names = [n for n in dict.fromkeys(names) if n and n not in JUNK][:MAX_BREADTH]
+    note = "" if 2 <= len(names) <= MAX_BREADTH else ("one part: a single-leaf object" if len(names) == 1 else "no parts read")
+    return (Event.VALID, Slot("root", root, {"kids": names}, "oracle"), note) if names else (Event.MALFORMED, None, note)
+
+
+def v_define(s, a):
+    p = s.pending()[0]
+    m = NAME_RE.match(a)
+    if not m or m.group(1).lower() != p:
+        return Event.MALFORMED, None, "the line must start with '%s ='" % p
+    rhs = m.group(2).strip().lower().rstrip(".")
+    if rhs in PRIMITIVES or rhs in SYNONYMS:
+        return Event.VALID, Slot("node", p, SYNONYMS.get(rhs, rhs), "oracle"), ""
+    if s.depth_of(p) >= MAX_DEPTH:
+        return Event.OFFMENU, None, "depth limit: %s is forced to box" % p
+    kids = [re.sub(r"[^a-z0-9_]", "_", n) for n in _names(rhs)]
+    junk = [k for k in kids if k in JUNK]
+    kids = [k for k in dict.fromkeys(kids) if k and k not in JUNK][:MAX_BREADTH]
+    dup = [k for k in kids if k in s.nodes or k == p]
+    if junk:
+        return Event.OFFMENU, None, "'%s' is the template's word, not a part's name: name the parts (leg_fl, seat, ...)" % ", ".join(dict.fromkeys(junk))
+    if dup:
+        return Event.OFFMENU, None, "names are unique: %s is already defined" % ", ".join(dup)
+    if not kids:
+        return Event.OFFMENU, None, "'%s' is not a primitive (box | revolve) and names no parts" % rhs
+    if len(s.leaves()) + sum(1 for k in kids if k not in s.nodes) > MAX_LEAVES:
+        return Event.OFFMENU, None, "leaf limit %d: %s is forced to box" % (MAX_LEAVES, p)
+    return Event.VALID, Slot("node", p, kids, "oracle"), "" if len(kids) >= 2 else "a group of one"
+
+
+def v_size(s, a):
+    leaf = next(l for l in s.leaves() if l not in s.sizes)
+    m = SIZE_RE.search(a)
+    if not m:
+        return Event.MALFORMED, None, "no 'size sx sy sz KIND \"citation\"' line"
+    vals = [float(v) for v in m.group(2).split()]
+    kind = "revolve" if (m.group(1) or s.nodes[leaf] == "revolve") else "box"
+    src, cite = m.group(3), m.group(4)
+    match (kind, len(vals), min(vals), src):
+        case ("box", 3, _, _) if min(vals) > 0:
+            pass
+        case ("revolve", n, _, _) if n >= 4 and n % 2 == 0 and min(vals) >= 0:
+            pass
+        case (_, _, _, "MEASURED") if not s.image:
+            return Event.OFFMENU, None, "no picture: MEASURED needs one; use OWNER or STANDARD"
+        case ("revolve", n, _, _) if n % 2:
+            return Event.OFFMENU, None, "a profile is (r z) pairs: an even count, got %d" % n
+        case _:
+            return Event.OFFMENU, None, "sizes must be positive" if min(vals) <= 0 else "a box has exactly three sizes"
+    return Event.VALID, Slot("size", leaf, {"vals": vals, "kind": kind, "src": src, "cite": cite}, "oracle"), ""
+
+
+def v_reside(s, a):
+    leaf = next(l for l in s.leaves() if l not in s.rels)
+    try:
+        rel = relations.parse(a)
+    except relations.Unknown as e:
+        return Event.MALFORMED, None, "not a relation line: %s" % e
+    match (rel["verb"], rel["parent"], leaf):
+        case ("in", "root", _):
+            return Event.VALID, Slot("rel", leaf, a.lower(), "oracle"), ""
+        case ("in", p, _) if p != "root":
+            return Event.OFFMENU, None, "'in' takes root only"
+        case (_, p, l) if p == l:
+            return Event.OFFMENU, None, "a part cannot reside in itself"
+        case (_, p, _) if p != "root" and p not in s.sizes:
+            return Event.OFFMENU, None, "parent %s is not a sized part; parents: %s" % (p, ", ".join(s.sized_parents(leaf)))
+        case _:
+            return Event.VALID, Slot("rel", leaf, a.lower(), "oracle"), ""
+
+
+def v_patch(s, a):
+    if re.match(r"^\s*(stop|spec( is)? wrong|impossible)", a, re.I):
+        return Event.VALID, Slot("stop", "", a, "oracle"), ""
+    m = SIZE_RE.search(a)
+    if m and re.match(r"^\s*([a-z][a-z0-9_]*)\s+size\b", a, re.I):
+        leaf = re.match(r"^\s*([a-z][a-z0-9_]*)\s+size\b", a, re.I).group(1)
+        vals = [float(v) for v in m.group(2).split()]
+        if leaf in s.sizes and ((len(vals) == 3) or (len(vals) >= 4 and len(vals) % 2 == 0)):
+            return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": "revolve" if m.group(1) else "box", "src": m.group(3), "cite": m.group(4)}, "oracle"), ""
+        return Event.OFFMENU, None, "not a sized leaf or a bad size: %s" % leaf
+    owner = next((l for l in sorted(s.rels, key=len, reverse=True) if a.lower().startswith(l + " ")), None)
+    try:
+        rel = relations.parse(a[len(owner) + 1:] if owner else a)
+    except relations.Unknown:
+        rel = None
+    if rel and owner and (rel["parent"] == "root" or rel["parent"] in s.sizes) and (rel["verb"] != "in" or rel["parent"] == "root"):
+        return Event.VALID, Slot("patch_rel", owner, a[len(owner) + 1:].lower(), "oracle"), ""
+    m = NAME_RE.match(a)
+    if m and m.group(1).lower() in s.nodes:
+        rhs = m.group(2).strip().lower()
+        if rhs in PRIMITIVES or rhs in SYNONYMS:
+            return Event.VALID, Slot("patch_tree", m.group(1).lower(), SYNONYMS.get(rhs, rhs), "oracle"), ""
+        kids = [k for k in dict.fromkeys(re.sub(r"[^a-z0-9_]", "_", n) for n in _names(rhs)) if k not in JUNK]
+        if not kids:
+            return Event.MALFORMED, None, "no parts read after '='"
+        return Event.VALID, Slot("patch_tree", m.group(1).lower(), kids[:MAX_BREADTH], "oracle"), ""
+    return Event.MALFORMED, None, "not a relation, a size, a tree line or 'stop'"
+
+
+VALIDATE = {Phase.VIEW: v_view, Phase.WHAT: v_what, Phase.DEFINE: v_define, Phase.SIZE: v_size, Phase.RESIDE: v_reside, Phase.PATCH: v_patch}
+
+
+# --------------------------------------------------------------------------- fallbacks (pure): state -> Slot
+def f_view(s): return Slot("view", "front", {"front": "-y", "pic": ""}, "fallback")
+def f_what(s): return Slot("root", s.root_hint(), {"kids": [s.root_hint() + "_body"], "leaf": "box"}, "fallback")
+def f_define(s): p = s.pending()[0]; return Slot("node", p, "box", "fallback")
+def f_size(s): leaf = next(l for l in s.leaves() if l not in s.sizes); return Slot("size", leaf, {"vals": [100.0, 100.0, 100.0], "kind": "box", "src": "OWNER", "cite": "fallback: no size parsed"}, "fallback")
+def f_reside(s):
+    leaf = next(l for l in s.leaves() if l not in s.rels)
+    base = leaf == s.leaves()[0]
+    return Slot("rel", leaf, "in root on floor" if base else "on %s" % s.leaves()[0], "fallback")
+def f_patch(s): return Slot("stop", "", "stop: patches exhausted on malformed lines", "fallback")
+
+
+FALLBACK = {Phase.VIEW: f_view, Phase.WHAT: f_what, Phase.DEFINE: f_define, Phase.SIZE: f_size, Phase.RESIDE: f_reside, Phase.PATCH: f_patch}
+
+
+# --------------------------------------------------------------------------- apply (the only writers) and advance
+def a_view(s, sl): s.front, s.pic_view = sl.value["front"], sl.value["pic"]
+def a_root(s, sl): s.root = sl.key; s.nodes[sl.key] = sl.value.get("leaf", sl.value["kids"]); s.order = [sl.key]
+def a_node(s, sl): s.nodes[sl.key] = sl.value; s.order.append(sl.key)
+def a_size(s, sl): s.sizes[sl.key] = sl.value
+def a_rel(s, sl): s.rels[sl.key] = sl.value
+def a_patch_size(s, sl): s.sizes[sl.key] = sl.value
+def a_patch_rel(s, sl): s.rels[sl.key] = sl.value
+def a_patch_tree(s, sl):
+    s.nodes[sl.key] = sl.value
+    s.order += [c for c in (sl.value if isinstance(sl.value, list) else []) if c not in s.order]
+    for l in list(s.sizes):
+        if l not in s.leaves():
+            del s.sizes[l]; s.rels.pop(l, None)
+def a_stop(s, sl): s.notes.append("oracle: " + sl.value)
+
+
+APPLY = {"view": a_view, "root": a_root, "node": a_node, "size": a_size, "rel": a_rel, "patch_size": a_patch_size,
+         "patch_rel": a_patch_rel, "patch_tree": a_patch_tree, "stop": a_stop}
+
+
+def n_view(s): return Phase.WHAT
+def n_what(s): return Phase.DEFINE if s.pending() else Phase.SIZE
+def n_define(s): return Phase.DEFINE if s.pending() else Phase.SIZE
+def n_size(s): return Phase.SIZE if len(s.sizes) < len(s.leaves()) else Phase.RESIDE
+def n_reside(s): return Phase.RESIDE if len(s.rels) < len(s.leaves()) else Phase.TRANS
+def n_patch(s): return Phase.DONE_SPEC if s.notes and s.notes[-1].startswith("oracle: stop") else Phase.TRANS
+
+
+ADVANCE = {Phase.VIEW: n_view, Phase.WHAT: n_what, Phase.DEFINE: n_define, Phase.SIZE: n_size, Phase.RESIDE: n_reside, Phase.PATCH: n_patch}
+
+
+def residence_cycle(s: State) -> list:
+    """I2: the first loop of 'in' relations, as a list of leaf names (empty when acyclic)."""
+    graph = {l: relations.parse(r)["parent"] for l, r in s.rels.items()}
+    graph = {l: p for l, p in graph.items() if p != "root"}
+    seen, stack = set(), []
+    def walk(n):
+        if n in stack:
+            return stack[stack.index(n):] + [n]
+        if n in seen:
+            return []
+        seen.add(n); stack.append(n)
+        return walk(graph[n]) if n in graph else []
+    for l in graph:
+        loop = walk(l)
+        if loop:
+            return loop
+        stack.clear()
+    return []
+
+
+TARGET = {Phase.VIEW: lambda s: "front", Phase.WHAT: lambda s: "root", Phase.DEFINE: lambda s: (s.pending() or [""])[0],
+          Phase.SIZE: lambda s: ([l for l in s.leaves() if l not in s.sizes] or [""])[0],
+          Phase.RESIDE: lambda s: ([l for l in s.leaves() if l not in s.rels] or [""])[0], Phase.PATCH: lambda s: "patch"}
+
+
+# --------------------------------------------------------------------------- the run
+class Run:
+    def __init__(self, state: State, out: Path, model_url: str, model: str, image: str | None = None,
+                 thinking: str = "budget", thinking_budget: int = 4096, api_key_env: str | None = None, max_tokens: int = 1200):
+        self.s, self.out, self.model_url, self.model, self.image = state, out, model_url, model, image
+        self.thinking, self.thinking_budget, self.api_key_env, self.max_tokens = thinking, thinking_budget, api_key_env, max_tokens
+        self.phase = Phase.VIEW
+        self.inbox: deque = deque()
+        self.events: list = []
+        self.parent: str | None = None
+        self.t0 = time.time()
+
+    def emit(self, event: Event, slot: Slot | None, note: str, seconds: float = 0.0, usage: dict | None = None) -> None:
+        row = {"i": len(self.events), "parent": self.parent, "step": self.phase.value, "event": event.value, "slot": asdict(slot) if slot else None,
+               "note": note, "state": self.s.hash(), "seconds": round(seconds, 2), "usage": usage or {}}
+        self.parent = "%s:%d" % (row["state"], row["i"])
+        self.events.append(row)
+        with (self.out / "transcript.jsonl").open("a") as f:
+            f.write(json.dumps(row, default=str) + "\n")
+
+    def target(self) -> str:
+        s = self.s
+        return TARGET[self.phase](s)
+
+    def ask(self) -> tuple[str, dict, float]:
+        hint = s_hint = (self.s.notes[-1][7:] if self.s.notes and self.s.notes[-1].startswith("retry ") else "")
+        q = QUESTION[self.phase](self.s) + ("\nYour last answer was refused: %s Answer again, ONE line, in the exact form." % hint if hint else "")
+        messages = [{"role": "system", "content": RULE[self.phase]}, {"role": "user", "content": q}]
+        t = time.time()
+        msg, usage = chat(self.model_url, self.model, messages, self.image if self.phase in (Phase.VIEW, Phase.SIZE) else None,
+                          self.max_tokens, None, self.thinking_budget, self.api_key_env, self.thinking)
+        self.s.turns += 1
+        self.s.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+        self.s.completion_tokens += int(usage.get("completion_tokens") or 0)
+        return (msg.get("content") or "").strip(), usage, time.time() - t
+
+    def step(self) -> Phase:
+        """One step of the gearbox: inbox at the boundary, then the oracle or the engine, then the table."""
+        s = self.s
+        match self.phase:
+            case Phase.TRANS:
+                loop = residence_cycle(s)
+                if loop:
+                    s.cycle = {"round": "FAIL", "report": "residence cycle: " + " in ".join(loop)}
+                    s.notes.append("I2 loop: " + " in ".join(loop))
+                    self.emit(Event.OK, None, "I2 residence cycle", 0.0)
+                    return Phase.PATCH if s.patches < MAX_PATCH else Phase.DONE_FAIL
+                lines = self.residence_lines()
+                try:
+                    d = design(s.name, self.tree_text(), "\n".join(lines))
+                except Refused as e:
+                    s.cycle = {"round": "DESIGN REFUSED", "report": str(e), "refused": True}
+                    self.emit(Event.OK, None, "design refused: %s" % e)
+                    return Phase.DONE_REFUSED
+                (self.out / "pack.isa").write_text(d["text"])
+                self.emit(Event.OK, None, "pack written: %d leaves %d seats" % (d["leaves"], d["seats"]))
+                return Phase.MEASURE
+            case Phase.MEASURE:
+                t = time.time()
+                err = ""
+                for attempt in (1, 2):
+                    try:
+                        ok, report = cycle_lines(ROOT / "src/blagent/isa/packs" / ("%s_pack.isa" % s.name))
+                        s.cycle = {"round": "PASS" if ok else "FAIL", "report": report, "refused": False}
+                        self.emit(Event.OK, None, "cycle %s" % s.cycle["round"], time.time() - t)
+                        return Phase.DONE_PASS if ok else (Phase.PATCH if s.patches < MAX_PATCH else Phase.DONE_FAIL)
+                    except Exception as e:   # the engine failed, not the model: one retry, then DONE_ERROR
+                        err = repr(e)[:300]
+                s.cycle = {"round": "ERROR", "report": err}
+                self.emit(Event.OK, None, "engine error twice: %s" % err, time.time() - t)
+                return Phase.DONE_ERROR
+            case Phase.DONE_PASS | Phase.DONE_FAIL | Phase.DONE_REFUSED | Phase.DONE_ERROR | Phase.DONE_ABORT | Phase.DONE_SPEC | Phase.DONE_BUDGET | Phase.DONE_MODEL:
+                return self.phase
+            case _:
+                return self.oracle_step()
+
+    def oracle_step(self) -> Phase:
+        s, step = self.s, self.phase
+        if self.inbox:
+            msg = self.inbox.popleft()
+            match msg.get("kind", "note"):
+                case "abort":
+                    self.emit(Event.INBOX, None, "abort")
+                    return Phase.DONE_ABORT
+                case "skip":
+                    slot = FALLBACK[step](s); APPLY[slot.kind](s, slot); s.fallbacks.append(slot.key)
+                    self.emit(Event.INBOX, slot, "skipped by inbox")
+                    return ADVANCE[step](s)
+                case "override":
+                    slot = Slot(msg["slot_kind"], msg["key"], msg["value"], "inbox"); APPLY[slot.kind](s, slot)
+                    self.emit(Event.INBOX, slot, "override")
+                    return ADVANCE[step](s)
+                case _:
+                    s.notes.append("inbox: " + str(msg.get("text", ""))[:200]); self.emit(Event.INBOX, None, "note")
+        if s.turns >= s.max_turns:
+            self.emit(Event.OK, None, "turn budget")
+            return Phase.DONE_BUDGET
+        try:
+            answer, usage, secs = self.ask()
+        except Exception as e:
+            return self.retry_or(Event.MODELERROR, None, "model error: %s" % repr(e)[:120])
+        (self.out / "questions.md").open("a").write("## %s (turn %d)\nQ: %s\nA: %s\n\n" % (step.value, s.turns, QUESTION[step](s), answer))
+        if not _line(answer):
+            return self.retry_or(Event.EMPTY, None, "empty answer (finish %s)" % usage.get("finish_reason"))
+        event, slot, note = VALIDATE[step](s, _line(answer))
+        self.emit(event, slot, note, secs, usage)
+        match event:
+            case Event.VALID:
+                APPLY[slot.kind](s, slot)
+                s.patches += step is Phase.PATCH
+                return ADVANCE[step](s)
+            case Event.OFFMENU | Event.MALFORMED if step is Phase.PATCH:
+                s.patches += 1
+                return Phase.TRANS
+            case Event.OFFMENU | Event.MALFORMED:
+                return self.retry_or(event, slot, note)
+            case _:
+                return self.retry_or(Event.MALFORMED, slot, note)
+
+    def retry_or(self, event: Event, slot, note: str) -> Phase:
+        s, step = self.s, self.phase
+        key = "%s:%s" % (step.value, slot.key if slot else self.target())
+        n = s.attempts.get(key, 0) + 1
+        s.attempts[key] = n
+        if event is Event.MODELERROR and n >= MAX_ASKS:
+            return Phase.DONE_MODEL
+        if n >= MAX_ASKS:
+            slot = FALLBACK[step](s); APPLY[slot.kind](s, slot); s.fallbacks.append("%s (%s: %s)" % (slot.key, event.value, note[:80]))
+            self.emit(Event.OK, slot, "fallback after %d tries: %s" % (n, note[:120]))
+            return ADVANCE[step](s)
+        s.notes.append("retry %s: %s" % (key, note[:120]))
+        return step
+
+    def tree_text(self) -> str:
+        return "\n".join("%s = %s" % (n, " + ".join(c) if isinstance(c, list) else c) for n, c in ((r, self.s.nodes[r]) for r in self.s.order))
+
+    def residence_lines(self) -> list:
+        s, lines = self.s, []
+        for leaf in s.leaves():
+            rel = relations.parse(s.rels[leaf]); sz = s.sizes[leaf]
+            psize = s.extent(rel["parent"]) if rel["parent"] != "root" else None
+            off = relations.resolve(rel, psize, s.extent(leaf))
+            lines.append("%s in %s at %g %g %g size %s%s %s \"%s\"" % (leaf, rel["parent"], off[0], off[1], off[2], "profile " if sz["kind"] == "revolve" else "", " ".join("%g" % v for v in sz["vals"]), sz["src"], sz["cite"]))
+        return lines
+
+    def drive(self, max_turns: int) -> dict:
+        self.s.max_turns = max_turns
+        self.out.mkdir(parents=True, exist_ok=True)
+        (self.out / "transcript.jsonl").write_text("")
+        try:
+            while self.phase not in (Phase.DONE_PASS, Phase.DONE_FAIL, Phase.DONE_REFUSED, Phase.DONE_ERROR, Phase.DONE_ABORT, Phase.DONE_SPEC, Phase.DONE_BUDGET, Phase.DONE_MODEL):
+                self.phase = self.step()
+        finally:
+            summary = {"object": self.s.object, "name": self.s.name, "outcome": self.phase.value, "round": self.s.cycle.get("round"),
+                       "leaves": len(self.s.leaves()), "seats": self.s.cycle.get("seats"), "turns": self.s.turns, "patches": self.s.patches,
+                       "prompt_tokens": self.s.prompt_tokens, "completion_tokens": self.s.completion_tokens, "fallbacks": self.s.fallbacks,
+                       "minutes": round((time.time() - self.t0) / 60, 1), "tree": self.s.nodes, "relations": self.s.rels, "view": {"front": self.s.front, "picture": self.s.pic_view},
+                       "report": self.s.cycle.get("report", "")[:1500]}
+            (self.out / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
+            (self.out / "state.json").write_text(json.dumps(asdict(self.s), indent=1, default=str))
+        return summary
+
+
+
+
+# --------------------------------------------------------------------------- the command
+def add_parser(p):
+    p.add_argument("--object", required=True, help="what to build, in words: 'a chair'")
+    p.add_argument("--name", required=True)
+    p.add_argument("--numbers", default="", help="OWNER numbers from the task, shown on the size questions")
+    p.add_argument("--image", help="a reference picture, shown on the view and size questions")
+    p.add_argument("--model", default="http://127.0.0.1:8188/v1")
+    p.add_argument("--model-name", default="bonsai2.5-27b")
+    p.add_argument("--thinking", choices=["budget", "off", "low", "high", "max"], default="budget")
+    p.add_argument("--thinking-budget", type=int, default=4096)
+    p.add_argument("--api-key-env")
+    p.add_argument("--max-tokens", type=int, default=1200)
+    p.add_argument("--max-turns", type=int, default=80)
+    p.add_argument("--out")
+    p.add_argument("--ledger", help="append the summary line to this jsonl")
+
+
+def run_cli(a) -> int:
+    out = Path(a.out) if a.out else Path.home() / ".hermes/cache/scratch/make" / ("build_%s_%s" % (a.name, time.strftime("%H%M%S")))
+    s = State(object=a.object, name=a.name, numbers=a.numbers)
+    r = Run(s, out, a.model, a.model_name, a.image, a.thinking, a.thinking_budget, a.api_key_env, a.max_tokens)
+    summ = r.drive(a.max_turns)
+    if a.ledger:
+        with Path(a.ledger).open("a") as f:
+            f.write(json.dumps({k: v for k, v in summ.items() if k not in ("tree", "relations", "report")}) + "\n")
+    print(json.dumps({k: v for k, v in summ.items() if k not in ("tree", "relations", "report")}, indent=1))
+    print(summ["report"])
+    return 0 if summ["outcome"] == "DONE_PASS" else 1
+
+
+def register() -> None:
+    from blagent import extensions
+    extensions.register_command("build", add_parser, run_cli, help="the gearbox: the build protocol as a state machine; one typed line a turn")

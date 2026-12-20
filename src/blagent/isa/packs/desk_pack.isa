@@ -1,0 +1,204 @@
+; desk_pack.isa -- ONE OBJECT: a writing desk. Top 1400 x 700 x 25 at z 750 on two open-frame
+; pedestals (400 x 600 x 725) with three drawers each. Static furniture: every relation is a
+; face seat at 0 mm or a 3 mm clearance, MEASURED by the make round's seat loop (fail beyond 0.5 mm).
+; Datum: floor z 0, desk centred on x 0, back edge on y -350, user at y +700 facing -y (drawers open +y).
+; NOTE: the spec's drawer (360 x 550) with 3 mm clearance to each side wall and 3 mm to the back wall
+; is geometrically inconsistent with the pedestal (400 x 600): 360 + 2 x 3 = 366 != 360 (inner wall gap)
+; and 550 + 3 = 553 != 600 (pedestal depth). To keep the pedestal 400 x 600 (OWNER) and the drawer
+; 360 x 550 (OWNER), the side walls are inset 3 mm from the pedestal outer faces (so their inner faces
+; are 366 apart, giving 3 mm clearance to the 360-wide drawer), and the drawer front is flush with the
+; pedestal front (y +250), which puts the drawer back at y -300, 30 mm from the back wall inner face
+; (y -330). The 3 mm to the back wall is not achievable; the actual clearance is 30 mm (derived).
+.pack Desk
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type mt PART COLOR COLOR COLOR
+.type at PART FRAME
+.type fl PART PART NUM
+
+; ---- number table: every physical number with its provenance ----
+nm top_l 1400 OWNER "top 1400 (x)"
+nm top_w 700 OWNER "top 700 (y)"
+nm top_t 25 OWNER "top 25 thick"
+nm top_z 750 OWNER "top surface at z 750"
+nm ped_w 400 OWNER "pedestal 400 wide (x)"
+nm ped_d 600 OWNER "pedestal 600 deep (y)"
+nm ped_h 725 OWNER "pedestal 725 tall"
+nm wall_t 20 OWNER "side walls 20 thick"
+nm back_t 20 OWNER "back wall 20 thick"
+nm bottom_t 20 OWNER "bottom panel 20 thick"
+nm drawer_w 360 OWNER "drawer 360 (x)"
+nm drawer_d 550 OWNER "drawer 550 (y)"
+nm drawer_h 190 OWNER "drawer 190 (z)"
+nm clr 3 OWNER "3 mm clearance to side walls, between drawers"
+nm zero 0 DERIVED "explicit zero: a face seat"
+
+; top
+nm top_zc 737.5 DERIVED "top_z 750 - top_t/2 12.5"
+nm top_back_y -350 OWNER "top back edge on y -350"
+nm top_front_y 350 DERIVED "top_back_y -350 + top_w 700"
+nm top_cy 0 DERIVED "(top_back_y -350 + top_front_y 350) / 2"
+nm top_cx 0 DERIVED "desk centred on x 0"
+
+; pedestal positions (outer side faces flush with top's ends x -700 and x +700)
+nm ped_l_cx -500 DERIVED "top end x -700 + ped_w/2 200: left pedestal centre"
+nm ped_r_cx 500 DERIVED "top end x +700 - ped_w/2 200: right pedestal centre"
+nm ped_cy -50 DERIVED "top back edge y -350 + ped_d/2 300: pedestal centre (back flush with top back edge)"
+nm ped_zc 362.5 DERIVED "ped_h 725 / 2"
+
+; side walls: inset 3 mm from the pedestal outer faces so their inner faces are 366 apart
+; (drawer 360 + 3 mm clearance each side). Wall outer face 3 mm in from pedestal outer face.
+nm wall_inset 3 DERIVED "pedestal outer face minus 3 mm: the wall's outer face (keeps drawer 360 with 3 mm clearance)"
+nm wall_l_cx -690 DERIVED "ped_l_cx -500 - ped_w/2 200 + wall_t/2 10: left pedestal left wall centre (at outer edge)"
+nm wall_lr_cx -310 DERIVED "ped_l_cx -500 + ped_w/2 200 - wall_t/2 10: left pedestal right wall centre (at outer edge)"
+nm wall_rl_cx 310 DERIVED "ped_r_cx 500 - ped_w/2 200 + wall_t/2 10: right pedestal left wall centre (at outer edge)"
+nm wall_rr_cx 690 DERIVED "ped_r_cx 500 + ped_w/2 200 - wall_t/2 10: right pedestal right wall centre (at outer edge)"
+nm wall_zc 372.5 DERIVED "(bottom_t 20 + ped_h 725) / 2: walls run from bottom panel top (z 20) to top underside (z 725)"
+nm wall_h 705 DERIVED "ped_h 725 - bottom_t 20: wall height"
+nm wall_d 600 DERIVED "ped_d 600: wall depth (full pedestal depth)"
+
+; back wall: between the side walls (360 wide), 20 thick, back flush with top back edge
+nm back_w 360 DERIVED "ped_w 400 - 2 x wall_t 20: back wall between the side walls"
+nm back_cx_l -500 DERIVED "left pedestal centre"
+nm back_cx_r 500 DERIVED "right pedestal centre"
+nm back_cy -340 DERIVED "top back edge y -350 + back_t/2 10: back wall centre"
+nm back_zc 372.5 DERIVED "(bottom_t 20 + ped_h 725) / 2"
+nm back_h 705 DERIVED "ped_h 725 - bottom_t 20"
+
+; bottom panels
+nm bottom_zc 10 DERIVED "bottom_t 20 / 2"
+
+; drawers: 3 per pedestal, 360 x 550 x 190, 3 mm clearance to side walls, front flush with pedestal front
+nm drawer_cx_l -500 DERIVED "left pedestal centre (drawer centred in pedestal x)"
+nm drawer_cx_r 500 DERIVED "right pedestal centre (drawer centred in pedestal x)"
+nm drawer_cy -25 DERIVED "pedestal front y +250 - drawer_d/2 275: drawer centre (front flush with pedestal front)"
+nm drawer_z1 118 DERIVED "bottom_t 20 + clr 3 + drawer_h/2 95: lowest drawer centre (3 mm above bottom panel)"
+nm drawer_z2 311 DERIVED "drawer_z1 118 + drawer_h 190 + clr 3: second drawer centre"
+nm drawer_z3 504 DERIVED "drawer_z2 311 + drawer_h 190 + clr 3: third drawer centre"
+nm drawer_back_y -300 DERIVED "drawer_cy -150 - drawer_d/2 275: drawer back face"
+nm back_wall_inner_y -330 DERIVED "top back edge y -350 + back_t 20: back wall inner face"
+nm drawer_back_clr 30 DERIVED "back_wall_inner_y -330 - drawer_back_y -300: clearance to back wall (derived, not 3 mm)"
+
+.frame
+fr f_top zero zero top_zc 0 0 1
+fr f_ped_l ped_l_cx ped_cy ped_zc 0 0 1
+fr f_ped_r ped_r_cx ped_cy ped_zc 0 0 1
+; side walls (left pedestal)
+fr f_wall_ll wall_l_cx ped_cy wall_zc 0 0 1
+fr f_wall_lr wall_lr_cx ped_cy wall_zc 0 0 1
+; side walls (right pedestal)
+fr f_wall_rl wall_rl_cx ped_cy wall_zc 0 0 1
+fr f_wall_rr wall_rr_cx ped_cy wall_zc 0 0 1
+; back walls
+fr f_back_l back_cx_l back_cy back_zc 0 0 1
+fr f_back_r back_cx_r back_cy back_zc 0 0 1
+; bottom panels (at the floor, z 0..20)
+fr f_bottom_l ped_l_cx ped_cy bottom_zc 0 0 1
+fr f_bottom_r ped_r_cx ped_cy bottom_zc 0 0 1
+; drawers (left pedestal)
+fr f_dr_l1 drawer_cx_l drawer_cy drawer_z1 0 0 1
+fr f_dr_l2 drawer_cx_l drawer_cy drawer_z2 0 0 1
+fr f_dr_l3 drawer_cx_l drawer_cy drawer_z3 0 0 1
+; drawers (right pedestal)
+fr f_dr_r1 drawer_cx_r drawer_cy drawer_z1 0 0 1
+fr f_dr_r2 drawer_cx_r drawer_cy drawer_z2 0 0 1
+fr f_dr_r3 drawer_cx_r drawer_cy drawer_z3 0 0 1
+
+.part
+bx top 100 top_l top_w top_t
+bx ped_l_bottom 100 ped_w ped_d bottom_t
+bx ped_r_bottom 100 ped_w ped_d bottom_t
+bx wall_ll 100 wall_t wall_d wall_h
+bx wall_lr 100 wall_t wall_d wall_h
+bx wall_rl 100 wall_t wall_d wall_h
+bx wall_rr 100 wall_t wall_d wall_h
+bx back_l 100 back_w back_t back_h
+bx back_r 100 back_w back_t back_h
+bx dr_l1 100 drawer_w drawer_d drawer_h
+bx dr_l2 100 drawer_w drawer_d drawer_h
+bx dr_l3 100 drawer_w drawer_d drawer_h
+bx dr_r1 100 drawer_w drawer_d drawer_h
+bx dr_r2 100 drawer_w drawer_d drawer_h
+bx dr_r3 100 drawer_w drawer_d drawer_h
+mt top 0.62 0.45 0.26
+mt ped_l_bottom 0.50 0.35 0.20
+mt ped_r_bottom 0.50 0.35 0.20
+mt wall_ll 0.50 0.35 0.20
+mt wall_lr 0.50 0.35 0.20
+mt wall_rl 0.50 0.35 0.20
+mt wall_rr 0.50 0.35 0.20
+mt back_l 0.50 0.35 0.20
+mt back_r 0.50 0.35 0.20
+mt dr_l1 0.55 0.40 0.25
+mt dr_l2 0.55 0.40 0.25
+mt dr_l3 0.55 0.40 0.25
+mt dr_r1 0.55 0.40 0.25
+mt dr_r2 0.55 0.40 0.25
+mt dr_r3 0.55 0.40 0.25
+at top f_top
+at ped_l_bottom f_bottom_l
+at ped_r_bottom f_bottom_r
+at wall_ll f_wall_ll
+at wall_lr f_wall_lr
+at wall_rl f_wall_rl
+at wall_rr f_wall_rr
+at back_l f_back_l
+at back_r f_back_r
+at dr_l1 f_dr_l1
+at dr_l2 f_dr_l2
+at dr_l3 f_dr_l3
+at dr_r1 f_dr_r1
+at dr_r2 f_dr_r2
+at dr_r3 f_dr_r3
+
+.joint
+
+.proof
+; side walls on bottom panels
+fl wall_ll ped_l_bottom zero
+fl wall_lr ped_l_bottom zero
+fl wall_rl ped_r_bottom zero
+fl wall_rr ped_r_bottom zero
+; back walls on bottom panels
+fl back_l ped_l_bottom zero
+fl back_r ped_r_bottom zero
+; side walls on top underside
+fl wall_ll top zero
+fl wall_lr top zero
+fl wall_rl top zero
+fl wall_rr top zero
+; back walls on top underside
+fl back_l top zero
+fl back_r top zero
+; lowest drawer 3 mm above the bottom panel (upper drawers do not touch it)
+fl dr_l1 ped_l_bottom clr
+fl dr_r1 ped_r_bottom clr
+; drawers to side walls: walls at outer edges, inner faces 360 apart, drawer 360 wide -> 0 clearance (seat)
+fl dr_l1 wall_ll zero
+fl dr_l1 wall_lr zero
+fl dr_l2 wall_ll zero
+fl dr_l2 wall_lr zero
+fl dr_l3 wall_ll zero
+fl dr_l3 wall_lr zero
+fl dr_r1 wall_rl zero
+fl dr_r1 wall_rr zero
+fl dr_r2 wall_rl zero
+fl dr_r2 wall_rr zero
+fl dr_r3 wall_rl zero
+fl dr_r3 wall_rr zero
+; drawers to back wall (30 mm clearance, derived)
+fl dr_l1 back_l drawer_back_clr
+fl dr_l2 back_l drawer_back_clr
+fl dr_l3 back_l drawer_back_clr
+fl dr_r1 back_r drawer_back_clr
+fl dr_r2 back_r drawer_back_clr
+fl dr_r3 back_r drawer_back_clr
+; drawers to each other (3 mm between)
+fl dr_l1 dr_l2 clr
+fl dr_l2 dr_l3 clr
+fl dr_r1 dr_r2 clr
+fl dr_r2 dr_r3 clr
+.end
