@@ -31,6 +31,17 @@ PRIMITIVES = {"box": "box", "revolve": "revolve"}
 JUNK = {"child", "children", "part", "parts", "kids", "a", "an", "the", "and", "of", "box", "revolve", "cube"}
 
 
+ROLE_SYNONYMS = [("post", "stile", "upright", "column"), ("leg", "foot"), ("rail", "rung"), ("slat", "plank", "board"), ("top", "surface"), ("seat", "saddle"), ("arm", "armrest")]
+
+
+def _role(name: str) -> str:
+    n = name.lower()
+    for r, *syns in ROLE_SYNONYMS:
+        if any(w in n for w in [r] + syns):
+            return r
+    return n.rsplit("_", 1)[0]
+
+
 def _names(rhs: str) -> list:
     return [c.strip().lower() for c in re.split(r"\+|,|>| and ", re.sub(r"\([^)]*\)", " ", rhs.lower())) if c.strip()]
 SYNONYMS = {"cube": "box", "block": "box", "plank": "box", "panel": "box", "slab": "box", "bar": "box",
@@ -327,6 +338,9 @@ def v_define(s, a):
         return Event.OFFMENU, None, "'%s' is not a primitive (box | revolve) and names no parts" % rhs
     if len(s.leaves()) + sum(1 for k in kids if k not in s.nodes) > MAX_LEAVES:
         return Event.OFFMENU, None, "leaf limit %d: %s is forced to box" % (MAX_LEAVES, p)
+    dup = [(k, e) for k in kids if k not in s.nodes for e in s.leaves() if e != p and e not in kids and _role(e) == _role(k)]
+    if dup:
+        return Event.OFFMENU, None, "%s is already a part (%s): reuse it: %s = %s" % (", ".join(dict.fromkeys(e for _, e in dup)), ", ".join(dict.fromkeys(k for k, _ in dup)), p, " + ".join(dict.fromkeys([e for _, e in dup] + [k for k in kids if (k, k) not in [(a, b) for a, b in dup]])))
     return Event.VALID, Slot("node", p, kids, "oracle"), "" if len(kids) >= 2 else "a group of one"
 
 
