@@ -425,14 +425,16 @@ def v_reside(s, a):
     except relations.Unknown as e:
         return Event.MALFORMED, None, "not a relation line: %s" % e
     match (rel["verb"], rel["parent"], leaf):
-        case ("in", "root", _):
+        case ("in", "root", l) if l == s.leaves()[0]:
             return Event.VALID, Slot("rel", leaf, a.lower(), "oracle"), ""
         case ("span", p, l) if p not in s.sizes or rel["other"] not in s.sizes or rel["other"] == l:
-            return Event.OFFMENU, None, "span needs two sized parts: span %s <other> height H" % (p if p in s.sizes else "<part>")
+            return Event.OFFMENU, None, "span needs two sized parts: span <A> <B> height H; %s is not sized" % (p if p not in s.sizes else rel["other"])
         case (_, _, l) if l == s.leaves()[0]:
             return Event.OFFMENU, None, "%s is the base part: it stands on the floor. Answer exactly: parent=root floor=yes" % l
         case ("in", "root", l) if suggested_relation(s, l) and not rel["height"] and not rel["at"]:
             return Event.OFFMENU, None, "%s does not stand on the floor; from its name: %s" % (l, typed_form(suggested_relation(s, l)))
+        case ("in", "root", _):
+            return Event.VALID, Slot("rel", leaf, a.lower(), "oracle"), ""
         case ("in", p, _) if p != "root":
             return Event.OFFMENU, None, "'in' takes root only"
         case (_, p, l) if p == l:
