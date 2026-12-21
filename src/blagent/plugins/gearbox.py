@@ -1078,12 +1078,12 @@ class Run:
             if leaf == base or leaf not in s.rels or not re.search(r"post|upright|stile|^back$|backrest", leaf):
                 continue
             rel = relations.parse(s.rels[leaf])
-            if rel["verb"] == "on" and rel["parent"] == base and (rel["flush2"] or rel["flush"] or 0) > s.extent(base)[1] / 4:
+            if rel["verb"] == "on" and rel["parent"] == base and max(rel["inset"] or 0, rel["inset2"] or 0) > s.extent(base)[1] / 4:
                 # a back post stands at the rear edge; an inset deeper than a quarter of the seat is a misread
                 side = (SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or "")
                 guess = ("on %s back inset 0 %s" % (base, side)).strip()
                 s.rels[leaf] = guess; self._world = {}
-                notes.append("derived: %s resides %s (a back post stands at the rear edge; it was inset %g)" % (leaf, guess, rel["flush2"] or rel["flush"] or 0))
+                notes.append("derived: %s resides %s (a back post stands at the rear edge; it was inset %g)" % (leaf, guess, max(rel["inset"] or 0, rel["inset2"] or 0)))
                 rel = relations.parse(s.rels[leaf])
             if rel["verb"] == "beside" and (rel["height"] or 0) < base_top + 1:
                 side = (SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or "")
