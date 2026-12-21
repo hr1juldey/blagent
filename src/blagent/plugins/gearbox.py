@@ -577,6 +577,9 @@ def suggested_relation(s, leaf: str) -> str | None:
         return "in root on floor"
     m = re.match(r"^(leg|legs|foot|feet|post|upright|stile)s?[_-]?([a-z]{1,2})$", leaf)
     if not m:
+        base = s.leaves()[0]
+        if re.search(r"back(r)?est|^back$|back_panel|back_board|backrest_panel", leaf) and "post" not in leaf:
+            return "on %s back inset 0" % base
         return None
     edges = SUFFIX.get(m.group(2))
     if not edges:
@@ -942,6 +945,47 @@ class Run:
         except Exception as e:
             return "vision call failed: %s" % repr(e)[:80]
 
+    def derive_base_height(self, base: str) -> None:
+        """The base part's height is an OWNER number when the task gives its top: 'seat height 450' places the seat's top at 450,
+        never on the floor; a wrong or missing height is the harness's arithmetic, not a model turn."""
+        s = self.s
+        if base not in s.rels:
+            return
+        rel = relations.parse(s.rels[base])
+        tops = [v for n, k, v in owner_constraints(s.numbers) if k == "top_z" and base in _leaves_for(s, n)]
+        if rel["verb"] != "in" or not tops:
+            return
+        want = tops[0]
+        cur = rel["height"] if rel["height"] is not None else s.extent(base)[2]
+        if abs(cur - want) > 1.0:
+            s.rels[base] = "in root height %g" % want
+            notes = getattr(self, "_derived", None) or []
+            notes.append("derived: %s top at %g (owner number; was %s)" % (base, want, "on the floor" if rel["height"] is None else "height %g" % rel["height"]))
+            self._derived = notes
+            self._world = {}
+
+    def derive_standing(self) -> list:
+        """A part standing ON the base with an OWNER top ('back posts 900 tall'): its length = the owner's top minus its own bottom."""
+        s = self.s
+        notes = []
+        for name, kind, val in owner_constraints(s.numbers):
+            if kind != "top_z":
+                continue
+            for leaf in _leaves_for(s, name):
+                if leaf == s.leaves()[0] or leaf not in s.rels or leaf not in s.sizes or s.sizes[leaf]["kind"] != "box":
+                    continue
+                rel = relations.parse(s.rels[leaf])
+                if rel["verb"] not in ("on", "beside"):
+                    continue
+                bottom = self.world(leaf)[2] - s.extent(leaf)[2] / 2
+                need = val - bottom
+                if need > 0 and abs(s.extent(leaf)[2] - need) > 0.5:
+                    s.sizes[leaf]["vals"][2] = need
+                    s.sizes[leaf]["src"], s.sizes[leaf]["cite"] = "DERIVED", "%s top %g minus its bottom %g (harness arithmetic)" % (leaf, val, bottom)
+                    notes.append("derived: %s length %g (owner top %g, bottom %g)" % (leaf, need, val, bottom))
+                    self._world = {}
+        return notes
+
     def derive_hanging(self, base: str) -> None:
         """Q4 by arithmetic, not by a model turn: every part hanging under the base gets the one length that reaches the floor.
         With an OWNER top for the base: top - the base's thickness. Else: the tallest hanging part's length (all reach the floor together)."""
@@ -965,8 +1009,10 @@ class Run:
         """Before the engine: every part hanging under the grounded base must reach the floor (its bottom at z 0 +- 1 mm)."""
         s, out = self.s, []
         base0 = s.leaves()[0]
+        self.derive_base_height(base0)
         if base0 in s.rels and relations.parse(s.rels[base0])["verb"] == "in":
             self.derive_hanging(base0)
+            self._derived = (getattr(self, "_derived", None) or []) + self.derive_standing() or None
             if getattr(self, "_derived", None):
                 out.extend(self._derived); self._derived = None
         for name, kind, val in owner_constraints(s.numbers):
