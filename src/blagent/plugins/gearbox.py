@@ -970,7 +970,7 @@ class Run:
         notes = []
         roles = {}
         for l in s.leaves():
-            role = re.sub(r"(?:_|)(left|right|front|back|front_left|front_right|back_left|back_right|[flrb]{1,2})$", "", l)
+            role = re.sub(r"^(left|right|front|back)_", "", re.sub(r"(?:_|)(left|right|front|back|front_left|front_right|back_left|back_right|[flrb]{1,2})$", "", l))
             if role != l and l in s.rels and l != s.leaves()[0]:
                 roles.setdefault(role, []).append(l)
         for role, ls in roles.items():
@@ -990,6 +990,29 @@ class Run:
                         notes.append("derived: %s resides %s (the mirror of %s)" % (l, mirror, src))
                 except relations.Unknown:
                     pass
+        return notes
+
+    def derive_spanning(self) -> list:
+        """A part that spans two posts fits between their inner faces along the longer axis: its length is the harness's arithmetic."""
+        s = self.s
+        notes = []
+        for leaf in s.leaves():
+            if leaf not in s.rels or leaf not in s.sizes or s.sizes[leaf]["kind"] != "box":
+                continue
+            rel = relations.parse(s.rels[leaf])
+            if rel["verb"] != "span" or rel["other"] not in s.sizes:
+                continue
+            a, b = self.world(rel["parent"]), self.world(rel["other"])
+            ea, eb = s.extent(rel["parent"]), s.extent(rel["other"])
+            dx = abs(a[0] - b[0]) - (ea[0] + eb[0]) / 2
+            dy = abs(a[1] - b[1]) - (ea[1] + eb[1]) / 2
+            axis, gap = (0, dx) if dx >= dy else (1, dy)
+            if gap > 0 and abs(s.extent(leaf)[axis] - gap) > 0.5:
+                old = s.extent(leaf)[axis]
+                s.sizes[leaf]["vals"][axis] = gap
+                s.sizes[leaf]["src"], s.sizes[leaf]["cite"] = "DERIVED", "fits between %s and %s, inner faces %g apart (harness arithmetic)" % (rel["parent"], rel["other"], gap)
+                notes.append("derived: %s length %g (between %s and %s; was %g)" % (leaf, gap, rel["parent"], rel["other"], old))
+                self._world = {}
         return notes
 
     def derive_standing(self) -> list:
@@ -1055,7 +1078,7 @@ class Run:
         self.derive_base_height(base0)
         if base0 in s.rels and relations.parse(s.rels[base0])["verb"] == "in":
             self.derive_hanging(base0)
-            self._derived = (getattr(self, "_derived", None) or []) + self.derive_symmetry() + self.derive_standing() or None
+            self._derived = (getattr(self, "_derived", None) or []) + self.derive_symmetry() + self.derive_standing() + self.derive_spanning() or None
             if getattr(self, "_derived", None):
                 out.extend(self._derived); self._derived = None
         for name, kind, val in owner_constraints(s.numbers):
