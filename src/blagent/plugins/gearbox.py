@@ -348,7 +348,15 @@ def v_size(s, a):
             return Event.OFFMENU, None, "a profile is (r z) pairs: an even count, got %d" % n
         case _:
             return Event.OFFMENU, None, "sizes must be positive" if min(vals) <= 0 else "a box has exactly three sizes"
+    if kind == "revolve":
+        vals = _profile_at_base(vals)
     return Event.VALID, Slot("size", leaf, {"vals": vals, "kind": kind, "src": src, "cite": cite}, "oracle"), ""
+
+
+def _profile_at_base(vals: list) -> list:
+    """A profile's z starts at 0: the frame IS its base plane (the assembler's rv convention); the model may write absolute z."""
+    z0 = min(vals[1::2])
+    return [v - (z0 if i % 2 else 0.0) for i, v in enumerate(vals)]
 
 
 def typed_relation(a: str) -> str:
@@ -485,7 +493,7 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
         if leaf in s.sizes and kind != s.sizes[leaf]["kind"]:
             return Event.OFFMENU, None, ("%s is round: a profile r z r z ..." if s.sizes[leaf]["kind"] == "revolve" else "%s is a box: sx sy sz") % leaf
         if leaf in s.sizes and ((len(vals) == 3) or (len(vals) >= 4 and len(vals) % 2 == 0)):
-            return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": kind, "src": src, "cite": cite}, "oracle"), ""
+            return Event.VALID, Slot("patch_size", leaf, {"vals": _profile_at_base(vals) if kind == "revolve" else vals, "kind": kind, "src": src, "cite": cite}, "oracle"), ""
         return Event.OFFMENU, None, ("not a sized leaf or a bad size: %s" % leaf) if leaf else "a size line needs the part's name first (seat size 420 420 25 OWNER)"
     owner = next((l for l in sorted(s.rels, key=len, reverse=True) if re.match(re.escape(l) + r"\s*[:=]?\s+(under|on|beside|in|behind|above|below|over|beneath)\b", a.lower())), None)
     body = re.sub(r"^\s*%s\s*[:=]?\s+" % re.escape(owner), "", a, flags=re.I) if owner else a
