@@ -353,7 +353,9 @@ def v_define(s, a):
     dup = [(k, e) for k in kids if k not in s.nodes for e in s.leaves() if e != p and e not in kids and _role(e) == _role(k)]
     if dup:
         return Event.OFFMENU, None, "%s is already a part (%s): reuse it: %s = %s" % (", ".join(dict.fromkeys(e for _, e in dup)), ", ".join(dict.fromkeys(k for k, _ in dup)), p, " + ".join(dict.fromkeys([e for _, e in dup] + [k for k in kids if k not in {a for a, _ in dup}])))
-    return Event.VALID, Slot("node", p, kids, "oracle"), "" if len(kids) >= 2 else "a group of one"
+    if len(kids) == 1:
+        return Event.OFFMENU, None, "%s of one part is that part itself: answer '%s = box' (or name its pieces: %s = piece + piece)" % (p, p, p)
+    return Event.VALID, Slot("node", p, kids, "oracle"), ""
 
 
 def v_size(s, a):
