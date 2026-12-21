@@ -1051,7 +1051,7 @@ class Run:
         self.derive_base_height(base0)
         if base0 in s.rels and relations.parse(s.rels[base0])["verb"] == "in":
             self.derive_hanging(base0)
-            self._derived = (getattr(self, "_derived", None) or []) + self.derive_standing() + self.derive_symmetry() or None
+            self._derived = (getattr(self, "_derived", None) or []) + self.derive_symmetry() + self.derive_standing() or None
             if getattr(self, "_derived", None):
                 out.extend(self._derived); self._derived = None
         for name, kind, val in owner_constraints(s.numbers):
