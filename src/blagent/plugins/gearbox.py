@@ -280,6 +280,13 @@ def _leaves_for(s: State, name: str) -> list:
     hits = [l for l in s.leaves() if l.startswith(pre + "_")] or ([pre] if pre in s.nodes and isinstance(s.nodes[pre], str) else [])
     if hits or "_" not in n:
         return hits
+    # a section or size constraint names its role by its LAST word ('back posts 35 square' -> posts); a panel called 'back' is not a post
+    role = pre.rsplit("_", 1)[-1]
+    if len(role) >= 3:
+        posts = [l for l in s.leaves() if role.rstrip("s") in l]
+        if posts:
+            return posts
+        return []
     first = n.split("_")[0]                       # 'back posts' -> the leaf 'back'
     return [first] if first in s.nodes and isinstance(s.nodes[first], str) else [l for l in s.leaves() if l.startswith(first)][:1]
 
