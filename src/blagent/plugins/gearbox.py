@@ -880,8 +880,8 @@ class Run:
                 s.patches += step is Phase.PATCH
                 return ADVANCE[step](s)
             case Event.OFFMENU | Event.MALFORMED if step is Phase.PATCH:
-                s.patches += 1
-                return Phase.TRANS
+                # a refused answer is re-asked with the reason (bounded by MAX_ASKS); only an applied patch costs a patch
+                return self.retry_or(event, slot, note)
             case Event.OFFMENU | Event.MALFORMED:
                 return self.retry_or(event, slot, note)
             case _:
@@ -991,7 +991,7 @@ class Run:
         if not sheet.exists():
             return "no sheet to look at"
         messages = [{"role": "system", "content": "You look at a rendered picture of a 3D object and judge its shape. ONE line."},
-                    {"role": "user", "content": "The picture shows an object meant to be: %s. Is it a sound %s (every part where it belongs, nothing lying flat that should stand, nothing stuck through another, nothing missing)? Answer ONE line: yes | no: <the name of the wrong part> <what is wrong>, under fifteen words>." % (self.s.object, self.s.object)}]
+                    {"role": "user", "content": "The picture shows an object meant to be: %s, drawn from ONE side. The build has these parts: %s. A part directly behind another from this side is hidden, not missing (a rear leg behind a front leg); judge the parts you can see. Is it a sound %s (every visible part where it belongs, nothing lying flat that should stand, nothing stuck through another, nothing floating, proportions right)? Answer ONE line: yes | no: <the name of the wrong part> <what is wrong>, under fifteen words>." % (self.s.object, ", ".join(self.s.leaves()), self.s.object)}]
         try:
             msg, usage = chat(self.model_url, self.model, messages, str(sheet), 200, None, 1024, self.api_key_env, self.thinking)
             self.s.turns += 1
