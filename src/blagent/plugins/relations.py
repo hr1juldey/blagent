@@ -42,7 +42,7 @@ def _edge(tok: str) -> str:
 
 def parse(line: str) -> dict:
     t = line.strip().lower().strip(".,").split()
-    t = [x for x in t if x not in ("the", "of", "its")]
+    t = [x for x in t if x not in ("the", "of", "its", "centred", "centered", "center", "centre", "exactly")]
     rel = {"verb": "", "parent": "", "other": "", "flush": None, "inset": 0.0, "touching": False, "flush2": None, "inset2": 0.0, "floor": False, "height": None, "at": None, "gap": 0.0}
     VERB_SYNONYMS = {"behind": ("beside", "back"), "above": ("on", None), "below": ("under", None), "over": ("on", None), "beneath": ("under", None)}
     if t and t[0] in VERB_SYNONYMS:

@@ -156,7 +156,8 @@ def q_define(s: State) -> str:
 def q_size(s: State) -> str:
     leaf = next(l for l in s.leaves() if l not in s.sizes)
     q = "How long is the part '%s' (a %s of the %s)? ONE line: size sx sy sz KIND \"citation\"" % (leaf, s.nodes[leaf], s.group_of(leaf))
-    q += "  (round: size profile r z r z ... KIND \"citation\")" if s.nodes[leaf] == "revolve" else ""
+    q += ("  This part is ROUND (revolved about z). Answer with a profile: r z pairs in mm from the axis, going round the outline and closing on the first point. "
+          "Example of a disc 160 across and 20 thick: size profile 0 0 80 0 80 20 0 20 0 0 OWNER \"cite\". Example of a tube 25 across, 320 tall: size profile 0 0 12.5 0 12.5 320 0 320 0 0 OWNER \"cite\".") if s.nodes[leaf] == "revolve" else ""
     q += "\nKnown numbers: " + s.numbers if s.numbers else ""
     q += "\nThe picture shows the object: proportions may be MEASURED; absolute sizes are OWNER or STANDARD." if s.image else ""
     return q
@@ -332,7 +333,7 @@ def v_size(s, a):
     if not m:
         return Event.MALFORMED, None, "no 'size sx sy sz KIND \"citation\"' line"
     vals = [float(v) for v in m.group(2).split()]
-    kind = "revolve" if (m.group(1) or s.nodes[leaf] == "revolve") else "box"
+    kind = "revolve" if (m.group(1) or (s.nodes[leaf] == "revolve" and len(vals) >= 4)) else "box"
     src, cite = m.group(3), m.group(4) or "no citation"
     match (kind, len(vals), min(vals), src):
         case (_, _, _, "MEASURED") if not s.image:
@@ -430,12 +431,16 @@ def v_reside(s, a):
             return Event.OFFMENU, None, "span needs two sized parts: span %s <other> height H" % (p if p in s.sizes else "<part>")
         case (_, _, l) if l == s.leaves()[0]:
             return Event.OFFMENU, None, "%s is the base part: it stands on the floor. Answer exactly: parent=root floor=yes" % l
+        case ("in", "root", l) if suggested_relation(s, l) and not rel["height"] and not rel["at"]:
+            return Event.OFFMENU, None, "%s does not stand on the floor; from its name: %s" % (l, typed_form(suggested_relation(s, l)))
         case ("in", p, _) if p != "root":
             return Event.OFFMENU, None, "'in' takes root only"
         case (_, p, l) if p == l:
             return Event.OFFMENU, None, "a part cannot reside in itself"
         case (_, p, _) if p != "root" and p not in s.sizes:
             return Event.OFFMENU, None, "parent %s is not a sized part; parents: %s" % (p, ", ".join(s.sized_parents(leaf)))
+        case (_, p, _) if (p == "root" or s.nodes.get(p) == "revolve" or s.nodes.get(leaf) == "revolve") and (rel["flush"] or rel["flush2"]):
+            return Event.OFFMENU, None, "a round part has no edges: place it centred (on %s | under %s), no edge, no inset" % (p, p)
         case _:
             return Event.VALID, Slot("rel", leaf, a.lower(), "oracle"), ""
 
@@ -505,7 +510,11 @@ VALIDATE = {Phase.VIEW: v_view, Phase.WHAT: v_what, Phase.DEFINE: v_define, Phas
 def f_view(s): return Slot("view", "front", {"front": "-y", "pic": ""}, "fallback")
 def f_what(s): return Slot("root", s.root_hint(), {"kids": [s.root_hint() + "_body"], "leaf": "box"}, "fallback")
 def f_define(s): p = s.pending()[0]; return Slot("node", p, "box", "fallback")
-def f_size(s): leaf = next(l for l in s.leaves() if l not in s.sizes); return Slot("size", leaf, {"vals": [100.0, 100.0, 100.0], "kind": "box", "src": "OWNER", "cite": "fallback: no size parsed"}, "fallback")
+def f_size(s):
+    leaf = next(l for l in s.leaves() if l not in s.sizes)
+    if s.nodes[leaf] == "revolve":
+        return Slot("size", leaf, {"vals": [0.0, 0.0, 50.0, 0.0, 50.0, 20.0, 0.0, 20.0], "kind": "revolve", "src": "OWNER", "cite": "fallback: a disc 100 across, 20 thick"}, "fallback")
+    return Slot("size", leaf, {"vals": [100.0, 100.0, 100.0], "kind": "box", "src": "OWNER", "cite": "fallback: no size parsed"}, "fallback")
 SUFFIX = {"fl": ("front", "left"), "fr": ("front", "right"), "bl": ("back", "left"), "br": ("back", "right"), "rl": ("back", "left"), "rr": ("back", "right"),
           "lf": ("front", "left"), "rf": ("front", "right"), "lb": ("back", "left"), "rb": ("back", "right"), "l": ("", "left"), "r": ("", "right")}
 
