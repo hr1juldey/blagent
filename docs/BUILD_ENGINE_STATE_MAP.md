@@ -181,3 +181,33 @@ Target: under 300 tokens a question; measured per turn in the ledger.
        new primitive? (Bob has sweep/tube; we do not, kernel frozen.)
     c. S8's menu includes 'stop': should a weak model be allowed to end a run? (yes: it is the
        honest DONE_SPEC; the ledger counts it.)
+
+## 11. Built and measured (21 Dec 2026, 03:40 to 05:35 IST)
+
+The map is code: `src/blagent/plugins/gearbox.py` (tables RULE, QUESTION, VALIDATE, FALLBACK, APPLY, ADVANCE;
+one match on (step, event)), `relations.py` (the typed placement line and its resolver). protocol.py v1 is deleted.
+Cells added while measuring, each from a real refusal in a transcript:
+
+    S5  a bare size line inherits the part named before it; behind/above/below are verbs; the base part takes
+        only a root line; a residence cycle grounds the base part (deterministic, counted as a patch)
+    S6  pre-measure rules before the engine: hanging parts all reach the floor (their lengths DERIVED by
+        arithmetic from the owner's top minus the base's thickness, never a model turn); OWNER numbers typed
+        from the task text and checked (top z, size, square section, N tall)
+    S7  the floor gate (lowest point z 0); the vision shape gate (the sheet back to the model: yes | no: part, fault)
+    S8  the question names the measured faults (pair scan over the census, seats, contacts, floor, owner, vision)
+        and puts the part the vision verdict names first; every well-formed line in the answer applies
+
+Kernel defects found by the gearbox and ledgered (KERNEL_FREEZE.json):
+    DEFECT 1  make.py: the round verdict ignored exact clashes and floating parts (commit 9e1aacb)
+    DEFECT 2  compile.py: the pencil proxy squared every box footprint; every earlier sheet misled (commit 31ba63d)
+
+Runs (bonsai = student, local, thinking budget 4096; GLM 5.4 = teacher, remote, thinking off; "a chair", owner numbers):
+
+    run          brain    outcome      turns  min  prompt/compl tokens  patches  note
+    r2           bonsai   PASS           23   6.6   6,269 / 18,602         0      before the floor and vision gates
+    r3..r5       bonsai   SPEC/FAIL    27-32  7-9   ~7-9k / ~20-25k        <=6    each named one harness hole (section 11 cells)
+    r6..r9       bonsai   FAIL          30-33  8-9   ~9k / ~23-25k          6      patch loops: unnamed faults, dropped size lines
+    t1..t5       GLM      FAIL/crash    25-30  0.8-0.9  ~6.5k / ~1.1k      <=6    semicolon citation, rear, x-joined sizes, bare size line
+    t6           GLM      PASS           22   0.7   4,598 / 695            0      every gate live; vision yes; numbers equal the task
+
+Teacher economics: 0.7 min and 5.3k tokens for a 6-leaf chair through 22 typed turns (about 2 s a turn).
