@@ -271,7 +271,7 @@ def owner_constraints(numbers: str) -> list:
     return out
 
 
-def _leaves_for(s: State, name: str) -> list:
+def _leaves_for(s: State, name: str, kind: str = "top_z") -> list:
     """The leaves a task name denotes: the leaf itself, or every leaf named '<singular>_*' (legs -> leg_fl, leg_fr, ...)."""
     n = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
     if n in s.nodes and isinstance(s.nodes[n], str):
@@ -282,7 +282,7 @@ def _leaves_for(s: State, name: str) -> list:
         return hits
     # a section or size constraint names its role by its LAST word ('back posts 35 square' -> posts); a panel called 'back' is not a post
     role = pre.rsplit("_", 1)[-1]
-    if len(role) >= 3:
+    if len(role) >= 3 and kind in ("square", "size"):
         posts = [l for l in s.leaves() if role.rstrip("s") in l]
         if posts:
             return posts
@@ -1116,7 +1116,7 @@ class Run:
             for leaf in s.leaves():
               if leaf in s.rels and leaf in s.sizes and self.world(leaf)[2] + s.extent(leaf)[2] / 2 > val + 1.0:
                 out.append("overall: %s top is at z %g mm, the task says %g (its residence or length is wrong)" % (leaf, self.world(leaf)[2] + s.extent(leaf)[2] / 2, val))
-          for leaf in _leaves_for(s, name)[:12]:
+          for leaf in _leaves_for(s, name, kind)[:12]:
             if kind == "top_z" and abs(self.world(leaf)[2] + s.extent(leaf)[2] / 2 - val) > 1.0:
                 out.append("owner: %s top is at z %g mm, the task says %g" % (leaf, self.world(leaf)[2] + s.extent(leaf)[2] / 2, val))
             if kind == "size" and any(abs(a - b) > 0.5 for a, b in zip(s.extent(leaf), val)):
