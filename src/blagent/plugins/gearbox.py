@@ -247,7 +247,7 @@ def q_patch(s: State) -> str:
     if any(l.startswith("seat ") for l in fails):
         hints.append("seat gap = the part sits off its parent: fix its relation line (an inset, a height)")
     if any(l.startswith("vision") for l in fails):
-        hints.append("vision = the picture judge named a part: fix that part's relation or size, or 'remove <part>'")
+        hints.append("vision = the picture judge named a part: fix that part's relation or size; 'remove <part>' only if the judge says it is not in the picture")
     return "Measured (mm):\n%s\n%s\nCurrent lines:\n%s\nWhich ONE line is wrong? Give the corrected line alone, in the same form as above (a relation line such as 'post_l beside leg_rl back touching height 900', or 'seat size 420 420 25 OWNER \"cite\"', or 'part = box', or 'remove part', or 'stop')." % (
         "\n".join(fails[:10]), ("Hints: " + "; ".join(hints) + ".") if hints else "", "\n".join("%s: %s | %s %s" % (l, s.rels.get(l, ""), s.fmt(s.extent(l)) if l in s.sizes else "", s.sizes.get(l, {}).get("src", "")) for l in named))
 
@@ -538,7 +538,7 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
             holders = [l for l, r in s.rels.items() if relations.parse(r)["parent"] == leaf]
             if holders:
                 return Event.OFFMENU, None, "%s holds other parts (%s): give it its size or residence instead" % (leaf, ", ".join(holders))
-            named = [l for l in s.notes[-6:] if l.startswith("vision:") and re.search(r"\b%s\b" % re.escape(leaf), l)]
+            named = [l for l in s.cycle.get("report", "").splitlines() if l.startswith("vision:") and re.search(r"\b%s\b" % re.escape(leaf), l) and re.search(r"not in|no such|extra|should not|without", l)]
             if not named:
                 return Event.OFFMENU, None, "the task asks for %s: fix its residence line or its size; 'remove' is only for a part the picture judge names as not in the picture" % leaf
             return Event.VALID, Slot("remove", leaf, leaf, "oracle"), ""
