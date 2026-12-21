@@ -968,10 +968,25 @@ class Run:
         """A part standing ON the base with an OWNER top ('back posts 900 tall'): its length = the owner's top minus its own bottom."""
         s = self.s
         notes = []
+        base = s.leaves()[0]
+        base_top = self.world(base)[2] + s.extent(base)[2] / 2
+        for leaf in s.leaves():
+            if leaf == base or leaf not in s.rels or not re.search(r"post|upright|stile|^back$|backrest", leaf):
+                continue
+            rel = relations.parse(s.rels[leaf])
+            if rel["verb"] == "beside" and (rel["height"] or 0) < base_top + 1:
+                side = (SUFFIX.get(leaf[-2:], ("", ""))[1] or "")
+                guess = suggested_relation(s, leaf) or ("on %s back inset 0 %s" % (base, side)).strip()
+                s.rels[leaf] = guess; self._world = {}
+                notes.append("derived: %s resides %s (its name says so; it was beside %s with its top at %g)" % (leaf, guess, rel["parent"], rel["height"] or 0))
         for name, kind, val in owner_constraints(s.numbers):
             if kind != "top_z":
                 continue
-            for leaf in _leaves_for(s, name):
+            if name in ("overall", "overall height", "total", "height"):
+                leaves = [l for l in s.leaves() if l != base and re.search(r"post|upright|stile|backrest", l) and l in s.sizes and s.sizes[l]["kind"] == "box"]
+            else:
+                leaves = _leaves_for(s, name)
+            for leaf in leaves:
                 if leaf == s.leaves()[0] or leaf not in s.rels or leaf not in s.sizes or s.sizes[leaf]["kind"] != "box":
                     continue
                 rel = relations.parse(s.rels[leaf])
