@@ -538,6 +538,9 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
             holders = [l for l, r in s.rels.items() if relations.parse(r)["parent"] == leaf]
             if holders:
                 return Event.OFFMENU, None, "%s holds other parts (%s): give it its size or residence instead" % (leaf, ", ".join(holders))
+            named = [l for l in s.notes[-6:] if l.startswith("vision:") and re.search(r"\b%s\b" % re.escape(leaf), l)]
+            if not named:
+                return Event.OFFMENU, None, "the task asks for %s: fix its residence line or its size; 'remove' is only for a part the picture judge names as not in the picture" % leaf
             return Event.VALID, Slot("remove", leaf, leaf, "oracle"), ""
         return Event.OFFMENU, None, "'%s' is not a part that can be removed" % leaf
     m = SIZE_RE.search(a)
