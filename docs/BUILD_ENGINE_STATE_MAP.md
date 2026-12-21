@@ -237,3 +237,12 @@ Cells added from those refusals (all deterministic, none a model turn):
 Where it stands at 06:45: the teacher builds chairs, tables and lamps from text in under a minute and 5k tokens with no patches,
 and a ladder-back chair from a picture in 2 minutes with 4 patches. The student's text chair is structurally right
 (seat 425-450, four legs 0-425, back 450-900) and its last failure was a false constraint, now removed; its first clean PASS is the next run.
+
+Addendum, 07:16 IST: the student's first PASS with every gate live (r19): 32 turns, 7.4 min, 9,653 / 21,959 tokens, 3 patches, 0 fallbacks.
+Seat 425-450 (420 x 420 x 25, OWNER), four legs 35 x 35 x 425 at the corners 20 in from the edges (0-425, DERIVED),
+back 350 x 35 x 450 on the seat's rear edge (450-900, DERIVED from 'back posts 900 tall'); 0 clashes, 0 floating of 6,
+five declared contacts at 0.0 mm, vision yes; the sheet checked by eye: a chair.
+The two faults before it were the harness's: a judge calling a hidden rear leg missing (the judge now knows the build's parts), and refused
+patch answers burning the patch budget (a refused answer is re-asked; only an applied patch costs one). 'remove' is only for a part the
+judge names as not in the picture.
+Night totals: teacher 5 PASS of 6 text runs and 1 of 14 picture runs; student 1 PASS of 10 with every gate live.
