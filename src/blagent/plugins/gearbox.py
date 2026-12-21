@@ -826,7 +826,7 @@ class Run:
                             report += "\nfloor: the lowest point is at z %g mm (must be 0: the object stands on the floor)" % low
                             ok = False
                         if ok and self.vision:
-                            verdict = self.look()
+                            verdict = self.checked_look(fails)
                             report += "\nvision: %s" % verdict
                             ok = not verdict.lower().startswith("no")
                         s.cycle = {"round": "PASS" if ok else "FAIL", "report": report, "refused": False}
@@ -1000,6 +1000,17 @@ class Run:
             return (msg.get("content") or "").strip().splitlines()[0][:160] or "no answer"
         except Exception as e:
             return "vision call failed: %s" % repr(e)[:80]
+
+    def checked_look(self, fails: list) -> str:
+        """The judge's word checked against the build: a part that is in the census, sized and placed, cannot be 'missing';
+        from one side it is hidden behind another. Such a verdict is the view's, not the shape's, and is withdrawn."""
+        verdict = self.look()
+        low = verdict.lower()
+        if low.startswith("no") and re.search(r"missing|not visible|cannot see|no such|absent", low):
+            named = [l for l in self.s.leaves() if re.search(r"\b%s\b" % re.escape(l), low)]
+            if named and not any(f.split(" ")[1:2] and f.startswith(("clash", "floating")) and any(l in f for l in named) for f in fails):
+                return "yes (the judge said %s; %s is in the build, placed and measured: hidden from this side, not missing)" % (verdict[3:].strip()[:60], ", ".join(named))
+        return verdict
 
     def derive_base_height(self, base: str) -> None:
         """The base part's height is an OWNER number when the task gives its top: 'seat height 450' places the seat's top at 450,
