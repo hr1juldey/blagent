@@ -28,7 +28,11 @@ ROOT = Path(__file__).resolve().parents[3]
 NUM = r"-?\d+(?:\.\d+)?"
 KINDS = ("MEASURED", "DERIVED", "OWNER", "STANDARD")
 PRIMITIVES = {"box": "box", "revolve": "revolve"}
-JUNK = {"child", "children", "part", "parts", "kids", "a", "an", "the", "and", "of"}
+JUNK = {"child", "children", "part", "parts", "kids", "a", "an", "the", "and", "of", "box", "revolve", "cube"}
+
+
+def _names(rhs: str) -> list:
+    return [c.strip().lower() for c in re.split(r"\+|,|>| and ", re.sub(r"\([^)]*\)", " ", rhs.lower())) if c.strip()]
 SYNONYMS = {"cube": "box", "block": "box", "plank": "box", "panel": "box", "slab": "box", "bar": "box",
             "cylinder": "revolve", "disc": "revolve", "disk": "revolve", "ring": "revolve", "tube": "revolve",
             "cone": "revolve", "sphere": "revolve", "ball": "revolve", "torus": "revolve", "bowl": "revolve", "lathe": "revolve"}
@@ -212,15 +216,20 @@ def q_patch(s: State) -> str:
     named = named or s.leaves()[:6]
     said = [l for l in s.leaves() if any(w in " ".join(vision).lower() for w in (l, l.replace("_", " ")))]
     named = said + [l for l in named if l not in said]
-    return "Measured (mm):\n%s\nCurrent lines:\n%s\nWhich ONE line is wrong? Give the corrected line alone, in the same form as above (a relation line such as 'post_l beside leg_rl back touching height 900', or 'seat size 420 420 25 OWNER \"cite\"', or 'part = box', or 'stop')." % (
-        "\n".join(fails[:10]), "\n".join("%s: %s | %s %s" % (l, s.rels.get(l, ""), s.fmt(s.extent(l)) if l in s.sizes else "", s.sizes.get(l, {}).get("src", "")) for l in named))
+    hints = []
+    if any(l.startswith("clash") for l in fails):
+        hints.append("clash = two parts share volume: one of the two relation lines names the wrong edge or parent")
+    if any(l.startswith("floating") for l in fails):
+        hints.append("floating = touches nothing: give its relation line, or 'remove <part>' if the picture has no such part")
+    if any(l.startswith("seat ") for l in fails):
+        hints.append("seat gap = the part sits off its parent: fix its relation line (an inset, a height)")
+    if any(l.startswith("vision") for l in fails):
+        hints.append("vision = the picture judge named a part: fix that part's relation or size, or 'remove <part>'")
+    return "Measured (mm):\n%s\n%s\nCurrent lines:\n%s\nWhich ONE line is wrong? Give the corrected line alone, in the same form as above (a relation line such as 'post_l beside leg_rl back touching height 900', or 'seat size 420 420 25 OWNER \"cite\"', or 'part = box', or 'remove part', or 'stop')." % (
+        "\n".join(fails[:10]), ("Hints: " + "; ".join(hints) + ".") if hints else "", "\n".join("%s: %s | %s %s" % (l, s.rels.get(l, ""), s.fmt(s.extent(l)) if l in s.sizes else "", s.sizes.get(l, {}).get("src", "")) for l in named))
 
 
 QUESTION = {Phase.VIEW: q_view, Phase.WHAT: q_what, Phase.DEFINE: q_define, Phase.SIZE: q_size, Phase.RESIDE: q_reside, Phase.PATCH: q_patch}
-
-
-def _names(rhs: str) -> list:
-    return [c.strip().lower() for c in re.split(r"\+|,|>| and ", rhs.lower()) if c.strip()]
 
 
 def owner_constraints(numbers: str) -> list:
@@ -304,7 +313,7 @@ def v_define(s, a):
     kids = [k for k in dict.fromkeys(kids) if k and k not in JUNK][:MAX_BREADTH]
     dup = [k for k in kids if k in s.nodes or k == p]
     if junk:
-        return Event.OFFMENU, None, "'%s' is the template's word, not a part's name: name the parts (leg_fl, seat, ...)" % ", ".join(dict.fromkeys(junk))
+        return Event.OFFMENU, None, "'%s' is a type or a template word, not a part's name: name the parts (leg_fl, top_rail, ...); a part that is a box is written 'part = box'" % ", ".join(dict.fromkeys(junk))
     if dup:
         return Event.OFFMENU, None, "names are unique: %s is already defined" % ", ".join(dup)
     if not kids:
@@ -438,6 +447,12 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
     a = _norm(a)
     if re.match(r"^\s*(stop|spec( is)? wrong|impossible)", a, re.I):
         return Event.VALID, Slot("stop", "", a, "oracle"), ""
+    m_del = re.match(r"^\s*(?:remove|delete|drop)\s+([a-z][a-z0-9_]*)\b", a, re.I)
+    if m_del:
+        leaf = m_del.group(1).lower()
+        if leaf in s.nodes and leaf != s.root and isinstance(s.nodes[leaf], str):
+            return Event.VALID, Slot("remove", leaf, leaf, "oracle"), ""
+        return Event.OFFMENU, None, "'%s' is not a part that can be removed" % leaf
     m = SIZE_RE.search(a)
     bare = None if m else re.match(r"^\s*((?:%s\s+){2}%s)\s+(MEASURED|DERIVED|OWNER|STANDARD)\b" % (NUM, NUM), a)
     if m or bare:
@@ -526,10 +541,24 @@ def a_patch_tree(s, sl):
         if l not in s.leaves():
             del s.sizes[l]; s.rels.pop(l, None)
 def a_stop(s, sl): s.notes.append("oracle: " + sl.value)
+def a_remove(s, sl):
+    """Drop a leaf from the tree; a group left empty becomes the box it last held."""
+    name = sl.key
+    group = s.group_of(name)
+    if isinstance(s.nodes.get(group), list):
+        s.nodes[group] = [c for c in s.nodes[group] if c != name]
+        if not s.nodes[group]:
+            s.nodes[group] = "box"; s.sizes[group] = s.sizes.get(name); s.rels[group] = s.rels.get(name)
+            s.notes.append("removed %s; its group %s is now a box" % (name, group))
+    for d in (s.sizes, s.rels):
+        d.pop(name, None)
+    s.order = [n for n in s.order if n != name]
+    s.nodes.pop(name, None)
+    s.notes.append("oracle: removed " + name)
 
 
 APPLY = {"view": a_view, "root": a_root, "node": a_node, "size": a_size, "rel": a_rel, "patch_size": a_patch_size,
-         "patch_rel": a_patch_rel, "patch_tree": a_patch_tree, "stop": a_stop}
+         "patch_rel": a_patch_rel, "patch_tree": a_patch_tree, "stop": a_stop, "remove": a_remove}
 
 
 def n_view(s): return Phase.WHAT
