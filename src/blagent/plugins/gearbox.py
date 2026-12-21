@@ -139,12 +139,14 @@ def q_view(s: State) -> str:
 
 
 def q_what(s: State) -> str:
-    return "What is %s? ONE line naming 2 to 6 parts by their own names, for example a table = top + leg_fl + leg_fr + leg_rl + leg_rr" % s.object
+    q = "What is %s? ONE line naming 2 to 6 parts by their own names, for example a table = top + leg_fl + leg_fr + leg_rl + leg_rr" % s.object
+    return q + "  The picture is the reference: name the parts you SEE in it." if s.image else q
 
 
 def q_define(s: State) -> str:
     p = s.pending()[0]
-    return "What is %s? (defined: %s)  ONE line: %s = box | %s = revolve | %s = part + part (parts by their own names)" % (p, ", ".join(s.order), p, p, p)
+    q = "What is %s? (defined: %s)  ONE line: %s = box | %s = revolve | %s = part + part (parts by their own names)" % (p, ", ".join(s.order), p, p, p)
+    return q + "  Look at the picture: a part made of several pieces is 'part + part'." if s.image else q
 
 
 def q_size(s: State) -> str:
@@ -596,7 +598,7 @@ class Run:
         q = QUESTION[self.phase](self.s) + ("\nYour last answer was refused: %s Answer again, ONE line, in the exact form." % hint if hint else "")
         messages = [{"role": "system", "content": RULE[self.phase]}, {"role": "user", "content": q}]
         t = time.time()
-        msg, usage = chat(self.model_url, self.model, messages, self.image if self.phase in (Phase.VIEW, Phase.SIZE) else None,
+        msg, usage = chat(self.model_url, self.model, messages, self.image if self.phase in (Phase.VIEW, Phase.WHAT, Phase.DEFINE, Phase.SIZE, Phase.RESIDE) else None,
                           self.max_tokens, None, self.thinking_budget, self.api_key_env, self.thinking)
         self.s.turns += 1
         self.s.prompt_tokens += int(usage.get("prompt_tokens") or 0)
@@ -829,6 +831,16 @@ class Run:
                 continue
             if kind == "square" and (abs(s.extent(leaf)[0] - val) > 0.5 or abs(s.extent(leaf)[1] - val) > 0.5):
                 out.append("owner: %s section %gx%g, the task says %g square" % (leaf, s.extent(leaf)[0], s.extent(leaf)[1], val))
+        roles: dict = {}
+        for l in s.leaves():
+            m = re.match(r"^([a-z]+?)(?:s)?_", l)
+            if m and l in s.sizes:
+                roles.setdefault(m.group(1), []).append(l)
+        for role, ls in roles.items():
+            ref = ls[0]
+            for l in ls[1:]:
+                if any(abs(a - b) > 0.5 for a, b in zip(s.extent(l)[:2], s.extent(ref)[:2])):
+                    out.append("siblings: %s section %gx%g differs from %s %gx%g (parts of one role share one section; the task says so or they are equal)" % (l, s.extent(l)[0], s.extent(l)[1], ref, s.extent(ref)[0], s.extent(ref)[1]))
         base = s.leaves()[0]
         rel = relations.parse(s.rels[base])
         if not (rel["verb"] == "in" and rel["floor"]):
@@ -891,7 +903,7 @@ def add_parser(p):
 
 def run_cli(a) -> int:
     out = Path(a.out) if a.out else Path.home() / ".hermes/cache/scratch/make" / ("build_%s_%s" % (a.name, time.strftime("%H%M%S")))
-    s = State(object=a.object, name=a.name, numbers=a.numbers)
+    s = State(object=a.object, name=a.name, numbers=a.numbers, image=a.image)
     r = Run(s, out, a.model, a.model_name, a.image, a.thinking, a.thinking_budget, a.api_key_env, a.max_tokens, not a.no_vision)
     summ = r.drive(a.max_turns)
     if a.ledger:
