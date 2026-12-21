@@ -3,5 +3,5 @@ name: bucket_tapered_plastic_pink_lid
 cls: bucket
 recipe: revolve
 slots: profile | lip | handle | variant
-example: profile 0 0 150 0 150 10 180 400 186 400 186 394 176 394 146 10 0 10 0 0 OWNER "top 360 base 300 h 400" lip 6 STANDARD handle yes variant tall
+example: profile 0 8 130 8 150 0 186 0 186 394 176 394 176 10 0 10 0 8 OWNER "top 360 base 300 h 400, foot ring, recessed centre" lip 6 STANDARD handle yes variant tall
 gates: parts 1 | bounds 372 372 400

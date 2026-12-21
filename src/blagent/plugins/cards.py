@@ -100,10 +100,12 @@ def lines_revolve(card: Card, a: str) -> list[str]:
     if len(vals) < 6 or len(vals) % 2:
         raise Refused("profile needs an even count of numbers (r z pairs), at least 3 pairs; got %d" % len(vals))
     pairs = [(vals[i], vals[i + 1]) for i in range(0, len(vals), 2)]
-    if abs(pairs[0][0]) > 1e-6 or abs(pairs[0][1]) > 1e-6 or abs(pairs[-1][0]) > 1e-6:
-        raise Refused("the profile must start at the axis (0 0) and end on the axis (r 0): it is a closed outline")
+    if abs(pairs[0][0]) > 1e-6 or abs(pairs[-1][0]) > 1e-6:
+        raise Refused("the profile must start and end on the axis (r 0): it is a closed outline")
     if any(r < 0 for r, _ in pairs):
         raise Refused("a radius is negative")
+    if abs(min(z for _, z in pairs)) > 1e-6:
+        raise Refused("the lowest point of the profile must be z 0 (the foot ring stands on the floor; the centre may be recessed above it)")
     if not _source_ok(m.group(1)):
         raise Refused("every value carries its source: OWNER \"...\" | STANDARD | DERIVED")
     body = " ".join("%g" % v for v in vals)
@@ -182,7 +184,7 @@ def pack_text(card: Card, a: str) -> str:
 # --------------------------------------------------------------------------- the question
 
 def question(card: Card, hint: str = "") -> str:
-    form = {"revolve": "profile <r z r z ...> wall <n> lip <n>  (a closed outline: start at the axis 0 0, out along the base, up the outside, over the lip, down the inside, back to the axis)",
+    form = {"revolve": "profile <r z r z ...> wall <n> lip <n>  (a closed outline: start on the axis at the recessed centre, out to the foot ring at z 0, up the outside, over the lip, down the inside, back to the axis)",
             "box": "size <sx sy sz>", "table": "top <sx sy sz> leg <lx ly lz> inset <n>",
             "stair": "risers <n> rise <n> run <n> width <n> first_run <n> waist <n>"}[card.recipe]
     q = ("You build ONE 3D asset. Answer ONE line, in the exact form. Every value carries its source: OWNER \"why\" | STANDARD | DERIVED.\n"

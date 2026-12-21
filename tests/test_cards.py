@@ -5,7 +5,7 @@ from blagent.plugins import cards as C
 
 def _card(**kw):
     base = dict(id="a001", name="bowl_plastic_white_450", cls="bowl", recipe="revolve", slots="profile | wall | lip",
-                example='profile 0 0 160 0 160 4 225 250 225 258 221 258 221 250 156 8 0 8 0 0 OWNER "rim 450" wall 4 STANDARD',
+                example='profile 0 6 140 6 158 0 160 0 160 4 225 250 221 258 156 8 0 8 0 6 OWNER "rim 450" wall 4 STANDARD',
                 gates="parts 1 | bounds 450 450 258")
     base.update(kw)
     return C.Card(**base)
@@ -20,6 +20,7 @@ def test_card_parses_and_gates_split():
 @pytest.mark.parametrize("answer, reason_part", [
     ("size 10 10 10 OWNER \"x\"", "profile"),
     ("profile 0 0 160 0 160 4 225 250 OWNER \"x\"", "axis"),
+    ("profile 0 4 160 4 160 250 150 258 0 258 0 4", "lowest point"),
     ("profile 0 0 160 0 160 4 225 250 225 258 221 258 221 250 156 8 0 8 0 0", "source"),
     ("profile 0 0 160 0 160 4 225 250 225 258 221 258 221 250 156 8 0 8 0 0 5", "even"),
 ])
@@ -32,7 +33,7 @@ def test_revolve_refusals_name_the_fault(answer, reason_part):
 def test_revolve_box_table_stair_lines():
     c = _card()
     text = C.pack_text(c, c.example)
-    assert any(l.strip() == ".pack Bowl" for l in text.splitlines()[:6]) and "rv bowl 1 10 " in text and 'nm bowl_p4r 225 OWNER "card a001"' in text
+    assert any(l.strip() == ".pack Bowl" for l in text.splitlines()[:6]) and "rv bowl 1 10 " in text and 'nm bowl_p6r 225 OWNER "card a001"' in text
     t = _card(recipe="table", example="top 900 600 25 leg 40 40 725 inset 40 OWNER \"table\"")
     tl = C.pack_text(t, t.example)
     assert "bx top 1 top_sx" in tl and all("bx leg_%d 1 leg_%d_sx" % (i, i) in tl for i in (1, 2, 3, 4))
