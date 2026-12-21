@@ -144,7 +144,7 @@ def q_view(s: State) -> str:
 
 def q_what(s: State) -> str:
     q = "What is %s? ONE line naming 2 to 6 parts by their own names, for example a table = top + leg_fl + leg_fr + leg_rl + leg_rr" % s.object
-    return q + "  The picture is the reference: name the parts you SEE in it." if s.image else q
+    return q + "  The picture is the reference: name the parts you SEE in it, 2 to 10 of them (legs: leg_fl leg_fr leg_rl leg_rr)." if s.image else q
 
 
 def q_define(s: State) -> str:
@@ -293,8 +293,8 @@ def v_what(s, a):
     if kids in PRIMITIVES or kids in SYNONYMS:
         return Event.VALID, Slot("root", root, {"kids": [root + "_body"], "leaf": SYNONYMS.get(kids, kids)}, "oracle"), "the object itself is a primitive; one leaf"
     names = [re.sub(r"[^a-z0-9_]", "_", n) for n in _names(kids)]
-    names = [n for n in dict.fromkeys(names) if n and n not in JUNK][:MAX_BREADTH]
-    note = "" if 2 <= len(names) <= MAX_BREADTH else ("one part: a single-leaf object" if len(names) == 1 else "no parts read")
+    names = [n for n in dict.fromkeys(names) if n and n not in JUNK][:(10 if s.image else MAX_BREADTH)]
+    note = "" if 2 <= len(names) <= (10 if s.image else MAX_BREADTH) else ("one part: a single-leaf object" if len(names) == 1 else "no parts read")
     return (Event.VALID, Slot("root", root, {"kids": names}, "oracle"), note) if names else (Event.MALFORMED, None, note)
 
 
@@ -359,13 +359,19 @@ def typed_relation(a: str) -> str:
         m = re.match(r"^([a-z0-9]+)\s*[:=]\s*(.+)$", tok.lower())
         if not m:
             raise relations.Unknown("'%s' is not key=value" % tok)
-        if m.group(1) not in ("parent", "verb", "edge", "edge2", "inset", "inset2", "height", "floor", "gap", "at", "touching"):
+        if m.group(1) not in ("parent", "verb", "edge", "edge2", "inset", "inset2", "height", "floor", "gap", "at", "touching", "other"):
             raise relations.Unknown("'%s' is not a relation key (parent verb edge edge2 inset inset2 height floor gap at)" % m.group(1))
         kv[m.group(1)] = m.group(2)
     if "parent" not in kv:
         raise relations.Unknown("no parent= given")
     parent = kv["parent"]
     verb = kv.get("verb") or ("in" if parent == "root" else "under")
+    if verb == "span":
+        if "other" not in kv:
+            raise relations.Unknown("span needs other=<part B>")
+        words = ["span", parent, kv["other"]]
+        words += ["on", "floor"] if kv.get("floor") in ("yes", "true", "1") else (["height", kv["height"]] if kv.get("height") else [])
+        return " ".join(words)
     words = [verb, parent]
     if parent == "root":
         match (kv.get("floor"), kv.get("height"), kv.get("at")):
@@ -417,6 +423,8 @@ def v_reside(s, a):
     match (rel["verb"], rel["parent"], leaf):
         case ("in", "root", _):
             return Event.VALID, Slot("rel", leaf, a.lower(), "oracle"), ""
+        case ("span", p, l) if p not in s.sizes or rel["other"] not in s.sizes or rel["other"] == l:
+            return Event.OFFMENU, None, "span needs two sized parts: span %s <other> height H" % (p if p in s.sizes else "<part>")
         case (_, _, l) if l == s.leaves()[0]:
             return Event.OFFMENU, None, "%s is the base part: it stands on the floor. Answer exactly: parent=root floor=yes" % l
         case ("in", p, _) if p != "root":
@@ -574,7 +582,7 @@ ADVANCE = {Phase.VIEW: n_view, Phase.WHAT: n_what, Phase.DEFINE: n_define, Phase
 
 def residence_cycle(s: State) -> list:
     """I2: the first loop of 'in' relations, as a list of leaf names (empty when acyclic)."""
-    graph = {l: relations.parse(r)["parent"] for l, r in s.rels.items()}
+    graph = {l: relations.parse(r)["parent"] for l, r in s.rels.items() if relations.parse(r)["verb"] != "span"}
     graph = {l: p for l, p in graph.items() if p != "root"}
     seen, stack = set(), []
     def walk(n):
@@ -775,6 +783,7 @@ class Run:
         if leaf in memo:
             return memo[leaf]
         s = self.s; rel = relations.parse(s.rels[leaf]); ext = s.extent(leaf)
+        self._spanning = getattr(self, "_spanning", set())
         if rel["verb"] == "in":
             off = relations.resolve(rel, None, ext)
             if rel["floor"]:
@@ -783,6 +792,14 @@ class Run:
                 if drop:
                     s.notes.append("grounded: %s lifted %g mm (the parts under it reach the floor)" % (leaf, drop))
             w = off
+        elif rel["verb"] == "span":
+            if leaf in self._spanning:
+                raise relations.Unknown("span cycle at %s" % leaf)
+            self._spanning.add(leaf)
+            w = relations.world_span(rel, self.world(rel["parent"], memo), self.world(rel["other"], memo), ext[2])
+            self._spanning.discard(leaf)
+            memo[leaf] = w
+            return w
         else:
             pw = self.world(rel["parent"], memo)
             off = relations.resolve(rel, s.extent(rel["parent"]), ext)
@@ -801,7 +818,7 @@ class Run:
         for leaf in s.leaves():
             rel = relations.parse(s.rels[leaf]); sz = s.sizes[leaf]
             w = self.world(leaf)
-            parent = "root" if rel["verb"] == "in" else rel["parent"]
+            parent = "root" if rel["verb"] in ("in", "span") else rel["parent"]
             pw = (0.0, 0.0, 0.0) if parent == "root" else self.world(parent)
             lines.append("%s in %s at %g %g %g size %s%s %s \"%s\"" % (leaf, parent, w[0] - pw[0], w[1] - pw[1], w[2] - pw[2],
                                                                        "profile " if sz["kind"] == "revolve" else "", " ".join("%g" % v for v in sz["vals"]), sz["src"], sz["cite"]))
