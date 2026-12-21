@@ -481,8 +481,11 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
         prof, nums, src = (m.group(1), m.group(2), m.group(3)) if m else (None, bare.group(1), bare.group(2))
         cite = (m.group(4) if m else None) or "no citation"
         vals = [float(v) for v in nums.split()]
+        kind = "revolve" if (prof or (leaf in s.sizes and s.sizes[leaf]["kind"] == "revolve" and len(vals) >= 4)) else "box"
+        if leaf in s.sizes and kind != s.sizes[leaf]["kind"]:
+            return Event.OFFMENU, None, ("%s is round: a profile r z r z ..." if s.sizes[leaf]["kind"] == "revolve" else "%s is a box: sx sy sz") % leaf
         if leaf in s.sizes and ((len(vals) == 3) or (len(vals) >= 4 and len(vals) % 2 == 0)):
-            return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": "revolve" if prof else "box", "src": src, "cite": cite}, "oracle"), ""
+            return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": kind, "src": src, "cite": cite}, "oracle"), ""
         return Event.OFFMENU, None, ("not a sized leaf or a bad size: %s" % leaf) if leaf else "a size line needs the part's name first (seat size 420 420 25 OWNER)"
     owner = next((l for l in sorted(s.rels, key=len, reverse=True) if re.match(re.escape(l) + r"\s*[:=]?\s+(under|on|beside|in|behind|above|below|over|beneath)\b", a.lower())), None)
     body = re.sub(r"^\s*%s\s*[:=]?\s+" % re.escape(owner), "", a, flags=re.I) if owner else a
@@ -828,14 +831,19 @@ class Run:
         memo[leaf] = w
         return w
 
+    def frame(self, leaf: str) -> tuple:
+        """The part's frame in the world: a box's centre; a revolved part's base plane (the assembler's rv convention)."""
+        w = self.world(leaf)
+        return (w[0], w[1], w[2] - self.s.extent(leaf)[2] / 2) if self.s.sizes[leaf]["kind"] == "revolve" else w
+
     def residence_lines(self) -> list:
         """One design line per leaf in the parent's frame (frame = the parent's centre; root = the world)."""
         s, lines, self._world = self.s, [], {}
         for leaf in s.leaves():
             rel = relations.parse(s.rels[leaf]); sz = s.sizes[leaf]
-            w = self.world(leaf)
+            w = self.frame(leaf)
             parent = "root" if rel["verb"] in ("in", "span") else rel["parent"]
-            pw = (0.0, 0.0, 0.0) if parent == "root" else self.world(parent)
+            pw = (0.0, 0.0, 0.0) if parent == "root" else self.frame(parent)
             lines.append("%s in %s at %g %g %g size %s%s %s \"%s\"" % (leaf, parent, w[0] - pw[0], w[1] - pw[1], w[2] - pw[2],
                                                                        "profile " if sz["kind"] == "revolve" else "", " ".join("%g" % v for v in sz["vals"]), sz["src"], sz["cite"]))
         return lines
