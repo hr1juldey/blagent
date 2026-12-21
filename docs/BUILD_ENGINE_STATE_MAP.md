@@ -246,3 +246,9 @@ The two faults before it were the harness's: a judge calling a hidden rear leg m
 patch answers burning the patch budget (a refused answer is re-asked; only an applied patch costs one). 'remove' is only for a part the
 judge names as not in the picture.
 Night totals: teacher 5 PASS of 6 text runs and 1 of 14 picture runs; student 1 PASS of 10 with every gate live.
+
+Addendum, 07:31 IST: r21, the student's cleanest run: DONE_PASS with ZERO patches, 22 turns, 5.4 min, 5,859 / 16,156 tokens.
+Every typed answer accepted the first time; seat 425-450, four legs 0-425 at the corners, back 450-900 on the rear edge;
+five contacts at 0.0 mm. The judge again called the rear-left leg missing; withdrawn by the harness (the part is in the build:
+hidden from the side, not missing). r20 before it was the same false refusal before that rule existed (DONE_SPEC, honest stop).
+Student text chair with every gate live: 2 PASS in the last 3 runs (r19, r21), 0 patches on r21.
