@@ -1,0 +1,7 @@
+id: a049
+name: stair_concrete_9r_170_260
+cls: stair
+recipe: stair
+slots: risers | rise | run | width | first_run | waist | stringer
+example: risers 9 rise 170 run 260 width 800 first_run 400 waist 150 stringer yes OWNER "nine steps" rise 170 STANDARD
+gates: parts 10 | bounds 800 3340 1530
