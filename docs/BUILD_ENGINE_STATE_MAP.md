@@ -211,3 +211,29 @@ Runs (bonsai = student, local, thinking budget 4096; GLM 5.4 = teacher, remote, 
     t6           GLM      PASS           22   0.7   4,598 / 695            0      every gate live; vision yes; numbers equal the task
 
 Teacher economics: 0.7 min and 5.3k tokens for a 6-leaf chair through 22 typed turns (about 2 s a turn).
+
+The second hour (05:40 to 06:45), same two brains, every gate live:
+
+    object                 brain    result   turns  min   prompt/compl   patches   what it proved
+    chair (text)           GLM      PASS     22    0.7    4,598 / 695     0        the text path is sound (t6)
+    chair (text)           GLM      PASS     21    0.7    3,985 / 667     0        repeatable (t7)
+    table (text)           GLM      PASS     18    0.6    2,935 / 394     0        a second object, legs derived to 725
+    table lamp (text)      GLM      PASS     18    0.6    3,728 / 585     0        round parts by profile, frame = base plane (t4)
+    chair (picture)        GLM      PASS     34    1.9   14,517 / 1,218  4        the ladder back read from the sheet (p12)
+    chair (picture)        GLM      FAIL     28-40 1.4-2.5  8-18k / 1-4k    6        p1..p11: each named one cell below
+    chair (text)           bonsai   FAIL     29-40 7-9    8-11k / 21-26k   6        r10..r15: each named one cell below
+
+Cells added from those refusals (all deterministic, none a model turn):
+    the picture reaches WHAT, DEFINE and RESIDE; a picture run names up to 10 parts; type words are not part names;
+    legs and posts come as the set of four; a part's role is read from side suffixes and prefixes (leg_fl, back_post_left, left_stile);
+    a group may not re-create an existing part's role (stiles are posts) and reuses parts by name; siblings share one section and one length;
+    a part without a side takes its sided sibling's residence, mirrored; a post beside the base below its top goes where its name says;
+    span A B height H (a rail between two posts, centred by the harness, its length fitted between their inner faces);
+    the base part's height comes from the owner's top (a seat at 450 never stands on the floor); a standing part's length from the owner's top;
+    no part above the overall height; a round part takes only a profile (normalized to start at z 0), a box only three numbers;
+    'add NAME [relation]' and 'remove NAME' patch lines; hints per fault kind; a residence naming a removed part is a fault, never a KeyError;
+    a section constraint names its role by its last word ('back posts' are posts, a panel called 'back' is not one).
+
+Where it stands at 06:45: the teacher builds chairs, tables and lamps from text in under a minute and 5k tokens with no patches,
+and a ladder-back chair from a picture in 2 minutes with 4 patches. The student's text chair is structurally right
+(seat 425-450, four legs 0-425, back 450-900) and its last failure was a false constraint, now removed; its first clean PASS is the next run.
