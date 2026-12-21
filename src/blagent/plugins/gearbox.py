@@ -34,6 +34,14 @@ JUNK = {"child", "children", "part", "parts", "kids", "a", "an", "the", "and", "
 ROLE_SYNONYMS = [("post", "stile", "upright", "column"), ("leg", "foot"), ("rail", "rung"), ("slat", "plank", "board"), ("top", "surface"), ("seat", "saddle"), ("arm", "armrest")]
 
 
+def _side_of(leaf: str) -> str:
+    """A part's side from its name's last word or suffix: back_post_right, right_stile, leg_rl, leg_br."""
+    m = re.search(r"(left|right|front|back)$", leaf)
+    if m:
+        return m.group(1)
+    return SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or ""
+
+
 def _role(name: str) -> str:
     n = name.lower()
     for r, *syns in ROLE_SYNONYMS:
@@ -1080,13 +1088,13 @@ class Run:
             rel = relations.parse(s.rels[leaf])
             if rel["verb"] == "on" and rel["parent"] == base and max(rel["inset"] or 0, rel["inset2"] or 0) > s.extent(base)[1] / 4:
                 # a back post stands at the rear edge; an inset deeper than a quarter of the seat is a misread
-                side = (SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or "")
+                side = _side_of(leaf)
                 guess = ("on %s back inset 0 %s" % (base, side)).strip()
                 s.rels[leaf] = guess; self._world = {}
                 notes.append("derived: %s resides %s (a back post stands at the rear edge; it was inset %g)" % (leaf, guess, max(rel["inset"] or 0, rel["inset2"] or 0)))
                 rel = relations.parse(s.rels[leaf])
             if rel["verb"] == "beside" and (rel["height"] or 0) < base_top + 1:
-                side = (SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or "")
+                side = _side_of(leaf)
                 guess = suggested_relation(s, leaf) or ("on %s back inset 0 %s" % (base, side)).strip()
                 s.rels[leaf] = guess; self._world = {}
                 notes.append("derived: %s resides %s (its name says so; it was beside %s with its top at %g)" % (leaf, guess, rel["parent"], rel["height"] or 0))
