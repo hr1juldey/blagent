@@ -329,18 +329,18 @@ def v_define(s, a):
     kids = [re.sub(r"[^a-z0-9_]", "_", n) for n in _names(rhs)]
     junk = [k for k in kids if k in JUNK]
     kids = [k for k in dict.fromkeys(kids) if k and k not in JUNK][:MAX_BREADTH]
-    dup = [k for k in kids if k in s.nodes or k == p]
+    dup = [k for k in kids if k == p or (k in s.nodes and isinstance(s.nodes[k], list))]
     if junk:
         return Event.OFFMENU, None, "'%s' is a type or a template word, not a part's name: name the parts (leg_fl, top_rail, ...); a part that is a box is written 'part = box'" % ", ".join(dict.fromkeys(junk))
     if dup:
-        return Event.OFFMENU, None, "names are unique: %s is already defined" % ", ".join(dup)
+        return Event.OFFMENU, None, "names are unique: %s is already defined (a group cannot hold itself or its group; existing parts are reused by name)" % ", ".join(dup)
     if not kids:
         return Event.OFFMENU, None, "'%s' is not a primitive (box | revolve) and names no parts" % rhs
     if len(s.leaves()) + sum(1 for k in kids if k not in s.nodes) > MAX_LEAVES:
         return Event.OFFMENU, None, "leaf limit %d: %s is forced to box" % (MAX_LEAVES, p)
     dup = [(k, e) for k in kids if k not in s.nodes for e in s.leaves() if e != p and e not in kids and _role(e) == _role(k)]
     if dup:
-        return Event.OFFMENU, None, "%s is already a part (%s): reuse it: %s = %s" % (", ".join(dict.fromkeys(e for _, e in dup)), ", ".join(dict.fromkeys(k for k, _ in dup)), p, " + ".join(dict.fromkeys([e for _, e in dup] + [k for k in kids if (k, k) not in [(a, b) for a, b in dup]])))
+        return Event.OFFMENU, None, "%s is already a part (%s): reuse it: %s = %s" % (", ".join(dict.fromkeys(e for _, e in dup)), ", ".join(dict.fromkeys(k for k, _ in dup)), p, " + ".join(dict.fromkeys([e for _, e in dup] + [k for k in kids if k not in {a for a, _ in dup}])))
     return Event.VALID, Slot("node", p, kids, "oracle"), "" if len(kids) >= 2 else "a group of one"
 
 
@@ -596,7 +596,14 @@ FALLBACK = {Phase.VIEW: f_view, Phase.WHAT: f_what, Phase.DEFINE: f_define, Phas
 # --------------------------------------------------------------------------- apply (the only writers) and advance
 def a_view(s, sl): s.front, s.pic_view = sl.value["front"], sl.value["pic"]
 def a_root(s, sl): s.root = sl.key; s.nodes[sl.key] = sl.value.get("leaf", sl.value["kids"]); s.order = [sl.key]
-def a_node(s, sl): s.nodes[sl.key] = sl.value; s.order.append(sl.key)
+def a_node(s, sl):
+    """A group takes its children; an existing part moves under it (a part lives in one group)."""
+    for k in sl.value:
+        if k in s.nodes:
+            for n, v in list(s.nodes.items()):
+                if isinstance(v, list) and n != sl.key and k in v:
+                    s.nodes[n] = [c for c in v if c != k]
+    s.nodes[sl.key] = sl.value; s.order.append(sl.key)
 def a_size(s, sl): s.sizes[sl.key] = sl.value
 def a_rel(s, sl): s.rels[sl.key] = sl.value
 def a_patch_size(s, sl): s.sizes[sl.key] = sl.value
