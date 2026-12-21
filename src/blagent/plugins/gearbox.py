@@ -970,9 +970,9 @@ class Run:
         notes = []
         roles = {}
         for l in s.leaves():
-            m = re.match(r"^([a-z]+?)(?:s)?_[a-z]{1,8}$", l)
-            if m and l in s.rels and l != s.leaves()[0]:
-                roles.setdefault(m.group(1), []).append(l)
+            role = re.sub(r"(?:_|)(left|right|front|back|front_left|front_right|back_left|back_right|[flrb]{1,2})$", "", l)
+            if role != l and l in s.rels and l != s.leaves()[0]:
+                roles.setdefault(role, []).append(l)
         for role, ls in roles.items():
             sided = [l for l in ls if re.search(r"\b(left|right)\b", s.rels[l])]
             for l in ls:
