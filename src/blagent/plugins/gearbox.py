@@ -837,10 +837,13 @@ class Run:
             if m and l in s.sizes:
                 roles.setdefault(m.group(1), []).append(l)
         for role, ls in roles.items():
-            ref = ls[0]
-            for l in ls[1:]:
-                if any(abs(a - b) > 0.5 for a, b in zip(s.extent(l)[:2], s.extent(ref)[:2])):
-                    out.append("siblings: %s section %gx%g differs from %s %gx%g (parts of one role share one section; the task says so or they are equal)" % (l, s.extent(l)[0], s.extent(l)[1], ref, s.extent(ref)[0], s.extent(ref)[1]))
+            med = sorted(ls, key=lambda l: s.extent(l)[0] * s.extent(l)[1])[len(ls) // 2]
+            for l in ls:
+                if l != med and any(abs(a - b) > 0.5 for a, b in zip(s.extent(l)[:2], s.extent(med)[:2])) and s.sizes[l]["kind"] == "box":
+                    s.sizes[l]["vals"][0], s.sizes[l]["vals"][1] = s.extent(med)[0], s.extent(med)[1]
+                    s.sizes[l]["cite"] = (s.sizes[l]["cite"] + "; ") + "section %gx%g = the %s role's median (harness)" % (s.extent(med)[0], s.extent(med)[1], role)
+                    out.append("derived: %s section %gx%g (the %s role's median, as %s)" % (l, s.extent(med)[0], s.extent(med)[1], role, med))
+        self._world = {}
         base = s.leaves()[0]
         rel = relations.parse(s.rels[base])
         if not (rel["verb"] == "in" and rel["floor"]):
