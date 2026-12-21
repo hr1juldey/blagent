@@ -983,6 +983,10 @@ class Run:
                 try:
                     if relations.parse(mirror)["verb"] not in ("in", "span"):
                         s.rels[l] = mirror; self._world = {}
+                        if l in s.sizes and s.sizes[l]["kind"] == s.sizes[src]["kind"] == "box" and abs(s.sizes[l]["vals"][2] - s.sizes[src]["vals"][2]) > 0.5:
+                            s.sizes[l]["vals"][2] = s.sizes[src]["vals"][2]
+                            s.sizes[l]["src"], s.sizes[l]["cite"] = "DERIVED", "length as %s (harness)" % src
+                            notes.append("derived: %s length %g (as %s)" % (l, s.sizes[src]["vals"][2], src))
                         notes.append("derived: %s resides %s (the mirror of %s)" % (l, mirror, src))
                 except relations.Unknown:
                     pass
@@ -1055,6 +1059,10 @@ class Run:
             if getattr(self, "_derived", None):
                 out.extend(self._derived); self._derived = None
         for name, kind, val in owner_constraints(s.numbers):
+          if kind == "top_z" and name in ("overall", "overall height", "total", "height"):
+            for leaf in s.leaves():
+              if leaf in s.rels and leaf in s.sizes and self.world(leaf)[2] + s.extent(leaf)[2] / 2 > val + 1.0:
+                out.append("overall: %s top is at z %g mm, the task says %g (its residence or length is wrong)" % (leaf, self.world(leaf)[2] + s.extent(leaf)[2] / 2, val))
           for leaf in _leaves_for(s, name)[:12]:
             if kind == "top_z" and abs(self.world(leaf)[2] + s.extent(leaf)[2] / 2 - val) > 1.0:
                 out.append("owner: %s top is at z %g mm, the task says %g" % (leaf, self.world(leaf)[2] + s.extent(leaf)[2] / 2, val))
