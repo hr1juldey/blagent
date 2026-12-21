@@ -299,6 +299,9 @@ def v_what(s, a):
     names = [re.sub(r"[^a-z0-9_]", "_", n) for n in _names(kids)]
     names = [n for n in dict.fromkeys(names) if n and n not in JUNK][:(10 if s.image else MAX_BREADTH)]
     note = "" if 2 <= len(names) <= (10 if s.image else MAX_BREADTH) else ("one part: a single-leaf object" if len(names) == 1 else "no parts read")
+    lone = [n for n in names if re.match(r"^(leg|post|stile|foot)_[a-z]{1,2}$", n) and not any(o != n and o.rsplit("_", 1)[0] == n.rsplit("_", 1)[0] for o in names)]
+    if lone:
+        return Event.OFFMENU, None, "%s is one of a set: name ALL of them (leg_fl leg_fr leg_rl leg_rr), one line, unless the task says one" % ", ".join(lone)
     return (Event.VALID, Slot("root", root, {"kids": names}, "oracle"), note) if names else (Event.MALFORMED, None, note)
 
 
@@ -475,6 +478,21 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
     a = _norm(a)
     if re.match(r"^\s*(stop|spec( is)? wrong|impossible)", a, re.I):
         return Event.VALID, Slot("stop", "", a, "oracle"), ""
+    m_add = re.match(r"^\s*(?:add|new)\s+([a-z][a-z0-9_]*)\b\s*[:=]?\s*(.*)$", a, re.I)
+    if m_add and m_add.group(1).lower() not in s.nodes:
+        name = m_add.group(1).lower(); body = m_add.group(2)
+        sib = next((l for l in s.leaves() if l.rsplit("_", 1)[0] == name.rsplit("_", 1)[0] and l in s.sizes), None)
+        if not sib:
+            return Event.OFFMENU, None, "'add %s' needs a sized sibling of the same role (leg_rl after leg_fr)" % name
+        if body.strip():
+            ev, sl, _ = _reside_for(s, name, body)
+            if ev != Event.VALID:
+                return ev, None, sl
+            return Event.VALID, Slot("add", name, (sl.value, sib), "oracle"), ""
+        guess = suggested_relation(s, name)
+        if guess:
+            return Event.VALID, Slot("add", name, (guess, sib), "oracle"), ""
+        return Event.OFFMENU, None, "'add %s': give its residence, for example parent=seat verb=under edge=back edge2=left inset=20 inset2=20" % name
     m_del = re.match(r"^\s*(?:remove|delete|drop)\s+([a-z][a-z0-9_]*)\b", a, re.I)
     if m_del:
         leaf = m_del.group(1).lower()
@@ -576,6 +594,33 @@ def a_patch_tree(s, sl):
         if l not in s.leaves():
             del s.sizes[l]; s.rels.pop(l, None)
 def a_stop(s, sl): s.notes.append("oracle: " + sl.value)
+def _reside_for(s, leaf: str, a: str):
+    """v_reside for a given leaf (the validator otherwise takes the first leaf without a residence)."""
+    keep = s.rels.pop(leaf, None)
+    saved = list(s.order)
+    s.order = [leaf] + [n for n in s.order if n != leaf]
+    s.nodes.setdefault(leaf, "box")
+    try:
+        return v_reside(s, a)
+    finally:
+        s.order = saved
+        if keep is not None:
+            s.rels[leaf] = keep
+
+
+def a_add(s, sl):
+    """A part added by 'add NAME [relation]': its size and kind from the sibling; its relation from the line or the name's suggestion."""
+    rel, sib = sl.value
+    s.nodes[sl.key] = s.sizes[sib]["kind"]
+    s.sizes[sl.key] = {"vals": list(s.sizes[sib]["vals"]), "kind": s.sizes[sib]["kind"], "src": "DERIVED", "cite": "as %s (harness)" % sib}
+    group = s.group_of(sib)
+    if isinstance(s.nodes.get(group), list) and sl.key not in s.nodes[group]:
+        s.nodes[group].append(sl.key)
+    s.order.append(sl.key)
+    s.rels[sl.key] = rel
+    s.notes.append("oracle: added %s (size as %s, %s)" % (sl.key, sib, rel))
+
+
 def a_remove(s, sl):
     """Drop a leaf from the tree; a group left empty becomes the box it last held."""
     name = sl.key
@@ -593,7 +638,7 @@ def a_remove(s, sl):
 
 
 APPLY = {"view": a_view, "root": a_root, "node": a_node, "size": a_size, "rel": a_rel, "patch_size": a_patch_size,
-         "patch_rel": a_patch_rel, "patch_tree": a_patch_tree, "stop": a_stop, "remove": a_remove}
+         "patch_rel": a_patch_rel, "patch_tree": a_patch_tree, "stop": a_stop, "remove": a_remove, "add": a_add}
 
 
 def n_view(s): return Phase.WHAT
