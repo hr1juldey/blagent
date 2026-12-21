@@ -617,11 +617,23 @@ def a_rel(s, sl): s.rels[sl.key] = sl.value
 def a_patch_size(s, sl): s.sizes[sl.key] = sl.value
 def a_patch_rel(s, sl): s.rels[sl.key] = sl.value
 def a_patch_tree(s, sl):
+    """A tree patch rewrites one node; whatever is no longer reachable from the root is gone (sizes and residences too)."""
     s.nodes[sl.key] = sl.value
     s.order += [c for c in (sl.value if isinstance(sl.value, list) else []) if c not in s.order]
-    for l in list(s.sizes):
-        if l not in s.leaves():
-            del s.sizes[l]; s.rels.pop(l, None)
+    reach, stack = {s.root}, [s.root]
+    while stack:
+        n = stack.pop()
+        if isinstance(s.nodes.get(n), list):
+            for c in s.nodes[n]:
+                if c not in reach:
+                    reach.add(c); stack.append(c)
+    for l in list(s.order):
+        if l not in reach:
+            s.order.remove(l); s.nodes.pop(l, None); s.sizes.pop(l, None); s.rels.pop(l, None)
+    for l, line in list(s.rels.items()):
+        r = relations.parse(line)
+        if (r["parent"] != "root" and r["parent"] not in s.sizes) or (r["verb"] == "span" and r["other"] not in s.sizes):
+            del s.rels[l]; s.notes.append("oracle: %s lost its residence (it named a removed part)" % l)
 def a_stop(s, sl): s.notes.append("oracle: " + sl.value)
 def _reside_for(s, leaf: str, a: str):
     """v_reside for a given leaf (the validator otherwise takes the first leaf without a residence)."""
@@ -713,6 +725,7 @@ class Run:
         self.vision = vision
         self.thinking, self.thinking_budget, self.api_key_env, self.max_tokens = thinking, thinking_budget, api_key_env, max_tokens
         self.phase = Phase.VIEW
+        self._world, self._spanning, self._derived = {}, set(), None
         self.inbox: deque = deque()
         self.events: list = []
         self.parent: str | None = None
@@ -1074,6 +1087,16 @@ class Run:
     def pre_faults(self) -> list:
         """Before the engine: every part hanging under the grounded base must reach the floor (its bottom at z 0 +- 1 mm)."""
         s, out = self.s, []
+        for l, line in list(s.rels.items()):
+            if l not in s.leaves():
+                continue
+            try:
+                r = relations.parse(line)
+            except relations.Unknown:
+                del s.rels[l]; out.append("residence: %s line unreadable, answer it again" % l); continue
+            if (r["parent"] != "root" and r["parent"] not in s.sizes) or (r["verb"] == "span" and r["other"] not in s.sizes):
+                del s.rels[l]
+                out.append("residence: %s names %s, which is not a part: answer %s parent=<part> verb=<under|on|beside> ..." % (l, r["parent"] if r["parent"] not in s.sizes else r["other"], l))
         base0 = s.leaves()[0]
         self.derive_base_height(base0)
         if base0 in s.rels and relations.parse(s.rels[base0])["verb"] == "in":
