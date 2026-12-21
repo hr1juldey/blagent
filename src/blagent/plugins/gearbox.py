@@ -310,9 +310,14 @@ def v_what(s, a):
     names = [re.sub(r"[^a-z0-9_]", "_", n) for n in _names(kids)]
     names = [n for n in dict.fromkeys(names) if n and n not in JUNK][:(10 if s.image else MAX_BREADTH)]
     note = "" if 2 <= len(names) <= (10 if s.image else MAX_BREADTH) else ("one part: a single-leaf object" if len(names) == 1 else "no parts read")
-    lone = [n for n in names if re.match(r"^(leg|post|stile|foot)_[a-z]{1,2}$", n) and not any(o != n and o.rsplit("_", 1)[0] == n.rsplit("_", 1)[0] for o in names)]
-    if lone:
-        return Event.OFFMENU, None, "%s is one of a set: name ALL of them (leg_fl leg_fr leg_rl leg_rr), one line, unless the task says one" % ", ".join(lone)
+    roles = {}
+    for n in names:
+        if re.match(r"^(leg|post|stile|foot)_[a-z]{1,2}$", n):
+            roles.setdefault(n.rsplit("_", 1)[0], []).append(n)
+    short = {r: ls for r, ls in roles.items() if len(ls) < 4 and not re.search(r"(one|two|three|single|1|2|3)\s+(\w+\s+)?%s" % r, s.numbers or "")}
+    if short:
+        r, ls = next(iter(short.items()))
+        return Event.OFFMENU, None, "%s: a set of four, name ALL of them (%s_fl %s_fr %s_rl %s_rr), one line, unless the task says fewer" % (", ".join(ls), r, r, r, r)
     return (Event.VALID, Slot("root", root, {"kids": names}, "oracle"), note) if names else (Event.MALFORMED, None, note)
 
 
