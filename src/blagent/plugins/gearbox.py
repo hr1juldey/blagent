@@ -837,12 +837,12 @@ class Run:
             if m and l in s.sizes:
                 roles.setdefault(m.group(1), []).append(l)
         for role, ls in roles.items():
-            med = sorted(ls, key=lambda l: s.extent(l)[0] * s.extent(l)[1])[len(ls) // 2]
+            med = ls[0]
             for l in ls:
                 if l != med and any(abs(a - b) > 0.5 for a, b in zip(s.extent(l)[:2], s.extent(med)[:2])) and s.sizes[l]["kind"] == "box":
                     s.sizes[l]["vals"][0], s.sizes[l]["vals"][1] = s.extent(med)[0], s.extent(med)[1]
-                    s.sizes[l]["cite"] = (s.sizes[l]["cite"] + "; ") + "section %gx%g = the %s role's median (harness)" % (s.extent(med)[0], s.extent(med)[1], role)
-                    out.append("derived: %s section %gx%g (the %s role's median, as %s)" % (l, s.extent(med)[0], s.extent(med)[1], role, med))
+                    s.sizes[l]["cite"] = (s.sizes[l]["cite"] + "; ") + "section %gx%g = the %s role's section (harness)" % (s.extent(med)[0], s.extent(med)[1], role)
+                    out.append("derived: %s section %gx%g (the %s role's section, as the first sized %s)" % (l, s.extent(med)[0], s.extent(med)[1], role, med))
         self._world = {}
         base = s.leaves()[0]
         rel = relations.parse(s.rels[base])
