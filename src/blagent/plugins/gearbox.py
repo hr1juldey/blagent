@@ -171,6 +171,9 @@ def q_reside(s: State) -> str:
         "Example: parent=%s verb=under edge=front edge2=left inset=20.  Parents: %s." % (leaf, s.fmt(s.extent(leaf)), s.sized_parents(leaf)[0] if s.sized_parents(leaf) else s.leaves()[0], ", ".join(cands)))
     guess = suggested_relation(s, leaf) if not first else None
     lead += ("\nThe harness suggests from the part's name: %s. Answer with it, or correct it." % typed_form(guess)) if guess else ""
+    posts = [l for l in s.leaves() if re.search(r"post|stile|upright", l) and l in s.sizes]
+    if re.search(r"rail|rung|slat|apron|stretcher|bar", leaf) and len(posts) >= 2 and leaf not in posts:
+        lead += ("\nA rail lies BETWEEN two posts: parent=%s other=%s verb=span height=H  (H = the rail's top height, from the task or measured from the picture)." % (posts[0], posts[1]))
     lead += "\nOne line, nothing else. (A relation line such as 'under seat front left inset 20' is also accepted.)"
     return lead + "\nKnown numbers: " + s.numbers if s.numbers else lead + "\n" + relations.VOCAB
 
