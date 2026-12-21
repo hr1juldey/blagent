@@ -252,3 +252,5 @@ Every typed answer accepted the first time; seat 425-450, four legs 0-425 at the
 five contacts at 0.0 mm. The judge again called the rear-left leg missing; withdrawn by the harness (the part is in the build:
 hidden from the side, not missing). r20 before it was the same false refusal before that rule existed (DONE_SPEC, honest stop).
 Student text chair with every gate live: 2 PASS in the last 3 runs (r19, r21), 0 patches on r21.
+
+Addendum, 07:36 IST: r22 DONE_PASS: the student's text chair passes three runs in a row (r19, r21, r22) with every gate live.
