@@ -236,6 +236,12 @@ def owner_constraints(numbers: str) -> list:
         m = re.match(r"^([a-z][a-z0-9_ ]*?)\s+(%s)\s*(?:mm\s*)?square\b" % NUM, part.lower())
         if m:
             out.append((m.group(1).strip(), "square", float(m.group(2))))
+        m = re.match(r"^([a-z][a-z0-9_ ]*?)\s+%s\s+tall\b" % NUM, part.lower())
+        if m:
+            out.append((m.group(1).strip(), "top_z", float(m.group(2))))
+        m = re.search(r",\s*(%s)\s+tall\b" % NUM, part.lower())
+        if m and out and out[-1][0] in part.lower():
+            out.append((out[-1][0], "top_z", float(m.group(1))))
     return out
 
 
@@ -245,7 +251,11 @@ def _leaves_for(s: State, name: str) -> list:
     if n in s.nodes and isinstance(s.nodes[n], str):
         return [n]
     pre = n.rstrip("s")
-    return [l for l in s.leaves() if l.startswith(pre + "_")] or ([pre] if pre in s.nodes and isinstance(s.nodes[pre], str) else [])
+    hits = [l for l in s.leaves() if l.startswith(pre + "_")] or ([pre] if pre in s.nodes and isinstance(s.nodes[pre], str) else [])
+    if hits or "_" not in n:
+        return hits
+    first = n.split("_")[0]                       # 'back posts' -> the leaf 'back'
+    return [first] if first in s.nodes and isinstance(s.nodes[first], str) else [l for l in s.leaves() if l.startswith(first + "_")][:1]
 
 
 def _line(answer: str) -> str:
@@ -437,7 +447,7 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
         if leaf in s.sizes and ((len(vals) == 3) or (len(vals) >= 4 and len(vals) % 2 == 0)):
             return Event.VALID, Slot("patch_size", leaf, {"vals": vals, "kind": "revolve" if prof else "box", "src": src, "cite": cite}, "oracle"), ""
         return Event.OFFMENU, None, ("not a sized leaf or a bad size: %s" % leaf) if leaf else "a size line needs the part's name first (seat size 420 420 25 OWNER)"
-    owner = next((l for l in sorted(s.rels, key=len, reverse=True) if re.match(re.escape(l) + r"\s*[:=]?\s+(under|on|beside|in)\b", a.lower())), None)
+    owner = next((l for l in sorted(s.rels, key=len, reverse=True) if re.match(re.escape(l) + r"\s*[:=]?\s+(under|on|beside|in|behind|above|below|over|beneath)\b", a.lower())), None)
     body = re.sub(r"^\s*%s\s*[:=]?\s+" % re.escape(owner), "", a, flags=re.I) if owner else a
     try:
         body = typed_relation(body) if re.search(r"\b(parent|verb|edge|floor|height|inset)\s*[:=]", body.lower()) else body
@@ -451,8 +461,8 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
         rhs = m.group(2).strip().lower()
         if rhs in PRIMITIVES or rhs in SYNONYMS:
             return Event.VALID, Slot("patch_tree", m.group(1).lower(), SYNONYMS.get(rhs, rhs), "oracle"), ""
-        if re.match(r"^(under|on|beside|in)\b", rhs) or ":" in rhs:
-            return Event.MALFORMED, None, "that is a relation line: write '%s under|on|beside <parent> ...' or '%s in root ...'" % (m.group(1).lower(), m.group(1).lower())
+        if "+" not in rhs and ":" not in rhs or re.match(r"^(under|on|beside|in|behind|above|below|next)\b", rhs):
+            return Event.MALFORMED, None, "that is a relation line, not a definition: write '%s parent=<P> verb=<under|on|beside> ...' or '%s = box'" % (m.group(1).lower(), m.group(1).lower())
         kids = [k for k in dict.fromkeys(re.sub(r"[^a-z0-9_]", "_", n) for n in _names(rhs)) if k not in JUNK]
         if not kids:
             return Event.MALFORMED, None, "no parts read after '='"
@@ -815,6 +825,8 @@ class Run:
                 out.append("owner: %s top is at z %g mm, the task says %g" % (leaf, self.world(leaf)[2] + s.extent(leaf)[2] / 2, val))
             if kind == "size" and any(abs(a - b) > 0.5 for a, b in zip(s.extent(leaf), val)):
                 out.append("owner: %s size %s, the task says %s" % (leaf, s.fmt(s.extent(leaf)), s.fmt(val)))
+            if kind == "square" and "_" not in name and name.rstrip("s") == leaf:
+                continue
             if kind == "square" and (abs(s.extent(leaf)[0] - val) > 0.5 or abs(s.extent(leaf)[1] - val) > 0.5):
                 out.append("owner: %s section %gx%g, the task says %g square" % (leaf, s.extent(leaf)[0], s.extent(leaf)[1], val))
         base = s.leaves()[0]

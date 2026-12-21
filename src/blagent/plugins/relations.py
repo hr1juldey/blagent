@@ -44,6 +44,10 @@ def parse(line: str) -> dict:
     t = line.strip().lower().strip(".,").split()
     t = [x for x in t if x not in ("the", "of", "its")]
     rel = {"verb": "", "parent": "", "flush": None, "inset": 0.0, "touching": False, "flush2": None, "inset2": 0.0, "floor": False, "height": None, "at": None, "gap": 0.0}
+    VERB_SYNONYMS = {"behind": ("beside", "back"), "above": ("on", None), "below": ("under", None), "over": ("on", None), "beneath": ("under", None)}
+    if t and t[0] in VERB_SYNONYMS:
+        v, edge = VERB_SYNONYMS[t[0]]
+        t = [v, t[1]] + ([edge] if edge and (len(t) < 3 or t[2] not in EDGES and t[2] not in EDGE_SYNONYMS) else []) + t[2:] if len(t) > 1 else [v]
     match t[:2]:
         case [verb, parent] if verb in ("under", "on", "beside") and parent != "root":
             rel.update(verb=verb, parent=parent)
