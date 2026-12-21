@@ -270,7 +270,7 @@ def _leaves_for(s: State, name: str) -> list:
     if hits or "_" not in n:
         return hits
     first = n.split("_")[0]                       # 'back posts' -> the leaf 'back'
-    return [first] if first in s.nodes and isinstance(s.nodes[first], str) else [l for l in s.leaves() if l.startswith(first + "_")][:1]
+    return [first] if first in s.nodes and isinstance(s.nodes[first], str) else [l for l in s.leaves() if l.startswith(first)][:1]
 
 
 def _line(answer: str) -> str:
@@ -334,6 +334,8 @@ def v_size(s, a):
         return Event.MALFORMED, None, "no 'size sx sy sz KIND \"citation\"' line"
     vals = [float(v) for v in m.group(2).split()]
     kind = "revolve" if (m.group(1) or (s.nodes[leaf] == "revolve" and len(vals) >= 4)) else "box"
+    if kind != s.nodes[leaf]:
+        return Event.OFFMENU, None, ("%s is round: answer with a profile, size profile r z r z ... KIND \"cite\"" % leaf) if s.nodes[leaf] == "revolve" else ("%s is a box: answer size sx sy sz KIND \"cite\"" % leaf)
     src, cite = m.group(3), m.group(4) or "no citation"
     match (kind, len(vals), min(vals), src):
         case (_, _, _, "MEASURED") if not s.image:
