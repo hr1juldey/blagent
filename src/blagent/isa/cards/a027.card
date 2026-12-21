@@ -1,0 +1,7 @@
+id: a027
+name: mirror_glass_plain_150
+cls: mirror
+recipe: box
+slots: size
+example: size 150 150 4 OWNER "mirror 150"
+gates: parts 1 | bounds 150 150 4

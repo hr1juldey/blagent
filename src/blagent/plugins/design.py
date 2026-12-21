@@ -120,7 +120,15 @@ def parse_residences(text: str, leaves: dict) -> dict:
         try:
             leaf, kw_in, parent, kw_at = t[0], t[1], t[2], t[3]
             dx, dy, dz = (_num(x, line) for x in t[4:7])
-            assert t[7] == "size"
+            tilt = (0.0, 0.0, 1.0)
+            i = 7
+            if t[i] == "tilt":   # optional: the leaf's own axis (a stick along any direction), unit length
+                tx, ty, tz = (_num(x, line) for x in t[i + 1:i + 4])
+                n = (tx * tx + ty * ty + tz * tz) ** 0.5
+                assert n > 0
+                tilt = (tx / n, ty / n, tz / n)
+                i += 4
+            assert t[i] == "size"
         except (AssertionError, IndexError, ValueError):
             raise Refused("Q3: cannot read '%s' (expected: LEAF in PARENT at DX DY DZ size ... KIND \"cite\")" % line)
         if kw_in != "in" or kw_at != "at":
@@ -133,7 +141,7 @@ def parse_residences(text: str, leaves: dict) -> dict:
             raise Refused("Q3: '%s' resides in '%s', which is a group or unknown; a group has no frame: name the LEAF it sits on (or root)" % (leaf, parent))
         if parent == leaf:
             raise Refused("Q3: '%s' cannot reside in itself" % leaf)
-        i = 8
+        i = i + 1
         kind = "box"
         if i < len(t) and t[i] == "profile":
             kind, i = "revolve", i + 1
@@ -154,7 +162,7 @@ def parse_residences(text: str, leaves: dict) -> dict:
         i += 1
         if i >= len(t) or not (t[i].startswith('"') and t[i].endswith('"')):
             raise Refused("Q4: '%s': the citation is a quoted string after the kind" % leaf)
-        res[leaf] = {"parent": parent, "at": (dx, dy, dz), "kind": kind, "vals": vals, "gap": gap, "src": src, "cite": t[i][1:-1]}
+        res[leaf] = {"parent": parent, "at": (dx, dy, dz), "tilt": tilt, "kind": kind, "vals": vals, "gap": gap, "src": src, "cite": t[i][1:-1]}
     missing = [l for l in leaves if l not in res]
     if missing:
         raise Refused("Q3/Q4: no residence and size for %s (every leaf answers: in which parent, at which offset, which size, which source)" % ", ".join(missing))
@@ -188,7 +196,7 @@ def design(name: str, tree: str, residences: str) -> dict:
         src, cite = r["src"], r["cite"]
         dx, dy, dz = (_reg("%s_%s" % (leaf, ax), v, src, cite, used, nums) for ax, v in zip(("dx", "dy", "dz"), r["at"]))
         if r["parent"] == "root":
-            frames.append("fr f_%s %s %s %s 0 0 1" % (leaf, dx, dy, dz))
+            frames.append("fr f_%s %s %s %s %s %s %s" % ((leaf, dx, dy, dz) + tuple("%g" % v for v in r["tilt"])))
         else:
             frames.append("lc f_%s f_%s %s %s %s" % (leaf, r["parent"], dx, dy, dz))
             g = "zero" if r["gap"] == 0 else _reg("%s_gap" % leaf, r["gap"], src, cite, used, nums)

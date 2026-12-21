@@ -1,0 +1,7 @@
+id: a041
+name: cloth_cotton_leopard_350
+cls: cloth
+recipe: box
+slots: size
+example: size 350 10 350 OWNER "leopard: a hanging plane at rest, drape at layout"
+gates: parts 1 | bounds 350 10 350

@@ -1,0 +1,7 @@
+id: a055
+name: wall_teal_back_with_pass_and_door
+cls: wall
+recipe: parts
+slots: left | pier | below_pass | above_pass | above_door
+example: box left at -850 0 1825 size 200 120 3650 OWNER "back wall 1900 wide: pass-through 800 by 900 at x 200 to 1000, z 900 to 1800; door 800 by 1950 on the landing at x 1100 to 1900" ; box pier at 100 0 1825 size 100 120 3650 STANDARD "pier between" ; box below_pass at -350 0 450 size 800 120 900 STANDARD "under the pass" ; box above_pass at -350 0 2725 size 800 120 1850 STANDARD "over the pass" ; box above_door at 550 0 3565 size 800 120 170 STANDARD "over the door"
+gates: parts 5 | bounds 1900 120 3650

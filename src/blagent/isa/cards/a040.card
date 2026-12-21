@@ -1,0 +1,7 @@
+id: a040
+name: cloth_cotton_pink_dot_scarf_300
+cls: cloth
+recipe: box
+slots: size
+example: size 300 10 300 OWNER "pink: a hanging plane at rest, drape at layout"
+gates: parts 1 | bounds 300 10 300

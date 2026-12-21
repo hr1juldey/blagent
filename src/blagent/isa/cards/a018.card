@@ -1,0 +1,7 @@
+id: a018
+name: frame_wood_dark_door
+cls: frame
+recipe: parts
+slots: jamb_l | jamb_r | head
+example: box jamb_l at -400 0 990 size 60 100 1980 OWNER "door frame jambs 60 by 100" ; box jamb_r at 400 0 990 size 60 100 1980 STANDARD "jamb" ; box head at 0 0 2010 size 860 100 60 STANDARD "head"
+gates: parts 3 | bounds 860 100 2040

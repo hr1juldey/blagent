@@ -1,0 +1,7 @@
+id: a048
+name: line_plastic_grey_catenary
+cls: line
+recipe: parts
+slots: rope
+example: catenary rope x24 at -600 0 82 len 1200 sag 80 r 2 OWNER "clothes line 1200 long, sag 80"
+gates: parts 24 | bounds 1200 4 84

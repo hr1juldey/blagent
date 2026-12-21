@@ -1,0 +1,7 @@
+id: a058
+name: tiles_band_red_1100
+cls: tiles
+recipe: box
+slots: size
+example: size 1100 4 1100 OWNER "glazed tile band 1100 by 1100, 4 thick"
+gates: parts 1 | bounds 1100 4 1100

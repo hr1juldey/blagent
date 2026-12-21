@@ -1,0 +1,7 @@
+id: a028
+name: bag_ldpe_white_slumped
+cls: bag
+recipe: parts
+slots: body | knot
+example: box body at 0 0 140 size 300 200 280 OWNER "bag 300 by 200, slumped" ; box knot at 0 0 295 size 80 60 30 STANDARD "twisted top"
+gates: parts 2 | bounds 300 200 310

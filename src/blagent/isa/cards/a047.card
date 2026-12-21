@@ -1,0 +1,7 @@
+id: a047
+name: cloth_cotton_cream_400
+cls: cloth
+recipe: box
+slots: size
+example: size 400 10 400 OWNER "cream: a hanging plane at rest, drape at layout"
+gates: parts 1 | bounds 400 10 400

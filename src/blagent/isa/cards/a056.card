@@ -1,0 +1,7 @@
+id: a056
+name: floor_mosaic_grey_1900
+cls: floor
+recipe: box
+slots: size
+example: size 1900 3600 20 OWNER "floor slab 1900 by 3600 by 20"
+gates: parts 1 | bounds 1900 3600 20

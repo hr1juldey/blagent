@@ -1,0 +1,7 @@
+id: a034
+name: peg_spring_plastic_green
+cls: peg
+recipe: parts
+slots: prong_l | prong_r | coil
+example: box prong_l at 0 -3 37.5 size 10 6 75 OWNER "peg prongs 75 long" ; box prong_r at 0 3 37.5 size 10 6 75 STANDARD "prong" ; stick coil at 0 -8 78 tilt 0 1 0 r 3 len 16 STANDARD "steel coil"
+gates: parts 3 | bounds 10 16 81

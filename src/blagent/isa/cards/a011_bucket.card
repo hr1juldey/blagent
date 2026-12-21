@@ -1,0 +1,7 @@
+id: a011
+name: bucket_tapered_plastic_paleblue_plain
+cls: bucket
+recipe: bucket
+slots: profile | wall | lip | handle | handle_r
+example: profile 0 10 100 10 130 0 160 0 160 380 150 380 150 10 0 10 0 10 OWNER "top 320 base 260 h 380, foot ring, cloth inside, no handle" wall 10 STANDARD lip 6 STANDARD handle none handle_r 3 STANDARD
+gates: parts 1 | bounds 320 320 380

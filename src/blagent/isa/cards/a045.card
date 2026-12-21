@@ -1,0 +1,7 @@
+id: a045
+name: cloth_cotton_orange_small_250
+cls: cloth
+recipe: box
+slots: size
+example: size 250 10 250 OWNER "orange: a hanging plane at rest, drape at layout"
+gates: parts 1 | bounds 250 10 250

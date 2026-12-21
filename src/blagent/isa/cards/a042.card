@@ -1,0 +1,7 @@
+id: a042
+name: cloth_cotton_black_plain_400
+cls: cloth
+recipe: box
+slots: size
+example: size 400 10 400 OWNER "black: a hanging plane at rest, drape at layout"
+gates: parts 1 | bounds 400 10 400

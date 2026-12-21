@@ -1,0 +1,7 @@
+id: a044
+name: cloth_cotton_yellow_small_300
+cls: cloth
+recipe: box
+slots: size
+example: size 300 10 300 OWNER "yellow: a hanging plane at rest, drape at layout"
+gates: parts 1 | bounds 300 10 300

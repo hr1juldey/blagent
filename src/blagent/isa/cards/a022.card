@@ -1,0 +1,7 @@
+id: a022
+name: pipe_pvc_white_2400
+cls: pipe
+recipe: revolve
+slots: profile
+example: profile 0 0 37.5 0 37.5 2400 0 2400 0 0 OWNER "pipe 75 by 2400"
+gates: parts 1 | bounds 75 75 2400

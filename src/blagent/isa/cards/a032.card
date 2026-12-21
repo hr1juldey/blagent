@@ -1,0 +1,7 @@
+id: a032
+name: comb_plastic_red_180
+cls: comb
+recipe: parts
+slots: spine | teeth
+example: box spine at 0 0 3 size 180 12 6 OWNER "comb 180, fine tooth" ; row teeth x28 at -84.5 16 2 step 6.3 0 0 size 3 20 4 STANDARD "teeth"
+gates: parts 29 | bounds 180 32 6

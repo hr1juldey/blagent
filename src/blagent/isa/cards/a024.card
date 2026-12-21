@@ -1,0 +1,7 @@
+id: a024
+name: box_cardboard_blue
+cls: box
+recipe: box
+slots: size
+example: size 200 150 100 OWNER "box" STANDARD
+gates: parts 1 | bounds 200 150 100

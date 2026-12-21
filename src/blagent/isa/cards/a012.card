@@ -1,0 +1,7 @@
+id: a012
+name: paint_bucket_steel_rust_crust
+cls: bucket
+recipe: bucket
+slots: profile | wall | lip | handle | handle_r
+example: profile 0 10 90 10 120 0 150 0 150 380 140 380 140 10 0 10 0 10 OWNER "paint bucket top 300 base 240 h 380" wall 10 STANDARD lip 6 STANDARD handle none handle_r 3 STANDARD
+gates: parts 1 | bounds 300 300 380

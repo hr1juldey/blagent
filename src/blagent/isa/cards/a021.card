@@ -1,0 +1,7 @@
+id: a021
+name: hinge_strap_iron_rust
+cls: hinge
+recipe: box
+slots: size
+example: size 300 40 5 OWNER "strap hinge 300 long"
+gates: parts 1 | bounds 300 40 5

@@ -1,0 +1,7 @@
+id: a017
+name: door_wood_panel2_beige
+cls: door
+recipe: parts
+slots: leaf | panel_lo | panel_hi
+example: box leaf at 0 0 975 size 800 40 1950 OWNER "door 800 by 1950 by 40" ; box panel_lo at 0 -25 500 size 600 10 700 STANDARD "lower panel" ; box panel_hi at 0 -25 1450 size 600 10 700 STANDARD "upper panel"
+gates: parts 3 | bounds 800 50 1950

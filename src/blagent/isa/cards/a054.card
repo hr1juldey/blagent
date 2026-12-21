@@ -1,0 +1,7 @@
+id: a054
+name: wall_teal_right_with_window
+cls: wall
+recipe: parts
+slots: front | back | below | above
+example: box front at 0 1375 1825 size 120 2750 3650 OWNER "right wall 3600 long with the stair window 600 by 600 at y 2750 to 3350, z 1450 to 2050" ; box back at 0 3475 1825 size 120 250 3650 STANDARD "back pier" ; box below at 0 3050 725 size 120 600 1450 STANDARD "under the window" ; box above at 0 3050 2850 size 120 600 1600 STANDARD "over the window"
+gates: parts 4 | bounds 120 3600 3650

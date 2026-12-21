@@ -1,0 +1,7 @@
+id: a020
+name: frame_wood_dark_pass
+cls: frame
+recipe: parts
+slots: jamb_l | jamb_r | head | sill
+example: box jamb_l at -425 0 475 size 50 100 950 OWNER "pass-through frame 900 by 900, 50 by 100" ; box jamb_r at 425 0 475 size 50 100 950 STANDARD "jamb" ; box head at 0 0 975 size 800 100 50 STANDARD "head" ; box sill at 0 0 25 size 800 100 50 STANDARD "sill"
+gates: parts 4 | bounds 900 100 1000

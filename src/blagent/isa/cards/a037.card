@@ -1,0 +1,7 @@
+id: a037
+name: cloth_cotton_grey_plain_700
+cls: cloth
+recipe: box
+slots: size
+example: size 600 10 700 OWNER "grey: a hanging plane at rest, drape at layout"
+gates: parts 1 | bounds 600 10 700

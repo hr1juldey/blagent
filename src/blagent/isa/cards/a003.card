@@ -1,0 +1,7 @@
+id: a003
+name: plate_steel_plain_220
+cls: plate
+recipe: revolve
+slots: profile | wall | lip
+example: profile 0 4 60 4 70 0 100 18 110 20 108 20 98 6 0 6 0 4 OWNER "plate 220" wall 2 STANDARD
+gates: parts 1 | bounds 220 220 20 | faces 400 900

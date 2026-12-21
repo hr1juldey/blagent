@@ -352,6 +352,9 @@ def make_measure(shell=None, watch=None, sector=None):
         mi = np.empty(n_poly, dtype=np.int32); me.polygons.foreach_get("material_index", mi)
         lv = np.empty(n_loop, dtype=np.int32); me.loops.foreach_get("vertex_index", lv)
         first_v = lv[ls]
+        _loop_verts = co[lv]; _ends = np.append(ls[1:], n_loop)          # per polygon: min / max over ALL its vertices (DEFECT 5)
+        poly_min = np.minimum.reduceat(_loop_verts, ls, axis=0) if n_poly else np.zeros((0, 3))
+        poly_max = np.maximum.reduceat(_loop_verts, ls, axis=0) if n_poly else np.zeros((0, 3))
         # THE GATE TRIANGLES: Blender's own loop_triangles (ear-clip tessellation). A bmesh fan
         # across an annulus ngon cuts across the hole and phantoms rays and clashes; loop_triangles
         # is hole-safe and is the exact tessellation the gates must see.
@@ -409,10 +412,13 @@ def make_measure(shell=None, watch=None, sector=None):
             jsa = np.array(js)
             d = census.setdefault(key, [0, 9, -9, 9, -9, 9, -9])
             d[0] += int(len(jsa))
-            fv = co[first_v[jsa]]
-            d[1], d[2] = min(d[1], float(fv[:, 0].min())), max(d[2], float(fv[:, 0].max()))
-            d[3], d[4] = min(d[3], float(fv[:, 1].min())), max(d[4], float(fv[:, 1].max()))
-            d[5], d[6] = min(d[5], float(fv[:, 2].min())), max(d[6], float(fv[:, 2].max()))
+            # DEFECT 5 (21 Dec): the bounds read each polygon's FIRST vertex only, so a slanted band whose
+            # foot vertices are never first (a plate's foot ring) measured 4 mm high and failed the floor
+            # gate. Every vertex of every polygon counts now.
+            pmin = poly_min[jsa]; pmax = poly_max[jsa]
+            d[1], d[2] = min(d[1], float(pmin[:, 0].min())), max(d[2], float(pmax[:, 0].max()))
+            d[3], d[4] = min(d[3], float(pmin[:, 1].min())), max(d[4], float(pmax[:, 1].max()))
+            d[5], d[6] = min(d[5], float(pmin[:, 2].min())), max(d[6], float(pmax[:, 2].max()))
             if shell is not None:
                 n_out = int(poly_out[jsa].sum())
                 if n_out:
@@ -514,7 +520,9 @@ def make_measure(shell=None, watch=None, sector=None):
         others = [pts[b] for b in names if b != a] # of the other clouds via |x-y|^2 = |x|^2+|y|^2-2x.y
         bnd = np.cumsum([0] + [len(o) for o in others])   # (one GEMM per part - no per-pair Python loops)
         if not len(bnd) or bnd[-1] == 0:
-            near[a] = {"nearest": None, "gap_mm": 9999.0}
+            # DEFECT 4 (21 Dec): a lone part is held by the FLOOR, which the floor gate measures; calling it
+            # floating because there is no other part made every single-part asset fail the round.
+            near[a] = {"nearest": None, "gap_mm": 9999.0, "lone": True}
             continue
         ob = np.vstack(others)
         d2 = np.maximum((ob * ob).sum(1)[None, :] - 2.0 * (pts[a] @ ob.T) + (pts[a] * pts[a]).sum(1)[:, None], 0.0)
@@ -526,6 +534,8 @@ def make_measure(shell=None, watch=None, sector=None):
         a, b = census[ka][1:7], census[kb][1:7]
         return float(np.sqrt(sum(max(0.0, a[2 * j] - b[1 + 2 * j], b[2 * j] - a[1 + 2 * j]) ** 2 for j in range(3))))
     for a, rec in near.items():
+        if rec.get("lone"):
+            continue                               # DEFECT 4: held by the floor, judged by the floor gate
         dec = next((dg for da, db, dg in declared
                     if {da, db} == {a.split(": ", 1)[-1], rec["nearest"].split(": ", 1)[-1]}
                     and rec["gap_mm"] <= dg * 1000.0 + 1.0), None)
@@ -724,7 +734,7 @@ def make_round(program, shell=None, watch=None, sector=None):
    .replace("__CLASH_INSET__", repr(CLASH_INSET_M)).replace("__MIN_POINTS", repr(CONTACT_MIN_POINTS)) \
    .replace("__SAMPLER__", _SAMPLER_SRC).replace("__FACE__", _FACE_SRC)
 
-_LIB_VERSION = 53  # bump to re-send the library to a live session after editing _LIB
+_LIB_VERSION = 56  # bump to re-send the library to a live session after editing _LIB
 
 
 class _Refused(Exception):

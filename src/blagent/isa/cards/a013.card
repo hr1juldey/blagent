@@ -1,0 +1,7 @@
+id: a013
+name: jug_plastic_white_320
+cls: jug
+recipe: parts
+slots: body | handle | cap
+example: box body at 0 0 150 size 250 150 300 OWNER "5 L jug 250 by 150 by 300" ; box handle at 150 0 240 size 50 40 100 STANDARD "grip" ; rev cap at 60 0 300 profile 0 0 22 0 22 25 0 25 0 0 STANDARD "screw cap"
+gates: parts 3 | bounds 300 150 325

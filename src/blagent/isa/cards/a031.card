@@ -1,0 +1,7 @@
+id: a031
+name: broom_bamboo_fan_bound
+cls: broom
+recipe: parts
+slots: sticks | band
+example: fan sticks x37 at 0 0 0 base_r 60 top_r 170 height 900 r 5 OWNER "broom: bamboo sticks fanned from the neck to 900 up, spread 340" ; rev band at 0 0 0 profile 66.5 2 73.5 2 73.5 8 66.5 8 STANDARD "binding ring round the neck"
+gates: parts 38 | bounds 350 350 900

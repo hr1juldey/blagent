@@ -1,0 +1,7 @@
+id: a050
+name: sheet_ac_grey_1050
+cls: sheet
+recipe: box
+slots: size
+example: size 1050 3600 10 OWNER "corrugated AC sheet 1050 by 3600, ribs at texturing"
+gates: parts 1 | bounds 1050 3600 10
