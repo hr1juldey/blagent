@@ -431,7 +431,7 @@ def typed_form(line: str) -> str:
 
 
 def v_reside(s, a):
-    leaf = next(l for l in s.leaves() if l not in s.rels)
+    leaf = s.__dict__.get("_leaf_override") or next(l for l in s.leaves() if l not in s.rels)
     try:
         a = typed_relation(a) if re.search(r"\b(parent|verb|edge|floor|height|inset)\s*[:=]", a.lower()) else a
         rel = relations.parse(a)
@@ -597,13 +597,12 @@ def a_stop(s, sl): s.notes.append("oracle: " + sl.value)
 def _reside_for(s, leaf: str, a: str):
     """v_reside for a given leaf (the validator otherwise takes the first leaf without a residence)."""
     keep = s.rels.pop(leaf, None)
-    saved = list(s.order)
-    s.order = [leaf] + [n for n in s.order if n != leaf]
     s.nodes.setdefault(leaf, "box")
+    s.__dict__["_leaf_override"] = leaf
     try:
         return v_reside(s, a)
     finally:
-        s.order = saved
+        s.__dict__.pop("_leaf_override", None)
         if keep is not None:
             s.rels[leaf] = keep
 
