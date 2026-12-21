@@ -964,6 +964,30 @@ class Run:
             self._derived = notes
             self._world = {}
 
+    def derive_symmetry(self) -> list:
+        """Parts of one role are mirror images: a post without a side takes its sided sibling's residence with the side mirrored."""
+        s = self.s
+        notes = []
+        roles = {}
+        for l in s.leaves():
+            m = re.match(r"^([a-z]+?)(?:s)?_[a-z]{1,8}$", l)
+            if m and l in s.rels and l != s.leaves()[0]:
+                roles.setdefault(m.group(1), []).append(l)
+        for role, ls in roles.items():
+            sided = [l for l in ls if re.search(r"\b(left|right)\b", s.rels[l])]
+            for l in ls:
+                if l in sided or not sided:
+                    continue
+                src = sided[0]
+                mirror = re.sub(r"\bleft\b", "RIGHT", re.sub(r"\bright\b", "left", s.rels[src])).lower()
+                try:
+                    if relations.parse(mirror)["verb"] not in ("in", "span"):
+                        s.rels[l] = mirror; self._world = {}
+                        notes.append("derived: %s resides %s (the mirror of %s)" % (l, mirror, src))
+                except relations.Unknown:
+                    pass
+        return notes
+
     def derive_standing(self) -> list:
         """A part standing ON the base with an OWNER top ('back posts 900 tall'): its length = the owner's top minus its own bottom."""
         s = self.s
@@ -1027,7 +1051,7 @@ class Run:
         self.derive_base_height(base0)
         if base0 in s.rels and relations.parse(s.rels[base0])["verb"] == "in":
             self.derive_hanging(base0)
-            self._derived = (getattr(self, "_derived", None) or []) + self.derive_standing() or None
+            self._derived = (getattr(self, "_derived", None) or []) + self.derive_standing() + self.derive_symmetry() or None
             if getattr(self, "_derived", None):
                 out.extend(self._derived); self._derived = None
         for name, kind, val in owner_constraints(s.numbers):
