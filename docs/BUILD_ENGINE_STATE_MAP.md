@@ -254,3 +254,10 @@ hidden from the side, not missing). r20 before it was the same false refusal bef
 Student text chair with every gate live: 2 PASS in the last 3 runs (r19, r21), 0 patches on r21.
 
 Addendum, 07:36 IST: r22 DONE_PASS: the student's text chair passes three runs in a row (r19, r21, r22) with every gate live.
+
+Addendum, 10:06 IST (morning, after the owner's "ternary bonsai?" question): the student on two more paths, same ternary build, no teacher.
+Text table: DONE_PASS, 19 turns, 4.6 min, 4,350 / 13,395 tokens, 0 patches (top 1200 x 700 x 25 at 725-750, four legs 60 square, 0-725, four contacts 0.0 mm).
+Picture chair p1: SPEC (a define answer written as a residence line three times; the harness fell back) -> rule: a part defined by its residence line is a box and the line is kept.
+Picture chair p2: DONE_PASS, 30 turns, 6.8 min, 12,645 / 19,605 tokens, 0 patches, 0 fallbacks: seat 450 x 450 x 50 at 400-450, four legs 40 square 0-400,
+two rear posts 30 square 450-900, top rail span at 820-850, mid rail at 670-750; six contacts 0.0 mm; the sheet checked by eye: a ladder-back chair.
+Student totals: text chair 3 of 3, text table 1 of 1, picture chair 1 of 2.
