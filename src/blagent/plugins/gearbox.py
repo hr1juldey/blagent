@@ -975,7 +975,7 @@ class Run:
                 continue
             rel = relations.parse(s.rels[leaf])
             if rel["verb"] == "beside" and (rel["height"] or 0) < base_top + 1:
-                side = (SUFFIX.get(leaf[-2:], ("", ""))[1] or "")
+                side = (SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or "")
                 guess = suggested_relation(s, leaf) or ("on %s back inset 0 %s" % (base, side)).strip()
                 s.rels[leaf] = guess; self._world = {}
                 notes.append("derived: %s resides %s (its name says so; it was beside %s with its top at %g)" % (leaf, guess, rel["parent"], rel["height"] or 0))
