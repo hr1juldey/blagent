@@ -4,9 +4,9 @@
  "files": {
   "src/blagent/isa/notation.py": "6df2e738db7da07a0cc347454230e2f6c0b07d9d112cdd2e45319c5e3d35831c",
   "src/blagent/isa/compile.py": "472822cb02bc3dbfd8cfece1e6170d9a42e5b0c586ff0c8205e0d5b5bea118e0",
-  "src/blagent/plugins/make.py": "0cb689ccf663b6401404267481604cb721f0efdacbee0e863d55ba1831c3db88",
+  "src/blagent/plugins/make.py": "a3159d541ed3046bbb9cc084f2d36828db41789ab2928ebc5645ab7b0b7021f7",
   "src/blagent/plugins/cycle.py": "2b84f7878745c9128c3a0a4813bf0d56fde4d7ea50ecd395a9572c1b2adf4da6",
-  "/home/riju279/.agents/skills/procedural-blender-nodes/nodekit/verbs.py": "3040edc9618e8a23e12bb5eab0b704132221b749a288cf7a3785e2921f4ab389"
+  "/home/riju279/.agents/skills/procedural-blender-nodes/nodekit/verbs.py": "df645dde6f576945e9d05056920ad1c6079b9061b151369fb1f9a22f22673435"
  },
  "changes": [
   {
@@ -23,6 +23,21 @@
    "commit": "31ba63d",
    "reason": "DEFECT 2: pencil_json squared every box's footprint (xy = max(sx, sy)/2 on both axes): the sheet showed a 350 x 20 backrest as a 350 x 350 block and an 18 x 60 apron as a 60 x 60 stick, and check_containment could not see a realized part exceed its declared size. Now hx, hy = sx/2, sy/2 for boxes; revolved parts unchanged. Found by reading the r2 chair sheet against the census.",
    "object": "chair_g (r2), chair_dry: every earlier sheet drew squared footprints"
+  },
+  {
+   "commit": "e904330",
+   "object": "every revolved asset (bowl, cup, plate, basin, bottles, jars, drum, buckets)",
+   "reason": "DEFECT 3: verbs.revolve built every profile segment as a capped NGON cylinder/cone, so a closed profile was a pile of solids: bowls and buckets were filled to the rim and the drum's ribs interpenetrated. A lathe is its SURFACE: open bands (fill NONE), a horizontal segment as a ring 0.1 mm thick (a zero-thickness ring is degenerate for the clash test, a 1 mm one dishes the floor). Found when the owner asked about the hollow bucket: the earlier hollow reading was wrong."
+  },
+  {
+   "commit": "e904330",
+   "object": "single-part assets (a plain bucket, a wall, a sheet)",
+   "reason": "DEFECT 4: the floating gate flagged a part with no other part to touch, so every single-part asset failed the engine round although it stood on the floor. A lone part is held by the floor, which the floor gate measures."
+  },
+  {
+   "commit": "e904330",
+   "object": "the census bounds (the floor gate, the card bounds, the sheet)",
+   "reason": "DEFECT 5: the census took each polygon's FIRST vertex for the part's bounds, so a slanted band whose foot vertices were never first (a plate's foot ring) measured 4 mm high and failed the floor gate while the mesh was right. Every vertex of every polygon counts now (minimum.reduceat over the loops)."
   }
  ]
 }
