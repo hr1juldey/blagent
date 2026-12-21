@@ -524,7 +524,12 @@ def _v_patch_one(s, a, owner_hint: str | None = None):
     m_del = re.match(r"^\s*(?:remove|delete|drop)\s+([a-z][a-z0-9_]*)\b", a, re.I)
     if m_del:
         leaf = m_del.group(1).lower()
+        if leaf in s.nodes and leaf == s.leaves()[0]:
+            return Event.OFFMENU, None, "%s is the base part: it cannot be removed (fix its size or residence instead)" % leaf
         if leaf in s.nodes and leaf != s.root and isinstance(s.nodes[leaf], str):
+            holders = [l for l, r in s.rels.items() if relations.parse(r)["parent"] == leaf]
+            if holders:
+                return Event.OFFMENU, None, "%s holds other parts (%s): give it its size or residence instead" % (leaf, ", ".join(holders))
             return Event.VALID, Slot("remove", leaf, leaf, "oracle"), ""
         return Event.OFFMENU, None, "'%s' is not a part that can be removed" % leaf
     m = SIZE_RE.search(a)
@@ -934,6 +939,21 @@ class Run:
         memo[leaf] = w
         return w
 
+    def clean_rels(self) -> list:
+        """A residence that names a part no longer in the tree is dropped (the part will be asked again); never a KeyError."""
+        s, out = self.s, []
+        for l, line in list(s.rels.items()):
+            if l not in s.leaves():
+                continue
+            try:
+                r = relations.parse(line)
+            except relations.Unknown:
+                del s.rels[l]; out.append("residence: %s line unreadable, answer it again" % l); continue
+            if (r["parent"] != "root" and r["parent"] not in s.sizes) or (r["verb"] == "span" and r["other"] not in s.sizes):
+                del s.rels[l]
+                out.append("residence: %s names %s, which is not a part: answer %s parent=<part> verb=<under|on|beside> ..." % (l, r["parent"] if r["parent"] not in s.sizes else r["other"], l))
+        return out
+
     def frame(self, leaf: str) -> tuple:
         """The part's frame in the world: a box's centre; a revolved part's base plane (the assembler's rv convention)."""
         w = self.world(leaf)
@@ -942,7 +962,10 @@ class Run:
     def residence_lines(self) -> list:
         """One design line per leaf in the parent's frame (frame = the parent's centre; root = the world)."""
         s, lines, self._world = self.s, [], {}
+        self.clean_rels()
         for leaf in s.leaves():
+            if leaf not in s.rels or leaf not in s.sizes:
+                continue
             rel = relations.parse(s.rels[leaf]); sz = s.sizes[leaf]
             w = self.frame(leaf)
             parent = "root" if rel["verb"] in ("in", "span") else rel["parent"]
@@ -1096,16 +1119,7 @@ class Run:
     def pre_faults(self) -> list:
         """Before the engine: every part hanging under the grounded base must reach the floor (its bottom at z 0 +- 1 mm)."""
         s, out = self.s, []
-        for l, line in list(s.rels.items()):
-            if l not in s.leaves():
-                continue
-            try:
-                r = relations.parse(line)
-            except relations.Unknown:
-                del s.rels[l]; out.append("residence: %s line unreadable, answer it again" % l); continue
-            if (r["parent"] != "root" and r["parent"] not in s.sizes) or (r["verb"] == "span" and r["other"] not in s.sizes):
-                del s.rels[l]
-                out.append("residence: %s names %s, which is not a part: answer %s parent=<part> verb=<under|on|beside> ..." % (l, r["parent"] if r["parent"] not in s.sizes else r["other"], l))
+        out.extend(self.clean_rels())
         base0 = s.leaves()[0]
         self.derive_base_height(base0)
         if base0 in s.rels and relations.parse(s.rels[base0])["verb"] == "in":
@@ -1141,6 +1155,8 @@ class Run:
                     out.append("derived: %s section %gx%g (the %s role's section, as the first sized %s)" % (l, s.extent(med)[0], s.extent(med)[1], role, med))
         self._world = {}
         base = s.leaves()[0]
+        if base not in s.rels:
+            return out
         rel = relations.parse(s.rels[base])
         if not (rel["verb"] == "in" and rel["floor"]):
             return out
