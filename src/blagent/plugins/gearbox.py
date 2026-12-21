@@ -1097,9 +1097,9 @@ class Run:
                 out.append("owner: %s section %gx%g, the task says %g square" % (leaf, s.extent(leaf)[0], s.extent(leaf)[1], val))
         roles: dict = {}
         for l in s.leaves():
-            m = re.match(r"^([a-z]+?)(?:s)?_", l)
-            if m and l in s.sizes:
-                roles.setdefault(m.group(1), []).append(l)
+            role = re.sub(r"^(left|right|front|back)_", "", re.sub(r"(?:_|)(left|right|front|back|front_left|front_right|back_left|back_right|[flrb]{1,2})$", "", l))
+            if role != l and l in s.sizes:
+                roles.setdefault(role, []).append(l)
         for role, ls in roles.items():
             med = ls[0]
             for l in ls:
