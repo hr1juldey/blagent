@@ -1045,6 +1045,14 @@ class Run:
             if leaf not in s.rels or leaf not in s.sizes or s.sizes[leaf]["kind"] != "box":
                 continue
             rel = relations.parse(s.rels[leaf])
+            posts = [l for l in s.leaves() if re.search(r"post|stile|upright", l) and l in s.sizes and l != leaf]
+            if rel["verb"] != "span" and re.search(r"rail|rung|stretcher|crossbar", leaf) and len(posts) >= 2:
+                # a rail lies between the posts; its top stays where the model put it
+                top = self.world(leaf)[2] + s.extent(leaf)[2] / 2
+                line = "span %s %s height %g" % (posts[0], posts[1], top)
+                s.rels[leaf] = line; self._world = {}
+                notes.append("derived: %s resides %s (a rail spans the posts; it was %s)" % (leaf, line, s.rels[leaf] if False else "on " + rel["parent"]))
+                rel = relations.parse(line)
             if rel["verb"] != "span" or rel["other"] not in s.sizes:
                 continue
             a, b = self.world(rel["parent"]), self.world(rel["other"])
@@ -1070,6 +1078,13 @@ class Run:
             if leaf == base or leaf not in s.rels or not re.search(r"post|upright|stile|^back$|backrest", leaf):
                 continue
             rel = relations.parse(s.rels[leaf])
+            if rel["verb"] == "on" and rel["parent"] == base and (rel["flush2"] or rel["flush"] or 0) > s.extent(base)[1] / 4:
+                # a back post stands at the rear edge; an inset deeper than a quarter of the seat is a misread
+                side = (SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or "")
+                guess = ("on %s back inset 0 %s" % (base, side)).strip()
+                s.rels[leaf] = guess; self._world = {}
+                notes.append("derived: %s resides %s (a back post stands at the rear edge; it was inset %g)" % (leaf, guess, rel["flush2"] or rel["flush"] or 0))
+                rel = relations.parse(s.rels[leaf])
             if rel["verb"] == "beside" and (rel["height"] or 0) < base_top + 1:
                 side = (SUFFIX.get(leaf[-1], SUFFIX.get(leaf[-2:], ("", "")))[1] or "")
                 guess = suggested_relation(s, leaf) or ("on %s back inset 0 %s" % (base, side)).strip()
