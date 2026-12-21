@@ -340,7 +340,16 @@ def v_define(s, a):
     p = s.pending()[0]
     m = NAME_RE.match(a)
     if not m or m.group(1).lower() != p:
-        return Event.MALFORMED, None, "the line must start with '%s ='" % p
+        # a part defined by its residence ('back_rail_mid span back_post_l back_post_r height 700'): a box, and the line is kept as its residence
+        first, _, rest = a.strip().partition(" ")
+        try:
+            rel = relations.parse(rest) if first.lower() == p else None
+        except relations.Unknown:
+            rel = None
+        if rel and rel["parent"] in s.nodes and (rel.get("other") is None or rel["other"] in s.nodes):
+            s.rels[p] = rest.strip().lower()
+            return Event.VALID, Slot("node", p, "box", "oracle"), ""
+        return Event.MALFORMED, None, "the line must start with '%s =' (or give its residence: '%s parent=<P> verb=<under|on|beside|span> ...')" % (p, p)
     rhs = m.group(2).strip().lower().rstrip(".")
     if rhs in PRIMITIVES or rhs in SYNONYMS:
         return Event.VALID, Slot("node", p, SYNONYMS.get(rhs, rhs), "oracle"), ""
