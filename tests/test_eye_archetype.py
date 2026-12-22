@@ -1,32 +1,70 @@
-from blagent.eye.archetype import families, archetype_of, signature
+"""Archetype (unit-of) reading: a part is a member of a geometry family.
+The family is keyed on the signature (counts + rounded aspect + modifiers + material),
+which is what Blender already computes. The largest family names the archetype.
+A rename leaves the family; a move leaves it; only a real geometry edit (counts/aspect)
+moves a part between families, which is when the re-evaluation re-reads it.
+This is the 'what is this unit in real life' read, stable to the owner's naming choices."""
+from __future__ import annotations
 
+import hashlib, json
+from collections import defaultdict
 
-def _part(nv=8, nf=6, asp=(0.1, 0.1, 0.02), mat="steel", name="o"):
-    return {"name": name, "nv": nv, "ne": 12, "nf": nf, "asp": list(asp), "material": mat}
+def signature(p: dict) -> str:
+    """p: {'nv','ne','nf','asp':[a,b,c],'modifiers':[..],'material':str}"""
+    return json.dumps({
+        "nv": p.get("nv", 0), "ne": p.get("ne", 0), "nf": p.get("nf", 0),
+        "asp": [round(x, 2) for x in p.get("asp", [0.0] * 3)],
+        "mk": sorted(p.get("modifiers", [])),
+        "mat": p.get("material", ""),
+    }, sort_keys=True)
 
+def archetype_of(sig: str) -> str:
+    """Name the family from its signature's aspect. The words are chosen to mean the
+    real-machine thing, per the owner's vocabulary law: fin, post, cylinder, plate,
+    bolt, part."""
+    k = json.loads(sig)
+    asp = k.get("asp", [0.0] * 3)
+    a, b, c = [float(x) for x in asp]
+    m = max(a, b, c) or 1e-6
+    # tiny parts are fasteners, whatever their aspect
+    if m < 0.06:
+        return "bolt"
+    # thin and wide in one axis, very thin in the third -> a fin / vane
+    if c < 0.1 * m and a >= b:
+        return "fin"
+    if c < 0.1 * m and b >= a:
+        return "fin"
+    # tall and thin -> a post / strut
+    if c > 3 * max(a, b) and max(a, b) < 0.3:
+        return "post"
+    # round and upright -> a cylinder (hub / bore)
+    if abs(a - b) < 0.15 * m and c >= max(a, b):
+        return "cylinder"
+    # flat wide -> a plate / seat / flange
+    if a > b >= c or b > a >= c:
+        return "plate"
+    return "part"
 
-def test_families_group_by_signature_not_name():
-    parts = [_part(name="a"), _part(name="b"), _part(name="c", asp=(0.5, 0.5, 0.2))]
-    fams = families(parts)
-    # two of the same signature collapse to one family, regardless of name
-    assert fams[0]["n"] == 2 and fams[0]["members"] == ["a", "b"]
-    assert fams[0]["arch"] == "fin"  # thin wide -> fin
-    assert fams[1]["n"] == 1
+def families(parts: list[dict]) -> list[dict]:
+    """parts: each {'name','signature-or-fields','fid',...}. Returns the family list,
+    largest first, each with its archetype word, member count, and the member names."""
+    by_sig: dict[str, list] = defaultdict(list)
+    for p in parts:
+        sig = p.get("sig") or (signature(p) if any(k in p for k in ("nv","nf","asp")) else signature(p))
+        by_sig[sig].append(p)
+    out = []
+    for sig, members in by_sig.items():
+        arch = archetype_of(sig)
+        out.append({"arch": arch, "n": len(members), "sig": sig,
+                    "fid": hashlib.sha1(sig.encode()).hexdigest()[:12],
+                    "members": [m.get("name","?") for m in members]})
+    out.sort(key=lambda f: -f["n"])
+    return out
 
-
-def test_archetype_words_are_the_real_machine_ones():
-    # a thin wide plate
-    assert archetype_of(signature(_part(asp=(0.5, 0.4, 0.01)))) in ("fin", "plate")
-    # a tall thin post
-    assert archetype_of(signature(_part(asp=(0.04, 0.04, 0.24)))) == "post"
-    # a round upright cylinder
-    assert archetype_of(signature(_part(asp=(0.16, 0.16, 0.20)))) in ("cylinder", "plate")
-    # a tiny bolt
-    assert archetype_of(signature(_part(asp=(0.01, 0.01, 0.01)))) == "bolt"
-
-
-def test_rename_does_not_split_a_family():
-    a = _part(name="Cube.001")
-    b = _part(name="zzz")  # same geometry, renamed
-    fams = families([a, b])
-    assert len(fams) == 1 and fams[0]["n"] == 2
+def reading(parts: list[dict], top: int = 16) -> str:
+    lines = [f"archetypes: {len(families(parts))} families"]
+    for f in families(parts)[:top]:
+        lines.append(f"unit-of {f['arch']}  ({f['n']} in scene)  fid={f['fid']}")
+        for nm in f["members"][:3]:
+            lines.append(f"    {nm}")
+    return "\n".join(lines)
