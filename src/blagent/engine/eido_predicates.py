@@ -87,13 +87,34 @@ _CHECK_EXPR_RE = re.compile(
 _EPOCH_S = 3600.0
 
 
+#: 'assembly(a, b, lo, hi)' — the overlap-field assertion task 31 named:
+#: a two-sided bound on the overlap DEPTH the journal measures for a
+#: gear pair (eido/assembly.assembly_overlap_depth, the AABB pitch-plane
+#: addendum interference in mm): 2.0*m for a correctly-centred mesh,
+#: 0.0 when the pair floats.  Distinct from the contact-KIND form
+#: above — it carries two numbers, not a kind word, and the gate still
+#: measures: deviation 0.0 inside the band, the gap to the nearest
+#: band edge outside it.
+_ASSEMBLY_BAND_RE = re.compile(
+    r"^assembly\s*\(\s*(?P<a>[A-Za-z_]\w*)\s*,\s*(?P<b>[A-Za-z_]\w*)\s*,"
+    r"\s*(?P<lo>[0-9]*\.?[0-9]+)\s*,\s*(?P<hi>[0-9]*\.?[0-9]+)\s*\)$"
+)
+
+
 def parse_eido_check_expr(expr: str) -> Optional[dict[str, Any]]:
     """'period(mins)==3600.0' -> {'part','op','rhs'};
     'moved(mins, 86400)==360.0' -> {'part','frame','op','rhs'}.  None when
     unparseable.  The moved form is distinguished by its extra 'frame' key
-    (the period form keeps its historical dict shape)."""
+    (the period form keeps its historical dict shape).  The overlap-field
+    form 'assembly(a, b, lo, hi)' -> {'part_a','part_b','band'} (a
+    two-sided bound on the journal-measured overlap depth)."""
     m = _CHECK_EXPR_RE.match(expr.strip())
     if m is None:
+        m = _ASSEMBLY_BAND_RE.match(expr.strip())
+        if m is not None:
+            lo, hi = m.group("lo"), m.group("hi")
+            return {"part_a": m.group("a"), "part_b": m.group("b"),
+                    "band": (float(lo), float(hi))}
         return None
     if m.group(1) is not None:  # period(...) alternative
         return {"part": m.group(1), "op": m.group(2), "rhs": float(m.group(3))}
@@ -432,6 +453,13 @@ def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[flo
     return float(deviation), None, f"{sel} objects={n_objects} expect={expected}"
 
 
+def _assembly_depth(store: Any, a: str, b: str) -> Optional[float]:
+    """The journal-measured overlap depth (mm) for a gear pair — the field
+    the 'assembly(a, b, lo, hi)' gate form asserts in a band."""
+    from ..eido.assembly import assembly_overlap_depth
+    return assembly_overlap_depth(store, a, b)
+
+
 def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Optional[int], Optional[str]]]:
     """Measure one Eido check.* gate: deviation, subject; None = not measurable.
 
@@ -476,6 +504,21 @@ def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Opt
         parsed = parse_eido_check_expr(expr)
     if parsed is None:
         return None
+    if "band" in parsed:
+        # assembly(a, b, lo, hi): two-sided bound on the overlap DEPTH
+        # (the AABB pitch-plane addendum interference the journal
+        # measures for the gear pair, in mm).  Deviation: 0.0 when the
+        # depth sits in [lo, hi] (the assertion holds), the gap to the
+        # nearest band edge otherwise (the assertion is off — the gate
+        # can FAIL).  None -> NOT_APPLICABLE when the journal cannot
+        # measure the pair's depth (a part absent from the journal).
+        depth = _assembly_depth(store, parsed["part_a"], parsed["part_b"])
+        if depth is None:
+            return None
+        lo, hi = parsed["band"]
+        deviation = 0.0 if lo <= depth <= hi else min(abs(depth - lo), abs(depth - hi))
+        return deviation, None, (f"assembly({parsed['part_a']}, {parsed['part_b']}) "
+                                 f"depth={depth:.6g}mm within [{lo}, {hi}]mm")
     if "part_a" in parsed:
         # assembly(a, b) {==, !=} <contact>: measure the journal's
         # assembly-proof report for the pair; deviation 0.0 on match,

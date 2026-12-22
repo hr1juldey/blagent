@@ -52,9 +52,9 @@ assembly wristwatch "watch movement: barrel, center, fourth, escape, pallet, sec
   part s  = gear_w(48, (0mm, 0mm, 3mm))
   part b  = gear_w(96, (0mm, 0mm, 0mm))
   part m  = gear_w(64, (16mm, 0mm, 0mm))
-  part m2 = gear_w(80, (16mm, 8mm, 2mm))
+  part m2 = gear_w(80, (16mm, 14.4mm, 2mm))
   part esc = gear_w(32, (16mm, 8mm, 5mm))
-  part esc2 = pallet_w((16mm, 8mm, 8mm))
+  part esc2 = pallet_w((21.2mm, 8mm, 8mm))
 
   # arbors: fixed joints on shared shafts
   joint j1 = fixed(b, m)
@@ -81,6 +81,15 @@ assembly wristwatch "watch movement: barrel, center, fourth, escape, pallet, sec
   # assembly gates
   check assembly(b, m) == shaft
   check assembly(s, b) == gear
+
+  # overlap-depth gates (task 18b): the meshing couples c2 (m, m2) and
+  # c3 (esc, esc2) now sit at the correct centre distance for the
+  # 0.2 mm module — m2 is 14.4mm = 0.2*(64+80)/2 from m, esc2 is
+  # 5.2mm = 0.2*(32+20)/2 from esc.  The teeth therefore carry the
+  # standard addendum engagement depth 2.0*m = 0.4mm, asserted within
+  # the [0.5*m, 3.0*m] = [0.1mm, 0.6mm] band (measured, not asserted).
+  check assembly(m, m2, 0.1mm, 0.6mm)
+  check assembly(esc, esc2, 0.1mm, 0.6mm)
 
   # a camera looking at the movement
   camera cam at=(0mm, 0mm, 20mm) lens=50.0

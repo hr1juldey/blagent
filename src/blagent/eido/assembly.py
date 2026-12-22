@@ -25,7 +25,12 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-__all__ = ["check_assembly", "assembly_contacts", "assembly_overlap"]
+__all__ = [
+    "check_assembly",
+    "assembly_contacts",
+    "assembly_overlap",
+    "assembly_overlap_depth",
+]
 
 #: joint kinds that imply shared-axial contact (a shaft, a face, an axis)
 _SHAFT_KINDS = frozenset({"fixed", "hinge", "slider", "screw", "ball", "planar"})
@@ -79,7 +84,15 @@ def _raw_edges(store: Any) -> list[tuple[str, tuple[str, str], str]]:
 
 def _positions(store: Any, part: str) -> dict[str, Optional[tuple[float, ...]]]:
     """A part's declared extents from the journal's geometry specs:
-    {'at': (x,y,z), 'size': (half_x, half_y, half_z)} when measurable."""
+    {'at': (x,y,z), 'size': (half_x, half_y, half_z)} when measurable.
+
+    The gear verb's AABB is derived from the journal's z/m/w facts
+    (task 31: the sub-5mm tier): pitch diameter m*z, so the box is
+    (m*z, m*z, w) centred at 'at' — half-extents (r, r, h) with
+    r = m*z/2, h = w/2.  Task 18b closes the finding here: the
+    gear-pair overlap DEPTH is measured from the SAME derivation
+    (assembly_overlap_depth), not just the kind of contact on the
+    journal's edge set."""
     for rec in _journal_facts(store):
         part_name = rec.get("part") or rec.get("created")
         if part_name != part:
@@ -117,16 +130,79 @@ def assembly_overlap(store: Any, a: str, b: str) -> Optional[bool]:
     Two axis-aligned boxes with corners at +/- size/2 around 'at'
     overlap when they are NOT separated along ANY axis.  Returns None
     when either part's extents are not in the journal (never invents)."""
+    depth = assembly_overlap_depth(store, a, b)
+    if depth is None:
+        return None
+    return depth > 0.0
+
+
+def assembly_overlap_depth(store: Any, a: str, b: str) -> Optional[float]:
+    """The overlap DEPTH the journal measures for a pair.
+
+    Task 18b closes the wristwatch sub-5mm finding here: a gear pair's
+    AABBs are derived from the journal's z/m/w facts (pitch diameter
+    ``m*z`` — note: the journal's z is the tooth COUNT, not the axis —
+    so box (m*z_tooth, m*z_tooth, w) centred at 'at') and the depth is
+    the addendum-circle interference in the pitch plane:
+
+        depth = (r_a + r_b) + 2*addendum - in-plane centre distance
+
+    with r = m*z_tooth/2 and the standard addendum 1.0*m per side — the
+    reference the assertion band [0.5*m, 3.0*m] was chosen from.  The
+    depth is the honest quantity a MESHING pair carries: at the correct
+    centre distance m*(z_a+z_b)/2 it measures exactly 2.0*m (a bounded
+    positive number — the tooth engagement by construction, NOT zero);
+    a pair whose tooth tips clear (twice the correct distance: a gear
+    pair that is NOT meshed) clamps to 0.0 — the float, the honest
+    NOT-ASSEMBLED reading the gate must be able to report.
+
+    The 3D boxes of two meshing gears are separated along the gear
+    axis (the z-stack) yet the teeth mesh in-plane: the 3D
+    separation does NOT float a gear pair.  A gear pair floats only
+    when the 2D pitch-plane centre distance exceeds the addendum
+    reach (|r_a + r_b + 2*addendum| < in-plane distance, the tooth
+    tips clear) — that is when the depth clamps to 0.0.  Non-gear
+    AABB pairs keep the legacy penetration law (the minimum per-axis
+    penetration), so the shaft-kind checks measure the same way they
+    always did.  Returns None only when a part's extents are not in
+    the journal (never invents)."""
     pa, pb = _positions(store, a), _positions(store, b)
     sa = pa.get("size") if pa else None
     sb = pb.get("size") if pb else None
     if sa is None or sb is None or len(sa) != 3 or len(sb) != 3:
         return None
+    a_gear = _gear_metric(store, a)
+    b_gear = _gear_metric(store, b)
+    if a_gear and b_gear:
+        # gear pair: the depth is a 2D pitch-plane quantity (the z
+        # stack does not add to it — the teeth interlock in-plane)
+        m = a_gear[1] if a_gear[1] > 0.0 else b_gear[1]
+        addendum = m  # standard addendum: 1.0 * module
+        r_a = m * int(a_gear[0]) / 2.0
+        r_b = m * int(b_gear[0]) / 2.0
+        dx = pa["at"][0] - pb["at"][0]
+        dy = pa["at"][1] - pb["at"][1]
+        in_plane = (dx * dx + dy * dy) ** 0.5
+        return max(0.0, r_a + r_b + 2.0 * addendum - in_plane)
+    # non-gear AABB pair: the legacy penetration law, reported as a depth
     for i in range(3):
-        da, db = pa["at"][i] - pb["at"][i], sa[i] + sb[i]
-        if abs(da) > db:
-            return False  # separated along this axis
-    return True
+        if abs(pa["at"][i] - pb["at"][i]) > sa[i] + sb[i]:
+            return 0.0  # separated along this axis: the pair floats
+    return min(
+        sa[i] + sb[i] - abs(pa["at"][i] - pb["at"][i]) for i in range(3)
+    )
+
+def _gear_metric(store: Any, part: str) -> Optional[tuple[int, float]]:
+    """(z, m) from the journal's eido.gear fact for *part*; None when the
+    part's fact is not a gear (the depth law needs both parts to carry a
+    gear fact so the module — and hence the addendum — is shared)."""
+    for rec in _journal_facts(store):
+        if (rec.get("part") or rec.get("created")) != part:
+            continue
+        body = (rec.get("eido") or {}).get("gear")
+        if isinstance(body, dict) and "at" in body:
+            return (int(body.get("z", 0)), abs(float(body.get("m", 0.0))))
+    return None
 
 
 def _connected_components(names: set[str], edges: list[tuple[str, tuple[str, str], str]]):
@@ -157,9 +233,12 @@ def assembly_contacts(store: Any, a: str, b: str) -> Optional[str]:
 def check_assembly(store: Any, part_a: str, part_b: str) -> dict:
     """Measure the pair (part_a, part_b) against the journal's facts.
 
-    Returns {'overlap': bool|None, 'floating': bool|None,
-    'contact': str|None}.  A part absent from the journal makes the
-    whole report all-None (the honest form of 'nothing measurable')."""
+    Returns {'overlap': bool|None, 'overlap_depth': float|None,
+    'floating': bool|None, 'contact': str|None}.  'overlap_depth' is
+    the journal-measured overlap depth in mm (0.0 when the pair floats);
+    'overlap' is its bool reading (None when unmeasurable, not False
+    invented).  A part absent from the journal makes the whole report
+    all-None (the honest form of 'nothing measurable')."""
     names: set[str] = set()
     for rec in _journal_facts(store):
         p = rec.get("part") or rec.get("created")
@@ -169,10 +248,12 @@ def check_assembly(store: Any, part_a: str, part_b: str) -> dict:
         names.add(x)
         names.add(y)
     if part_a not in names or part_b not in names:
-        return {"overlap": None, "floating": None, "contact": None}
+        return {"overlap": None, "overlap_depth": None,
+                "floating": None, "contact": None}
 
     edges = _raw_edges(store)
-    overlap = assembly_overlap(store, part_a, part_b)
+    overlap_depth = assembly_overlap_depth(store, part_a, part_b)
+    overlap = (None if overlap_depth is None else overlap_depth > 0.0)
     contact = assembly_contacts(store, part_a, part_b)
 
     # floating: connected components over the journal's edge set; two
@@ -185,4 +266,5 @@ def check_assembly(store: Any, part_a: str, part_b: str) -> dict:
             n = parent[n]
         return n
     floating = find(part_a) != find(part_b)
-    return {"overlap": overlap, "floating": floating, "contact": contact}
+    return {"overlap": overlap, "overlap_depth": overlap_depth,
+            "floating": floating, "contact": contact}

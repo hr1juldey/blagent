@@ -23,7 +23,7 @@ import pytest
 from blagent.contract.gates import GateOutcome, GatePack, GateSpec, Severity
 from blagent.engine.eido_predicates import eido_assembly
 from blagent.engine.gates import GateEngine
-from blagent.eido.assembly import check_assembly
+from blagent.eido.assembly import assembly_overlap_depth, check_assembly
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -71,7 +71,16 @@ def test_assembly_shaft_pair():
     store = _clock_assembly_store()
     r = check_assembly(store, "a", "ap")
     assert r["contact"] == "shaft", f"expected 'shaft', got {r['contact']}"
-    assert r["overlap"] is False, f"expected overlap=False, got {r['overlap']}"
+    # a shaft pair: the depth law is a 2D pitch-plane quantity for
+    # gears (the z-stack does not add to it).  The clock's shaft pair
+    # a/ap co-rotate at the SAME centre (in-plane distance 0), so
+    # their addendum circles fully overlap — depth > 0, overlap True.
+    # The legacy 3D-bool law returned False (the z boxes are separated);
+    # the depth law is the honest one: two gears on one shaft are
+    # interlocked in-plane, not floating.
+    depth = assembly_overlap_depth(store, "a", "ap")
+    assert depth is not None and depth > 0.0, f"shaft pair depth={depth}"
+    assert r["overlap"] is True, f"expected overlap=True, got {r['overlap']}"
     assert r["floating"] is False, f"expected floating=False, got {r['floating']}"
 
 

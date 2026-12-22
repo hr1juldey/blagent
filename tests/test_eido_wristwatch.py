@@ -45,7 +45,9 @@ def test_wristwatch_period_gate_honest():
     assert "refusal" not in res, res.get("refusal")
     assert res["exit_code"] == 0, _gate_str(res)
     gates = res.get("gates") or []
-    assert len(gates) == 7, f"expected 7 gates, got {len(gates)}: {_gate_str(res)}"
+    # task 18b added two overlap-depth gates (the two meshing couples
+    # at correct centre distance, asserted in the [0.5m, 3.0m] band)
+    assert len(gates) == 9, f"expected 9 gates, got {len(gates)}: {_gate_str(res)}"
     # all gates PASS
     for i, g in enumerate(gates):
         assert g["outcome"] == GateOutcome.PASS, f"gate {i}: {g}\n{_gate_str(res)}"
