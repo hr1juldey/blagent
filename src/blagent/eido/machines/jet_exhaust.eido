@@ -2,8 +2,8 @@ eidograph 1
 # Source manifest: scene 'Tutorial file', 279 objects {MESH:278, ARMATURE:1},
 # Armature (135 bones), vertex_total=153774, 0 materials, 2 GN node groups, timeline 1..450.
 #
-# 5 of 278 meshes narrated as ops; 273 at manifest depth (in-file, not op-ed):
-#   Cube.001..Cube.004, Cube.005..Cube.020, Cylinder.002..Cylinder.004, Cylinder.005..Cylinder.020,
+# 7 of 278 meshes narrated as ops; 271 at manifest depth (in-file, not op-ed):
+#   Cube.001..Cube.020, Cylinder.003..Cylinder.004, Cylinder.005..Cylinder.020,
 #   Plane.001..Plane.012, Sphere.024..Sphere.034, Sphere.037, (full census in reviews/cleanroom/)
 #   Cylinder.020, Plane.001..Plane.012, Sphere.024, Sphere.025, Sphere.026..Sphere.034,
 #   Sphere.037 (the 261 not op-ed carry in-file census + manifest-dim comments,
@@ -51,4 +51,5 @@ assembly jet_exhaust "jet_exhaust":
   mesh WGT_Armature_Bone.010 name=WGT-Armature_Bone.010 at=(0.2506, 0, 0.3037) dims=(1.7664, 0, 1.6854) prim=box
   mesh WGT_Armature_Controller name=WGT-Armature_Controller at=(0.9025, 0, -0) dims=(2, 0, 2) prim=box
   mesh Cylinder.001 name=Cylinder.001 at=(0, 0, 0) dims=(0.5, 0.5, 0.5) prim=cylinder
+  mesh Cylinder.002 name=Cylinder.002 at=(0.1993, 0.1518, 0.263) dims=(0.0197, 0.0205, 0.2195) prim=cylinder
   camera cam at=(0.0, -2.0, 1.0) lens=50.0
