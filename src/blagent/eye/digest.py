@@ -29,6 +29,9 @@ def digest(scene: dict) -> str:
 
     rows = []
     for o in scene["objects"]:
+        if "bbox" not in o:
+            f = o.get("frame", [0,0,0])
+            o = {**o, "bbox": [f[0], f[1], f[2], f[0], f[1], f[2]]}
         lo, hi = o["bbox"][:3], o["bbox"][3:]
         c = [(lo[i] + hi[i]) / 2 for i in range(3)]
         w = [c[i] - eye[i] for i in range(3)]
