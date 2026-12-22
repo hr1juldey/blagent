@@ -223,3 +223,15 @@ record beside it (`proof.json`), and nothing else is needed to rebuild: `run pro
 every node group, placement and material from the text alone. Extract, diff, version and rerun are
 then file operations, and the collaboration layer (records with owners) attaches to the groups the
 program names.
+
+## 10. Deployment law (owner, 22 Dec 16:30)
+
+The language is an abstraction over Blender Python and nothing else: it runs on any Blender that ships
+bpy, so installation is trivial for the user and the harness is the easy part once the infrastructure
+is easy to orchestrate. Consequences, kept as laws: (1) the ISA generator, the verbs, the compiler to
+node groups and the proof checker are pure Python over bpy and GN, with no compiled extension and no
+required add-on in the critical path; (2) the whole infrastructure fits as text blocks in a .blend and
+as one package the user drops into Blender's scripts folder or installs from an extension zip;
+(3) the orchestration (the item loop, the workers, the page) is a separate, replaceable layer that
+talks to the infrastructure through one interface, `run(program) -> proof`; (4) a Blender version
+change moves the generated instructions, never the verbs.
