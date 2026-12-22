@@ -110,11 +110,76 @@ class EidoOp:
                           f"unimplemented in this build"}
 
 
+# Dense v2 verb families (task 22): one Blender command per verb.  The
+# op handlers write the same facts the clean-room builder builds (mesh
+# dims/prim/position, N-bone armature, named material, camera lens),
+# and the journal's op results carry those facts so gate predicates can
+# measure them (bone_n for 'expect <armature> N', dims for mesh fact
+# checks, lens for camera).
+_DENSE_VERBS = frozenset(("mesh", "curve", "empty", "armature", "camera", "bone"))
+
+
+class DenseOp:
+    """Real creation op for the dense v2 verb family.
+
+    Writes the scene facts a gate predicate can measure directly to the
+    store (not a 'unimplemented-but-validated' note): mesh objects carry
+    their dims/prim/position, armature objects carry their bone count
+    (bone_n), curve/empty objects carry their kind/position, and
+    camera objects carry their lens.  The journal's op results
+    (store.last_journal['results']) echo the same facts so a gate
+    predicate can measure them without a live Blender session."""
+
+    def __init__(self, spec: OpSpec, verb: str):
+        self.spec = spec
+        self.verb = verb
+
+    def run(self, ctx: OpContext, args: dict[str, Any]) -> dict[str, Any]:
+        from .base import validate_args
+        args = validate_args(self.spec, args)
+        name = args.get("name") or f"eido_{self.verb}"
+        record = self._record(args)
+        try:
+            ctx.mutate(name, record)
+        except Exception:
+            return {"ok": False, "reason": (
+                f"eido.{self.verb}: scene store refused creation of '{name}'")}
+        return {"ok": True, "changed": [name], "created": name, **record}
+
+    def _record(self, args: dict[str, Any]) -> dict[str, Any]:
+        at = args.get("at") or [0.0, 0.0, 0.0]
+        match self.verb:
+            case "mesh":
+                return {"kind": "mesh",
+                        "dims": args.get("dims") or [0.1, 0.1, 0.1],
+                        "prim": args.get("prim") or "box",
+                        "location": at}
+            case "curve":
+                return {"kind": "curve", "location": at}
+            case "empty":
+                return {"kind": "empty", "location": at}
+            case "armature":
+                n = int(args.get("n", 1))
+                return {"kind": "armature", "bone_n": n,
+                        "bones": args.get("bones", ""),
+                        "location": at}
+            case "camera":
+                return {"kind": "camera",
+                        "lens_mm": float(args.get("lens", 50.0)),
+                        "location": at,
+                        "rot": args.get("rot")}
+            case _:
+                return {"kind": self.verb}
+
+
 def build_eido_registry(registry: OpRegistry) -> OpRegistry:
     """Bind every catalog eido.<verb> spec to an EidoOp on *registry* in place."""
     for spec in registry.catalog.ops:
         if spec.family != "eido":
             continue
         verb = spec.name.removeprefix("eido.")
-        registry.bind(EidoOp(spec, verb))
+        if verb in _DENSE_VERBS:
+            registry.bind(DenseOp(spec, verb))
+        else:
+            registry.bind(EidoOp(spec, verb))
     return registry

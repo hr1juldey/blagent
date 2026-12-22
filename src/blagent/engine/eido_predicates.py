@@ -371,25 +371,30 @@ def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[flo
     """Measure an Eido expect.* gate: 'expect.<sel>==<count>'.
 
     The gate spec's args carry 'expr' = '<sel>==<count>'.  The
-    predicate reads the object from the store and counts its faces
-    (or returns the object count for a named selector).  Returns
-    (actual_count, None, selector_name) so GateEngine's threshold law
-    can compare it to the expected count.
-
-    Returns None when the selector is not resolvable in the store."""
+    predicate reads the object from the store and measures the
+    count against the stored fact.  An armature op writes 'bone_n'
+    to its record, so 'expect <armature-name> N' measures the
+    bone count directly.  Other object kinds fall back to the
+    total scene object count.  Returns None when the selector is
+    not resolvable in the store (-> NOT_APPLICABLE, never a
+    forced PASS)."""
     expr = gate.args.get("expr") or gate.args.get("entry") or ""
     m = re.match(r"^(?:expect\.)?(\w+)\s*==\s*([0-9]+)$", expr)
     if m is None:
         return None
     sel, expected = m.group(1), int(m.group(2))
-    # Read the object from the store; count faces if available
+    # Read the object from the store; a missing selector -> NOT_APPLICABLE
     try:
         obj = store.read(sel)
     except (KeyError, AttributeError):
         return None
-    # The FakeSceneStore objects carry a 'kind' field; face count is
-    # not stored in the fake, so use the object count as the measure.
-    # (A real Blender bridge would read the mesh's face count.)
+    # An armature object carries its bone count: measure that directly
+    bone_n = obj.get("bone_n")
+    if bone_n is not None:
+        deviation = abs(int(bone_n) - expected)
+        return float(deviation), None, f"{sel} bone_n={int(bone_n)} expect={expected}"
+    # For other objects (or a selector that resolves to a scene-level
+    # count): use the total object count in the store
     n_objects = len(getattr(store, "objects", {}))
     deviation = abs(n_objects - expected)
     return float(deviation), None, f"{sel} objects={n_objects} expect={expected}"

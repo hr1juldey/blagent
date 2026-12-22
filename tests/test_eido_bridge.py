@@ -64,12 +64,15 @@ def test_bare_verbs_remap_prefixed_pass_through():
         ops=[
             PlanOp(op="gear", args={"z": 8, "m": 0.001}),
             PlanOp(op="scene.new", args={}),          # already prefixed
-            PlanOp(op="material.define", args={"name": "brass", "props": {}}),  # compiler path
+            # the dense material header: the compiler's assign path emits
+            # 'material.define', which the dense bridge maps to the
+            # catalog's eido.material spec
+            PlanOp(op="material.define", args={"name": "brass", "props": {}}),
         ],
     )
     bridged = bridge_plan(plan)
     names = [o.op for o in bridged.ops]
-    assert names == ["eido.gear", "scene.new", "material.define"]
+    assert names == ["eido.gear", "scene.new", "eido.material"]
     # int args: 8 stays 8 (int); floats would be cast too
     assert bridged.ops[0].args["z"] == 8 and isinstance(bridged.ops[0].args["z"], int)
 

@@ -126,7 +126,20 @@ def tokenize(text: str) -> list[Token]:
                 j += m.end(); continue
             m = re.match(r"[A-Za-z_][A-Za-z0-9_\.]*", line[j:])
             if m:
-                toks.append(Token("NAME", m.group(0), i)); j += len(m.group(0)); continue
+                # hyphenated NAME: an object name like WGT-Armature_Bone.009
+                # tokenizes as NAME(-)NAME; the tokenizer emits the bare
+                # pieces and parse_args re-joins a run of NAME/(-)NAME
+                # tokens when it sees no '=' after the NAME.
+                toks.append(Token("NAME", m.group(0), i)); j += m.end()
+                while j < len(line) and line[j] == "-":
+                    j += 1
+                    m2 = re.match(r"[A-Za-z_][A-Za-z0-9_\.]*", line[j:])
+                    if m2:
+                        toks.append(Token("NAME", m2.group(0), i))
+                        j += m2.end()
+                    else:
+                        break
+                continue
             raise EidoError(i, f"unexpected character {ch!r}", "remove it or quote it")
         toks.append(Token("END", "", i))
     toks.append(Token("EOF", "", -1))
@@ -425,7 +438,12 @@ class Parser:
         """Args follow a verb or block head. Two forms are accepted:
         space-separated  key = expr  key = expr ...
         comma-separated  key = expr , key = expr ...
-        Both work; the comma is optional between args."""
+        Both work; the comma is optional between args.  A bare NAME is a
+        bare ref — but the hyphen-tokenizer split (NAME - NAME, an object
+        name like WGT-Armature_Bone.009) emits the pieces back-to-back with
+        no separator, so a run of bare NAME tokens is re-joined into one
+        ref: 'WGT-Armature_Bone.009 name=... at=...' ->
+        {'WGT-Armature_Bone.009': None, 'name': ..., 'at': ...}."""
         out = {}
         guard = 0
         while guard < 500:
@@ -442,6 +460,19 @@ class Parser:
                     self.next()
                     out[key] = self.parse_expr()
                 else:
+                    # bare ref; re-join the hyphen-tokenizer split.  The
+                    # continuation piece is the immediate next token (the
+                    # hyphen was a separator the tokenizer skipped), so
+                    # the re-join only fires when the NEXT NAME is NOT a
+                    # keyword (i.e. the token after it is not '='): a
+                    # 'bare NAME keyword' pair must not be merged, but
+                    # 'WGT' immediately followed by 'Armature_Bone.009'
+                    # (and then something other than '=') is one ref.
+                    nxt = self.peek()
+                    if nxt.kind == "NAME" and nxt.line == t.line \
+                            and self.peek2_kind() != "=":
+                        key = f"{key}-{nxt.val}"
+                        self.next()
                     out[key] = None
             elif t.kind in ("NUM", "UNIT", "COLOR"):
                 out.setdefault("_pos", []).append(self.parse_expr())

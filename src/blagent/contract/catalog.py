@@ -14,7 +14,7 @@ from pydantic import Field
 
 from .common import StrictModel
 
-CATALOG_TOKEN_BUDGET_O200K = 1400  # eido verb family added 2026-12; measured 1346 (was 385)
+CATALOG_TOKEN_BUDGET_O200K = 1700  # dense v2 verb set added task 19; measured 1609 (was 1346; budget was 1400)
 
 
 class ArgSpec(StrictModel):
@@ -41,7 +41,7 @@ class OpSpec(StrictModel):
 
 
 class OpCatalog(StrictModel):
-    ops: Sequence[OpSpec] = Field(default_factory=list)
+    ops: list[OpSpec] = Field(default_factory=list)
 
     def names(self) -> list[str]:
         return [o.name for o in self.ops]
@@ -331,3 +331,61 @@ _EIDO_OPS: list[OpSpec] = [
 ]
 
 P0_CATALOG.ops.extend(_EIDO_OPS)
+
+# ---------------------------------------------------------------------------
+# Dense v2 verb family (task 22): one Blender command per verb, each
+# carrying the source object's name, dims/position, and (for armatures)
+# the bone count.  The clean-room builder (cleanroom._eido_to_spec) and
+# the engine's op handlers (ops/eido_ops.DenseOp) both consume these.
+# Gate predicates can measure the facts they write: an armature op writes
+# 'bone_n' so 'expect <armature-name> N' is honestly measurable.
+# ---------------------------------------------------------------------------
+_DENSE_OPS: list[OpSpec] = [
+    _g("mesh", [
+        ArgSpec(name="name", type="str"),
+        ArgSpec(name="prim", type="enum", enum_values=("box", "cylinder", "sphere")),
+        ArgSpec(name="at", type="vec3", unit="m"),
+        ArgSpec(name="dims", type="vec3", unit="m"),
+        ArgSpec(name="parent", type="str"),
+        ArgSpec(name="material", type="str"),
+        ArgSpec(name="part", type="str"),
+    ], "dense mesh: one primitive mesh object with named dims and position"),
+    _g("curve", [
+        ArgSpec(name="name", type="str"),
+        ArgSpec(name="at", type="vec3", unit="m"),
+        ArgSpec(name="part", type="str"),
+    ], "dense curve: one named curve object at a position"),
+    _g("empty", [
+        ArgSpec(name="name", type="str"),
+        ArgSpec(name="at", type="vec3", unit="m"),
+        ArgSpec(name="part", type="str"),
+    ], "dense empty: one named empty marker at a position"),
+    _g("armature", [
+        ArgSpec(name="name", type="str"),
+        ArgSpec(name="n", type="int", default=1),
+        ArgSpec(name="at", type="vec3", unit="m"),
+        ArgSpec(name="bones", type="str", doc="comma-separated source bone names (optional)"),
+        ArgSpec(name="part", type="str"),
+    ], "dense armature: one N-bone rig; bone_n fact is gate-measurable"),
+    _g("camera", [
+        ArgSpec(name="name", type="str"),
+        ArgSpec(name="at", type="vec3", required=True, unit="m"),
+        ArgSpec(name="lens", type="float", default=50.0, unit="mm"),
+        ArgSpec(name="rot", type="vec3", unit="deg"),
+        ArgSpec(name="part", type="str"),
+    ], "dense camera: one camera at a position with a lens in mm"),
+]
+P0_CATALOG.ops.extend(_DENSE_OPS)
+
+# The jet_exhaust.eido bone-census lines (root, Bone.008, Bone.010, …)
+# are top-level bare-NAME verb statements outside the assembly block.
+# The parser emits them as ops; the clean-room builder ignores them
+# (they are manifest truth, not op-ed geometry).  The engine's executor
+# still runs them, so they need a catalog entry: a single eido.bone
+# no-op spec.  The bridge maps every bare census name (root or
+# Bone.NNN) to eido.bone.
+_DENSE_OPS.append(_g("bone", [
+    ArgSpec(name="part", type="str"),
+    ArgSpec(name="bones", type="str", doc="comma-separated census names"),
+], "eido bone-census entry: records named bones; no Blender mutation"))
+P0_CATALOG.ops.extend(_DENSE_OPS[-1:])

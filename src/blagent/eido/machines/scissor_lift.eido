@@ -47,4 +47,7 @@ assembly scissor_lift "scissor_lift":
   material Main.Metal = metal(color=#b5a642)  # Main Metal (name in source; color estimated)
   material Matte.Tire.Rubber = metal(color=#2a2a2a)  # Matte Tire Rubber (name in source; color estimated)
   camera cam at=(0.0, -6.0, 2.0) lens=50.0
+  # the dense armature fact: the gate measures the main rig's bone count
+  # from the armature op's journal record (expect <armature> N form)
+  expect Armature 8
   expect verts 4728

@@ -52,4 +52,6 @@ assembly jet_exhaust "jet_exhaust":
   mesh WGT_Armature_Controller name=WGT-Armature_Controller at=(0.9025, 0, -0) dims=(2, 0, 2) prim=box
   mesh Cylinder.001 name=Cylinder.001 at=(0, 0, 0) dims=(0.5, 0.5, 0.5) prim=cylinder
   mesh Cylinder.002 name=Cylinder.002 at=(0.1993, 0.1518, 0.263) dims=(0.0197, 0.0205, 0.2195) prim=cylinder
+  armature Armature name=Armature at=(0, 0, 0) n=135
   camera cam at=(0.0, -2.0, 1.0) lens=50.0
+  expect Armature 135
