@@ -72,7 +72,8 @@ for sc in bpy.data.scenes:
                 pass
         gn_groups.extend(_gn_groups(ob.modifiers))
     armatures = [
-        {"name": ob.name, "bones": len(ob.data.bones) if ob.data else 0}
+        {"name": ob.name, "bones": len(ob.data.bones) if ob.data else 0,
+         "bone_names": sorted(b.name for b in (ob.data.bones or ())) if ob.data else []}
         for ob in sc.objects if ob.type == "ARMATURE"
     ]
     out["scenes"].append({

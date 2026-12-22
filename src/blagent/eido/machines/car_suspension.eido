@@ -1,77 +1,46 @@
 eidograph 1
-# Narration: car suspension (source: ~/Downloads/Car_Suspension_Publish_tut.blend).
-#
-# The source is a two-axle wishbone suspension in one scene ("Scene",
-# 30 objects: 22 MESH, 2 CURVE, 3 EMPTY, 1 ARMATURE, 1 CAMERA, 19
-# GN groups, 41,019 vertices; timeline 1..300).  The armature
-# "Armature" has 9 bones: root -> wishbone_1 -> root.002 ->
-# Bone.002 (a connected chain under root), wishbone_2 (non-connected
-# child of root) -> Bone.001 -> spring (connected to Bone.001),
-# plus two floating bones "Bone" and "IK" (no parent: the IK target
-# and a reference bone).  The two wishbone arms per axle (Plane.002
-# / Plane.003 on the left, Plane.007 / Plane.008 on the right, each
-# SOLIDIFY + GN "Smooth by Angle") are the A/C arms; the spring
-# (Cylinder.007 / Cylinder.008, Shiny/Yellow materials) couples to
-# the lower wishbone; the wheel (Wheel.001 / Wheel.002 / Wheel.003,
-# three material slots each: tire/rim/hub) rides on the cylinder
-# spacers (Cylinder.006 / Cylinder.010, Metal Master dark grey).
-# Empties "Empty" / "Empty.001" are the wheel-center pivots
-# (parented to the armature), "Empty.002" is the ground marker.
-# The camera "Camera wide" is at (1.2, -2.6, 0.8) m, 50 mm lens,
-# rot (77.3, -0.0, 28.9) deg — a three-quarter front view.
-# Materials: "- Yellow" family (wishbones), "Shiny" family
-# (springs), "> Metal Master dark grey" (axle cylinders),
-# "Material.002..007" (wheels), "Rocky Forest Ground" (the Gground
-# terrain, DISPLACE x2 + SUBSURF).  The 19 GN groups are the
-# "Smooth by Angle" variants on the wishbone and spring meshes.
-#
-# The mechanism is a double-wishbone suspension: two rigid
-# wishbone pairs per axle, a spring/damper couple between the lower
-# arm and the chassis, and an IK-driven wheel that tracks the
-# ground.  The drive spec is the wheel's vertical travel: the spring
-# compresses along the Bone.001 -> spring chain, the wheel follows
-# the IK target (bone "IK", floating).  The check gate below
-# encodes the source's measured spring travel: the spring top sits
-# at z=0.1 m, the wheel center at z=0.0 m, so one full compression
-# is 0.1 m; the manifest gives no fps, so the gate is a structural
-# expect on the spring part count (`expect s1 2`: two spring parts,
-# one per axle).  The drive spec (slider on the wheel, step =
-# spring_travel, period = 0.3 s) is narrated in this comment; the
-# strongest check the compiler supports for a slider drive is a
-# drive-period assertion, but that requires the escapement tick law
-# which the source does not have, so the gate is kept to the
-# structural count.
+# Source manifest: scene 'Scene', 28 objects {MESH:22, CURVE:2, EMPTY:3, ARMATURE:1},
+# Armature (9 bones), vertex_total=41019, 27 materials, 19 GN node groups, timeline 1..300.
+# 
+# 27 materials in source (not narrated as ops - op budget) - material census will FAIL:
+#   - Yellow, - Yellow.001, - Yellow.002, - Yellow.003, - Yellow.004, - Yellow.005, > Metal Master dark grey.001, > Metal Master dark grey.002, Forest Ground, Grassy Rocks
+#   Material, Material.001, Material.002, Material.003, Material.004, Material.005, Material.006, Material.007, Rocky Forest Ground, Rocky Forest Ground.001
+#   Rocky Ground 04 Material, Shiny 2.001, Shiny 2.002, Shiny.001, Shiny.002, Shiny.003, Shiny.004
+# Bone names (9): root, wishbone 1, root.002, Bone.002, wishbone 2, Bone.001, spring, Bone, IK
+# Camera: 'Camera wide' at (1.2066, -2.6465, 0.8351), 50 mm, rot (77.3, 0, 28.9) deg
+# Gground: 8645-vertex displaced terrain - narrated as a box (dims from manifest)
+# spot4 (MESH, 16 verts, dims 0.5979x0.5979x0.0): not op-ed (op budget), manifest depth
+# Gaps: GN node-group count (19 in source, 0 in rebuild), modifier stacks, vertex-parent weights
 
-material yellow = metal(color=#d4a017, rough=0.4)
-material shiny = metal(color=#c0c0c0, rough=0.1)
-material tire = metal(color=#1a1a1a, rough=0.9)
-param spring_travel = 0.1m
-param wheel_r = 0.3m
-
-
-def wishbone(z: Vec3, zlow: Vec3) "A/C arm pair, SOLIDIFY + GN":
-  plate upper x=0.5m y=0.1m t=2mm at=z
-  use yellow
-  plate lower x=0.5m y=0.1m t=2mm at=zlow
-  use yellow
-
-def spring_pair() "spring + damper between lower arm and chassis":
-  cylinder s r=8mm h=spring_travel at=(0mm, 0mm, 100mm) axis=z
-  use shiny
-
-def wheel() "tire + rim + hub, three material slots":
-  torus t R=wheel_r r=60mm at=(0mm, 0mm, 0mm)
-  use tire
-  cylinder rim r=180mm h=40mm at=(0mm, 0mm, 0mm) axis=x
-  use shiny
-
-assembly car_suspension "double wishbone, two axles, spring + IK wheel":
-  part L1 = wishbone((0mm, 0mm, -100mm), (0mm, 0mm, 100mm))
-  part L2 = wishbone((0mm, 0mm, 100mm), (0mm, 0mm, -100mm))
-  part s1 = spring_pair()
-  part s2 = spring_pair()
-  part w1 = wheel()
-  part w2 = wheel()
-  joint j1 = fixed(L1, L2)
-  joint j2 = fixed(s1, L2)
-  expect s1 2
+assembly car_suspension "car_suspension":
+  mesh Cylinder.001 name=Cylinder.001 at=(-0.0808, 0, -0.1001) dims=(0.0576, 0.0576, 0.202) prim=cylinder
+  mesh Cylinder.002 name=Cylinder.002 at=(-0.0808, 0, 0.1261) dims=(0.0715, 0.0772, 0.2159) prim=cylinder
+  mesh Cylinder.003 name=Cylinder.003 at=(-0.0808, 0, -0.1001) dims=(2, 2, 2.0742) prim=cylinder
+  mesh Cylinder.004 name=Cylinder.004 at=(-0.0006, -0, -0.1206) dims=(0.0637, 0.0637, 0.0637) prim=cylinder
+  mesh Cylinder.005 name=Cylinder.005 at=(-0.0006, 0, 0.1205) dims=(0.0637, 0.0637, 0.0637) prim=cylinder
+  mesh Cylinder.006 name=Cylinder.006 at=(0.0395, -0, 0) dims=(0.1919, 0.1105, 0.0985) prim=cylinder
+  mesh Cylinder.007 name=Cylinder.007 at=(-0.0808, 0, -0.1001) dims=(0.0768, 0.0768, 0.202) prim=cylinder
+  mesh Cylinder.008 name=Cylinder.008 at=(-0.0808, 0, 0.1261) dims=(0.0715, 0.0772, 0.2159) prim=cylinder
+  mesh Cylinder.009 name=Cylinder.009 at=(-0.0808, 0, -0.1001) dims=(0.016, 0.016, 0.0572) prim=cylinder
+  mesh Cylinder.010 name=Cylinder.010 at=(0.0395, -0, 0) dims=(0.1919, 0.1105, 0.0985) prim=cylinder
+  mesh Cylinder.011 name=Cylinder.011 at=(-0.0006, -0, -0.1206) dims=(0.0637, 0.0637, 0.0637) prim=cylinder
+  mesh Cylinder.012 name=Cylinder.012 at=(-0.0006, 0, 0.1205) dims=(0.0637, 0.0637, 0.0637) prim=cylinder
+  mesh Gground name=Gground at=(-1.9185, -3.4751, -0.4697) dims=(23.9657, 48.0384, 0.612) prim=box
+  mesh Plane.001 name=Plane.001 at=(-0.0808, 0, -0.1019) dims=(0.0915, 0.0276, 0.0068) prim=box
+  mesh Plane.002 name=Plane.002 at=(-0.4606, 0, -0.1209) dims=(0.5334, 0.3957, 0.077) prim=box
+  mesh Plane.003 name=Plane.003 at=(-0.4606, 0, 0.1255) dims=(0.5477, 0.3953, 0.0953) prim=box
+  mesh Plane.004 name=Plane.004 at=(0.2043, 0.0369, -0.2069) dims=(0.452, 0.452, 0) prim=box
+  mesh Plane.005 name=Plane.005 at=(-0.0808, 0, -0.1019) dims=(0.0778, 0.0276, 0.0452) prim=box
+  mesh Plane.007 name=Plane.007 at=(-0.4606, 0, -0.1209) dims=(0.5334, 0.3957, 0.077) prim=box
+  mesh Plane.008 name=Plane.008 at=(-0.4606, 0, 0.1255) dims=(0.5477, 0.3953, 0.0953) prim=box
+  mesh Wheel.001 name=Wheel.001 at=(0.1986, 0, -0) dims=(0.7229, 0.7229, 0.2272) prim=box
+  mesh Wheel.002 name=Wheel.002 at=(0.1986, 0, 0) dims=(0.6521, 0.6521, 0.2049) prim=box
+  mesh Wheel.003 name=Wheel.003 at=(0.1986, 0, -0) dims=(0.6521, 0.6521, 0.2049) prim=box
+  curve spring name=spring at=(-0.0808, 0, -0.0805)
+  curve spring.001 name=spring.001 at=(-0.0808, 0, -0.0805)
+  empty Empty name=Empty at=(-0.2101, 0, 0.1825)
+  empty Empty.001 name=Empty.001 at=(-0.0808, 0, -0.1002)
+  empty Empty.002 name=Empty.002 at=(0.2176, 0.0064, -0.5571)
+  armature Armature name=Armature at=(-0.8513, 0.0, 0.1255) n=9
+  camera cam name=Camera.wide at=(1.2066, -2.6465, 0.8351) rot=(77.3, 0.0, 28.9) lens=50.0
+  expect verts 41019

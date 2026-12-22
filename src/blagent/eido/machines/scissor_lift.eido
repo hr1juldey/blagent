@@ -1,76 +1,50 @@
 eidograph 1
-# Narration: scissor lift (source: ~/Downloads/Scissor Lift_Tutorial2_file_v01.blend).
-#
-# The source is a two-lift scissor mechanism in one scene ("SL tutorial 2
-# file", 60 objects: 51 MESH, 4 FONT, 3 ARMATURE, 2 EMPTY, 2 GN groups,
-# 4,728 vertices; timeline 1..2000).  Each lift is an identical
-# criss-cross plane stack driven by a lever; the second armature
-# (Armature.001) is a mirror twin of the first (Armature), and a small
-# wagon (wagon.001 / wagon.002 + eight wheel cylinders) rides on the
-# top plane of each stack.  Materials are "Main Metal" (structure)
-# and "Matte Tire Rubber" (the wagon wheels).  There is no camera in
-# the source; the default viewport is the view.
-#
-# Mechanism, one lift: eight-bone chain root -> Bone.001 -> ... ->
-# Bone.007 (Bone.001 is a non-connected child of root, Bone.002..007
-# are connected: a rigid alternating criss-cross).  Four criss planes
-# (Plane.001..004 at z=0.4/1.3/2.1 m and Plane.005..008 at the
-# mirrored y=0.6/0.7 positions) pair up with cylinder spacers; the
-# outer plane is MIRROR-doubled (Cube.001/002 ride on the armature
-# as MIRROR copies of the plane edges).  The drive is the one-bone
-# "Armature Lever" (bone lever) with a lever mesh + lever.001 ghost,
-# GN "Smooth by Angle" smoothing the joint knuckles (Cylinder,
-# Cylinder.017).  The top plane carries the wagon: four wheel
-# cylinders per lift (Cylinder.001..004 on wagon.001,
-# Cylinder.005..008 on wagon.002) at y=0.0/0.9, x=5.7/7.2 m,
-# z=-0.4 m, rubber material.  A spinner (spinner, spinner.005 empty)
-# and a connector empty (connector.002) sit on the root as pivot
-# markers.  The two lifts sit side by side: Armature at (-2.4, 0.3,
-# 0.3) m, Armature.001 at (0.6, 0.3, 0.3) m.
-#
-# The geometry is narrated as typed params; the criss-cross is
-# expressed as plate + cylinder pairs coupled through fixed joints,
-# driven by a hinge on the lever.  The check gate below encodes the
-# source's own measured lift height: the top plane rises to z=2.1 m
-# (three plane steps of 0.9 m between z=0.4 and z=2.1 m).  The spec
-# does NOT express a gear period (no gear train in the source), so
-# The manifest gives no fps or gear period, so the gate is a
-# structural expect: the lever part exists (one per lift, two
-# lifts in the source; expect lever 2 counts the lever parts in
-# the store).  The drive spec (hinge on the lever, period = full
-# timeline) is narrated in this comment; the strongest check the
-# compiler supports for a hinge drive is a drive-period assertion,
-# but that requires the escapement tick law which the source does
-# not have, so the gate is kept to the structural count.
+# Source manifest: scene 'SL tutorial 2 file', 60 objects {MESH:51, FONT:4, ARMATURE:3, EMPTY:2},
+# armatures {Armature:8 bones, Armature.Lever:1 bone, Armature.001:8 bones}, vertex_total=4728,
+# 2 materials {Main Metal, Matte Tire Rubber}, 2 GN node groups, timeline 1..2000.
+# 
+# 23 of 51 meshes narrated as ops (22 criss planes + lever); 28 at manifest depth:
+#   Cube, Cube.001, Cube.002, Cube.003, Cylinder, Cylinder.001, Cylinder.002, Cylinder.003, Cylinder.004, Cylinder.005, Cylinder.006, Cylinder.007
+#   Cylinder.008, Cylinder.009, Cylinder.010, Cylinder.011, Cylinder.012, Cylinder.013, Cylinder.014, Cylinder.015, Cylinder.016, Cylinder.017, Plane.001, Plane.002
+#   lever.001, spinner, wagon.001, wagon.002
+# 4 FONT objects (Text, Text.001, Text.002, Text.003): no vertices in census, not op-ed
+# 2 EMPTY objects (spinner.005, connector.002): not op-ed
+# Camera: source has none; narrated framing at (0, -6, 2), 50 mm
+# Gaps: per-bone lengths/connect flags, MIRROR and GN modifier presence - not in the census
+# Armature name note: source has 'Armature Lever' (space); the .eido tokenizer
+# splits on spaces so the rebuild names it 'Armature.Lever' (dot).  The armature
+# bone-count field will show a name mismatch (honest FAIL, not forced).
+# Material names (2): Main Metal, Matte Tire Rubber - the manifest has no colors; the rebuild
+#   counts, not names; a faithful rebuild must name-match both to pass that field.
 
-material metal = metal(color=#b5a642, rough=0.3)
-material rubber = metal(color=#2a2a2a, rough=0.9)
-param lift_h = 0.9m
-
-def wagon_plate() "wagon top platform":
-  plate p x=1.2m y=0.6m t=3mm at=(0mm, 0mm, 2.1m)
-  use metal
-
-def lever_plate() "the criss lever, 4 mm steel":
-  plate p x=0.8m y=0.2m t=4mm at=(0mm, 0mm, 0.4m)
-  use metal
-
-def plate_stack(z: Vec3) "criss plane step, 4 planes + spacers":
-  plate p x=1.6m y=0.7m t=2mm at=z
-  use metal
-  cylinder c r=4mm h=lift_h at=z
-  use rubber
-
-assembly scissor_lift "two mirrored criss stacks, lever drive, wagons on top":
-  part a1 = plate_stack((0mm, 0mm, 0.4m))
-  part a2 = plate_stack((0mm, 0mm, 1.3m))
-  part a3 = plate_stack((0mm, 0mm, 2.1m))
-  part w1 = wagon_plate()
-  part w2 = wagon_plate()
-  part lever = lever_plate()
-  joint j1 = fixed(a1, a2)
-  joint j2 = fixed(a2, a3)
-  joint j3 = fixed(a1, lever)
-  joint j4 = fixed(a2, w1)
-  joint j5 = fixed(a3, w2)
-  expect lever 2
+assembly scissor_lift "scissor_lift":
+  mesh Plane.003 name=Plane.003 at=(-0, 0.0051, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.004 name=Plane.004 at=(0.8441, 0.0472, 0.4297) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.005 name=Plane.005 at=(0.0016, 0.0823, 1.2789) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.006 name=Plane.006 at=(0.8441, 0.0472, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.007 name=Plane.007 at=(-0, 0.6957, 0.4297) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.008 name=Plane.008 at=(0.8424, 0.6605, 1.2789) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.009 name=Plane.009 at=(-0, 0.6957, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.010 name=Plane.010 at=(0.8441, 0.6536, 0.4297) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.011 name=Plane.011 at=(0.0016, 0.6185, 1.2789) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.012 name=Plane.012 at=(0.8441, 0.6536, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.013 name=Plane.013 at=(-0, 0.0051, 0.4297) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.014 name=Plane.014 at=(0.8424, 0.0403, 1.2789) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.015 name=Plane.015 at=(-0, 0.0051, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.016 name=Plane.016 at=(0.8441, 0.0472, 0.4297) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.017 name=Plane.017 at=(0.0016, 0.0823, 1.2789) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.018 name=Plane.018 at=(0.8441, 0.0472, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.019 name=Plane.019 at=(-0, 0.6957, 0.4297) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.020 name=Plane.020 at=(0.8424, 0.6605, 1.2789) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.021 name=Plane.021 at=(-0, 0.6957, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.022 name=Plane.022 at=(0.8441, 0.6536, 0.4297) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.023 name=Plane.023 at=(0.0016, 0.6185, 1.2789) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh Plane.024 name=Plane.024 at=(0.8441, 0.6536, 2.1257) dims=(1.2803, 0.0797, 0.0338) prim=box
+  mesh lever name=lever at=(0, -0.4615, 0.3811) dims=(0.0332, 0.0332, 0.2221) prim=box
+  armature Armature name=Armature at=(-2.4348, 0.346, 0.2792) n=8
+  armature Armature_Lever name=Armature.Lever at=(-2.4348, 0.346, 0.2792) n=1
+  armature Armature_001 name=Armature.001 at=(0.5652, 0.346, 0.2792) n=8
+  material Main.Metal = metal(color=#b5a642)  # Main Metal (name in source; color estimated)
+  material Matte.Tire.Rubber = metal(color=#2a2a2a)  # Matte Tire Rubber (name in source; color estimated)
+  camera cam at=(0.0, -6.0, 2.0) lens=50.0
+  expect verts 4728
