@@ -25,24 +25,21 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def _clock_store(src=None):
-    """A FakeSceneStore carrying the clock's gear-train facts + drive."""
+    """A FakeSceneStore carrying the clock's gear-train facts + drive.
+
+    Runs the program's ops through the dispatcher with NO gate pack, so
+    the store's journal carries exactly what the real run attaches: the
+    raw plan ops (joint/couple/drive) plus the op results (z-facts) —
+    without depending on gate outcomes."""
     from tests.conftest import FakeSceneStore
-    from blagent.run import _run_subplan
     from blagent.eido.compile import compile_to_subplans
-    from blagent.eido.parse import parse
 
     text = src if src is not None else (FIXTURES / "clock_moved.eido").read_text()
     store = FakeSceneStore(objects={})
     subs = compile_to_subplans(text)
-    # run the ops (no gate pack: _run_subplan bridges gates, so disable the
-    # pack by passing through — bridge_gates succeeds but the pack has the
-    # specs; pass a store with the raw ops attached and empty-gate specs).
     full_raw_ops = [{"op": op.op, "args": op.args} for sub in subs for op in sub.ops]
     store.last_journal = {"raw_plan_ops": full_raw_ops}
-    # execute each sub-plan's ops against the shared store; bridge_plan keeps
-    # the eido ops, and we drop the gate pack so no gate runs (we only need
-    # the journal the executor attaches: results + raw_plan_ops).
-    from blagent.eido.bridge import bridge_plan, bridge_gates
+    from blagent.eido.bridge import bridge_plan
     from blagent.engine.dispatch import Dispatcher
     from blagent.engine.gates import GateEngine as _GE
     from blagent.ops import build_p0_registry
