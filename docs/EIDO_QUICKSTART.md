@@ -25,7 +25,7 @@ Per build, exactly four LLM calls, named and bounded (docs/design/EIDOGRAPH_HARN
 ```sh
 cd ~/Documents/code/blagent
 uv run -m blagent.run tests/fixtures/clock.eido
-# -> [passed] clock.eido ops=25 eido.check.0=PASS eido.check.1=PASS exit=0
+# -> [passed] clock.eido ops=25 eido.check.0=GateOutcome.PASS eido.check.1=GateOutcome.PASS exit=0
 uv run -m blagent.run tests/fixtures/clock.eido --json   # full journal
 ```
 
