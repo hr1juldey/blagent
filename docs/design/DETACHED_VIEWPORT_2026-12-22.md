@@ -348,3 +348,68 @@ MARKET_PROOF_PLAN_2026-12-20.md, EIDOGRAPH_HARNESS_2026-12-22.md, THESIS.md in
 ~/.hermes/cache/scratch/eidograph-research/, SYSTEM_DESIGN.md) or marked DECISION.
 ComfyUI's frontend was one zread pass (stores + executionStore + WebSocket execution
 channel), no repo download.
+
+## Section 8: The Team Protocol (borrowed from InVideoIO's collaborate.md, owner's order 22 Dec 19:55)
+
+The machine merge (section 3) is half the story. InVideoIO's open-source skills show the
+other half: a SOCIAL ownership layer on top of the data ownership layer, because 50-60
+agents on one file is a team problem, not just a data problem. Their model (dug via gh CLI,
+invideoio/skills:skills/invideo-pipeline/references/collaborate.md):
+
+- ONE OWNER PER PART. An agent that wants to change a part it does not own asks the owner
+  (or the human) first. The request is a normal op, not an error: `ownership.request{part,
+  from, reason}`; the owner or the human answers, and the answer is journaled. This is the
+  "talk to me" path of task 20 made into the protocol's normal operation, not its failure
+  case.
+- REGISTER A NAME. Every agent registers a short plain name (music, color, captions, scissor,
+  camera) at project start; every op carries it in the owner field, so the journal reads
+  as a team, not as noise. The owner field of the state packet (section 2) IS this register.
+- READ BEFORE EVERY CHANGE. The base:seq rule (section 2) is the machine form; this is its
+  team form: an agent checks the journal for anything touching its part since its last op,
+  and rebases or re-asks if something did.
+- NEVER OVERWRITE WHAT A HUMAN NOTED ON. Alternatives go on branches (the .blend checkpoint
+  is the branch head); main is what the human approved. The branch concept maps to the
+  checkpoint cadence: one branch = one hour's work = one checkpoint, the owner's power-cut
+  law already in section 5.
+- DISAGREEMENT IS SHOWN, NOT SETTLED. When two agents disagree, both versions go on a
+  branch and the human watches both; the argument is for the viewer (the owner of the file),
+  never for the agent's own cut. One push, then let go.
+
+DECISION: the Rust orchestrator carries the machine layer only (section 3, the hot path).
+The team layer runs in FastAPI (it is request/response, not the hot path): ownership.request,
+ownership.grant, branch.new, branch.checkpoint. A single OwnershipRegistry table in
+FastAPI's SQLite, one row per part, is the source of truth the orchestrator's
+OwnershipMap is projected from at plan time.
+
+## Section 9: The Pipeline Layer (the business, not the editor)
+
+InVideoIO's money is not the editor: it is the CSV-to-N-assets pipeline
+(invideoio/skills:skills/invideo-pipeline/SKILL.md). "At scale you stop editing videos and
+start editing the system that makes them." The batch is as good as its worst row, so the
+craft goes on the edges (longest name, empty cells, ALL CAPS, other scripts, zero/one);
+pilot 5-10 rows from the extremes, get approval, then run the rest.
+
+Our shape, the same law:
+- A PARAMS CSV: one row per asset (a scissor-lift variant, a jet-exhaust variant, a
+  car-suspension variant), columns = the .eido program's typed params.
+- The PIPELINE: CSV row -> .eido instantiation (params bound to the narration's typed
+  params) -> blagent run -> .blend -> Workbench proof frame. One row's failure is a named
+  refusal with its journal, not a crash of the batch.
+- WORST-ROW PILOT: before a batch, run the 5 hardest rows (max bone count, zero-curve,
+  missing-material, longest-name, all-caps) by hand; what changed between them is the
+  variable, the rest is locked.
+- COST MODEL, STATED PLAINLY (DECISION, owner ruling pending): the generators MAY be API
+  (ControlNet, SD, 3D gen, voice — InVideoIO owns zero models and rents all of them; that
+  is why their per-unit cost at scale is near zero). What we MUST own: the executor, the
+  merge layer, and the .blend archive — those two are where our opening against Bob and
+  VIGA lives. The local-everything bet does not have to be total; the LOCAL bet is on the
+  things that make the file real, not on the things that make the pixels.
+- THE THING WE SELL (the open ruling, one of three): the .blend (the asset, one-time),
+  the access (the pipeline as a service, recurring), or the editor (the detached viewport,
+  the tool itself). InVideoIO sells the output at the top of the market while the tool is
+  their cheapest cost center. Owner decides; the architecture is neutral to all three.
+
+The pipeline is P5 in the build order: input = a 3-row CSV of the scissor-lift variant
+params, output = 3 .blend files + 3 Workbench proof frames + the worst-row pilot report,
+gate = a row that fails its .eido check gate is refused with its journal and the batch
+continues (the batch never crashes on a bad row).
