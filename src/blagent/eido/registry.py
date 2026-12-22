@@ -165,7 +165,7 @@ def load(client) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Host-side view of the VERBS contract, for the bridge (gnl/bridge.py).
+# Host-side view of the VERBS contract, for the bridge (eido/bridge.py).
 # Parsed straight out of REGISTRY_CODE so a registry update cannot drift
 # the catalog specs; frozen with parse.py/compile.py (pair 1's contract).
 # ---------------------------------------------------------------------------
@@ -175,9 +175,9 @@ _m = _re.search(r"VERBS = \{.*?\n\}", REGISTRY_CODE, _re.S)
 _VERBS_SRC = _m.group(0) if _m else "VERBS = {}"
 _GLOBALS: dict = {"__builtins__": {}}
 exec(compile(_VERBS_SRC, "registry", "exec"), _GLOBALS)
-_GNL_VERBS: dict[str, dict] = _GLOBALS["VERBS"]
+_EIDO_VERBS: dict[str, dict] = _GLOBALS["VERBS"]
 
-# Gate forms compile_gnl can emit on plan.gates.  'expect' is the only
+# Gate forms compile_eido can emit on plan.gates.  'expect' is the only
 # form with a real GateEngine predicate (mesh_expect_count) in
 # engine/gates.py; every check.* form is refused by the bridge.
 GATE_FORMS = {
@@ -196,7 +196,7 @@ def _verb_arg_types() -> dict[str, dict[str, str]]:
     everything else (part references, names) -> str.
     """
     out: dict[str, dict[str, str]] = {}
-    for verb, entry in _GNL_VERBS.items():
+    for verb, entry in _EIDO_VERBS.items():
         types: dict[str, str] = {}
         for arg in entry["args"]:
             unit = entry.get("units", {}).get(arg, "")

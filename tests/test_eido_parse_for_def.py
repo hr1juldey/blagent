@@ -1,8 +1,8 @@
-"""GNL parser regression tests: for-loops and multi-param defs.
+"""Eido parser regression tests: for-loops and multi-param defs.
 
 These tests guard the two parser bugs fixed in this commit:
   1. for-loop: want("in") / want("..") compared token kind instead of value,
-     so any real GNL for-loop raised GnlError.  Fixed in parse.py want().
+     so any real Eido for-loop raised EidoError.  Fixed in parse.py want().
   2. def param list: the comma was tokenized as a NAME/param, so a 2-param
      def produced 3 entries with a phantom name ",".  Fixed in parse.py.
 
@@ -10,7 +10,7 @@ Baseline constant: CLOCK_STMT_COUNT is captured from the clean main branch
 before this fix; clock.eido must still parse to exactly 3 top-level stmts.
 """
 from pathlib import Path
-from blagent.gnl.parse import parse
+from blagent.eido.parse import parse
 
 # clock.eido top-level stmt count as of commit 8c8b873 (before this fix)
 CLOCK_STMT_COUNT = 3

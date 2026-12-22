@@ -1,15 +1,15 @@
-"""GNL -> executor bridge.
+"""Eido -> executor bridge.
 
-compile_gnl emits Plans with bare GNL verb names (``gear``, ``use``,
+compile_eido emits Plans with bare Eido verb names (``gear``, ``use``,
 ``material`` ...) and gate strings like
 ``check.period(mins)==3600.0.period(mins)==3600.0``.  The executor only
 knows the catalog (``contract.catalog.P0_CATALOG``) and its gate packs, so
-this module bridges the two.  gnl/ (pair 1's frozen contract) is only
+this module bridges the two.  eido/ (pair 1's frozen contract) is only
 READ here, never modified.
 
   bridge_plan(plan)   ->  a new Plan whose ops carry family-prefixed names
-                          (``gnl.gear`` ...) so every op validates against
-                          the catalog's gnl verb family (family='gnl').
+                          (``eido.gear`` ...) so every op validates against
+                          the catalog's eido verb family (family='eido').
   bridge_gate(entry)  ->  GateBridgeResult: GateSpecs where a real
                           GateEngine predicate exists, else an honest
                           refusal listing the unimplemented gate forms.
@@ -25,12 +25,12 @@ from ..contract.catalog import P0_CATALOG
 from ..contract.common import ExitCode, Refusal
 from ..contract.gates import GateSpec, Severity
 from ..contract.plan import Op as PlanOp, Plan
-from .registry import GATE_FORMS, _GNL_VERBS, _verb_arg_types
+from .registry import GATE_FORMS, _EIDO_VERBS, _verb_arg_types
 
 __all__ = [
-    "GNL_FAMILY",
+
     "GATE_FORM_RE",
-    "GNL_VERB_NAMES",
+    "EIDO_VERB_NAMES",
     "gate_predicate",
     "GateBridgeResult",
     "bridge_gate",
@@ -41,11 +41,11 @@ __all__ = [
 # ---------------------------------------------------------------------------
 # catalog side (deliverable 1)
 # ---------------------------------------------------------------------------
-GNL_FAMILY = "gnl"
+EIDO_FAMILY = "eido"
 
-#: OpSpec names available to the bridge, one per GNL verb (the gnl verb
+#: OpSpec names available to the bridge, one per Eido verb (the eido verb
 #: family added to P0_CATALOG in contract/catalog.py).
-GNL_VERB_NAMES: dict[str, str] = {verb: f"gnl.{verb}" for verb in _GNL_VERBS}
+EIDO_VERB_NAMES: dict[str, str] = {verb: f"eido.{verb}" for verb in _EIDO_VERBS}
 
 #: Args the compiler adds on top of the registry (part tagging on body
 #: ops, statement names on joint/couple/drive/material).
@@ -53,13 +53,13 @@ _EXTRA_ARGS = ("part", "name")
 
 
 def _bridge_args(verb: str, args: dict) -> dict:
-    """Normalise op args to the catalog's gnl.<verb> spec.
+    """Normalise op args to the catalog's eido.<verb> spec.
 
     Keep every arg the spec knows: registry-declared args plus the
     bridge extras (_EXTRA_ARGS).  Drop anything else — the frozen
     compiler can emit stray keys (parser-artefact params, bare names)
     that would make validate_args refuse the whole plan.  Int-typed
-    registry args are cast: GNL compiles every literal to a float, so
+    registry args are cast: Eido compiles every literal to a float, so
     a whole-valued 8.0 becomes 8 to satisfy the int check.
     """
     types = _verb_arg_types().get(verb, {})
@@ -74,7 +74,7 @@ def _bridge_args(verb: str, args: dict) -> dict:
             v = int(v)
         if isinstance(v, dict):
             # compiler artefact: a bare ref / scalar wrap / call dict —
-            # collapse to the value the catalog sees.  A genuine GNL call
+            # collapse to the value the catalog sees.  A genuine Eido call
             # ({"call": ref, "args": ...}) carries its structure into the
             # str arg as-is; the binding implementation interprets it.
             val = v.get("value") if set(v.keys()) <= {"value", "ref"} else None
@@ -87,7 +87,7 @@ def _bridge_args(verb: str, args: dict) -> dict:
 def bridge_plan(plan: Plan) -> Plan:
     """Return a copy of *plan* whose ops validate against P0_CATALOG.
 
-    Bare GNL verb names map to their ``gnl.<verb>`` catalog form; ops
+    Bare Eido verb names map to their ``eido.<verb>`` catalog form; ops
     that are already family-prefixed (``material.define`` from the
     compiler's assign path, ``scene.new``) pass through unchanged, and
     their args are left as-is.  Gate strings are NOT rewritten here —
@@ -95,8 +95,8 @@ def bridge_plan(plan: Plan) -> Plan:
     """
     ops = []
     for op in plan.ops:
-        if op.op in _GNL_VERBS:
-            ops.append(PlanOp(op=GNL_VERB_NAMES[op.op],
+        if op.op in _EIDO_VERBS:
+            ops.append(PlanOp(op=EIDO_VERB_NAMES[op.op],
                               args=_bridge_args(op.op, op.args),
                               when=op.when))
         else:
@@ -113,25 +113,25 @@ def bridge_plan(plan: Plan) -> Plan:
 # ---------------------------------------------------------------------------
 # Gate bridging (deliverable 2)
 # ---------------------------------------------------------------------------
-# Gate strings compile_gnl emits (see _gate_name in compile.py):
+# Gate strings compile_eido emits (see _gate_name in compile.py):
 #   "check.<flat>.<flat>"   e.g. check.period(mins)==3600.0.period(mins)==3600.0
 #   "expect.<sel>==<count>" e.g. expect.faces==40
 #
 # Both forms have real GateEngine predicates:
-#   check.*  -> 'gnl_check'  (engine/gnl_predicates.py): measures the
+#   check.*  -> 'eido_check'  (engine/eido_predicates.py): measures the
 #               period/velocity equality deviation from the store's plan
 #               journal (drive law: period(part) = 3600s * z/z_s); a true
 #               equality measures 0.0 -> PASS, a false one the gap -> FAIL.
 #   expect.* -> 'mesh_expect_count' (engine/gates.py)
 GATE_FORM_RE = re.compile(r"^(check|expect)\.(.+)$")
 
-# predicate ids that exist in engine/gates.py (gnl_check registered by
-# default on the GateEngine) for GNL forms
-_PREDICATE_BY_FORM = {"check": "gnl_check", "expect": "mesh_expect_count"}
+# predicate ids that exist in engine/gates.py (eido_check registered by
+# default on the GateEngine) for Eido forms
+_PREDICATE_BY_FORM = {"check": "eido_check", "expect": "mesh_expect_count"}
 
 
 def gate_predicate(gate_entry: str) -> Optional[str]:
-    """Predicate id for a GNL gate string, or None when unimplemented."""
+    """Predicate id for an Eido gate string, or None when unimplemented."""
     m = GATE_FORM_RE.match(gate_entry)
     if m is None:
         return None
@@ -140,7 +140,7 @@ def gate_predicate(gate_entry: str) -> Optional[str]:
 
 @dataclass(frozen=True)
 class GateBridgeResult:
-    """Outcome of bridging GNL gate strings.
+    """Outcome of bridging Eido gate strings.
 
     Either GateSpecs ready for the GateEngine (all forms implemented) or
     a typed Refusal listing the unimplemented forms (honest refusal).
@@ -167,7 +167,7 @@ def _unimplemented_forms() -> tuple[str, ...]:
 
 
 def bridge_gate(entry: str) -> GateBridgeResult:
-    """Translate one GNL gate string into a GateSpec or a refusal."""
+    """Translate one Eido gate string into a GateSpec or a refusal."""
     m = GATE_FORM_RE.match(entry)
     if m is None:
         return GateBridgeResult(
@@ -175,8 +175,8 @@ def bridge_gate(entry: str) -> GateBridgeResult:
                 code=ExitCode.INVALID,
                 op="plan.gates",
                 path=entry,
-                message=f"gate '{entry}' is not a GNL gate form (check.* / expect.*)",
-                fix=f"GNL gate forms: {'; '.join(f'{k}: {v}' for k, v in GATE_FORMS.items())}",
+                message=f"gate '{entry}' is not an Eido gate form (check.* / expect.*)",
+                fix=f"Eido gate forms: {'; '.join(f'{k}: {v}' for k, v in GATE_FORMS.items())}",
             ),
             unimplemented=(entry,),
         )
@@ -184,13 +184,13 @@ def bridge_gate(entry: str) -> GateBridgeResult:
     pred = _PREDICATE_BY_FORM.get(form)
     if pred is not None:
         spec = GateSpec(
-            name=f"gnl.{form}",
-            pack="gnl-checks",
+            name=f"eido.{form}",
+            pack="eido-checks",
             pack_version=1,
             predicate=pred,
             severity=Severity.WARN,
             args={"entry": entry, "form": form, "expr": rest},
-            provenance="GNL gate bridged into the engine; WARN until it "
+            provenance="Eido gate bridged into the engine; WARN until it "
                        "has catch history (G7).",
         )
         return GateBridgeResult(specs=(spec,))
@@ -200,7 +200,7 @@ def bridge_gate(entry: str) -> GateBridgeResult:
             op="plan.gates",
             path=entry,
             message=(
-                f"GNL gate form '{form}' is unimplemented: engine/gates.py "
+                f"Eido gate form '{form}' is unimplemented: engine/gates.py "
                 f"has no predicate that measures '{entry}'"
             ),
             fix=(
@@ -213,7 +213,7 @@ def bridge_gate(entry: str) -> GateBridgeResult:
 
 
 def bridge_gates(plan: Plan) -> GateBridgeResult:
-    """Bridge every gate on a GNL-compiled Plan; refuse on any unimplemented."""
+    """Bridge every gate on an Eido-compiled Plan; refuse on any unimplemented."""
     specs = []
     unimpl: list[str] = []
     for entry in plan.gates:
@@ -230,7 +230,7 @@ def bridge_gates(plan: Plan) -> GateBridgeResult:
                 op="plan.gates",
                 path=", ".join(uniq),
                 message=(
-                    f"{len(uniq)} GNL gate form(s) unimplemented; "
+                    f"{len(uniq)} Eido gate form(s) unimplemented; "
                     f"the bridge refuses the plan: {', '.join(uniq)}"
                 ),
                 fix=(

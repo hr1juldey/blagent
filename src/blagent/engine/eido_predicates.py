@@ -1,7 +1,7 @@
-"""The gnl_check GateEngine predicate: measure, never judge.
+"""The eido_check GateEngine predicate: measure, never judge.
 
-The GNL bridge emits check.* gates as GateSpecs with
-``predicate='gnl_check'`` and args ``{"entry", "form", "expr"}``.  The
+The Eido bridge emits check.* gates as GateSpecs with
+``predicate='eido_check'`` and args ``{"entry", "form", "expr"}``.  The
 predicate parses the expression out of the gate, walks the gear train
 from the journal's couple/joint facts to compute the part's period, and
 returns (deviation, worst_frame, worst_subject); GateEngine's threshold
@@ -12,7 +12,7 @@ law then decides the outcome:
     is a WARN-severity spec with no threshold: a true equality measures
     0.0 -> PASS, a false one measures the gap -> FAIL)
 
-Gear-train period law (the drive law a GNL clock obeys):
+Gear-train period law (the drive law an Eido clock obeys):
   1. The escapement drives the driving gear 's' at one revolution per
      ``period_escapement`` ticks; the seconds gear completes one full
      revolution in ``z(s)/z_escapement_step`` ticks, giving a period of
@@ -44,9 +44,9 @@ from typing import Any, Optional
 from ..contract.gates import GateSpec
 from .executor import SceneStore
 
-__all__ = ["gnl_check", "mesh_expect_count", "parse_gnl_check_expr", "period_of"]
+__all__ = ["eido_check", "mesh_expect_count", "parse_eido_check_expr", "period_of"]
 
-# The GNL gate string for a check is 'check.<expr>.<expr>' — the engine's
+# The Eido gate string for a check is 'check.<expr>.<expr>' — the engine's
 # measure is the second (identical) half, so parsing the half-string
 # 'period(mins)==3600.0' suffices.  The half-string is delimited by the
 # comparison operator, not by '.', so '3600.0' is not split.
@@ -57,7 +57,7 @@ _CHECK_EXPR_RE = re.compile(
 _EPOCH_S = 3600.0
 
 
-def parse_gnl_check_expr(expr: str) -> Optional[dict[str, Any]]:
+def parse_eido_check_expr(expr: str) -> Optional[dict[str, Any]]:
     """'period(mins)==3600.0' -> {'part', 'op', 'rhs'}; None when unparseable."""
     m = _CHECK_EXPR_RE.match(expr.strip())
     if m is None:
@@ -66,12 +66,12 @@ def parse_gnl_check_expr(expr: str) -> Optional[dict[str, Any]]:
 
 
 def _journal_facts(store: Any) -> list[dict]:
-    """The plan's op results: where the gnl.gear/couple/joint facts live.
+    """The plan's op results: where the eido.gear/couple/joint facts live.
 
     The executor attaches the running journal to the store as
     ``store.last_journal`` — a dict with 'ops' (OpRecords) and
     'results' (a list of (op_name, result_dict) pairs carrying the
-    'gnl' spec)."""
+    'eido' spec)."""
     journal = getattr(store, "last_journal", None)
     if journal is None:
         return []
@@ -85,14 +85,14 @@ def _journal_facts(store: Any) -> list[dict]:
 
 
 def _teeth(store: Any) -> dict[str, float]:
-    """z(part) from the journal's gnl.gear op results."""
+    """z(part) from the journal's eido.gear op results."""
     teeth: dict[str, float] = {}
     for rec in _journal_facts(store):
-        gnl = rec.get("gnl") or {}
+        eido = rec.get("eido") or {}
         part = rec.get("part") or rec.get("created")
         if not part:
             continue
-        spec = gnl.get("gear")
+        spec = eido.get("gear")
         if isinstance(spec, dict) and "z" in spec:
             try:
                 teeth[str(part)] = float(spec["z"])
@@ -102,7 +102,7 @@ def _teeth(store: Any) -> dict[str, float]:
 
 
 def _couple_edges(store: Any) -> list[tuple[str, str]]:
-    """(driver, driven) pairs from the raw plan's gnl.couple op args.
+    """(driver, driven) pairs from the raw plan's eido.couple op args.
 
     The raw plan's couple args look like:
       {'c1': {'call': 'gear', 'args': {'_pos': ['s', 'a']}}}
@@ -113,7 +113,7 @@ def _couple_edges(store: Any) -> list[tuple[str, str]]:
     edges: list[tuple[str, str]] = []
     for op in journal.get("raw_plan_ops", []):
         op_name = op.get("op", "")
-        if op_name not in ("gnl.couple", "couple"):
+        if op_name not in ("eido.couple", "couple"):
             continue
         args = op.get("args", {})
         # find the nested call dict: args = {'c1': {'call': 'gear', 'args': {'_pos': [...]}}}
@@ -127,14 +127,14 @@ def _couple_edges(store: Any) -> list[tuple[str, str]]:
 
 def _shaft_pairs(store: Any) -> list[tuple[str, str]]:
     """(part_a, part_b) pairs on the same shaft from the raw plan's
-    gnl.joint ops.  A fixed joint means both parts rotate together."""
+    eido.joint ops.  A fixed joint means both parts rotate together."""
     journal = getattr(store, "last_journal", None)
     if journal is None:
         return []
     pairs: list[tuple[str, str]] = []
     for op in journal.get("raw_plan_ops", []):
         op_name = op.get("op", "")
-        if op_name not in ("gnl.joint", "joint"):
+        if op_name not in ("eido.joint", "joint"):
             continue
         args = op.get("args", {})
         for val in args.values():
@@ -147,7 +147,7 @@ def _shaft_pairs(store: Any) -> list[tuple[str, str]]:
 
 def _drive_period_s(store: Any) -> Optional[float]:
     """The seconds gear's period in seconds, read from the raw plan's
-    gnl.drive op.  The escapement drives 's' at one tick per
+    eido.drive op.  The escapement drives 's' at one tick per
     ``tick_period`` seconds, stepping ``step_degrees`` per tick; the
     seconds gear completes one revolution in ``360/|step|`` ticks, so
     its period is ``360/|step| * tick_period`` seconds.
@@ -159,7 +159,7 @@ def _drive_period_s(store: Any) -> Optional[float]:
         return None
     for op in journal.get("raw_plan_ops", []):
         op_name = op.get("op", "")
-        if op_name not in ("gnl.drive", "drive"):
+        if op_name not in ("eido.drive", "drive"):
             continue
         args = op.get("args", {})
         for val in args.values():
@@ -247,7 +247,7 @@ def period_of(store: Any, part: str) -> Optional[float]:
 
 
 def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Optional[int], Optional[str]]]:
-    """Measure a GNL expect.* gate: 'expect.<sel>==<count>'.
+    """Measure an Eido expect.* gate: 'expect.<sel>==<count>'.
 
     The gate spec's args carry 'expr' = '<sel>==<count>'.  The
     predicate reads the object from the store and counts its faces
@@ -274,8 +274,8 @@ def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[flo
     return float(deviation), None, f"{sel} objects={n_objects} expect={expected}"
 
 
-def gnl_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Optional[int], Optional[str]]]:
-    """Measure one GNL check.* gate: deviation, subject; None = not measurable.
+def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Optional[int], Optional[str]]]:
+    """Measure one Eido check.* gate: deviation, subject; None = not measurable.
 
     The gate spec's args carry the half-string in 'expr':
       'period(mins)==3600.0'
@@ -292,9 +292,9 @@ def gnl_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Opti
         flat = expr.split(".period(")[0]  # 'period(mins)==3600.0'
     else:
         flat = expr
-    parsed = parse_gnl_check_expr(flat)
+    parsed = parse_eido_check_expr(flat)
     if parsed is None:
-        parsed = parse_gnl_check_expr(expr)
+        parsed = parse_eido_check_expr(expr)
     if parsed is None:
         return None
     lhs = period_of(store, parsed["part"])

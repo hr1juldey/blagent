@@ -1,6 +1,6 @@
-"""GNL → Plan compiler.
+"""Eido → Plan compiler.
 
-Takes the parse tree from blagent.gnl.parse.parse() and produces a
+Takes the parse tree from blagent.eido.parse.parse() and produces a
 blagent.contract.plan.Plan ready for Dispatcher.act().
 
 The mapping is mechanical and total over the grammar:
@@ -28,11 +28,11 @@ import re
 from typing import Any, Optional
 
 from ..contract.plan import Plan, Op as PlanOp
-from .parse import GnlError
+from .parse import EidoError
 
 
 # ---------------------------------------------------------------------------
-# Unit conversion: GNL units → SI metres / radians / seconds
+# Unit conversion: Eido units → SI metres / radians / seconds
 # ---------------------------------------------------------------------------
 _UNIT: dict[str, float] = {
     **{"mm": 1e-3, "cm": 1e-2, "m": 1.0, "km": 1e3},
@@ -40,7 +40,7 @@ _UNIT: dict[str, float] = {
     **{"deg": 3.14159265358979 / 180.0, "rad": 1.0},
 }
 
-# A valid GNL identifier — used to filter out parser artefact params
+# A valid Eido identifier — used to filter out parser artefact params
 # (e.g. the "," param that the parser bug produces for "n: Int, pos: Vec3").
 _IDENT_RE = re.compile(r"[A-Za-z_]\w*")
 
@@ -305,7 +305,7 @@ class DefScope:
         """
         d = self.definitions.get(name)
         if d is None:
-            raise GnlError(0, f"undefined def '{name}'", "check the name or the file")
+            raise EidoError(0, f"undefined def '{name}'", "check the name or the file")
         pos: list = args.get("_pos") or []
         # Keep only valid-identifier params; skip parser artefacts like ","
         valid_params = [p for p in d.get("params", []) if _is_ident(p["name"])]
@@ -476,8 +476,14 @@ class CompileScope:
 # ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
-def compile_gnl(parse_tree: dict) -> Plan:
-    """compile_gnl(parse(text)) → a Plan ready for Dispatcher.act()."""
+def compile_eido(parse_tree: dict) -> Plan:
+    """compile_eido(parse(text)) → a Plan ready for Dispatcher.act()."""
+    # alias kept for callers of the old name; body is canonical here
+    return _compile(parse_tree)
+
+
+def _compile(parse_tree: dict) -> Plan:
+    """compile_eido(parse(text)) → a Plan ready for Dispatcher.act()."""
     scope = CompileScope()
     scope.ops.extend(scope.expand_batch(parse_tree.get("stmts", [])))
     # fall back to at least one no-op so Plan validation (min_length=1) passes
@@ -486,7 +492,7 @@ def compile_gnl(parse_tree: dict) -> Plan:
     ops = [PlanOp(op=d["op"], args=d.get("args", {})) for d in scope.ops]
     # deduplicate gates, keeping order
     gates = list(dict.fromkeys(scope.gates))
-    intent = parse_tree.get("label", "") or "gnl plan"
+    intent = parse_tree.get("label", "") or "eido plan"
     return Plan(
         intent=intent[:200],
         ops=ops,

@@ -75,7 +75,7 @@ def _p0_core() -> OpRegistry:
 
 
 def build_p0_registry() -> OpRegistry:
-    """P0 registry + every gnl.* op binding (ops/gnl_ops.build_gnl_registry)."""
-    from .gnl_ops import build_gnl_registry
+    """P0 registry + every eido.* op binding (ops/eido_ops.build_eido_registry)."""
+    from .eido_ops import build_eido_registry
 
-    return build_gnl_registry(_p0_core())
+    return build_eido_registry(_p0_core())

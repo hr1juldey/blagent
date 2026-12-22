@@ -1,4 +1,4 @@
-from blagent.gnl.parse import parse, GnlError
+from blagent.eido.parse import parse, EidoError
 
 
 def test_a_full_minimal_file():
@@ -40,5 +40,5 @@ def test_a_malformed_line_raises_a_named_error():
     try:
         parse("eidograph 1\n= 80mm\n")
         raise AssertionError("no error raised")
-    except GnlError as e:
+    except EidoError as e:
         assert e.line > 0

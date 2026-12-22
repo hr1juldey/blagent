@@ -25,7 +25,7 @@ class SceneStore(Protocol):
     the 5.3 addon. Tests: FakeSceneStore. Never bypassed by ops.
 
     The executor attaches the running plan journal as
-    ``store.last_journal`` so gate predicates (gnl_check) can read
+    ``store.last_journal`` so gate predicates (eido_check) can read
     what the plan actually did."""
 
     def state_hash(self) -> str: ...
@@ -109,12 +109,12 @@ class PlanExecutor:
         return journal
 
     def _attach_journal(self, journal: PlanJournal, op_results: "list[tuple[str, Any]] | None" = None, plan: "Plan | None" = None) -> None:
-        """The plan journal rides on the store: the gnl_check gate predicate
+        """The plan journal rides on the store: the eido_check gate predicate
         reads drive/period facts from it (the ops that produced them), so
         gates can MEASURE against what the plan actually did.
 
         Pre-seeded journal fields (e.g. gear-train plan_ops attached by
-        the GNL runner before dispatch) are merged, not wiped."""
+        the Eido runner before dispatch) are merged, not wiped."""
         new = {"plan_intent": journal.plan_intent,
                "ops": [dict(r.model_dump()) for r in journal.ops],
                "results": op_results or [],

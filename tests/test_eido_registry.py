@@ -1,4 +1,4 @@
-from blagent.gnl.registry import REGISTRY_CODE, nearest, _KNOWN
+from blagent.eido.registry import REGISTRY_CODE, nearest, _KNOWN
 
 
 def test_the_registry_code_is_self_contained():

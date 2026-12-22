@@ -7,9 +7,12 @@ against a scene store — every op validates before it mutates, and a proof
 gate must pass before the run is a pass.
 
 ```sh
-uv run blagent.run tests/fixtures/clock.eido
+uv run -m blagent.run tests/fixtures/clock.eido
 # -> [passed] clock.eido ops=25 eido.check.0=PASS eido.check.1=PASS exit=0
 ```
+
+(The `blagent` console script does the same once installed via
+`uv pip install .` — same command, entry point `blagent.cli:main`.)
 
 ## Install
 

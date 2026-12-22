@@ -32,7 +32,7 @@ LIT_RE = re.compile(
     r"""^(?P<color>#[0-9a-fA-F]{6})
       |^(?P<num>\d+(?:/\d+)?|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?P<unit>mm|cm|km|m|deg|rad|s|ms|min|rpm|bpm)?""")
 
-class GnlError(ValueError):
+class EidoError(ValueError):
     def __init__(self, line: int, msg: str, fix: str = ""):
         self.line, self.msg, self.fix = line, msg, fix
         super().__init__(f"E line {line}: {msg}" + (f"  fix: {fix}" if fix else ""))
@@ -68,7 +68,7 @@ def tokenize(text: str) -> list[Token]:
                 while k < len(line) and line[k] != '"':
                     k += 1
                 if k >= len(line):
-                    raise GnlError(i, "unterminated string", "close the quote")
+                    raise EidoError(i, "unterminated string", "close the quote")
                 toks.append(Token("STRING", line[j+1:k], i)); j = k + 1; continue
             if ch == ".":
                 # a decimal point: the integer part was already emitted as a NUM,
@@ -127,7 +127,7 @@ def tokenize(text: str) -> list[Token]:
             m = re.match(r"[A-Za-z_][A-Za-z0-9_\.]*", line[j:])
             if m:
                 toks.append(Token("NAME", m.group(0), i)); j += len(m.group(0)); continue
-            raise GnlError(i, f"unexpected character {ch!r}", "remove it or quote it")
+            raise EidoError(i, f"unexpected character {ch!r}", "remove it or quote it")
         toks.append(Token("END", "", i))
     toks.append(Token("EOF", "", -1))
     return toks
@@ -152,12 +152,12 @@ class Parser:
         KEYWORD_VALS = {"in", ".."}
         if kind in KEYWORD_VALS:
             if t.kind != "NAME" or t.val != kind:
-                raise GnlError(t.line, f"expected {kind}, got {t.val!r}",
+                raise EidoError(t.line, f"expected {kind}, got {t.val!r}",
                                "check the statement shape: verb name arguments")
             return self.next()
         # normal: match on kind (and optionally on val)
         if t.kind != kind or (val is not None and t.val != val):
-            raise GnlError(t.line, f"expected {val or kind}, got {t.val!r}",
+            raise EidoError(t.line, f"expected {val or kind}, got {t.val!r}",
                            "check the statement shape: verb name arguments")
         return self.next()
 
@@ -181,7 +181,7 @@ class Parser:
         if t.kind in ("EOF", "END"):
             return {"version": "1", "stmts": []}
         if t.val != "eidograph":
-            raise GnlError(t.line, "a file must start with 'eidograph'",
+            raise EidoError(t.line, "a file must start with 'eidograph'",
                            "add the version line: eidograph 1")
         self.next()
         # skip NL between the keyword and the version number
@@ -193,7 +193,7 @@ class Parser:
         while self.peek().kind not in ("EOF",):
             guard += 1
             if guard >= 5000:
-                raise GnlError(self.peek().line, "parse loop did not terminate",
+                raise EidoError(self.peek().line, "parse loop did not terminate",
                                 "check the file for a malformed block")
             p = self.peek()
             if p.kind in ("NL", "INDENT", "END"):
@@ -327,7 +327,7 @@ class Parser:
             return {"op": "verb", "verb": word, "args": args}
         if p.kind in ("EOF", "END"):
             return {"op": "end"}
-        raise GnlError(p.line, f"cannot parse statement starting with {p.val!r}")
+        raise EidoError(p.line, f"cannot parse statement starting with {p.val!r}")
 
 
     def parse_body(self) -> list:
@@ -339,7 +339,7 @@ class Parser:
         while self.i < len(self.toks):
             guard += 1
             if guard >= 5000:
-                raise GnlError(self.peek().line, "body loop did not terminate",
+                raise EidoError(self.peek().line, "body loop did not terminate",
                                 "check indentation of the block body")
             tk = self.peek()
             if tk.kind in ("EOF", "END"):
@@ -451,19 +451,6 @@ class Parser:
             # continue the loop; the break conditions above stop it
         return out
 
-    def parse_expr(self) -> dict:
-        guard = 0
-        while guard < 200:
-            guard += 1
-            t = self.peek()
-            if t.kind in ("NUM", "UNIT", "COLOR", "NAME", "("):
-                return self._parse_one_expr()
-            if t.kind in ("NL", "END", "EOF"):
-                return {"v": "", "u": ""}  # empty expression
-            # skip to next real token
-            self.next()
-        raise GnlError(self.peek().line, "cannot parse expression", "add a value")
-
     def _parse_one_expr(self) -> dict:
         """A primary expression: literal, ref, call, or vector."""
         t = self.next()
@@ -489,7 +476,7 @@ class Parser:
                 parts.append(self._parse_one_expr())
             self.want(")")
             return {"vec": parts}
-        raise GnlError(t.line, f"cannot parse expression {t.val!r}")
+        raise EidoError(t.line, f"cannot parse expression {t.val!r}")
 
     def parse_expr(self) -> dict:
         """expr := primary { ('/' | '+' | '-' | '*') primary }
@@ -511,7 +498,7 @@ class Parser:
                 return left
             if t.kind in ("NL", "END", "EOF"):
                 return {"v": "", "u": ""}
-            raise GnlError(t.line, f"cannot parse expression starting with {t.val!r}", "add a value")
+            raise EidoError(t.line, f"cannot parse expression starting with {t.val!r}", "add a value")
 
     def parse_expr_cmp(self) -> dict:
         """expr { (== | != | <= | >=) expr } — for check statements."""
@@ -530,3 +517,7 @@ class Parser:
 
 def parse(text: str) -> dict:
     return Parser(text).parse_file()
+
+
+# Back-compat alias for the GNL -> Eido rename; old importers keep working.
+GnlError = EidoError

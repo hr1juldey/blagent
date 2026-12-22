@@ -14,7 +14,7 @@ from pydantic import Field
 
 from .common import StrictModel
 
-CATALOG_TOKEN_BUDGET_O200K = 1400  # gnl verb family added 2026-12; measured 1346 (was 385)
+CATALOG_TOKEN_BUDGET_O200K = 1400  # eido verb family added 2026-12; measured 1346 (was 385)
 
 
 class ArgSpec(StrictModel):
@@ -196,136 +196,136 @@ P0_CATALOG = OpCatalog(
 
 
 # ---------------------------------------------------------------------------
-# GNL verb family: one op per tier-1 GNL verb in gnl/registry.py VERBS.
+# Eido verb family: one op per tier-1 Eido verb in eido/registry.py VERBS.
 # Type mapping (registry units -> catalog ArgSpec types):
-#   Length -> float (metres; GNL units are already SI'd by the compiler)
+#   Length -> float (metres; Eido units are already SI'd by the compiler)
 #   Vec3   -> vec3   Frame -> str   int -> int
 #   AngularSpeed -> float (rad/s)   everything else -> str
-# The extra "part"/"name" args accept the tags compile_gnl adds to body
+# The extra "part"/"name" args accept the tags compile_eido adds to body
 # ops.  Spec-only: no Blender bindings yet.  The bridge
-# (blagent.gnl.bridge) maps bare verb names to these family-prefixed
-# names so GNL-compiled Plans validate against this catalog.
+# (blagent.eido.bridge) maps bare verb names to these family-prefixed
+# names so Eido-compiled Plans validate against this catalog.
 # ---------------------------------------------------------------------------
 def _g(verb: str, args: list[ArgSpec], doc: str) -> OpSpec:
-    return OpSpec(name=f"gnl.{verb}", family="gnl", args=args, doc=doc)
+    return OpSpec(name=f"eido.{verb}", family="eido", args=args, doc=doc)
 
 
-_GNL_OPS: list[OpSpec] = [
+_EIDO_OPS: list[OpSpec] = [
     _g("box", [
         ArgSpec(name="x", type="float", unit="m"), ArgSpec(name="y", type="float", unit="m"),
         ArgSpec(name="z", type="float", unit="m"), ArgSpec(name="at", type="vec3", unit="m"),
         ArgSpec(name="rot", type="str"), ArgSpec(name="mat", type="str"),
         ArgSpec(name="part", type="str"),
-    ], "gnl box: watertight box from extents and frame"),
+    ], "eido box: watertight box from extents and frame"),
     _g("cylinder", [
         ArgSpec(name="r", type="float", unit="m"), ArgSpec(name="h", type="float", unit="m"),
         ArgSpec(name="at", type="vec3", unit="m"), ArgSpec(name="axis", type="str"),
         ArgSpec(name="mat", type="str"), ArgSpec(name="part", type="str"),
-    ], "gnl cylinder: radius/height/axis at frame"),
+    ], "eido cylinder: radius/height/axis at frame"),
     _g("sphere", [
         ArgSpec(name="r", type="float", unit="m"), ArgSpec(name="at", type="vec3", unit="m"),
         ArgSpec(name="mat", type="str"), ArgSpec(name="part", type="str"),
-    ], "gnl sphere: radius at frame"),
+    ], "eido sphere: radius at frame"),
     _g("torus", [
         ArgSpec(name="R", type="float", unit="m"), ArgSpec(name="r", type="float", unit="m"),
         ArgSpec(name="at", type="vec3", unit="m"), ArgSpec(name="mat", type="str"),
         ArgSpec(name="part", type="str"),
-    ], "gnl torus: ring R, tube r at frame"),
+    ], "eido torus: ring R, tube r at frame"),
     _g("plate", [
         ArgSpec(name="x", type="float", unit="m"), ArgSpec(name="y", type="float", unit="m"),
         ArgSpec(name="t", type="float", unit="m"), ArgSpec(name="at", type="vec3", unit="m"),
         ArgSpec(name="mat", type="str"), ArgSpec(name="part", type="str"),
-    ], "gnl plate: x/y thickness t at frame"),
+    ], "eido plate: x/y thickness t at frame"),
     _g("fin", [
         ArgSpec(name="len", type="float", unit="m"), ArgSpec(name="wid", type="float", unit="m"),
         ArgSpec(name="thk", type="float", unit="m"), ArgSpec(name="at", type="vec3", unit="m"),
         ArgSpec(name="rot", type="str"), ArgSpec(name="n", type="int"),
         ArgSpec(name="pitch", type="float", unit="m"), ArgSpec(name="part", type="str"),
-    ], "gnl fin array: n instances at pitch (instanced, not n meshes)"),
+    ], "eido fin array: n instances at pitch (instanced, not n meshes)"),
     _g("gear", [
         ArgSpec(name="z", type="int"), ArgSpec(name="m", type="float", unit="m"),
         ArgSpec(name="w", type="float", unit="m"), ArgSpec(name="at", type="vec3", unit="m"),
         ArgSpec(name="mat", type="str"), ArgSpec(name="part", type="str"),
-    ], "gnl gear: z teeth, module m, width w"),
+    ], "eido gear: z teeth, module m, width w"),
     _g("thread", [
         ArgSpec(name="d", type="float", unit="m"), ArgSpec(name="pitch", type="float", unit="m"),
         ArgSpec(name="len", type="float", unit="m"), ArgSpec(name="at", type="vec3", unit="m"),
         ArgSpec(name="axis", type="str"), ArgSpec(name="part", type="str"),
-    ], "gnl thread: helix of pitch on diameter d"),
+    ], "eido thread: helix of pitch on diameter d"),
     _g("mirror", [
         ArgSpec(name="part", type="str"), ArgSpec(name="plane", type="str"),
         ArgSpec(name="at", type="vec3", unit="m"),
-    ], "gnl mirror: double part about a plane"),
+    ], "eido mirror: double part about a plane"),
     _g("array", [
         ArgSpec(name="part", type="str"), ArgSpec(name="count", type="int"),
         ArgSpec(name="offset", type="vec3", unit="m"),
-    ], "gnl array: count instances with shared mesh data"),
+    ], "eido array: count instances with shared mesh data"),
     _g("scatter", [
         ArgSpec(name="proto", type="str"), ArgSpec(name="on", type="str"),
         ArgSpec(name="count", type="int"), ArgSpec(name="seed", type="int"),
         ArgSpec(name="spacing", type="float", unit="m"),
-    ], "gnl scatter: count instances of proto on a surface"),
+    ], "eido scatter: count instances of proto on a surface"),
     _g("loft", [
         ArgSpec(name="sections", type="str"), ArgSpec(name="part", type="str"),
-    ], "gnl loft: one closed solid through same-count sections"),
+    ], "eido loft: one closed solid through same-count sections"),
     _g("bevel", [
         ArgSpec(name="sel", type="selector"), ArgSpec(name="width", type="float", unit="m"),
         ArgSpec(name="segments", type="int"),
-    ], "gnl bevel a selector; expect= holds before and after"),
+    ], "eido bevel a selector; expect= holds before and after"),
     _g("hole", [
         ArgSpec(name="r", type="float", unit="m"), ArgSpec(name="at", type="vec3", unit="m"),
         ArgSpec(name="axis", type="str"),
-    ], "gnl through hole of radius r; watertight preserved"),
+    ], "eido through hole of radius r; watertight preserved"),
     _g("cut", [
         ArgSpec(name="part", type="str"), ArgSpec(name="by", type="str"),
-    ], "gnl boolean cut part by a closed solid"),
+    ], "eido boolean cut part by a closed solid"),
     _g("join", [
         ArgSpec(name="a", type="str"), ArgSpec(name="b", type="str"),
-    ], "gnl join two parts into one mesh"),
+    ], "eido join two parts into one mesh"),
     _g("shell", [
         ArgSpec(name="t", type="float", unit="m"),
-    ], "gnl shell a closed solid to wall thickness t"),
+    ], "eido shell a closed solid to wall thickness t"),
     _g("inflate", [
         ArgSpec(name="amount", type="float", unit="m"), ArgSpec(name="pin", type="selector"),
-    ], "gnl inflate by amount with a pin selector"),
+    ], "eido inflate by amount with a pin selector"),
     _g("subdivide", [
         ArgSpec(name="levels", type="int"),
-    ], "gnl subdivide; quad topology preserved"),
+    ], "eido subdivide; quad topology preserved"),
     _g("rig", [
         ArgSpec(name="parts", type="str"), ArgSpec(name="limits", type="str"),
-    ], "gnl rig parts with declared limits (one armature per moving tree)"),
+    ], "eido rig parts with declared limits (one armature per moving tree)"),
     _g("joint", [
         ArgSpec(name="a", type="str"), ArgSpec(name="b", type="str"),
         ArgSpec(name="kind", type="str"), ArgSpec(name="axis", type="str"),
         ArgSpec(name="name", type="str"),
-    ], "gnl joint between a and b (fixed|hinge|slider|screw|ball|planar)"),
+    ], "eido joint between a and b (fixed|hinge|slider|screw|ball|planar)"),
     _g("couple", [
         ArgSpec(name="a", type="str"), ArgSpec(name="b", type="str"),
         ArgSpec(name="kind", type="str"), ArgSpec(name="ratio", type="str"),
         ArgSpec(name="name", type="str"),
-    ], "gnl coupling: gear|belt|chain|rack|cam|link, exact rational ratio"),
+    ], "eido coupling: gear|belt|chain|rack|cam|link, exact rational ratio"),
     _g("drive", [
         ArgSpec(name="part", type="str"), ArgSpec(name="speed", type="float", unit="rad/s"),
         ArgSpec(name="name", type="str"),
-    ], "gnl drive one moving degree of freedom"),
+    ], "eido drive one moving degree of freedom"),
     _g("material", [
         ArgSpec(name="color", type="str"), ArgSpec(name="rough", type="float"),
         ArgSpec(name="metal", type="float"), ArgSpec(name="name", type="str"),
-    ], "gnl material: principled shader from color/rough/metal"),
+    ], "eido material: principled shader from color/rough/metal"),
     _g("use", [
         ArgSpec(name="mat", type="str"), ArgSpec(name="part", type="str"),
-    ], "gnl use: assign declared material to the part"),
+    ], "eido use: assign declared material to the part"),
     _g("view", [
         ArgSpec(name="cam", type="str"), ArgSpec(name="lens", type="float", unit="m"),
         ArgSpec(name="light", type="str"),
-    ], "gnl view: render camera and one light"),
-    # check/expect are GNL gate verbs: compile_gnl routes them to
+    ], "eido view: render camera and one light"),
+    # check/expect are Eido gate verbs: compile_eido routes them to
     # plan.gates, never to ops.  Specs exist so the bridge maps them
     # without failing if a check/expect ever slips through as an op.
-    _g("check", [ArgSpec(name="expr", type="str")], "gnl check: refuse the transaction if expr is false"),
+    _g("check", [ArgSpec(name="expr", type="str")], "eido check: refuse the transaction if expr is false"),
     _g("expect", [
         ArgSpec(name="sel", type="str"), ArgSpec(name="count", type="int"),
-    ], "gnl expect: selector still counts count after the edit"),
+    ], "eido expect: selector still counts count after the edit"),
 ]
 
-P0_CATALOG.ops.extend(_GNL_OPS)
+P0_CATALOG.ops.extend(_EIDO_OPS)

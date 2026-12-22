@@ -1,7 +1,7 @@
-"""blagent.run — headless end-to-end GNL/Eido runner.
+"""blagent.run — headless end-to-end Eido runner.
 
 `python -m blagent.run <file.eido> [--json]`
-pipes parse -> compile_gnl -> bridge -> Dispatcher.act against a fresh
+pipes parse -> compile -> bridge -> Dispatcher.act against a fresh
 FakeSceneStore and prints the one-line journal (or --json for the full
 journal).  Refusals print the refusal message, not a traceback.
 
@@ -23,9 +23,9 @@ from blagent.contract.envelope import Request
 from blagent.contract.gates import GatePack
 from blagent.engine.dispatch import Dispatcher
 from blagent.engine.gates import GateEngine
-from blagent.gnl.bridge import bridge_gates, bridge_plan
-from blagent.gnl.compile import compile_gnl
-from blagent.gnl.parse import GnlError, parse
+from blagent.eido.bridge import bridge_gates, bridge_plan
+from blagent.eido.compile import compile_eido
+from blagent.eido.parse import EidoError, parse
 from blagent.ops import build_p0_registry
 
 
@@ -46,28 +46,28 @@ def _run_one(path: Path, store: Any) -> dict[str, Any]:
 
     Returns the act payload on success; {'refusal': ...} when the
     pipeline refused anything (bridge gate forms, catalog op, args)."""
-    raw_plan = compile_gnl(parse(path.read_text()))
+    raw_plan = compile_eido(parse(path.read_text()))
     # The bridge strips 'a'/'b' args from joint/couple ops (not in the
     # catalog spec), so the gear-train structure must be captured from
     # the RAW plan before bridging.  Attach it to the store so the
-    # gnl_check predicate can walk the gear train.
+    # eido_check predicate can walk the gear train.
     _attach_gear_train_facts(raw_plan, store)
     plan = bridge_plan(raw_plan)
     gate_res = bridge_gates(plan)
     if not gate_res.ok:
         return {"refusal": _refusal_dict(gate_res.refusal)}
     plan = plan.model_copy()
-    # the gnl-checks pack gates are matched by FULL NAME
-    # ('gnl-checks.gnl.check') — _gate_specs_for splits on the first dot,
-    # so the bare gate name ('gnl.check') would refuse as 'unknown pack'.
-    # All check gates share the name 'gnl.check' (the bridge uses
-    # f'gnl.{form}'), which makes _gate_specs_for match every entry to
+    # the eido-checks pack gates are matched by FULL NAME
+    # ('eido-checks.eido.check') — _gate_specs_for splits on the first dot,
+    # so the bare gate name ('eido.check') would refuse as 'unknown pack'.
+    # All check gates share the name 'eido.check' (the bridge uses
+    # f'eido.{form}'), which makes _gate_specs_for match every entry to
     # every spec (N entries x M specs).  Differentiate by index so each
     # entry matches exactly one spec.
-    distinct_specs = [s.model_copy(update={"name": f"gnl.check.{i}"})
+    distinct_specs = [s.model_copy(update={"name": f"eido.check.{i}"})
                       for i, s in enumerate(gate_res.specs)]
-    plan.gates = [f"gnl-checks.{s.name}" for s in distinct_specs]
-    pack = GatePack(name="gnl-checks", version=1, gates=distinct_specs)
+    plan.gates = [f"eido-checks.{s.name}" for s in distinct_specs]
+    pack = GatePack(name="eido-checks", version=1, gates=distinct_specs)
     engine = GateEngine([pack], store)
     dispatcher = Dispatcher(store=store, registry=build_p0_registry(),
                             gate_engine=engine, packs=[pack])
@@ -80,7 +80,7 @@ def _run_one(path: Path, store: Any) -> dict[str, Any]:
 
 def _attach_gear_train_facts(raw_plan, store: Any) -> None:
     """Extract the gear-train structure from the raw (pre-bridge) plan
-    and attach it to the store so gnl_check can measure periods.
+    and attach it to the store so eido_check can measure periods.
 
     The raw joint/couple ops carry args like:
       joint {'j1': {'call': 'fixed', 'args': {'_pos': ['a', 'ap']}}}
@@ -109,7 +109,7 @@ def run(args) -> int:
             print(f"error: no such file '{path}'", file=sys.stderr)
             return 3
         out = _run_one(path, _fake_store())
-    except GnlError as e:
+    except EidoError as e:
         print(f"REFUSED [3] {e}")
         return 3
     except (KeyError, ValueError) as e:

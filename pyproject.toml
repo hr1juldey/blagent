@@ -11,13 +11,13 @@ dependencies = [
     # headless Eido path (parse -> compile -> bridge -> execute -> gates -> journal):
     # only these two are imported by src/blagent/{eido,ops,engine,contract,run,cli}
     "pydantic>=2",
+    "numpy>=2.5.5",
     # heavy deps: film/audio research tooling, not needed for eido
     "anthropic>=2.22.0",
     "cactus-compute>=4.3.1",
     "fonttools>=4.69.1",
     "librosa>=1.0.1",
     "matplotlib>=3.11.2",
-    "numpy>=2.5.5",
     "opencv-python-headless>=5.1.0.95",
     "pycolmap>=4.2.1",
     "python-toon>=0.2.0",

@@ -50,7 +50,7 @@ class Plan(StrictModel):
     def _no_duplicate_op_objects(cls, v: Sequence[Op]) -> Sequence[Op]:
         """Refuse a plan that repeats the SAME op with the SAME args more than
         8 times (a sign the model is looping). Repeated ops with *different*
-        args are legitimate (e.g. GNL-compiled plans with multiple part
+        args are legitimate (e.g. Eido-compiled plans with multiple part
         instantiations) and pass."""
         from collections import Counter
         # count (op_name, frozen_args) pairs
