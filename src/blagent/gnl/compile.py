@@ -40,6 +40,14 @@ _UNIT: dict[str, float] = {
     **{"deg": 3.14159265358979 / 180.0, "rad": 1.0},
 }
 
+# A valid GNL identifier — used to filter out parser artefact params
+# (e.g. the "," param that the parser bug produces for "n: Int, pos: Vec3").
+_IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+
+
+def _is_ident(name: str) -> bool:
+    return bool(_IDENT_RE.fullmatch(name))
+
 _BIN_OPS: dict[str, Any] = {
     "/": lambda a, b: a / b,
     "+": lambda a, b: a + b,
@@ -286,26 +294,36 @@ class DefScope:
         self.definitions[stmt["name"]] = stmt
 
     def expand(self, name: str, args: dict, scope: "CompileScope") -> list[dict]:
-        """Instantiate a def body with the given args, returning op dicts."""
+        """Instantiate a def body with the given args, returning op dicts.
+
+        Positional and keyword args are resolved through _resolve_val BEFORE
+        binding, so the binding map holds plain Python values (ints, floats,
+        lists, strs) — not expression dicts.  This prevents _resolve_val from
+        chasing expression-dict bindings later (which would loop or miss).
+        Params whose names are not valid identifiers are skipped (the parser
+        bug can inject an artifact param named "," for "n: Int, pos: Vec3").
+        """
         d = self.definitions.get(name)
         if d is None:
             raise GnlError(0, f"undefined def '{name}'", "check the name or the file")
         pos: list = args.get("_pos") or []
-        # Resolve positional args through _resolve_val BEFORE binding,
-        # so the binding map holds plain Python values, not expression dicts.
-        # This prevents _resolve_val from chasing expression dicts stored
-        # in the binding map (which would loop or miss).
+        # Keep only valid-identifier params; skip parser artefacts like ","
+        valid_params = [p for p in d.get("params", []) if _is_ident(p["name"])]
         binding: dict[str, Any] = {}
-        for i, p in enumerate(d.get("params", [])):
-            kw = args.get(p["name"])
-            pos_i = pos[i] if i < len(pos) else None
+        pos_idx = 0
+        for p in valid_params:
+            pname = p["name"]
+            kw = args.get(pname)
             if kw is not None:
+                # keyword arg: resolve through _resolve_val before binding
                 val = _resolve_args({"_pos": [kw]}, {})["_pos"][0]
-            elif pos_i is not None:
-                val = _resolve_args({"_pos": [pos_i]}, {})["_pos"][0]
+            elif pos_idx < len(pos):
+                # positional arg: resolve through _resolve_val before binding
+                val = _resolve_args({"_pos": [pos[pos_idx]]}, {})["_pos"][0]
+                pos_idx += 1
             else:
                 val = None
-            binding[p["name"]] = val
+            binding[pname] = val
         return scope.expand_batch(d.get("body", []), binding)
 
 
