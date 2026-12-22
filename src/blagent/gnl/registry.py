@@ -162,3 +162,55 @@ def load(client) -> dict:
     global _KNOWN
     _KNOWN = list(s["verbs"].keys())
     return s
+
+
+# ---------------------------------------------------------------------------
+# Host-side view of the VERBS contract, for the bridge (gnl/bridge.py).
+# Parsed straight out of REGISTRY_CODE so a registry update cannot drift
+# the catalog specs; frozen with parse.py/compile.py (pair 1's contract).
+# ---------------------------------------------------------------------------
+import re as _re
+
+_m = _re.search(r"VERBS = \{.*?\n\}", REGISTRY_CODE, _re.S)
+_VERBS_SRC = _m.group(0) if _m else "VERBS = {}"
+_GLOBALS: dict = {"__builtins__": {}}
+exec(compile(_VERBS_SRC, "registry", "exec"), _GLOBALS)
+_GNL_VERBS: dict[str, dict] = _GLOBALS["VERBS"]
+
+# Gate forms compile_gnl can emit on plan.gates.  'expect' is the only
+# form with a real GateEngine predicate (mesh_expect_count) in
+# engine/gates.py; every check.* form is refused by the bridge.
+GATE_FORMS = {
+    "expect": "expect.<sel>==<count>: selector count after the edit "
+              "(predicate mesh_expect_count)",
+    "check": "check.<expr>.<expr>: comparison of two resolved values "
+              "(no predicate yet: UNIMPLEMENTED, bridge refuses)",
+}
+
+
+def _verb_arg_types() -> dict[str, dict[str, str]]:
+    """Verb -> {arg: catalog ArgSpec.type} from the VERBS units map.
+
+    Type mapping (SD contract): Length -> float, Vec3 -> vec3,
+    Frame -> str, AngularSpeed -> float (rad/s), int stays int,
+    everything else (part references, names) -> str.
+    """
+    out: dict[str, dict[str, str]] = {}
+    for verb, entry in _GNL_VERBS.items():
+        types: dict[str, str] = {}
+        for arg in entry["args"]:
+            unit = entry.get("units", {}).get(arg, "")
+            if unit == "Length":
+                types[arg] = "float"
+            elif unit == "Vec3":
+                types[arg] = "vec3"
+            elif unit == "Frame":
+                types[arg] = "str"
+            elif unit == "AngularSpeed":
+                types[arg] = "float"
+            elif unit == "Int":
+                types[arg] = "int"
+            else:
+                types[arg] = "int" if arg in ("z", "count", "seed", "levels", "segments", "n") else "str"
+        out[verb] = types
+    return out

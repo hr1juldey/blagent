@@ -43,23 +43,42 @@ class PlanExecutor:
         self.packs = {p.name: p for p in packs}
 
     def _gate_specs_for(self, plan: Plan) -> list[GateSpec]:
+        # Entry grammar: "pack" (all gates in that pack) or "pack.gate",
+        # where "pack" is the token BEFORE the FIRST dot — so
+        # "contact.penetration" means pack "contact", gate "penetration".
         specs: list[GateSpec] = []
+        pool = [p.name for p in self.packs.values()] + [
+            f"{p.name}.{g.name}" for p in self.packs.values() for g in p.gates
+        ]
         for entry in plan.gates:
             pack_name, _, gate_name = entry.partition(".")
             pack = self.packs.get(pack_name)
             if pack is None:
+                # Unknown pack name ("nope", "contac.penetration", ...) —
+                # refuse with did-you-mean against the valid tokens.
+                from ..contract.common import did_you_mean
+                cands, fix = did_you_mean(entry, pool)
                 raise RefusalError(
                     Refusal(
                         code=ExitCode.INVALID,
                         op="plan.gates",
                         path=entry,
                         message=f"unknown gate pack '{pack_name}'",
-                        fix=f"valid packs: {', '.join(self.packs)}",
+                        fix=fix or f"valid packs: {', '.join(self.packs)}",
+                        candidates=cands,
+                        n_candidates=len(pool),
                     )
                 )
-            # entry may be "contact.penetration" (pack.gate) or bare pack name
-            matches = [g for g in pack.gates if g.name == entry or (gate_name and g.name == f"{pack_name}.{gate_name}")]
-            if gate_name and not matches:
+            if not gate_name:
+                # bare known pack name => enforce every gate in the pack
+                specs.extend(pack.gates)
+                continue
+            # "pack.gate": match the gate name exactly, or the pack-prefixed
+            # full name (e.g. "contact.contact.penetration").
+            matches = [g for g in pack.gates if g.name == gate_name or g.name == entry]
+            if not matches:
+                # known pack, unknown gate — did-you-mean against this pack's
+                # gate names (a typo like "bogus" gets "touch_band").
                 valid = [g.name for g in pack.gates]
                 from ..contract.common import did_you_mean
                 cands, fix = did_you_mean(entry, valid)
@@ -74,7 +93,7 @@ class PlanExecutor:
                         n_candidates=len(valid),
                     )
                 )
-            specs.extend(matches if gate_name else pack.gates)
+            specs.extend(matches)
         return specs
 
     def execute(self, plan: Plan) -> PlanJournal:
