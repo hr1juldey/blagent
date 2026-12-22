@@ -21,10 +21,11 @@ from typing import Any
 
 from blagent.contract.envelope import Request
 from blagent.contract.gates import GatePack
+from blagent.contract.plan import MAX_OPS_PER_PLAN
 from blagent.engine.dispatch import Dispatcher
 from blagent.engine.gates import GateEngine
 from blagent.eido.bridge import bridge_gates, bridge_plan
-from blagent.eido.compile import compile_eido
+from blagent.eido.compile import compile_eido, compile_to_subplans
 from blagent.eido.parse import EidoError, parse
 from blagent.ops import build_p0_registry
 
@@ -41,18 +42,14 @@ def _refusal_dict(r) -> dict[str, Any]:
             "message": r.message, "fix": r.fix}
 
 
-def _run_one(path: Path, store: Any) -> dict[str, Any]:
-    """Parse -> compile -> bridge -> Dispatcher.act on *store*.
+def _run_subplan(sub: Any, store: Any, full_raw_ops: list[dict]) -> dict[str, Any]:
+    """Bridge one sub-plan and run it against *store*.
 
-    Returns the act payload on success; {'refusal': ...} when the
-    pipeline refused anything (bridge gate forms, catalog op, args)."""
-    raw_plan = compile_eido(parse(path.read_text()))
-    # The bridge strips 'a'/'b' args from joint/couple ops (not in the
-    # catalog spec), so the gear-train structure must be captured from
-    # the RAW plan before bridging.  Attach it to the store so the
-    # eido_check predicate can walk the gear train.
-    _attach_gear_train_facts(raw_plan, store)
-    plan = bridge_plan(raw_plan)
+    Gear-train facts (the RAW plan's joint/couple/drive args) are attached
+    ONCE, for the whole chain, from *full_raw_ops* — so gate predicates
+    measure the full program's structure plus the journal accumulated so
+    far on the shared store."""
+    plan = bridge_plan(sub)
     gate_res = bridge_gates(plan)
     if not gate_res.ok:
         return {"refusal": _refusal_dict(gate_res.refusal)}
@@ -68,6 +65,8 @@ def _run_one(path: Path, store: Any) -> dict[str, Any]:
                       for i, s in enumerate(gate_res.specs)]
     plan.gates = [f"eido-checks.{s.name}" for s in distinct_specs]
     pack = GatePack(name="eido-checks", version=1, gates=distinct_specs)
+    journal = getattr(store, "last_journal", None) or {}
+    store.last_journal = {**journal, "raw_plan_ops": full_raw_ops}
     engine = GateEngine([pack], store)
     dispatcher = Dispatcher(store=store, registry=build_p0_registry(),
                             gate_engine=engine, packs=[pack])
@@ -76,6 +75,40 @@ def _run_one(path: Path, store: Any) -> dict[str, Any]:
     if resp.refusal is not None:
         return {"refusal": _refusal_dict(resp.refusal)}
     return dict(resp.result or {})
+
+
+def _run_one(path: Path, store: Any) -> dict[str, Any]:
+    """Parse -> compile (to the sub-plan chain) -> run each sub-plan in
+    sequence against ONE shared FakeSceneStore -> bridge -> Dispatcher.act.
+
+    The journal on the store accumulates across the sub-plans, so gate
+    predicates measure the FULL journal of the whole program.  Returns the
+    last sub-plan's act payload on success, extended with 'ops' (total) and
+    'ops_per_subplan'; {'refusal': ...} when the pipeline refused anything
+    (bridge gate forms, catalog op, args)."""
+    subplans = compile_to_subplans(path.read_text())
+    chain_id = subplans[0].chain_id or "chain"
+    # raw (pre-bridge) ops across the WHOLE program, for the gate
+    # predicates: the gear-train facts (joint/couple/drive args) are
+    # stripped from the bridged sub-plans, so they must be re-attached
+    # from the pre-bridge form.  In the single-plan case the sub-plans
+    # carry exactly those ops; the split case is repaired chunk-by-chunk.
+    full_raw_ops = [{"op": op.op, "args": op.args} for sub in subplans
+                    for op in sub.ops]
+    out: dict[str, Any] = {"ops_per_subplan": [len(p.ops) for p in subplans]}
+    for i, sub in enumerate(subplans):
+        res = _run_subplan(sub, store, full_raw_ops)
+        if "refusal" in res:
+            return {"refusal": res["refusal"],
+                    "refused_subplan": i,
+                    **{k: v for k, v in out.items() if k != "refusal"}}
+        out.update(res)
+        out["chain_id"] = chain_id
+        out["chain_index"] = i
+        out["chain_total"] = len(subplans)
+    out["ops"] = sum(out["ops_per_subplan"])
+    out.pop("refusal", None)
+    return out
 
 
 def _attach_gear_train_facts(raw_plan, store: Any) -> None:
@@ -135,7 +168,16 @@ def run(args) -> int:
     if args.json:
         print(json.dumps(out, indent=2, default=str))
     else:
-        print(f"[{status}] {Path(args.file).name} ops={out.get('ops', 0)} "
+        # the one-line journal.  Per-sub-plan op counts come from the
+        # assembler chain: the single-sub-plan case keeps the old shape
+        # 'ops=N'; a split chain shows the total plus every sub-plan's
+        # count and the chain size: 'ops=46 (30+16) chain=2'.
+        per = out.get("ops_per_subplan") or [out.get("ops", 0)]
+        total = out.get("ops", sum(per))
+        chain_str = ""
+        if len(per) > 1:
+            chain_str = f" ({'+'.join(str(n) for n in per)}) chain={len(per)}"
+        print(f"[{status}] {Path(args.file).name} ops={total}{chain_str} "
               f"{gate_str} exit={exit_code}")
     return exit_code
 

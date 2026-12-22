@@ -44,6 +44,14 @@ class Plan(StrictModel):
     gates: Sequence[str] = Field(default_factory=list, description="gate pack entries to enforce")
     frame_range: Optional[str] = None
     allow_save: bool = False         # the user's .blend is never written without this
+    # Eido assembler chain fields: set by compile_to_subplans() when a
+    # program over the 30-op cap is split into sub-plans that run in
+    # sequence against ONE shared scene store.  chain_total=1 marks the
+    # single-plan (unchanged) case.  All default None: plans from other
+    # sources are unaffected.
+    chain_id: Optional[str] = None
+    chain_index: Optional[int] = Field(default=None, ge=0)
+    chain_total: Optional[int] = Field(default=None, ge=1)
 
     @field_validator("ops")
     @classmethod

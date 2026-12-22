@@ -24,11 +24,12 @@ Expression resolution:
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any, Optional
 
-from ..contract.plan import Plan, Op as PlanOp
-from .parse import EidoError
+from ..contract.plan import MAX_OPS_PER_PLAN, Plan, Op as PlanOp
+from .parse import EidoError, parse
 
 
 # ---------------------------------------------------------------------------
@@ -499,3 +500,92 @@ def _compile(parse_tree: dict) -> Plan:
         gates=gates,
         allow_save=False,
     )
+
+
+# ---------------------------------------------------------------------------
+# Sub-plan assembly: programs of ANY length over the 30-op cap
+# ---------------------------------------------------------------------------
+def _chunk(ops: list[dict], cap: int) -> list[list[dict]]:
+    """Split an op list into ≤cap pieces, preserving global order.
+
+    The compiler already flattened def expansion, so there are no scope
+    boundaries between ops — the split is a pure chunking of the flat op
+    list.  One repair matters: the Plan contract's
+    _no_duplicate_op_objects law refuses a plan that repeats the SAME op
+    (same name + args) more than 8 times.  A program that is one long run
+    of the same op (e.g. 46 identical box ops) would get its first 30
+    copies lumped into chunk 0 and be refused.  So runs of identical ops
+    are broken into ≤9 pieces before the chunks are filled — every chunk
+    then holds at most 9 copies of any one op — and the pieces are
+    filled into chunks in original order."""
+    runs: list[list[dict]] = []
+    for op in ops:
+        if runs and runs[-1] and op == runs[-1][-1]:
+            runs[-1].append(op)
+        else:
+            runs.append([op])
+    pieces: list[list[dict]] = []
+    for run in runs:
+        if len(run) <= cap:
+            pieces.append(run)
+        else:
+            pieces.extend(run[k:k + 9] for k in range(0, len(run), 9))
+    chunks: list[list[dict]] = []
+    i = 0
+    while i < len(pieces):
+        group: list[dict] = []
+        while i < len(pieces) and len(group) + len(pieces[i]) <= cap:
+            group.extend(pieces[i])
+            i += 1
+        if not group:  # a piece larger than the cap stands alone
+            group = pieces[i]
+            i += 1
+        chunks.append(group)
+    return chunks
+
+
+def compile_to_subplans(text: str, cap: int = MAX_OPS_PER_PLAN) -> list[Plan]:
+    """Compile an Eido program of ANY length into a chain of sub-Plans.
+
+    The parse tree is expanded with the same CompileScope the full
+    compile uses (def expansion stays whole — its flattened body ops are
+    indistinguishable from any other ops), then the op list is chunked
+    into ≤cap pieces via _chunk.  Every sub-plan shares the program's
+    intent and gate set (the gates measure the FULL journal accumulated
+    over the whole chain) and carries chain_id / chain_index /
+    chain_total so the journal stays readable at sub-plan granularity.
+
+    The single-plan case (ops ≤ cap) returns one sub-plan that is the
+    byte-behaviour of compile_eido(parse(text)) plus the chain fields.
+
+    Order-preserving invariant: concatenating the sub-plans' ops
+    reproduces the full program's op list exactly."""
+    parse_tree = parse(text)
+    chain = "eido." + hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
+    scope = CompileScope()
+    scope.ops.extend(scope.expand_batch(parse_tree.get("stmts", [])))
+    # fall back to at least one no-op so Plan validation (min_length=1) passes
+    if not scope.ops:
+        scope.ops.append({"op": "scene.new", "args": {}})
+    gates = list(dict.fromkeys(scope.gates))
+    intent = (parse_tree.get("label", "") or "eido plan")[:200]
+    if len(scope.ops) <= cap:
+        # single-plan case: the cap was never binding
+        plan = Plan(intent=intent,
+                    ops=[PlanOp(op=d["op"], args=d.get("args", {})) for d in scope.ops],
+                    gates=gates, allow_save=False)
+        return [plan.model_copy(update={
+            "chain_id": chain, "chain_index": 0, "chain_total": 1})]
+    pieces = _chunk(scope.ops, cap)
+    subplans: list[Plan] = []
+    for i, piece in enumerate(pieces):
+        subplans.append(Plan(
+            intent=intent,
+            ops=[PlanOp(op=d["op"], args=d.get("args", {})) for d in piece],
+            gates=gates,
+            allow_save=False,
+            chain_id=chain,
+            chain_index=i,
+            chain_total=len(pieces),
+        ))
+    return subplans
