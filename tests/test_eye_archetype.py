@@ -1,70 +1,58 @@
-"""Archetype (unit-of) reading: a part is a member of a geometry family.
-The family is keyed on the signature (counts + rounded aspect + modifiers + material),
-which is what Blender already computes. The largest family names the archetype.
-A rename leaves the family; a move leaves it; only a real geometry edit (counts/aspect)
-moves a part between families, which is when the re-evaluation re-reads it.
-This is the 'what is this unit in real life' read, stable to the owner's naming choices."""
-from __future__ import annotations
+from blagent.eye.archetype import families, archetype_of, signature
 
-import hashlib, json
-from collections import defaultdict
 
-def signature(p: dict) -> str:
-    """p: {'nv','ne','nf','asp':[a,b,c],'modifiers':[..],'material':str}"""
-    return json.dumps({
-        "nv": p.get("nv", 0), "ne": p.get("ne", 0), "nf": p.get("nf", 0),
-        "asp": [round(x, 2) for x in p.get("asp", [0.0] * 3)],
-        "mk": sorted(p.get("modifiers", [])),
-        "mat": p.get("material", ""),
-    }, sort_keys=True)
+def _part(nv=8, nf=6, asp=(0.5, 0.4, 0.01), mat="steel", name="o"):
+    # default is a thin wide fin: a=0.5, b=0.4, c=0.01 -> c < 0.08*max(a,b)=0.04
+    return {"name": name, "nv": nv, "ne": 12, "nf": nf, "asp": list(asp),
+            "material": mat, "modifiers": []}
 
-def archetype_of(sig: str) -> str:
-    """Name the family from its signature's aspect. The words are chosen to mean the
-    real-machine thing, per the owner's vocabulary law: fin, post, cylinder, plate,
-    bolt, part."""
-    k = json.loads(sig)
-    asp = k.get("asp", [0.0] * 3)
-    a, b, c = [float(x) for x in asp]
-    m = max(a, b, c) or 1e-6
-    # tiny parts are fasteners, whatever their aspect
-    if m < 0.06:
-        return "bolt"
-    # thin and wide in one axis, very thin in the third -> a fin / vane
-    if c < 0.1 * m and a >= b:
-        return "fin"
-    if c < 0.1 * m and b >= a:
-        return "fin"
-    # tall and thin -> a post / strut
-    if c > 3 * max(a, b) and max(a, b) < 0.3:
-        return "post"
-    # round and upright -> a cylinder (hub / bore)
-    if abs(a - b) < 0.15 * m and c >= max(a, b):
-        return "cylinder"
-    # flat wide -> a plate / seat / flange
-    if a > b >= c or b > a >= c:
-        return "plate"
-    return "part"
 
-def families(parts: list[dict]) -> list[dict]:
-    """parts: each {'name','signature-or-fields','fid',...}. Returns the family list,
-    largest first, each with its archetype word, member count, and the member names."""
-    by_sig: dict[str, list] = defaultdict(list)
-    for p in parts:
-        sig = p.get("sig") or (signature(p) if any(k in p for k in ("nv","nf","asp")) else signature(p))
-        by_sig[sig].append(p)
-    out = []
-    for sig, members in by_sig.items():
-        arch = archetype_of(sig)
-        out.append({"arch": arch, "n": len(members), "sig": sig,
-                    "fid": hashlib.sha1(sig.encode()).hexdigest()[:12],
-                    "members": [m.get("name","?") for m in members]})
-    out.sort(key=lambda f: -f["n"])
-    return out
+def _sig(asp=(1.0, 1.0, 1.0), nf=6, mat="", mods=None):
+    return signature({"nv": 8, "ne": 12, "nf": nf, "asp": list(asp),
+                     "material": mat, "modifiers": mods or []})
 
-def reading(parts: list[dict], top: int = 16) -> str:
-    lines = [f"archetypes: {len(families(parts))} families"]
-    for f in families(parts)[:top]:
-        lines.append(f"unit-of {f['arch']}  ({f['n']} in scene)  fid={f['fid']}")
-        for nm in f["members"][:3]:
-            lines.append(f"    {nm}")
-    return "\n".join(lines)
+
+def test_fin_is_thin_in_z():
+    assert archetype_of(_sig(asp=(1.0, 0.98, 0.03), nf=120)) == "fin"
+
+
+def test_frame_is_thin_in_one_horizontal_and_tall():
+    # scissor-lift X arm: wide in x and z, thin in y -> a frame
+    assert archetype_of(_sig(asp=(1.0, 0.04, 1.0), nf=36)) == "frame"
+
+
+def test_post_is_tall_and_thin_and_smooth():
+    # a low-face-count column -> post
+    assert archetype_of(_sig(asp=(0.15, 0.15, 1.0), nf=6)) == "post"
+
+
+def test_dense_tall_part_is_a_body_not_a_post():
+    assert archetype_of(_sig(asp=(0.15, 0.15, 1.0), nf=354)) == "body"
+
+
+def test_cylinder_is_round():
+    assert archetype_of(_sig(asp=(0.57, 0.61, 1.0), nf=26)) == "cylinder"
+
+
+def test_body_is_dense_sculpted():
+    assert archetype_of(_sig(asp=(0.57, 0.38, 1.0), nf=216)) == "body"
+
+
+def test_block_is_the_catch_all_for_simple_irregular():
+    # not fin, not frame, not post, not cylinder, not plate, not dense -> block
+    assert archetype_of(_sig(asp=(0.4, 1.0, 1.0), nf=20)) == "block"
+
+
+def test_plate_is_flat_wide():
+    assert archetype_of(_sig(asp=(1.0, 1.0, 0.02), nf=4)) == "plate"
+
+
+def test_bolt_is_tiny():
+    assert archetype_of(_sig(asp=(0.01, 0.01, 0.01), nf=4)) == "bolt"
+
+
+def test_rename_does_not_split_a_family():
+    a = _part(name="Cube.001")
+    b = _part(name="zzz")
+    fams = families([a, b])
+    assert len(fams) == 1 and fams[0]["n"] == 2

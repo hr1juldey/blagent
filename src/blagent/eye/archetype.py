@@ -19,31 +19,44 @@ def signature(p: dict) -> str:
     }, sort_keys=True)
 
 def archetype_of(sig: str) -> str:
-    """Name the family from its signature's aspect. The words are chosen to mean the
-    real-machine thing, per the owner's vocabulary law: fin, post, cylinder, plate,
-    bolt, part."""
+    """Name the family from its signature's aspect and face count. The words are chosen
+    to mean the real-machine thing, per the owner's vocabulary law: fin, frame, post,
+    cylinder, plate, body, block, bolt, part. nf comes from the signature so a
+    300-face sculpted body is not misread as a 4-face block."""
     k = json.loads(sig)
     asp = k.get("asp", [0.0] * 3)
     a, b, c = [float(x) for x in asp]
+    nf = int(k.get("nf", 0))
     m = max(a, b, c) or 1e-6
     # tiny parts are fasteners, whatever their aspect
     if m < 0.06:
         return "bolt"
-    # thin and wide in one axis, very thin in the third -> a fin / vane
-    if c < 0.1 * m and a >= b:
-        return "fin"
-    if c < 0.1 * m and b >= a:
-        return "fin"
-    # tall and thin -> a post / strut
-    if c > 3 * max(a, b) and max(a, b) < 0.3:
+    # a dense sculpted or organic shape (many faces, irregular) -> body,
+    # checked before the shape rules because face density overrides aspect
+    if nf > 200:
+        return "body"
+    # thin in the vertical axis, wide in both horizontals:
+    # a 4-face sheet is a plate; a shaped one (nf >= 8) is a fin / vane / blade
+    if c < 0.08 * m:
+        return "plate" if nf < 8 else "fin"
+    # thin in the depth axis, wide horizontally -> a flat part, could be a frame
+    # thin in x or y but tall in z -> a frame (the scissor-lift X pattern)
+    if c > 0.5 * m and (a < 0.15 * m or b < 0.15 * m):
+        return "frame"
+    # tall and thin -> a post / strut / column
+    if c > 3 * max(a, b):
         return "post"
-    # round and upright -> a cylinder (hub / bore)
-    if abs(a - b) < 0.15 * m and c >= max(a, b):
+    # round (a ~= b) and roughly cubic or tall -> cylinder / hub
+    if abs(a - b) < 0.2 * m:
         return "cylinder"
-    # flat wide -> a plate / seat / flange
-    if a > b >= c or b > a >= c:
+    # flat wide (one axis much smaller than the other two) -> plate / seat / flange
+    if c < 0.15 * m:
         return "plate"
-    return "part"
+    if a < 0.15 * m:
+        return "plate"
+    if b < 0.15 * m:
+        return "plate"
+    return "block"
 
 def families(parts: list[dict]) -> list[dict]:
     """parts: each {'name','signature-or-fields','fid',...}. Returns the family list,
