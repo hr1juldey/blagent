@@ -374,27 +374,59 @@ def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[flo
     predicate reads the object from the store and measures the
     count against the stored fact.  An armature op writes 'bone_n'
     to its record, so 'expect <armature-name> N' measures the
-    bone count directly.  Other object kinds fall back to the
-    total scene object count.  Returns None when the selector is
-    not resolvable in the store (-> NOT_APPLICABLE, never a
+    bone count directly.  Other named objects fall back to the
+    total scene object count.  When the selector is a known object
+    kind (not a named object in the store), the predicate counts
+    objects of that kind — e.g. 'expect mesh 8' counts objects whose
+    kind is 'mesh' or 'gear' (gears are mesh objects).  Returns None
+    when the selector cannot be resolved (-> NOT_APPLICABLE, never a
     forced PASS)."""
     expr = gate.args.get("expr") or gate.args.get("entry") or ""
     m = re.match(r"^(?:expect\.)?(\w+)\s*==\s*([0-9]+)$", expr)
     if m is None:
         return None
     sel, expected = m.group(1), int(m.group(2))
-    # Read the object from the store; a missing selector -> NOT_APPLICABLE
+    # Named-object selector: read the object; measure bone_n for
+    # armatures, or total object count for other kinds.
     try:
         obj = store.read(sel)
     except (KeyError, AttributeError):
-        return None
+        # Not a named object.  Treat as a kind selector: count objects
+        # whose 'kind' field matches.  Gears are mesh objects, so a
+        # 'mesh' selector counts both 'mesh' and 'gear' kinds.
+        _MESH_KINDS = frozenset({"mesh", "gear", "box", "cylinder",
+                                 "sphere", "torus", "plate", "fin",
+                                 "thread", "mirror", "array", "scatter",
+                                 "loft", "bevel", "hole", "cut", "join",
+                                 "shell", "inflate", "subdivide"})
+        _KIND_GROUPS = {
+            "mesh": _MESH_KINDS,
+            "armature": frozenset({"armature"}),
+            "curve": frozenset({"curve"}),
+            "empty": frozenset({"empty"}),
+            "camera": frozenset({"camera", "view"}),
+            "material": frozenset({"material"}),
+            "bone": frozenset({"bone"}),
+        }
+        kind_set = _KIND_GROUPS.get(sel)
+        if kind_set is None:
+            # Unknown selector that is not a known object kind: the store
+            # has no object by this name and no kind by this name, so the
+            # gate cannot be measured -> NOT_APPLICABLE (never a forced
+            # total-count comparison that would silently FAIL).
+            return None
+        n_matching = sum(
+            1 for rec in getattr(store, "objects", {}).values()
+            if isinstance(rec, dict) and rec.get("kind") in kind_set
+        )
+        deviation = abs(n_matching - expected)
+        return float(deviation), None, f"{sel} count={n_matching} expect={expected}"
     # An armature object carries its bone count: measure that directly
     bone_n = obj.get("bone_n")
     if bone_n is not None:
         deviation = abs(int(bone_n) - expected)
         return float(deviation), None, f"{sel} bone_n={int(bone_n)} expect={expected}"
-    # For other objects (or a selector that resolves to a scene-level
-    # count): use the total object count in the store
+    # For other named objects: use the total object count in the store
     n_objects = len(getattr(store, "objects", {}))
     deviation = abs(n_objects - expected)
     return float(deviation), None, f"{sel} objects={n_objects} expect={expected}"

@@ -43,4 +43,5 @@ assembly car_suspension "car_suspension":
   empty Empty.002 name=Empty.002 at=(0.2176, 0.0064, -0.5571)
   armature Armature name=Armature at=(-0.8513, 0.0, 0.1255) n=9
   camera cam name=Camera.wide at=(1.2066, -2.6465, 0.8351) rot=(77.3, 0.0, 28.9) lens=50.0
+  expect Armature 9
   expect verts 41019

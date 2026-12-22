@@ -27,3 +27,4 @@ assembly clock "seconds, minutes and hours":
   check period(mins) == 3600s
   check period(hr) == 43200s
   check moved(mins, 86400) == 360.0
+  expect mesh 8

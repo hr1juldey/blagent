@@ -73,6 +73,12 @@ class EidoOp:
         record = {"kind": _KIND_BY_VERB[verb], "eido": {verb: {k: args[k]
                    for k in _GEOMETRY[verb] if args.get(k) is not None}},
                   "part": name}
+        # A gear object is a mesh: record its tooth count so kind-counting
+        # gates can distinguish it from other mesh objects.  Without this,
+        # 'expect mesh 8' on the clock cannot tell the 8 gears apart from
+        # any other mesh objects the scene might carry.
+        if verb == "gear":
+            record["teeth"] = int(args.get("z", 0))
         created = self._probe_create(ctx, name, record)
         if created is None:
             return {"ok": False, "reason": (
@@ -97,9 +103,27 @@ class EidoOp:
     # -- declarative: validated + recorded or documented unimplemented -----
     def _declarative(self, ctx, args: dict[str, Any]) -> dict[str, Any]:
         name = args.get("name") or args.get("part") or f"eido_{self.verb}"
-        record = {"kind": _KIND_BY_VERB[self.verb],
-                  "eido": {self.verb: dict(args)},
-                  "status": "unimplemented-but-validated"}
+        # For the 'use' verb on an existing object: preserve the original
+        # kind (e.g. a gear object keeps kind 'gear') and only add the
+        # material-assignment fact.  Without this, the gear objects in
+        # the clock lose their kind and 'expect mesh 8' cannot count them.
+        if self.verb == "use":
+            try:
+                existing = ctx.read(name)
+            except Exception:
+                existing = None
+            if existing is not None:
+                # object already exists: add the use fact without overwriting kind
+                record = {"eido": {"use": dict(args)},
+                          "status": "unimplemented-but-validated"}
+            else:
+                record = {"kind": _KIND_BY_VERB["use"],
+                          "eido": {"use": dict(args)},
+                          "status": "unimplemented-but-validated"}
+        else:
+            record = {"kind": _KIND_BY_VERB[self.verb],
+                      "eido": {self.verb: dict(args)},
+                      "status": "unimplemented-but-validated"}
         if self._probe_create(ctx, name, record) is not None:
             return {"ok": True, "changed": [name],
                     "note": f"eido.{self.verb}: validated and recorded declaratively "
