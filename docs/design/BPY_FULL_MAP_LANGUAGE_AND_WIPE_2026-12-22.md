@@ -192,3 +192,34 @@ The build order of the 22 Dec research stands; the forty phases are its tracks. 
 commit by capability (section 1). The first three phases to prove are 1 (frames), 8 (instances) and 12
 (topology proofs), because every later phase rests on them and the station build already exists as the
 golden test.
+
+## 9. The feature roadmap (owner, 22 Dec 16:20: one thing very well, then the next)
+
+Inputs differ: a photograph, a video, Grease Pencil strokes, concept art. The forty phases are the API
+map; the roadmap is by USER FEATURE, each one end to end, each one done well before the next starts.
+A feature is done when it has golden tests, proof records, a measured token budget per task and a
+measured wall-clock against a human baseline.
+
+| Feature | Inputs | Phases it draws | Done means |
+|---|---|---|---|
+| F1 photo to room | one photograph | 1, 2, 3, 8, 9, 10, 12, 18, 19, 21, 22, 23, 26, 27 | the back room rebuilt from its photo with every proof green; under 30 minutes of agent time and under 40 model calls |
+| F2 video to scene | a video | F1 plus 16, 32, 36 | camera track, masks over time, placements that hold over the shot; a 10 second clip to a scene in under an hour |
+| F3 concept art to prop | a painting or sheet | 4, 5, 6, 11, 28, 29, 30 | a hard-surface prop at production quality with clean topology and a proven material |
+| F4 Grease Pencil to 3D | GP strokes | 3, 14 plus the GP API (124 operators, phase 38) | strokes become curves, sweeps and extrusions with the stroke order kept as the program order |
+| F5 mechanism | a reference and a motion | 1, 4, 34, 35, 37 | the station at exact 0, joints with ranges, the BOT_1 lessons as laws |
+| F6 character and cloth | a reference | 15, 35, 36, 37 | rigged figure, baked cloth through NeDO, no floating, no intersections |
+| F7 animation and film | a screenplay | 23, 24, 25, 32, 33 | a shot rendered with its proof; the film repo's flow owns the stages |
+| F8 city | OSM, elevation, dates | 8, 9, 10, 13, 17 | a district built and editable, one object per layer |
+| F9 organic | a reference | 7, 11, 12 | rocks, terrain, foliage by field and remesh within their topology class |
+| F10 extensions | any add-on | 38, 39, 40 | an installed add-on becomes instructions without a line written by us |
+
+Speed law: one human with agents does the work of five. The loop is the item loop (parallel workers on
+single objects, one writer into Blender, millisecond local checks, review per item on change only);
+its cycle is seconds, so the human's wait is a render, not a round. The budget per feature is a
+product setting, shown on the page with calls used and cost.
+
+Programs live inside the .blend: the scene's program is a text block (`program.gnl`) with its proof
+record beside it (`proof.json`), and nothing else is needed to rebuild: `run program.gnl` recreates
+every node group, placement and material from the text alone. Extract, diff, version and rerun are
+then file operations, and the collaboration layer (records with owners) attaches to the groups the
+program names.
