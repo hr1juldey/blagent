@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -63,6 +65,20 @@ def _run_subplan(sub: Any, store: Any, full_raw_ops: list[dict]) -> dict[str, An
     # entry matches exactly one spec.
     distinct_specs = [s.model_copy(update={"name": f"eido.check.{i}"})
                       for i, s in enumerate(gate_res.specs)]
+    # The eido_check predicate MEASURES a deviation (0.0 on a true
+    # equality, the gap on a false one).  A check that claims "==" or
+    # "!=" is a hard assertion: a small positive threshold lets
+    # near-exact measurements pass (float residue ~1e-12) while
+    # genuine gaps (moved(mins,86400)==90.0 vs truth 360 → gap 270)
+    # FAIL honestly.  Checks that are range bounds (<=, >=) keep the
+    # bridge's default (no threshold: measure only).
+    _HARD_ASSERT_OPS = ("==", "!=")
+    distinct_specs = [
+        s.model_copy(update={"threshold": 1e-6})
+        if any(op in (s.args.get("expr") or "") for op in _HARD_ASSERT_OPS)
+        else s
+        for s in distinct_specs
+    ]
     plan.gates = [f"eido-checks.{s.name}" for s in distinct_specs]
     pack = GatePack(name="eido-checks", version=1, gates=distinct_specs)
     journal = getattr(store, "last_journal", None) or {}
@@ -129,10 +145,55 @@ def _attach_gear_train_facts(raw_plan, store: Any) -> None:
     store.last_journal = {**journal, "raw_plan_ops": plan_ops}
 
 
+def _build_blend(eido_path: Path, out_blend: Path) -> Path:
+    """Save a real .blend from the .eido narration (the one-step compile).
+
+    Reuses the clean-room builder machinery — spec-flatten the narration,
+    run the bpy build script under headless Blender, save the file —
+    pointed at the narration and the caller's output path.  The .blend is
+    the asset; the run line only names it once this returns.  Raises on
+    any blender-side failure (never a fake success)."""
+    from blagent.eido.cleanroom import _eido_to_spec, _run_bpy_build
+
+    out_blend = out_blend.absolute()
+    out_blend.parent.mkdir(parents=True, exist_ok=True)
+    spec = _eido_to_spec(eido_path)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+        json.dump(spec, tf, indent=2)
+        spec_path = tf.name
+    try:
+        _run_bpy_build(spec_path, str(out_blend))
+    finally:
+        os.unlink(spec_path)
+    return out_blend
+
+
 def add_parser(p: argparse.ArgumentParser) -> None:
     p.add_argument("file", help="a .eido file to run headless")
     p.add_argument("--json", action="store_true",
                    help="print the full journal instead of the one-line form")
+    p.add_argument("--blend", nargs="?", const="", default=None,
+                   help="save a real .blend of the run: an explicit OUT path, "
+                        "or bare --blend for <stem>.blend next to the narration "
+                        "(the default OUT). The blend is only written when the "
+                        "whole run PASSED — on a refusal or a gate FAIL the "
+                        "asset is not touched.")
+
+
+def _save_blend(eido_path: Path, out_blend: Path) -> Path:
+    """Build the real .blend (the clean-room machinery) and verify it by
+    reading it back with the reader.  No trust in the save call: the run
+    line only gains blend= after read_blend opens the file successfully.
+    Raises on a failed build or a read-back that doesn't reopen."""
+    from blagent.eido.reader import read_blend
+
+    blend = _build_blend(eido_path, out_blend)
+    if not blend.exists() or blend.stat().st_size == 0:
+        raise RuntimeError(f"blender build reported success but {blend} is missing or empty")
+    m = read_blend(blend, timeout_s=300)
+    if m.status != "ok":
+        raise RuntimeError(f"blend read-back failed: {m.error_msg}")
+    return blend
 
 
 def run(args) -> int:
@@ -153,6 +214,7 @@ def run(args) -> int:
         print(f"error [6] {type(e).__name__}: {e}", file=sys.stderr)
         return 6
 
+    # A refusal prints first and never touches the asset.
     if "refusal" in out:
         r = out["refusal"]
         print(f"REFUSED [{r['code']}] {r['message']}")
@@ -160,25 +222,47 @@ def run(args) -> int:
             print(f"  fix: {r['fix']}")
         return int(r["code"])
 
+    # The gate FAIL verdict (any outcome=fail) prints first and the
+    # .blend is NOT saved: a narration that did not pass is not an asset.
+    # The run line still shows the full gate outcomes, exit=4.
+    gate_fails = [g for g in (out.get("gates") or [])
+                  if str(g.get("outcome", "")).lower().endswith("fail")]
+    exit_code = 4 if gate_fails else 0
+
+    # the whole program passed (no FAIL gate): compile it to the asset on
+    # disk (the clean-room machinery, verified by read-back), and the one
+    # line states where it landed.
+    blend_str = ""
+    if not gate_fails and getattr(args, "blend", None) is not None:
+        out_blend = Path(args.blend) if args.blend else path.with_suffix(".blend")
+        try:
+            blend = _save_blend(path, out_blend)
+            blend_str = f" blend={blend}"
+        except Exception as e:
+            print(f"error [6] blend save: {type(e).__name__}: {e}", file=sys.stderr)
+            return 6
+
     status = out.get("status", "?")
     gates = out.get("gates") or []
     gate_str = (" ".join(f"{g.get('gate','?')}={g.get('outcome','?')}"
-                          for g in gates) if gates else "gates=0")
-    exit_code = int(out.get("exit_code", 0))
+                         for g in gates) if gates else "gates=0")
     if args.json:
-        print(json.dumps(out, indent=2, default=str))
+        print(json.dumps({**out, "blend": blend_str.strip() if blend_str else None},
+                         indent=2, default=str))
     else:
         # the one-line journal.  Per-sub-plan op counts come from the
         # assembler chain: the single-sub-plan case keeps the old shape
         # 'ops=N'; a split chain shows the total plus every sub-plan's
-        # count and the chain size: 'ops=46 (30+16) chain=2'.
+        # count and the chain size: 'ops=46 (30+16) chain=2'.  When the
+        # run passed and --blend was requested, the line gains
+        # ' blend=<absolute path>' — the saved asset, read back first.
         per = out.get("ops_per_subplan") or [out.get("ops", 0)]
         total = out.get("ops", sum(per))
         chain_str = ""
         if len(per) > 1:
             chain_str = f" ({'+'.join(str(n) for n in per)}) chain={len(per)}"
         print(f"[{status}] {Path(args.file).name} ops={total}{chain_str} "
-              f"{gate_str} exit={exit_code}")
+              f"{gate_str} exit={exit_code}{blend_str}")
     return exit_code
 
 

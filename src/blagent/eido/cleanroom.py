@@ -132,12 +132,11 @@ def _eido_to_spec(eido_path: Path) -> dict:
         a = op.args
         verb = op.op
 
-        # material  (dense style: `material Main.Metal = metal(color=#...)`)
+        # ------------------------------------------------------------------
+        # material NAME = expr  (dense style: `material Main.Metal = metal(color=...)`)
         # — the op name is "material", the name is in args, props in call/args
         if verb == "material":
             name = str(a.get("name", "mat"))
-            # the compiler emits the `metal(...)` call as a nested dict or
-            # resolves it to the call string; handle both shapes
             props = a.get("args", a.get("call", {}))
             color = "#888888"
             if isinstance(props, dict):
@@ -495,7 +494,9 @@ def rebuild_from_narration(eido_path: str | Path) -> Path:
 
 
 def _run_bpy_build(spec_path: str, out_blend: str) -> None:
-    """Run ``blender -b -P script.py`` to build the rebuild .blend."""
+    """Run ``blender -b --factory-startup -P script.py`` to build the rebuild
+    .blend (the factory startup keeps the owner's own addons out of the
+    headless run)."""
     import blagent.eido.reader as reader
     blender = reader._find_blender()
 
@@ -510,7 +511,7 @@ def _run_bpy_build(spec_path: str, out_blend: str) -> None:
 
     try:
         proc = subprocess.run(
-            [blender, "-b", "-P", script],
+            [blender, "-b", "--factory-startup", "-P", script],
             capture_output=True, text=True, timeout=300, env=env,
         )
     finally:
