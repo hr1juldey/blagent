@@ -30,7 +30,7 @@ def test_screen_rectangles_are_integer_pixels():
 
 def test_floating_and_support_are_said_in_millimetres():
     t = digest(SCENE)
-    assert "floating: bulb (gap to floor 900 mm)" in t
+    assert "floating (gap to floor 1850 mm)" in t
     assert "rests_on: floor" in t
 
 

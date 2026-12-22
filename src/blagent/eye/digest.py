@@ -60,7 +60,7 @@ def digest(scene: dict) -> str:
         if gap < 0.01:
             rel = "rests_on: floor"
         elif gap < 2.0:
-            rel = f"floating: {o['name']} (gap to floor {int(round(gap * 1000))} mm)"
+            rel = f"floating (gap to floor {int(round(gap * 1000))} mm)"
         else:
             rel = f"hangs (gap to floor {int(round(gap * 1000))} mm)"
         line = (f"{o['name']}  x {o['frame'][0]:.2f} y {o['frame'][1]:.2f} z {o['frame'][2]:.2f} m  "
