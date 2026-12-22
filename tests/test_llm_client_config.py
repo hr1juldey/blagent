@@ -16,7 +16,7 @@ def test_flat_config_reads_and_hides_key(tmp_path):
     assert c.model == "m"
     assert c.max_tokens == 4096
     assert "sk-SECRET-123" not in repr(c)
-    assert "sk-SECRET-123" not in c.asdict()["key"] or not c.asdict().get("key")
+    assert "key" not in c.asdict()
 
 
 def test_env_wrapped_config_reads(tmp_path):
