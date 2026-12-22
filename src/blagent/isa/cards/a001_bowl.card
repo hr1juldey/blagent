@@ -1,7 +1,0 @@
-id: a001
-name: bowl_plastic_white_450
-cls: bowl
-recipe: revolve
-slots: profile | wall | lip
-example: profile 0 6 140 6 158 0 160 0 160 4 225 250 221 258 156 8 0 8 0 6 OWNER "rim 450 base 320 h 250, foot ring" wall 4 STANDARD lip 8 STANDARD
-gates: parts 1 | bounds 450 450 258

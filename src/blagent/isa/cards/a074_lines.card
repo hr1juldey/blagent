@@ -1,0 +1,7 @@
+id: a074
+name: clothesline_two_catenary
+cls: catenary
+recipe: parts
+slots: line | pegs
+example: catenary line1 x12 at 0 0 2200 len 3000 sag 80 r 2 OWNER "two catenary clothes lines, 3m apart, sagging 80mm, green and light-blue pegs hang on them" ; catenary line2 x12 at 0 300 2100 len 3000 sag 80 r 2 STANDARD "the second line, 300mm to the right, 100mm lower"
+gates: parts 24 | bounds 3000 300 200

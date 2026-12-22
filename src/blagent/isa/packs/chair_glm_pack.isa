@@ -1,0 +1,63 @@
+; Table_lamp -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   table_lamp = base + stand + shade + bulb
+;   stand = shaft
+;   base = revolve
+;   shade = revolve
+;   bulb = revolve
+;   shaft = revolve
+; Q3/Q4 residences:
+;   base in root at 0 0 50  (box, OWNER)
+;   shade in shaft at 0 0 200  (box, OWNER)
+;   bulb in shade at 0 -10 -70  (box, OWNER)
+;   shaft in base at 0 0 200  (revolve, DERIVED)
+.pack Table_lamp
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm base_dz 50 OWNER "fallback: no size parsed"
+nm base_sx 100 OWNER "fallback: no size parsed"
+nm base_sy 100 OWNER "fallback: no size parsed"
+nm base_sz 100 OWNER "fallback: no size parsed"
+nm shade_dz 200 OWNER "no citation"
+nm shade_sx 100 OWNER "no citation"
+nm shade_sy 100 OWNER "no citation"
+nm shade_sz 100 OWNER "no citation"
+nm bulb_dy -10 OWNER "no citation"
+nm bulb_dz -70 OWNER "no citation"
+nm bulb_sx 40 OWNER "no citation"
+nm bulb_sy 40 OWNER "no citation"
+nm bulb_sz 40 OWNER "no citation"
+nm shaft_dz 200 DERIVED "overall height 500, base 20 thick, shade 180 tall (top at z 500): stem 25 dia spans z 20 to z 320"
+nm shaft_p1r 12.5 DERIVED "overall height 500, base 20 thick, shade 180 tall (top at z 500): stem 25 dia spans z 20 to z 320"
+nm shaft_p1z 20 DERIVED "overall height 500, base 20 thick, shade 180 tall (top at z 500): stem 25 dia spans z 20 to z 320"
+nm shaft_p2r 12.5 DERIVED "overall height 500, base 20 thick, shade 180 tall (top at z 500): stem 25 dia spans z 20 to z 320"
+nm shaft_p2z 320 DERIVED "overall height 500, base 20 thick, shade 180 tall (top at z 500): stem 25 dia spans z 20 to z 320"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_base zero zero base_dz 0 0 1
+lc f_shade f_shaft zero zero shade_dz
+lc f_bulb f_shade zero bulb_dy bulb_dz
+lc f_shaft f_base zero zero shaft_dz
+.part
+bx base 1 base_sx base_sy base_sz
+bx shade 1 shade_sx shade_sy shade_sz
+bx bulb 1 bulb_sx bulb_sy bulb_sz
+rv shaft 1 2 shaft_p1r shaft_p1z shaft_p2r shaft_p2z
+at base f_base
+at shade f_shade
+at bulb f_bulb
+at shaft f_shaft
+.joint
+.proof
+fl shade shaft zero
+fl bulb shade zero
+fl shaft base zero
+.end

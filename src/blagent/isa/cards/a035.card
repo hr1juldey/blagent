@@ -1,7 +1,0 @@
-id: a035
-name: bulb_glass_clear_off
-cls: bulb
-recipe: parts
-slots: glass | neck | flex
-example: rev glass at 0 0 0 profile 0 0 10 0 10 26 26 12 30 30 28 48 18 62 9 70 9 85 0 85 0 0 OWNER "pear bulb 60 by 85" ; rev neck at 0 0 85 profile 0 0 14 0 14 25 0 25 0 0 STANDARD "batten holder" ; stick flex at 0 0 110 tilt 0 0 1 r 3.5 len 300 STANDARD "black flex"
-gates: parts 3 | bounds 60 60 410

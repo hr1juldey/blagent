@@ -1,0 +1,40 @@
+; Tilt_test -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   tilt_test = stick + stick2
+;   stick = revolve
+;   stick2 = revolve
+; Q3/Q4 residences:
+;   stick in root at 0 0 0  (revolve, OWNER)
+;   stick2 in root at 200 0 0  (revolve, OWNER)
+.pack Tilt_test
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm stick_p2r 5 OWNER "t"
+nm stick_p3r 5 OWNER "t"
+nm stick_p3z 100 OWNER "t"
+nm stick_p4z 100 OWNER "t"
+nm stick2_dx 200 OWNER "t"
+nm stick2_p2r 5 OWNER "t"
+nm stick2_p3r 5 OWNER "t"
+nm stick2_p3z 100 OWNER "t"
+nm stick2_p4z 100 OWNER "t"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_stick zero zero zero 1 0 0
+fr f_stick2 stick2_dx zero zero 0 1 0
+.part
+rv stick 1 5 zero zero stick_p2r zero stick_p3r stick_p3z zero stick_p4z zero zero
+rv stick2 1 5 zero zero stick2_p2r zero stick2_p3r stick2_p3z zero stick2_p4z zero zero
+at stick f_stick
+at stick2 f_stick2
+.joint
+.proof
+.end

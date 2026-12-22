@@ -1,7 +1,0 @@
-id: a057
-name: border_strip_yellow_100
-cls: border
-recipe: box
-slots: size
-example: size 1900 100 2 OWNER "yellow border strip 100 wide along the walkway"
-gates: parts 1 | bounds 1900 100 2

@@ -1,7 +1,0 @@
-id: a014
-name: table_wood_plain_750
-cls: table
-recipe: table
-slots: top | leg | inset
-example: top 900 600 25 leg 40 40 725 inset 40 OWNER "table 900 by 600 by 750" leg 40 STANDARD
-gates: parts 5 | bounds 900 600 750

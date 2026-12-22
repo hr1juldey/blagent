@@ -1,0 +1,75 @@
+; Shoes -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   shoes = pair_sneaker + pair_slipper + pair_clog + pair_socks + toothbrush
+;   pair_sneaker = box
+;   pair_slipper = box
+;   pair_clog = box
+;   pair_socks = box
+;   toothbrush = box
+; Q3/Q4 residences:
+;   pair_sneaker in root at -40 0 25  (box, OWNER)
+;   pair_slipper in root at 60 60 25  (box, OWNER)
+;   pair_clog in root at -60 80 25  (box, OWNER)
+;   pair_socks in root at 40 -80 15  (box, OWNER)
+;   toothbrush in root at -30 -100 10  (box, OWNER)
+.pack Shoes
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm pair_sneaker_dx -40 OWNER "card a060"
+nm pair_sneaker_dz 25 OWNER "card a060"
+nm pair_sneaker_sx 250 OWNER "card a060"
+nm pair_sneaker_sy 90 OWNER "card a060"
+nm pair_sneaker_sz 50 OWNER "card a060"
+nm pair_slipper_dx 60 OWNER "card a060"
+nm pair_slipper_dy 60 OWNER "card a060"
+nm pair_slipper_dz 25 OWNER "card a060"
+nm pair_slipper_sx 230 OWNER "card a060"
+nm pair_slipper_sy 80 OWNER "card a060"
+nm pair_slipper_sz 45 OWNER "card a060"
+nm pair_clog_dx -60 OWNER "card a060"
+nm pair_clog_dy 80 OWNER "card a060"
+nm pair_clog_dz 25 OWNER "card a060"
+nm pair_clog_sx 240 OWNER "card a060"
+nm pair_clog_sy 80 OWNER "card a060"
+nm pair_clog_sz 45 OWNER "card a060"
+nm pair_socks_dx 40 OWNER "card a060"
+nm pair_socks_dy -80 OWNER "card a060"
+nm pair_socks_dz 15 OWNER "card a060"
+nm pair_socks_sx 150 OWNER "card a060"
+nm pair_socks_sy 60 OWNER "card a060"
+nm pair_socks_sz 30 OWNER "card a060"
+nm toothbrush_dx -30 OWNER "card a060"
+nm toothbrush_dy -100 OWNER "card a060"
+nm toothbrush_dz 10 OWNER "card a060"
+nm toothbrush_sx 8 OWNER "card a060"
+nm toothbrush_sy 180 OWNER "card a060"
+nm toothbrush_sz 8 OWNER "card a060"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_pair_sneaker pair_sneaker_dx zero pair_sneaker_dz 0 0 1
+fr f_pair_slipper pair_slipper_dx pair_slipper_dy pair_slipper_dz 0 0 1
+fr f_pair_clog pair_clog_dx pair_clog_dy pair_clog_dz 0 0 1
+fr f_pair_socks pair_socks_dx pair_socks_dy pair_socks_dz 0 0 1
+fr f_toothbrush toothbrush_dx toothbrush_dy toothbrush_dz 0 0 1
+.part
+bx pair_sneaker 1 pair_sneaker_sx pair_sneaker_sy pair_sneaker_sz
+bx pair_slipper 1 pair_slipper_sx pair_slipper_sy pair_slipper_sz
+bx pair_clog 1 pair_clog_sx pair_clog_sy pair_clog_sz
+bx pair_socks 1 pair_socks_sx pair_socks_sy pair_socks_sz
+bx toothbrush 1 toothbrush_sx toothbrush_sy toothbrush_sz
+at pair_sneaker f_pair_sneaker
+at pair_slipper f_pair_slipper
+at pair_clog f_pair_clog
+at pair_socks f_pair_socks
+at toothbrush f_toothbrush
+.joint
+.proof
+.end

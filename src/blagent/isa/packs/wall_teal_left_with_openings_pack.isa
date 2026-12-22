@@ -1,0 +1,29 @@
+; Wall -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   wall = box
+; Q3/Q4 residences:
+;   wall in root at 0 0 1825  (box, OWNER)
+.pack Wall
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm wall_dz 1825 OWNER "card a053"
+nm wall_sx 120 OWNER "card a053"
+nm wall_sy 3600 OWNER "card a053"
+nm wall_sz 3650 OWNER "card a053"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_wall zero zero wall_dz 0 0 1
+.part
+bx wall 1 wall_sx wall_sy wall_sz
+at wall f_wall
+.joint
+.proof
+.end

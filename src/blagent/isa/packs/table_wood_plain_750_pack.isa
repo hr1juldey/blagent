@@ -1,0 +1,74 @@
+; Table -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   table = top + leg_1 + leg_2 + leg_3 + leg_4
+;   top = box
+;   leg_1 = box
+;   leg_2 = box
+;   leg_3 = box
+;   leg_4 = box
+; Q3/Q4 residences:
+;   top in root at 0 0 737.5  (box, OWNER)
+;   leg_1 in root at -252.5 -152.5 362.5  (box, OWNER)
+;   leg_2 in root at 252.5 -152.5 362.5  (box, OWNER)
+;   leg_3 in root at -252.5 152.5 362.5  (box, OWNER)
+;   leg_4 in root at 252.5 152.5 362.5  (box, OWNER)
+.pack Table
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm top_dz 737.5 OWNER "card a014"
+nm top_sx 600 OWNER "card a014"
+nm top_sy 400 OWNER "card a014"
+nm top_sz 25 OWNER "card a014"
+nm leg_1_dx -252.5 OWNER "card a014"
+nm leg_1_dy -152.5 OWNER "card a014"
+nm leg_1_dz 362.5 OWNER "card a014"
+nm leg_1_sx 35 OWNER "card a014"
+nm leg_1_sy 35 OWNER "card a014"
+nm leg_1_sz 725 OWNER "card a014"
+nm leg_2_dx 252.5 OWNER "card a014"
+nm leg_2_dy -152.5 OWNER "card a014"
+nm leg_2_dz 362.5 OWNER "card a014"
+nm leg_2_sx 35 OWNER "card a014"
+nm leg_2_sy 35 OWNER "card a014"
+nm leg_2_sz 725 OWNER "card a014"
+nm leg_3_dx -252.5 OWNER "card a014"
+nm leg_3_dy 152.5 OWNER "card a014"
+nm leg_3_dz 362.5 OWNER "card a014"
+nm leg_3_sx 35 OWNER "card a014"
+nm leg_3_sy 35 OWNER "card a014"
+nm leg_3_sz 725 OWNER "card a014"
+nm leg_4_dx 252.5 OWNER "card a014"
+nm leg_4_dy 152.5 OWNER "card a014"
+nm leg_4_dz 362.5 OWNER "card a014"
+nm leg_4_sx 35 OWNER "card a014"
+nm leg_4_sy 35 OWNER "card a014"
+nm leg_4_sz 725 OWNER "card a014"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_top zero zero top_dz 0 0 1
+fr f_leg_1 leg_1_dx leg_1_dy leg_1_dz 0 0 1
+fr f_leg_2 leg_2_dx leg_2_dy leg_2_dz 0 0 1
+fr f_leg_3 leg_3_dx leg_3_dy leg_3_dz 0 0 1
+fr f_leg_4 leg_4_dx leg_4_dy leg_4_dz 0 0 1
+.part
+bx top 1 top_sx top_sy top_sz
+bx leg_1 1 leg_1_sx leg_1_sy leg_1_sz
+bx leg_2 1 leg_2_sx leg_2_sy leg_2_sz
+bx leg_3 1 leg_3_sx leg_3_sy leg_3_sz
+bx leg_4 1 leg_4_sx leg_4_sy leg_4_sz
+at top f_top
+at leg_1 f_leg_1
+at leg_2 f_leg_2
+at leg_3 f_leg_3
+at leg_4 f_leg_4
+.joint
+.proof
+.end

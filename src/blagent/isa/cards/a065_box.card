@@ -1,0 +1,7 @@
+id: a065
+name: electrical_box_grey
+cls: box
+recipe: box
+slots: box
+example: size 240 140 300 OWNER "salmon painted metal electrical box on the left wall: 240 wide, 140 deep, 300 tall"
+gates: bounds 240 140 300

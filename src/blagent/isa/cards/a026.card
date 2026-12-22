@@ -1,7 +1,0 @@
-id: a026
-name: tray_plastic_pink_370
-cls: tray
-recipe: revolve
-slots: profile | rim
-example: profile 0 4 160 4 170 0 185 0 185 40 170 40 170 8 0 8 0 4 OWNER "lid tray 370 by 40, rim 15"
-gates: parts 1 | bounds 370 370 40

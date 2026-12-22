@@ -1,0 +1,284 @@
+; Line -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   line = rope_01 + rope_02 + rope_03 + rope_04 + rope_05 + rope_06 + rope_07 + rope_08 + rope_09 + rope_10 + rope_11 + rope_12 + rope_13 + rope_14 + rope_15 + rope_16 + rope_17 + rope_18 + rope_19 + rope_20 + rope_21 + rope_22 + rope_23 + rope_24
+;   rope_01 = revolve
+;   rope_02 = revolve
+;   rope_03 = revolve
+;   rope_04 = revolve
+;   rope_05 = revolve
+;   rope_06 = revolve
+;   rope_07 = revolve
+;   rope_08 = revolve
+;   rope_09 = revolve
+;   rope_10 = revolve
+;   rope_11 = revolve
+;   rope_12 = revolve
+;   rope_13 = revolve
+;   rope_14 = revolve
+;   rope_15 = revolve
+;   rope_16 = revolve
+;   rope_17 = revolve
+;   rope_18 = revolve
+;   rope_19 = revolve
+;   rope_20 = revolve
+;   rope_21 = revolve
+;   rope_22 = revolve
+;   rope_23 = revolve
+;   rope_24 = revolve
+; Q3/Q4 residences:
+;   rope_01 in root at -600 0 82  (revolve, STANDARD)
+;   rope_02 in root at -550 0 69.222  (revolve, STANDARD)
+;   rope_03 in root at -500 0 57.556  (revolve, STANDARD)
+;   rope_04 in root at -450 0 47  (revolve, STANDARD)
+;   rope_05 in root at -400 0 37.556  (revolve, STANDARD)
+;   rope_06 in root at -350 0 29.222  (revolve, STANDARD)
+;   rope_07 in root at -300 0 22  (revolve, STANDARD)
+;   rope_08 in root at -250 0 15.889  (revolve, STANDARD)
+;   rope_09 in root at -200 0 10.889  (revolve, STANDARD)
+;   rope_10 in root at -150 0 7  (revolve, STANDARD)
+;   rope_11 in root at -100 0 4.222  (revolve, STANDARD)
+;   rope_12 in root at -50 0 2.556  (revolve, STANDARD)
+;   rope_13 in root at 0 0 2  (revolve, STANDARD)
+;   rope_14 in root at 50 0 2.556  (revolve, STANDARD)
+;   rope_15 in root at 100 0 4.222  (revolve, STANDARD)
+;   rope_16 in root at 150 0 7  (revolve, STANDARD)
+;   rope_17 in root at 200 0 10.889  (revolve, STANDARD)
+;   rope_18 in root at 250 0 15.889  (revolve, STANDARD)
+;   rope_19 in root at 300 0 22  (revolve, STANDARD)
+;   rope_20 in root at 350 0 29.222  (revolve, STANDARD)
+;   rope_21 in root at 400 0 37.556  (revolve, STANDARD)
+;   rope_22 in root at 450 0 47  (revolve, STANDARD)
+;   rope_23 in root at 500 0 57.556  (revolve, STANDARD)
+;   rope_24 in root at 550 0 69.222  (revolve, STANDARD)
+.pack Line
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm rope_01_dx -600 STANDARD "catenary"
+nm rope_01_dz 82 STANDARD "catenary"
+nm rope_01_p2r 2 STANDARD "catenary"
+nm rope_01_p3r 2 STANDARD "catenary"
+nm rope_01_p3z 51.107 STANDARD "catenary"
+nm rope_01_p4z 51.107 STANDARD "catenary"
+nm rope_02_dx -550 STANDARD "catenary"
+nm rope_02_dz 69.222 STANDARD "catenary"
+nm rope_02_p2r 2 STANDARD "catenary"
+nm rope_02_p3r 2 STANDARD "catenary"
+nm rope_02_p3z 50.843 STANDARD "catenary"
+nm rope_02_p4z 50.843 STANDARD "catenary"
+nm rope_03_dx -500 STANDARD "catenary"
+nm rope_03_dz 57.556 STANDARD "catenary"
+nm rope_03_p2r 2 STANDARD "catenary"
+nm rope_03_p3r 2 STANDARD "catenary"
+nm rope_03_p3z 50.602 STANDARD "catenary"
+nm rope_03_p4z 50.602 STANDARD "catenary"
+nm rope_04_dx -450 STANDARD "catenary"
+nm rope_04_dz 47 STANDARD "catenary"
+nm rope_04_p2r 2 STANDARD "catenary"
+nm rope_04_p3r 2 STANDARD "catenary"
+nm rope_04_p3z 50.384 STANDARD "catenary"
+nm rope_04_p4z 50.384 STANDARD "catenary"
+nm rope_05_dx -400 STANDARD "catenary"
+nm rope_05_dz 37.556 STANDARD "catenary"
+nm rope_05_p2r 2 STANDARD "catenary"
+nm rope_05_p3r 2 STANDARD "catenary"
+nm rope_05_p3z 50.19 STANDARD "catenary"
+nm rope_05_p4z 50.19 STANDARD "catenary"
+nm rope_06_dx -350 STANDARD "catenary"
+nm rope_06_dz 29.222 STANDARD "catenary"
+nm rope_06_p2r 2 STANDARD "catenary"
+nm rope_06_p3r 2 STANDARD "catenary"
+nm rope_06_p3z 50.019 STANDARD "catenary"
+nm rope_06_p4z 50.019 STANDARD "catenary"
+nm rope_07_dx -300 STANDARD "catenary"
+nm rope_07_dz 22 STANDARD "catenary"
+nm rope_07_p2r 2 STANDARD "catenary"
+nm rope_07_p3r 2 STANDARD "catenary"
+nm rope_07_p3z 49.872 STANDARD "catenary"
+nm rope_07_p4z 49.872 STANDARD "catenary"
+nm rope_08_dx -250 STANDARD "catenary"
+nm rope_08_dz 15.889 STANDARD "catenary"
+nm rope_08_p2r 2 STANDARD "catenary"
+nm rope_08_p3r 2 STANDARD "catenary"
+nm rope_08_p3z 49.749 STANDARD "catenary"
+nm rope_08_p4z 49.749 STANDARD "catenary"
+nm rope_09_dx -200 STANDARD "catenary"
+nm rope_09_dz 10.889 STANDARD "catenary"
+nm rope_09_p2r 2 STANDARD "catenary"
+nm rope_09_p3r 2 STANDARD "catenary"
+nm rope_09_p3z 49.651 STANDARD "catenary"
+nm rope_09_p4z 49.651 STANDARD "catenary"
+nm rope_10_dx -150 STANDARD "catenary"
+nm rope_10_dz 7 STANDARD "catenary"
+nm rope_10_p2r 2 STANDARD "catenary"
+nm rope_10_p3r 2 STANDARD "catenary"
+nm rope_10_p3z 49.577 STANDARD "catenary"
+nm rope_10_p4z 49.577 STANDARD "catenary"
+nm rope_11_dx -100 STANDARD "catenary"
+nm rope_11_dz 4.222 STANDARD "catenary"
+nm rope_11_p2r 2 STANDARD "catenary"
+nm rope_11_p3r 2 STANDARD "catenary"
+nm rope_11_p3z 49.528 STANDARD "catenary"
+nm rope_11_p4z 49.528 STANDARD "catenary"
+nm rope_12_dx -50 STANDARD "catenary"
+nm rope_12_dz 2.556 STANDARD "catenary"
+nm rope_12_p2r 2 STANDARD "catenary"
+nm rope_12_p3r 2 STANDARD "catenary"
+nm rope_12_p3z 49.503 STANDARD "catenary"
+nm rope_12_p4z 49.503 STANDARD "catenary"
+nm rope_13_dz 2 STANDARD "catenary"
+nm rope_13_p2r 2 STANDARD "catenary"
+nm rope_13_p3r 2 STANDARD "catenary"
+nm rope_13_p3z 49.503 STANDARD "catenary"
+nm rope_13_p4z 49.503 STANDARD "catenary"
+nm rope_14_dx 50 STANDARD "catenary"
+nm rope_14_dz 2.556 STANDARD "catenary"
+nm rope_14_p2r 2 STANDARD "catenary"
+nm rope_14_p3r 2 STANDARD "catenary"
+nm rope_14_p3z 49.528 STANDARD "catenary"
+nm rope_14_p4z 49.528 STANDARD "catenary"
+nm rope_15_dx 100 STANDARD "catenary"
+nm rope_15_dz 4.222 STANDARD "catenary"
+nm rope_15_p2r 2 STANDARD "catenary"
+nm rope_15_p3r 2 STANDARD "catenary"
+nm rope_15_p3z 49.577 STANDARD "catenary"
+nm rope_15_p4z 49.577 STANDARD "catenary"
+nm rope_16_dx 150 STANDARD "catenary"
+nm rope_16_dz 7 STANDARD "catenary"
+nm rope_16_p2r 2 STANDARD "catenary"
+nm rope_16_p3r 2 STANDARD "catenary"
+nm rope_16_p3z 49.651 STANDARD "catenary"
+nm rope_16_p4z 49.651 STANDARD "catenary"
+nm rope_17_dx 200 STANDARD "catenary"
+nm rope_17_dz 10.889 STANDARD "catenary"
+nm rope_17_p2r 2 STANDARD "catenary"
+nm rope_17_p3r 2 STANDARD "catenary"
+nm rope_17_p3z 49.749 STANDARD "catenary"
+nm rope_17_p4z 49.749 STANDARD "catenary"
+nm rope_18_dx 250 STANDARD "catenary"
+nm rope_18_dz 15.889 STANDARD "catenary"
+nm rope_18_p2r 2 STANDARD "catenary"
+nm rope_18_p3r 2 STANDARD "catenary"
+nm rope_18_p3z 49.872 STANDARD "catenary"
+nm rope_18_p4z 49.872 STANDARD "catenary"
+nm rope_19_dx 300 STANDARD "catenary"
+nm rope_19_dz 22 STANDARD "catenary"
+nm rope_19_p2r 2 STANDARD "catenary"
+nm rope_19_p3r 2 STANDARD "catenary"
+nm rope_19_p3z 50.019 STANDARD "catenary"
+nm rope_19_p4z 50.019 STANDARD "catenary"
+nm rope_20_dx 350 STANDARD "catenary"
+nm rope_20_dz 29.222 STANDARD "catenary"
+nm rope_20_p2r 2 STANDARD "catenary"
+nm rope_20_p3r 2 STANDARD "catenary"
+nm rope_20_p3z 50.19 STANDARD "catenary"
+nm rope_20_p4z 50.19 STANDARD "catenary"
+nm rope_21_dx 400 STANDARD "catenary"
+nm rope_21_dz 37.556 STANDARD "catenary"
+nm rope_21_p2r 2 STANDARD "catenary"
+nm rope_21_p3r 2 STANDARD "catenary"
+nm rope_21_p3z 50.384 STANDARD "catenary"
+nm rope_21_p4z 50.384 STANDARD "catenary"
+nm rope_22_dx 450 STANDARD "catenary"
+nm rope_22_dz 47 STANDARD "catenary"
+nm rope_22_p2r 2 STANDARD "catenary"
+nm rope_22_p3r 2 STANDARD "catenary"
+nm rope_22_p3z 50.602 STANDARD "catenary"
+nm rope_22_p4z 50.602 STANDARD "catenary"
+nm rope_23_dx 500 STANDARD "catenary"
+nm rope_23_dz 57.556 STANDARD "catenary"
+nm rope_23_p2r 2 STANDARD "catenary"
+nm rope_23_p3r 2 STANDARD "catenary"
+nm rope_23_p3z 50.843 STANDARD "catenary"
+nm rope_23_p4z 50.843 STANDARD "catenary"
+nm rope_24_dx 550 STANDARD "catenary"
+nm rope_24_dz 69.222 STANDARD "catenary"
+nm rope_24_p2r 2 STANDARD "catenary"
+nm rope_24_p3r 2 STANDARD "catenary"
+nm rope_24_p3z 51.107 STANDARD "catenary"
+nm rope_24_p4z 51.107 STANDARD "catenary"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_rope_01 rope_01_dx zero rope_01_dz 0.968862 0 -0.247602
+fr f_rope_02 rope_02_dx zero rope_02_dz 0.97384 0 -0.227236
+fr f_rope_03 rope_03_dx zero rope_03_dz 0.978433 0 -0.206567
+fr f_rope_04 rope_04_dx zero rope_04_dz 0.982626 0 -0.185598
+fr f_rope_05 rope_05_dx zero rope_05_dz 0.986395 0 -0.164393
+fr f_rope_06 rope_06_dx zero rope_06_dz 0.989729 0 -0.142956
+fr f_rope_07 rope_07_dx zero rope_07_dz 0.992614 0 -0.121317
+fr f_rope_08 rope_08_dx zero rope_08_dz 0.995037 0 -0.0995037
+fr f_rope_09 rope_09_dx zero rope_09_dz 0.996989 0 -0.0775458
+fr f_rope_10 rope_10_dx zero rope_10_dz 0.99846 0 -0.0554744
+fr f_rope_11 rope_11_dx zero rope_11_dz 0.999445 0 -0.0333215
+fr f_rope_12 rope_12_dx zero rope_12_dz 0.999938 0 -0.0111193
+fr f_rope_13 zero zero rope_13_dz 0.999938 0 0.0111193
+fr f_rope_14 rope_14_dx zero rope_14_dz 0.999445 0 0.0333215
+fr f_rope_15 rope_15_dx zero rope_15_dz 0.99846 0 0.0554744
+fr f_rope_16 rope_16_dx zero rope_16_dz 0.996989 0 0.0775458
+fr f_rope_17 rope_17_dx zero rope_17_dz 0.995037 0 0.0995037
+fr f_rope_18 rope_18_dx zero rope_18_dz 0.992614 0 0.121317
+fr f_rope_19 rope_19_dx zero rope_19_dz 0.989729 0 0.142956
+fr f_rope_20 rope_20_dx zero rope_20_dz 0.986395 0 0.164393
+fr f_rope_21 rope_21_dx zero rope_21_dz 0.982626 0 0.185598
+fr f_rope_22 rope_22_dx zero rope_22_dz 0.978433 0 0.206567
+fr f_rope_23 rope_23_dx zero rope_23_dz 0.97384 0 0.227236
+fr f_rope_24 rope_24_dx zero rope_24_dz 0.968862 0 0.247602
+.part
+rv rope_01 1 5 zero zero rope_01_p2r zero rope_01_p3r rope_01_p3z zero rope_01_p4z zero zero
+rv rope_02 1 5 zero zero rope_02_p2r zero rope_02_p3r rope_02_p3z zero rope_02_p4z zero zero
+rv rope_03 1 5 zero zero rope_03_p2r zero rope_03_p3r rope_03_p3z zero rope_03_p4z zero zero
+rv rope_04 1 5 zero zero rope_04_p2r zero rope_04_p3r rope_04_p3z zero rope_04_p4z zero zero
+rv rope_05 1 5 zero zero rope_05_p2r zero rope_05_p3r rope_05_p3z zero rope_05_p4z zero zero
+rv rope_06 1 5 zero zero rope_06_p2r zero rope_06_p3r rope_06_p3z zero rope_06_p4z zero zero
+rv rope_07 1 5 zero zero rope_07_p2r zero rope_07_p3r rope_07_p3z zero rope_07_p4z zero zero
+rv rope_08 1 5 zero zero rope_08_p2r zero rope_08_p3r rope_08_p3z zero rope_08_p4z zero zero
+rv rope_09 1 5 zero zero rope_09_p2r zero rope_09_p3r rope_09_p3z zero rope_09_p4z zero zero
+rv rope_10 1 5 zero zero rope_10_p2r zero rope_10_p3r rope_10_p3z zero rope_10_p4z zero zero
+rv rope_11 1 5 zero zero rope_11_p2r zero rope_11_p3r rope_11_p3z zero rope_11_p4z zero zero
+rv rope_12 1 5 zero zero rope_12_p2r zero rope_12_p3r rope_12_p3z zero rope_12_p4z zero zero
+rv rope_13 1 5 zero zero rope_13_p2r zero rope_13_p3r rope_13_p3z zero rope_13_p4z zero zero
+rv rope_14 1 5 zero zero rope_14_p2r zero rope_14_p3r rope_14_p3z zero rope_14_p4z zero zero
+rv rope_15 1 5 zero zero rope_15_p2r zero rope_15_p3r rope_15_p3z zero rope_15_p4z zero zero
+rv rope_16 1 5 zero zero rope_16_p2r zero rope_16_p3r rope_16_p3z zero rope_16_p4z zero zero
+rv rope_17 1 5 zero zero rope_17_p2r zero rope_17_p3r rope_17_p3z zero rope_17_p4z zero zero
+rv rope_18 1 5 zero zero rope_18_p2r zero rope_18_p3r rope_18_p3z zero rope_18_p4z zero zero
+rv rope_19 1 5 zero zero rope_19_p2r zero rope_19_p3r rope_19_p3z zero rope_19_p4z zero zero
+rv rope_20 1 5 zero zero rope_20_p2r zero rope_20_p3r rope_20_p3z zero rope_20_p4z zero zero
+rv rope_21 1 5 zero zero rope_21_p2r zero rope_21_p3r rope_21_p3z zero rope_21_p4z zero zero
+rv rope_22 1 5 zero zero rope_22_p2r zero rope_22_p3r rope_22_p3z zero rope_22_p4z zero zero
+rv rope_23 1 5 zero zero rope_23_p2r zero rope_23_p3r rope_23_p3z zero rope_23_p4z zero zero
+rv rope_24 1 5 zero zero rope_24_p2r zero rope_24_p3r rope_24_p3z zero rope_24_p4z zero zero
+at rope_01 f_rope_01
+at rope_02 f_rope_02
+at rope_03 f_rope_03
+at rope_04 f_rope_04
+at rope_05 f_rope_05
+at rope_06 f_rope_06
+at rope_07 f_rope_07
+at rope_08 f_rope_08
+at rope_09 f_rope_09
+at rope_10 f_rope_10
+at rope_11 f_rope_11
+at rope_12 f_rope_12
+at rope_13 f_rope_13
+at rope_14 f_rope_14
+at rope_15 f_rope_15
+at rope_16 f_rope_16
+at rope_17 f_rope_17
+at rope_18 f_rope_18
+at rope_19 f_rope_19
+at rope_20 f_rope_20
+at rope_21 f_rope_21
+at rope_22 f_rope_22
+at rope_23 f_rope_23
+at rope_24 f_rope_24
+.joint
+.proof
+.end

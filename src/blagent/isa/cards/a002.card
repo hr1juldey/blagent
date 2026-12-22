@@ -1,7 +1,0 @@
-id: a002
-name: cup_terracotta_plain_60
-cls: cup
-recipe: revolve
-slots: profile | wall | lip
-example: profile 0 0 25 0 25 3 30 70 27 70 22 5 0 5 0 0 OWNER "cup 60 by 70" wall 3 STANDARD
-gates: parts 1 | bounds 60 60 70 | faces 400 900

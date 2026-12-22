@@ -1,0 +1,7 @@
+id: a050
+name: tapestry_backwall_pattern
+cls: cloth
+recipe: parts
+slots: body
+example: box body at 0 0 700 size 1200 10 1400 OWNER "patterned tapestry hung high on the back wall above the niche: 1200 wide by 1400 tall, a thin slab"
+gates: bounds 1200 10 1400

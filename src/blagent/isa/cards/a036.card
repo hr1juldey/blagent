@@ -1,7 +1,0 @@
-id: a036
-name: cloth_cotton_red_folded_1200
-cls: cloth
-recipe: box
-slots: size
-example: size 900 10 1200 OWNER "red: a hanging plane at rest, drape at layout"
-gates: parts 1 | bounds 900 10 1200

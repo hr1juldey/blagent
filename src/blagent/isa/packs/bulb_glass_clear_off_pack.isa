@@ -1,0 +1,58 @@
+; Bulb -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   bulb = glass + neck + flex
+;   glass = revolve
+;   neck = revolve
+;   flex = revolve
+; Q3/Q4 residences:
+;   glass in root at 0 0 0  (revolve, OWNER)
+;   neck in root at 0 0 200  (revolve, OWNER)
+;   flex in root at 0 0 230  (revolve, STANDARD)
+.pack Bulb
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm glass_p2r 30 OWNER "card a035"
+nm glass_p3r 30 OWNER "card a035"
+nm glass_p3z 60 OWNER "card a035"
+nm glass_p4r 28 OWNER "card a035"
+nm glass_p4z 120 OWNER "card a035"
+nm glass_p5r 22 OWNER "card a035"
+nm glass_p5z 160 OWNER "card a035"
+nm glass_p6r 12 OWNER "card a035"
+nm glass_p6z 190 OWNER "card a035"
+nm glass_p7r 6 OWNER "card a035"
+nm glass_p7z 200 OWNER "card a035"
+nm glass_p8z 200 OWNER "card a035"
+nm neck_dz 200 OWNER "card a035"
+nm neck_p1r 6 OWNER "card a035"
+nm neck_p2r 6 OWNER "card a035"
+nm neck_p2z 30 OWNER "card a035"
+nm neck_p3z 30 OWNER "card a035"
+nm flex_dz 230 STANDARD "stick"
+nm flex_p2r 3 STANDARD "stick"
+nm flex_p3r 3 STANDARD "stick"
+nm flex_p3z 180 STANDARD "stick"
+nm flex_p4z 180 STANDARD "stick"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_glass zero zero zero 0 0 1
+fr f_neck zero zero neck_dz 0 0 1
+fr f_flex zero zero flex_dz 0 0 1
+.part
+rv glass 1 8 zero zero glass_p2r zero glass_p3r glass_p3z glass_p4r glass_p4z glass_p5r glass_p5z glass_p6r glass_p6z glass_p7r glass_p7z zero glass_p8z
+rv neck 1 3 neck_p1r zero neck_p2r neck_p2z zero neck_p3z
+rv flex 1 5 zero zero flex_p2r zero flex_p3r flex_p3z zero flex_p4z zero zero
+at glass f_glass
+at neck f_neck
+at flex f_flex
+.joint
+.proof
+.end

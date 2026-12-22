@@ -1,0 +1,103 @@
+; table_pack.isa -- ONE OBJECT: a four-seat dining table. Top on four square legs, apron rails
+; between the legs with their outer faces flush with the legs'. Static furniture: every relation
+; is a face seat at 0 mm, MEASURED by the make round's seat loop (fail beyond 0.5 mm).
+; Datum: the floor at z 0, the table centred on x 0, y 0, Z up. 21 Dec 2026.
+.pack Table
+.units mm deg
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type hl PART FRAME
+.type mt PART COLOR COLOR COLOR
+.type at PART FRAME
+.type fl PART PART NUM
+.type nm NAME VALRAW SRCKIND STRING
+.type src NAME SRCKIND STRING
+
+nm top_l 1200 STANDARD "four-seat dining table top 1200 x 700 (common furniture dimension tables)"
+nm top_w 700 STANDARD "four-seat dining table top 1200 x 700"
+nm table_h 750 STANDARD "dining table height 720..750 -> 750"
+nm top_t 25 STANDARD "table top 25 mm"
+nm leg_s 60 STANDARD "square leg 60 x 60"
+nm leg_inset 60 DERIVED "the leg's outer face sits 60 mm in from the top edge"
+nm rail_t 18 STANDARD "apron rail 18 thick x 80 high"
+nm rail_h 80 STANDARD "apron rail 18 thick x 80 high"
+nm leg_h 725 DERIVED "table_h 750 - top_t 25: the leg runs from the floor to the top's underside"
+nm leg_cx 510 DERIVED "top_l/2 600 - leg_inset 60 - leg_s/2 30: the leg centre along x"
+nm leg_cy 260 DERIVED "top_w/2 350 - leg_inset 60 - leg_s/2 30: the leg centre along y"
+nm leg_cx_neg -510 DERIVED "-leg_cx"
+nm leg_cy_neg -260 DERIVED "-leg_cy"
+nm leg_zc 362.5 DERIVED "leg_h/2: the leg box is centred on its frame"
+nm top_zc 737.5 DERIVED "table_h 750 - top_t/2 12.5"
+nm rail_zc 685 DERIVED "table_h 750 - top_t 25 - rail_h/2 40: the rail's top face on the top's underside"
+nm rail_l 960 DERIVED "between the legs' inner faces: 2 x leg_cx 510 - leg_s 60"
+nm rail_sy 281 DERIVED "legs' outer face y 290 - rail_t/2 9: the rail's outer face flush with the legs'"
+nm rail_sx 531 DERIVED "legs' outer face x 540 - rail_t/2 9"
+nm rail_sy_neg -281 DERIVED "-rail_sy"
+nm rail_sx_neg -531 DERIVED "-rail_sx"
+nm rail_sl 460 DERIVED "between the legs' inner faces along y: 2 x leg_cy 260 - leg_s 60"
+nm zero 0 DERIVED "explicit zero: a face seat"
+
+.frame
+fr f_top zero zero top_zc 0 0 1
+fr f_leg_a leg_cx leg_cy leg_zc 0 0 1
+fr f_leg_b leg_cx_neg leg_cy leg_zc 0 0 1
+fr f_leg_c leg_cx leg_cy_neg leg_zc 0 0 1
+fr f_leg_d leg_cx_neg leg_cy_neg leg_zc 0 0 1
+fr f_rail_lp zero rail_sy rail_zc 0 0 1     ; the +y rail runs along x
+fr f_rail_lm zero rail_sy_neg rail_zc 0 0 1
+fr f_rail_sp rail_sx zero rail_zc 0 0 1     ; the +x rail runs along y
+fr f_rail_sm rail_sx_neg zero rail_zc 0 0 1
+
+.part
+bx top 100 top_l top_w top_t
+bx leg_a 100 leg_s leg_s leg_h
+bx leg_b 100 leg_s leg_s leg_h
+bx leg_c 100 leg_s leg_s leg_h
+bx leg_d 100 leg_s leg_s leg_h
+bx rail_lp 100 rail_l rail_t rail_h
+bx rail_lm 100 rail_l rail_t rail_h
+bx rail_sp 100 rail_t rail_sl rail_h
+bx rail_sm 100 rail_t rail_sl rail_h
+mt top 0.62 0.45 0.26
+mt leg_a 0.40 0.27 0.16
+mt leg_b 0.40 0.27 0.16
+mt leg_c 0.40 0.27 0.16
+mt leg_d 0.40 0.27 0.16
+mt rail_lp 0.48 0.33 0.20
+mt rail_lm 0.48 0.33 0.20
+mt rail_sp 0.48 0.33 0.20
+mt rail_sm 0.48 0.33 0.20
+at top f_top
+at leg_a f_leg_a
+at leg_b f_leg_b
+at leg_c f_leg_c
+at leg_d f_leg_d
+at rail_lp f_rail_lp
+at rail_lm f_rail_lm
+at rail_sp f_rail_sp
+at rail_sm f_rail_sm
+
+.joint
+
+.proof
+; the four legs carry the top: leg top face on the top's underside
+fl leg_a top zero
+fl leg_b top zero
+fl leg_c top zero
+fl leg_d top zero
+; the rails hang under the top
+fl rail_lp top zero
+fl rail_lm top zero
+fl rail_sp top zero
+fl rail_sm top zero
+; the rail ends bear on the legs' inner faces
+fl rail_lp leg_a zero
+fl rail_lp leg_b zero
+fl rail_lm leg_c zero
+fl rail_lm leg_d zero
+fl rail_sp leg_b zero
+fl rail_sp leg_d zero
+fl rail_sm leg_a zero
+fl rail_sm leg_c zero
+.end

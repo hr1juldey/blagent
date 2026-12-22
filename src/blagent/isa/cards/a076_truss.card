@@ -1,0 +1,7 @@
+id: a076
+name: truss_i_beam_2200
+cls: beam
+recipe: parts
+slots: web | flange_top | flange_bot
+example: box web at 0 0 70 size 2200 10 120 OWNER "the I-profile truss beam carrying the roof sheets: 2200 long, 140 tall, 110 wide web with top and bottom flanges" ; box flange_top at 0 0 130 size 2200 110 20 STANDARD "top flange" ; box flange_bot at 0 0 10 size 2200 110 20 STANDARD "bottom flange"
+gates: parts 3 | bounds 2200 110 140

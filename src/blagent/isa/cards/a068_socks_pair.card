@@ -1,0 +1,7 @@
+id: a068
+name: socks_pair_grey
+cls: socks
+recipe: parts
+slots: pair | sock
+example: box sock_l at -20 0 20 size 80 40 40 OWNER "a pair of socks huddled in the shoe pile: one sock 80 by 40 by 40, measured against the shoe 250 (the sock is one third of it), the two socks beside each other on the floor, their soles at z 0, no gap" ; box sock_r at 25 0 20 size 80 40 40 OWNER "the second sock of the pair, beside the first, soles at z 0"
+gates: parts 2 | bounds 130 40 40

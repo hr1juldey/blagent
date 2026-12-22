@@ -1,0 +1,89 @@
+; Chair -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   chair = seat + backrest + leg_fl + leg_fr + leg_rl + leg_rr
+;   seat = box
+;   backrest = box
+;   leg_fl = box
+;   leg_fr = box
+;   leg_rl = box
+;   leg_rr = box
+; Q3/Q4 residences:
+;   seat in root at 0 0 437.5  (box, OWNER)
+;   backrest in seat at 0 201 197.5  (box, DERIVED)
+;   leg_fl in seat at -172.5 -172.5 -225  (box, DERIVED)
+;   leg_fr in seat at 172.5 -172.5 -225  (box, DERIVED)
+;   leg_rl in seat at -172.5 172.5 -225  (box, DERIVED)
+;   leg_rr in seat at 172.5 172.5 -225  (box, DERIVED)
+.pack Chair
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm seat_dz 437.5 OWNER "given: seat 420 420 25"
+nm seat_sx 420 OWNER "given: seat 420 420 25"
+nm seat_sy 420 OWNER "given: seat 420 420 25"
+nm seat_sz 25 OWNER "given: seat 420 420 25"
+nm backrest_dy 201 DERIVED "no citation"
+nm backrest_dz 197.5 DERIVED "no citation"
+nm backrest_sx 350 DERIVED "no citation"
+nm backrest_sy 18 DERIVED "no citation"
+nm backrest_sz 370 DERIVED "no citation"
+nm leg_fl_dx -172.5 DERIVED "seat top 450 minus seat thickness 25 minus gap 0 (harness arithmetic)"
+nm leg_fl_dy -172.5 DERIVED "seat top 450 minus seat thickness 25 minus gap 0 (harness arithmetic)"
+nm leg_fl_dz -225 DERIVED "seat top 450 minus seat thickness 25 minus gap 0 (harness arithmetic)"
+nm leg_fl_sx 35 DERIVED "seat top 450 minus seat thickness 25 minus gap 0 (harness arithmetic)"
+nm leg_fl_sy 35 DERIVED "seat top 450 minus seat thickness 25 minus gap 0 (harness arithmetic)"
+nm leg_fl_sz 425 DERIVED "seat top 450 minus seat thickness 25 minus gap 0 (harness arithmetic)"
+nm leg_fr_dx 172.5 DERIVED "no citation"
+nm leg_fr_dy -172.5 DERIVED "no citation"
+nm leg_fr_dz -225 DERIVED "no citation"
+nm leg_fr_sx 35 DERIVED "no citation"
+nm leg_fr_sy 35 DERIVED "no citation"
+nm leg_fr_sz 425 DERIVED "no citation"
+nm leg_rl_dx -172.5 DERIVED "seat height 450 minus seat thickness 25 = leg length 425; legs 35 square"
+nm leg_rl_dy 172.5 DERIVED "seat height 450 minus seat thickness 25 = leg length 425; legs 35 square"
+nm leg_rl_dz -225 DERIVED "seat height 450 minus seat thickness 25 = leg length 425; legs 35 square"
+nm leg_rl_sx 35 DERIVED "seat height 450 minus seat thickness 25 = leg length 425; legs 35 square"
+nm leg_rl_sy 35 DERIVED "seat height 450 minus seat thickness 25 = leg length 425; legs 35 square"
+nm leg_rl_sz 425 DERIVED "seat height 450 minus seat thickness 25 = leg length 425; legs 35 square"
+nm leg_rr_dx 172.5 DERIVED "leg height = seat height 450 − seat thickness 25; 35 mm square legs"
+nm leg_rr_dy 172.5 DERIVED "leg height = seat height 450 − seat thickness 25; 35 mm square legs"
+nm leg_rr_dz -225 DERIVED "leg height = seat height 450 − seat thickness 25; 35 mm square legs"
+nm leg_rr_sx 35 DERIVED "leg height = seat height 450 − seat thickness 25; 35 mm square legs"
+nm leg_rr_sy 35 DERIVED "leg height = seat height 450 − seat thickness 25; 35 mm square legs"
+nm leg_rr_sz 425 DERIVED "leg height = seat height 450 − seat thickness 25; 35 mm square legs"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_seat zero zero seat_dz 0 0 1
+lc f_backrest f_seat zero backrest_dy backrest_dz
+lc f_leg_fl f_seat leg_fl_dx leg_fl_dy leg_fl_dz
+lc f_leg_fr f_seat leg_fr_dx leg_fr_dy leg_fr_dz
+lc f_leg_rl f_seat leg_rl_dx leg_rl_dy leg_rl_dz
+lc f_leg_rr f_seat leg_rr_dx leg_rr_dy leg_rr_dz
+.part
+bx seat 1 seat_sx seat_sy seat_sz
+bx backrest 1 backrest_sx backrest_sy backrest_sz
+bx leg_fl 1 leg_fl_sx leg_fl_sy leg_fl_sz
+bx leg_fr 1 leg_fr_sx leg_fr_sy leg_fr_sz
+bx leg_rl 1 leg_rl_sx leg_rl_sy leg_rl_sz
+bx leg_rr 1 leg_rr_sx leg_rr_sy leg_rr_sz
+at seat f_seat
+at backrest f_backrest
+at leg_fl f_leg_fl
+at leg_fr f_leg_fr
+at leg_rl f_leg_rl
+at leg_rr f_leg_rr
+.joint
+.proof
+fl backrest seat zero
+fl leg_fl seat zero
+fl leg_fr seat zero
+fl leg_rl seat zero
+fl leg_rr seat zero
+.end

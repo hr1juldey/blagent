@@ -1,0 +1,29 @@
+; Tiles -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   tiles = box
+; Q3/Q4 residences:
+;   tiles in root at 0 0 550  (box, OWNER)
+.pack Tiles
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm tiles_dz 550 OWNER "card a058"
+nm tiles_sx 1100 OWNER "card a058"
+nm tiles_sy 4 OWNER "card a058"
+nm tiles_sz 1100 OWNER "card a058"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_tiles zero zero tiles_dz 0 0 1
+.part
+bx tiles 1 tiles_sx tiles_sy tiles_sz
+at tiles f_tiles
+.joint
+.proof
+.end

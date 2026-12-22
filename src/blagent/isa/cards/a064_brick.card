@@ -1,0 +1,7 @@
+id: a064
+name: brick_loose_red
+cls: brick
+recipe: parts
+slots: block
+example: box block at 0 0 35 size 230 110 70 OWNER "loose red brick: 230 x 110 x 70, sits under the drum and as a small step"
+gates: bounds 230 110 70

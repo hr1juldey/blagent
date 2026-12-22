@@ -1,0 +1,7 @@
+id: a061
+name: flipflop_tan_pair
+cls: flipflop
+recipe: parts
+slots: pair | sole | strap
+example: box sole_l at -55 0 4 size 90 250 8 OWNER "tan flip-flop: sole 250 by 90, one of the pair lying on the floor beside the bin" ; box sole_r at 55 0 4 size 90 250 8 OWNER "the second flip-flop of the pair, mirror of the first" ; stick strap_l at -55 0 10 tilt 0 1 0 r 3 len 240 STANDARD "the Y strap over the sole, r 3, 240 long" ; stick strap_r at 55 0 10 tilt 0 -1 0 r 3 len 240 STANDARD "the strap of the right slipper"
+gates: parts 4 | bounds 200 480 14

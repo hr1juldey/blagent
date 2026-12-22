@@ -1,7 +1,0 @@
-id: a025
-name: plank_wood_aged_600
-cls: plank
-recipe: box
-slots: size
-example: size 600 300 50 OWNER "plank under the drum" STANDARD
-gates: parts 1 | bounds 600 300 50

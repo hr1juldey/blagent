@@ -1,7 +1,0 @@
-id: a019
-name: window_wood_louver6_open45
-cls: window
-recipe: parts
-slots: stile_l | stile_r | rail_b | rail_t | slats
-example: box stile_l at -300 0 500 size 40 40 1000 OWNER "louvered shutter 640 by 1000, stiles 40" ; box stile_r at 300 0 500 size 40 40 1000 STANDARD "stile" ; box rail_b at 0 0 20 size 560 40 40 STANDARD "bottom rail" ; box rail_t at 0 0 980 size 560 40 40 STANDARD "top rail" ; row slat x6 at 0 0 110 step 0 0 150 size 560 40 30 STANDARD "six slats, opened 45 at placement"
-gates: parts 10 | bounds 640 40 1000

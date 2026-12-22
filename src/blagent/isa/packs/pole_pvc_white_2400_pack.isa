@@ -1,0 +1,31 @@
+; Pole -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   pole = shaft
+;   shaft = revolve
+; Q3/Q4 residences:
+;   shaft in root at 0 0 1192  (revolve, STANDARD)
+.pack Pole
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm shaft_dz 1192 STANDARD "stick"
+nm shaft_p2r 19 STANDARD "stick"
+nm shaft_p3r 19 STANDARD "stick"
+nm shaft_p3z 2400 STANDARD "stick"
+nm shaft_p4z 2400 STANDARD "stick"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_shaft zero zero shaft_dz 0 0 1
+.part
+rv shaft 1 5 zero zero shaft_p2r zero shaft_p3r shaft_p3z zero shaft_p4z zero zero
+at shaft f_shaft
+.joint
+.proof
+.end

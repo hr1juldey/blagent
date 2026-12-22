@@ -1,0 +1,7 @@
+id: a077
+name: bulb_glass_clear_off
+cls: bulb
+recipe: parts
+slots: sphere | flex | holder
+example: rev bulb at 0 0 450 profile 0 0 15 0 20 5 28 40 28 80 15 95 5 100 0 100 0 0 OWNER "bare bulb hanging from the front truss: a sphere 60 in diameter, a 450 long flex cable, black plastic holder, brass fitting (grammar has no UV sphere; the revolve is a lens-shaped bulb - a bridge gap is recorded)" ; stick flex at 0 0 900 tilt 0 0 -1 r 4 len 450 STANDARD "the flex cable, 4 radius, 450 long" ; rev holder at 0 0 950 profile 0 0 14 0 14 30 10 30 0 30 0 0 STANDARD "the black plastic holder"
+gates: parts 3 | bounds 100 100 950

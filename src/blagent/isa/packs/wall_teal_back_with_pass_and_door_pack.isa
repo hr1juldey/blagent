@@ -1,0 +1,71 @@
+; Wall -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   wall = left + pier + below_pass + above_pass + above_door
+;   left = box
+;   pier = box
+;   below_pass = box
+;   above_pass = box
+;   above_door = box
+; Q3/Q4 residences:
+;   left in root at -850 0 1825  (box, OWNER)
+;   pier in root at 100 0 1825  (box, OWNER)
+;   below_pass in root at -350 0 450  (box, OWNER)
+;   above_pass in root at -350 0 2725  (box, OWNER)
+;   above_door in root at 550 0 3565  (box, OWNER)
+.pack Wall
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm left_dx -850 OWNER "card a055"
+nm left_dz 1825 OWNER "card a055"
+nm left_sx 200 OWNER "card a055"
+nm left_sy 120 OWNER "card a055"
+nm left_sz 3650 OWNER "card a055"
+nm pier_dx 100 OWNER "card a055"
+nm pier_dz 1825 OWNER "card a055"
+nm pier_sx 100 OWNER "card a055"
+nm pier_sy 120 OWNER "card a055"
+nm pier_sz 3650 OWNER "card a055"
+nm below_pass_dx -350 OWNER "card a055"
+nm below_pass_dz 450 OWNER "card a055"
+nm below_pass_sx 800 OWNER "card a055"
+nm below_pass_sy 120 OWNER "card a055"
+nm below_pass_sz 900 OWNER "card a055"
+nm above_pass_dx -350 OWNER "card a055"
+nm above_pass_dz 2725 OWNER "card a055"
+nm above_pass_sx 800 OWNER "card a055"
+nm above_pass_sy 120 OWNER "card a055"
+nm above_pass_sz 1850 OWNER "card a055"
+nm above_door_dx 550 OWNER "card a055"
+nm above_door_dz 3565 OWNER "card a055"
+nm above_door_sx 800 OWNER "card a055"
+nm above_door_sy 120 OWNER "card a055"
+nm above_door_sz 170 OWNER "card a055"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_left left_dx zero left_dz 0 0 1
+fr f_pier pier_dx zero pier_dz 0 0 1
+fr f_below_pass below_pass_dx zero below_pass_dz 0 0 1
+fr f_above_pass above_pass_dx zero above_pass_dz 0 0 1
+fr f_above_door above_door_dx zero above_door_dz 0 0 1
+.part
+bx left 1 left_sx left_sy left_sz
+bx pier 1 pier_sx pier_sy pier_sz
+bx below_pass 1 below_pass_sx below_pass_sy below_pass_sz
+bx above_pass 1 above_pass_sx above_pass_sy above_pass_sz
+bx above_door 1 above_door_sx above_door_sy above_door_sz
+at left f_left
+at pier f_pier
+at below_pass f_below_pass
+at above_pass f_above_pass
+at above_door f_above_door
+.joint
+.proof
+.end

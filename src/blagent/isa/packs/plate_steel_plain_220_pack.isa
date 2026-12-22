@@ -1,0 +1,39 @@
+; Plate -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   plate = revolve
+; Q3/Q4 residences:
+;   plate in root at 0 0 0  (revolve, OWNER)
+.pack Plate
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm plate_p1z 4 OWNER "card a003"
+nm plate_p2r 110 OWNER "card a003"
+nm plate_p2z 4 OWNER "card a003"
+nm plate_p3r 110 OWNER "card a003"
+nm plate_p4r 110 OWNER "card a003"
+nm plate_p4z 18 OWNER "card a003"
+nm plate_p5r 112 OWNER "card a003"
+nm plate_p5z 20 OWNER "card a003"
+nm plate_p6r 110 OWNER "card a003"
+nm plate_p6z 20 OWNER "card a003"
+nm plate_p7r 108 OWNER "card a003"
+nm plate_p7z 6 OWNER "card a003"
+nm plate_p8z 6 OWNER "card a003"
+nm plate_p9z 4 OWNER "card a003"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_plate zero zero zero 0 0 1
+.part
+rv plate 1 9 zero plate_p1z plate_p2r plate_p2z plate_p3r zero plate_p4r plate_p4z plate_p5r plate_p5z plate_p6r plate_p6z plate_p7r plate_p7z zero plate_p8z zero plate_p9z
+at plate f_plate
+.joint
+.proof
+.end

@@ -1,0 +1,338 @@
+; Comb -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   comb = spine + teeth_01 + teeth_02 + teeth_03 + teeth_04 + teeth_05 + teeth_06 + teeth_07 + teeth_08 + teeth_09 + teeth_10 + teeth_11 + teeth_12 + teeth_13 + teeth_14 + teeth_15 + teeth_16 + teeth_17 + teeth_18 + teeth_19 + teeth_20 + teeth_21 + teeth_22 + teeth_23 + teeth_24 + teeth_25 + teeth_26 + teeth_27 + teeth_28
+;   spine = box
+;   teeth_01 = box
+;   teeth_02 = box
+;   teeth_03 = box
+;   teeth_04 = box
+;   teeth_05 = box
+;   teeth_06 = box
+;   teeth_07 = box
+;   teeth_08 = box
+;   teeth_09 = box
+;   teeth_10 = box
+;   teeth_11 = box
+;   teeth_12 = box
+;   teeth_13 = box
+;   teeth_14 = box
+;   teeth_15 = box
+;   teeth_16 = box
+;   teeth_17 = box
+;   teeth_18 = box
+;   teeth_19 = box
+;   teeth_20 = box
+;   teeth_21 = box
+;   teeth_22 = box
+;   teeth_23 = box
+;   teeth_24 = box
+;   teeth_25 = box
+;   teeth_26 = box
+;   teeth_27 = box
+;   teeth_28 = box
+; Q3/Q4 residences:
+;   spine in root at 0 0 3  (box, OWNER)
+;   teeth_01 in root at -84.5 16 2  (box, OWNER)
+;   teeth_02 in root at -78.2 16 2  (box, OWNER)
+;   teeth_03 in root at -71.9 16 2  (box, OWNER)
+;   teeth_04 in root at -65.6 16 2  (box, OWNER)
+;   teeth_05 in root at -59.3 16 2  (box, OWNER)
+;   teeth_06 in root at -53 16 2  (box, OWNER)
+;   teeth_07 in root at -46.7 16 2  (box, OWNER)
+;   teeth_08 in root at -40.4 16 2  (box, OWNER)
+;   teeth_09 in root at -34.1 16 2  (box, OWNER)
+;   teeth_10 in root at -27.8 16 2  (box, OWNER)
+;   teeth_11 in root at -21.5 16 2  (box, OWNER)
+;   teeth_12 in root at -15.2 16 2  (box, OWNER)
+;   teeth_13 in root at -8.9 16 2  (box, OWNER)
+;   teeth_14 in root at -2.6 16 2  (box, OWNER)
+;   teeth_15 in root at 3.7 16 2  (box, OWNER)
+;   teeth_16 in root at 10 16 2  (box, OWNER)
+;   teeth_17 in root at 16.3 16 2  (box, OWNER)
+;   teeth_18 in root at 22.6 16 2  (box, OWNER)
+;   teeth_19 in root at 28.9 16 2  (box, OWNER)
+;   teeth_20 in root at 35.2 16 2  (box, OWNER)
+;   teeth_21 in root at 41.5 16 2  (box, OWNER)
+;   teeth_22 in root at 47.8 16 2  (box, OWNER)
+;   teeth_23 in root at 54.1 16 2  (box, OWNER)
+;   teeth_24 in root at 60.4 16 2  (box, OWNER)
+;   teeth_25 in root at 66.7 16 2  (box, OWNER)
+;   teeth_26 in root at 73 16 2  (box, OWNER)
+;   teeth_27 in root at 79.3 16 2  (box, OWNER)
+;   teeth_28 in root at 85.6 16 2  (box, OWNER)
+.pack Comb
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm spine_dz 3 OWNER "card a032"
+nm spine_sx 180 OWNER "card a032"
+nm spine_sy 12 OWNER "card a032"
+nm spine_sz 6 OWNER "card a032"
+nm teeth_01_dx -84.5 OWNER "card a032 row"
+nm teeth_01_dy 16 OWNER "card a032 row"
+nm teeth_01_dz 2 OWNER "card a032 row"
+nm teeth_01_sx 3 OWNER "card a032 row"
+nm teeth_01_sy 20 OWNER "card a032 row"
+nm teeth_01_sz 4 OWNER "card a032 row"
+nm teeth_02_dx -78.2 OWNER "card a032 row"
+nm teeth_02_dy 16 OWNER "card a032 row"
+nm teeth_02_dz 2 OWNER "card a032 row"
+nm teeth_02_sx 3 OWNER "card a032 row"
+nm teeth_02_sy 20 OWNER "card a032 row"
+nm teeth_02_sz 4 OWNER "card a032 row"
+nm teeth_03_dx -71.9 OWNER "card a032 row"
+nm teeth_03_dy 16 OWNER "card a032 row"
+nm teeth_03_dz 2 OWNER "card a032 row"
+nm teeth_03_sx 3 OWNER "card a032 row"
+nm teeth_03_sy 20 OWNER "card a032 row"
+nm teeth_03_sz 4 OWNER "card a032 row"
+nm teeth_04_dx -65.6 OWNER "card a032 row"
+nm teeth_04_dy 16 OWNER "card a032 row"
+nm teeth_04_dz 2 OWNER "card a032 row"
+nm teeth_04_sx 3 OWNER "card a032 row"
+nm teeth_04_sy 20 OWNER "card a032 row"
+nm teeth_04_sz 4 OWNER "card a032 row"
+nm teeth_05_dx -59.3 OWNER "card a032 row"
+nm teeth_05_dy 16 OWNER "card a032 row"
+nm teeth_05_dz 2 OWNER "card a032 row"
+nm teeth_05_sx 3 OWNER "card a032 row"
+nm teeth_05_sy 20 OWNER "card a032 row"
+nm teeth_05_sz 4 OWNER "card a032 row"
+nm teeth_06_dx -53 OWNER "card a032 row"
+nm teeth_06_dy 16 OWNER "card a032 row"
+nm teeth_06_dz 2 OWNER "card a032 row"
+nm teeth_06_sx 3 OWNER "card a032 row"
+nm teeth_06_sy 20 OWNER "card a032 row"
+nm teeth_06_sz 4 OWNER "card a032 row"
+nm teeth_07_dx -46.7 OWNER "card a032 row"
+nm teeth_07_dy 16 OWNER "card a032 row"
+nm teeth_07_dz 2 OWNER "card a032 row"
+nm teeth_07_sx 3 OWNER "card a032 row"
+nm teeth_07_sy 20 OWNER "card a032 row"
+nm teeth_07_sz 4 OWNER "card a032 row"
+nm teeth_08_dx -40.4 OWNER "card a032 row"
+nm teeth_08_dy 16 OWNER "card a032 row"
+nm teeth_08_dz 2 OWNER "card a032 row"
+nm teeth_08_sx 3 OWNER "card a032 row"
+nm teeth_08_sy 20 OWNER "card a032 row"
+nm teeth_08_sz 4 OWNER "card a032 row"
+nm teeth_09_dx -34.1 OWNER "card a032 row"
+nm teeth_09_dy 16 OWNER "card a032 row"
+nm teeth_09_dz 2 OWNER "card a032 row"
+nm teeth_09_sx 3 OWNER "card a032 row"
+nm teeth_09_sy 20 OWNER "card a032 row"
+nm teeth_09_sz 4 OWNER "card a032 row"
+nm teeth_10_dx -27.8 OWNER "card a032 row"
+nm teeth_10_dy 16 OWNER "card a032 row"
+nm teeth_10_dz 2 OWNER "card a032 row"
+nm teeth_10_sx 3 OWNER "card a032 row"
+nm teeth_10_sy 20 OWNER "card a032 row"
+nm teeth_10_sz 4 OWNER "card a032 row"
+nm teeth_11_dx -21.5 OWNER "card a032 row"
+nm teeth_11_dy 16 OWNER "card a032 row"
+nm teeth_11_dz 2 OWNER "card a032 row"
+nm teeth_11_sx 3 OWNER "card a032 row"
+nm teeth_11_sy 20 OWNER "card a032 row"
+nm teeth_11_sz 4 OWNER "card a032 row"
+nm teeth_12_dx -15.2 OWNER "card a032 row"
+nm teeth_12_dy 16 OWNER "card a032 row"
+nm teeth_12_dz 2 OWNER "card a032 row"
+nm teeth_12_sx 3 OWNER "card a032 row"
+nm teeth_12_sy 20 OWNER "card a032 row"
+nm teeth_12_sz 4 OWNER "card a032 row"
+nm teeth_13_dx -8.9 OWNER "card a032 row"
+nm teeth_13_dy 16 OWNER "card a032 row"
+nm teeth_13_dz 2 OWNER "card a032 row"
+nm teeth_13_sx 3 OWNER "card a032 row"
+nm teeth_13_sy 20 OWNER "card a032 row"
+nm teeth_13_sz 4 OWNER "card a032 row"
+nm teeth_14_dx -2.6 OWNER "card a032 row"
+nm teeth_14_dy 16 OWNER "card a032 row"
+nm teeth_14_dz 2 OWNER "card a032 row"
+nm teeth_14_sx 3 OWNER "card a032 row"
+nm teeth_14_sy 20 OWNER "card a032 row"
+nm teeth_14_sz 4 OWNER "card a032 row"
+nm teeth_15_dx 3.7 OWNER "card a032 row"
+nm teeth_15_dy 16 OWNER "card a032 row"
+nm teeth_15_dz 2 OWNER "card a032 row"
+nm teeth_15_sx 3 OWNER "card a032 row"
+nm teeth_15_sy 20 OWNER "card a032 row"
+nm teeth_15_sz 4 OWNER "card a032 row"
+nm teeth_16_dx 10 OWNER "card a032 row"
+nm teeth_16_dy 16 OWNER "card a032 row"
+nm teeth_16_dz 2 OWNER "card a032 row"
+nm teeth_16_sx 3 OWNER "card a032 row"
+nm teeth_16_sy 20 OWNER "card a032 row"
+nm teeth_16_sz 4 OWNER "card a032 row"
+nm teeth_17_dx 16.3 OWNER "card a032 row"
+nm teeth_17_dy 16 OWNER "card a032 row"
+nm teeth_17_dz 2 OWNER "card a032 row"
+nm teeth_17_sx 3 OWNER "card a032 row"
+nm teeth_17_sy 20 OWNER "card a032 row"
+nm teeth_17_sz 4 OWNER "card a032 row"
+nm teeth_18_dx 22.6 OWNER "card a032 row"
+nm teeth_18_dy 16 OWNER "card a032 row"
+nm teeth_18_dz 2 OWNER "card a032 row"
+nm teeth_18_sx 3 OWNER "card a032 row"
+nm teeth_18_sy 20 OWNER "card a032 row"
+nm teeth_18_sz 4 OWNER "card a032 row"
+nm teeth_19_dx 28.9 OWNER "card a032 row"
+nm teeth_19_dy 16 OWNER "card a032 row"
+nm teeth_19_dz 2 OWNER "card a032 row"
+nm teeth_19_sx 3 OWNER "card a032 row"
+nm teeth_19_sy 20 OWNER "card a032 row"
+nm teeth_19_sz 4 OWNER "card a032 row"
+nm teeth_20_dx 35.2 OWNER "card a032 row"
+nm teeth_20_dy 16 OWNER "card a032 row"
+nm teeth_20_dz 2 OWNER "card a032 row"
+nm teeth_20_sx 3 OWNER "card a032 row"
+nm teeth_20_sy 20 OWNER "card a032 row"
+nm teeth_20_sz 4 OWNER "card a032 row"
+nm teeth_21_dx 41.5 OWNER "card a032 row"
+nm teeth_21_dy 16 OWNER "card a032 row"
+nm teeth_21_dz 2 OWNER "card a032 row"
+nm teeth_21_sx 3 OWNER "card a032 row"
+nm teeth_21_sy 20 OWNER "card a032 row"
+nm teeth_21_sz 4 OWNER "card a032 row"
+nm teeth_22_dx 47.8 OWNER "card a032 row"
+nm teeth_22_dy 16 OWNER "card a032 row"
+nm teeth_22_dz 2 OWNER "card a032 row"
+nm teeth_22_sx 3 OWNER "card a032 row"
+nm teeth_22_sy 20 OWNER "card a032 row"
+nm teeth_22_sz 4 OWNER "card a032 row"
+nm teeth_23_dx 54.1 OWNER "card a032 row"
+nm teeth_23_dy 16 OWNER "card a032 row"
+nm teeth_23_dz 2 OWNER "card a032 row"
+nm teeth_23_sx 3 OWNER "card a032 row"
+nm teeth_23_sy 20 OWNER "card a032 row"
+nm teeth_23_sz 4 OWNER "card a032 row"
+nm teeth_24_dx 60.4 OWNER "card a032 row"
+nm teeth_24_dy 16 OWNER "card a032 row"
+nm teeth_24_dz 2 OWNER "card a032 row"
+nm teeth_24_sx 3 OWNER "card a032 row"
+nm teeth_24_sy 20 OWNER "card a032 row"
+nm teeth_24_sz 4 OWNER "card a032 row"
+nm teeth_25_dx 66.7 OWNER "card a032 row"
+nm teeth_25_dy 16 OWNER "card a032 row"
+nm teeth_25_dz 2 OWNER "card a032 row"
+nm teeth_25_sx 3 OWNER "card a032 row"
+nm teeth_25_sy 20 OWNER "card a032 row"
+nm teeth_25_sz 4 OWNER "card a032 row"
+nm teeth_26_dx 73 OWNER "card a032 row"
+nm teeth_26_dy 16 OWNER "card a032 row"
+nm teeth_26_dz 2 OWNER "card a032 row"
+nm teeth_26_sx 3 OWNER "card a032 row"
+nm teeth_26_sy 20 OWNER "card a032 row"
+nm teeth_26_sz 4 OWNER "card a032 row"
+nm teeth_27_dx 79.3 OWNER "card a032 row"
+nm teeth_27_dy 16 OWNER "card a032 row"
+nm teeth_27_dz 2 OWNER "card a032 row"
+nm teeth_27_sx 3 OWNER "card a032 row"
+nm teeth_27_sy 20 OWNER "card a032 row"
+nm teeth_27_sz 4 OWNER "card a032 row"
+nm teeth_28_dx 85.6 OWNER "card a032 row"
+nm teeth_28_dy 16 OWNER "card a032 row"
+nm teeth_28_dz 2 OWNER "card a032 row"
+nm teeth_28_sx 3 OWNER "card a032 row"
+nm teeth_28_sy 20 OWNER "card a032 row"
+nm teeth_28_sz 4 OWNER "card a032 row"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_spine zero zero spine_dz 0 0 1
+fr f_teeth_01 teeth_01_dx teeth_01_dy teeth_01_dz 0 0 1
+fr f_teeth_02 teeth_02_dx teeth_02_dy teeth_02_dz 0 0 1
+fr f_teeth_03 teeth_03_dx teeth_03_dy teeth_03_dz 0 0 1
+fr f_teeth_04 teeth_04_dx teeth_04_dy teeth_04_dz 0 0 1
+fr f_teeth_05 teeth_05_dx teeth_05_dy teeth_05_dz 0 0 1
+fr f_teeth_06 teeth_06_dx teeth_06_dy teeth_06_dz 0 0 1
+fr f_teeth_07 teeth_07_dx teeth_07_dy teeth_07_dz 0 0 1
+fr f_teeth_08 teeth_08_dx teeth_08_dy teeth_08_dz 0 0 1
+fr f_teeth_09 teeth_09_dx teeth_09_dy teeth_09_dz 0 0 1
+fr f_teeth_10 teeth_10_dx teeth_10_dy teeth_10_dz 0 0 1
+fr f_teeth_11 teeth_11_dx teeth_11_dy teeth_11_dz 0 0 1
+fr f_teeth_12 teeth_12_dx teeth_12_dy teeth_12_dz 0 0 1
+fr f_teeth_13 teeth_13_dx teeth_13_dy teeth_13_dz 0 0 1
+fr f_teeth_14 teeth_14_dx teeth_14_dy teeth_14_dz 0 0 1
+fr f_teeth_15 teeth_15_dx teeth_15_dy teeth_15_dz 0 0 1
+fr f_teeth_16 teeth_16_dx teeth_16_dy teeth_16_dz 0 0 1
+fr f_teeth_17 teeth_17_dx teeth_17_dy teeth_17_dz 0 0 1
+fr f_teeth_18 teeth_18_dx teeth_18_dy teeth_18_dz 0 0 1
+fr f_teeth_19 teeth_19_dx teeth_19_dy teeth_19_dz 0 0 1
+fr f_teeth_20 teeth_20_dx teeth_20_dy teeth_20_dz 0 0 1
+fr f_teeth_21 teeth_21_dx teeth_21_dy teeth_21_dz 0 0 1
+fr f_teeth_22 teeth_22_dx teeth_22_dy teeth_22_dz 0 0 1
+fr f_teeth_23 teeth_23_dx teeth_23_dy teeth_23_dz 0 0 1
+fr f_teeth_24 teeth_24_dx teeth_24_dy teeth_24_dz 0 0 1
+fr f_teeth_25 teeth_25_dx teeth_25_dy teeth_25_dz 0 0 1
+fr f_teeth_26 teeth_26_dx teeth_26_dy teeth_26_dz 0 0 1
+fr f_teeth_27 teeth_27_dx teeth_27_dy teeth_27_dz 0 0 1
+fr f_teeth_28 teeth_28_dx teeth_28_dy teeth_28_dz 0 0 1
+.part
+bx spine 1 spine_sx spine_sy spine_sz
+bx teeth_01 1 teeth_01_sx teeth_01_sy teeth_01_sz
+bx teeth_02 1 teeth_02_sx teeth_02_sy teeth_02_sz
+bx teeth_03 1 teeth_03_sx teeth_03_sy teeth_03_sz
+bx teeth_04 1 teeth_04_sx teeth_04_sy teeth_04_sz
+bx teeth_05 1 teeth_05_sx teeth_05_sy teeth_05_sz
+bx teeth_06 1 teeth_06_sx teeth_06_sy teeth_06_sz
+bx teeth_07 1 teeth_07_sx teeth_07_sy teeth_07_sz
+bx teeth_08 1 teeth_08_sx teeth_08_sy teeth_08_sz
+bx teeth_09 1 teeth_09_sx teeth_09_sy teeth_09_sz
+bx teeth_10 1 teeth_10_sx teeth_10_sy teeth_10_sz
+bx teeth_11 1 teeth_11_sx teeth_11_sy teeth_11_sz
+bx teeth_12 1 teeth_12_sx teeth_12_sy teeth_12_sz
+bx teeth_13 1 teeth_13_sx teeth_13_sy teeth_13_sz
+bx teeth_14 1 teeth_14_sx teeth_14_sy teeth_14_sz
+bx teeth_15 1 teeth_15_sx teeth_15_sy teeth_15_sz
+bx teeth_16 1 teeth_16_sx teeth_16_sy teeth_16_sz
+bx teeth_17 1 teeth_17_sx teeth_17_sy teeth_17_sz
+bx teeth_18 1 teeth_18_sx teeth_18_sy teeth_18_sz
+bx teeth_19 1 teeth_19_sx teeth_19_sy teeth_19_sz
+bx teeth_20 1 teeth_20_sx teeth_20_sy teeth_20_sz
+bx teeth_21 1 teeth_21_sx teeth_21_sy teeth_21_sz
+bx teeth_22 1 teeth_22_sx teeth_22_sy teeth_22_sz
+bx teeth_23 1 teeth_23_sx teeth_23_sy teeth_23_sz
+bx teeth_24 1 teeth_24_sx teeth_24_sy teeth_24_sz
+bx teeth_25 1 teeth_25_sx teeth_25_sy teeth_25_sz
+bx teeth_26 1 teeth_26_sx teeth_26_sy teeth_26_sz
+bx teeth_27 1 teeth_27_sx teeth_27_sy teeth_27_sz
+bx teeth_28 1 teeth_28_sx teeth_28_sy teeth_28_sz
+at spine f_spine
+at teeth_01 f_teeth_01
+at teeth_02 f_teeth_02
+at teeth_03 f_teeth_03
+at teeth_04 f_teeth_04
+at teeth_05 f_teeth_05
+at teeth_06 f_teeth_06
+at teeth_07 f_teeth_07
+at teeth_08 f_teeth_08
+at teeth_09 f_teeth_09
+at teeth_10 f_teeth_10
+at teeth_11 f_teeth_11
+at teeth_12 f_teeth_12
+at teeth_13 f_teeth_13
+at teeth_14 f_teeth_14
+at teeth_15 f_teeth_15
+at teeth_16 f_teeth_16
+at teeth_17 f_teeth_17
+at teeth_18 f_teeth_18
+at teeth_19 f_teeth_19
+at teeth_20 f_teeth_20
+at teeth_21 f_teeth_21
+at teeth_22 f_teeth_22
+at teeth_23 f_teeth_23
+at teeth_24 f_teeth_24
+at teeth_25 f_teeth_25
+at teeth_26 f_teeth_26
+at teeth_27 f_teeth_27
+at teeth_28 f_teeth_28
+.joint
+.proof
+.end

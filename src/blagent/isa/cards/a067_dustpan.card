@@ -1,0 +1,7 @@
+id: a067
+name: dustpan_pink
+cls: dustpan
+recipe: parts
+slots: pan | handle
+example: box pan at 0 0 50 size 300 250 90 OWNER "pink dustpan with a standing handle: pan 300 wide, 250 deep, 90 tall on its edge, handle at the back, base at z 0" ; stick handle at -150 -125 50 tilt -0.5 -0.5 0.707 r 8 len 40 STANDARD "the handle stem, 8 radius, tilts back 45 degrees from the pan"
+gates: parts 2 | bounds 300 250 100

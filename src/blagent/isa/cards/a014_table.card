@@ -1,0 +1,7 @@
+id: a014
+name: table_wood_plain_750
+cls: table
+recipe: table
+slots: top | leg | inset
+example: top 600 400 25 leg 35 35 725 inset 30 OWNER "wash table 600 by 400 by 750, four wooden legs, a pale cloth skirt hangs over the front" leg 35 STANDARD
+gates: parts 5 | bounds 600 400 750

@@ -1,7 +1,0 @@
-id: a033
-name: scraper_plastic_mauve_100
-cls: scraper
-recipe: parts
-slots: blade | handle
-example: box blade at 0 0 2 size 100 70 4 OWNER "scraper blade 100 by 70" ; box handle at 0 -35 10 size 40 40 12 STANDARD "handle"
-gates: parts 2 | bounds 100 90 16

@@ -1,7 +1,0 @@
-id: a039
-name: cloth_cotton_redprint_small_400
-cls: cloth
-recipe: box
-slots: size
-example: size 400 10 400 OWNER "redprint: a hanging plane at rest, drape at layout"
-gates: parts 1 | bounds 400 10 400

@@ -1,0 +1,39 @@
+; Test -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   test = t
+;   t = revolve
+; Q3/Q4 residences:
+;   t in root at 0 0 0  (revolve, OWNER)
+.pack Test
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm t_p1z 4 OWNER "card zz_plate_like"
+nm t_p2r 60 OWNER "card zz_plate_like"
+nm t_p2z 4 OWNER "card zz_plate_like"
+nm t_p3r 70 OWNER "card zz_plate_like"
+nm t_p4r 100 OWNER "card zz_plate_like"
+nm t_p4z 18 OWNER "card zz_plate_like"
+nm t_p5r 110 OWNER "card zz_plate_like"
+nm t_p5z 20 OWNER "card zz_plate_like"
+nm t_p6r 108 OWNER "card zz_plate_like"
+nm t_p6z 20 OWNER "card zz_plate_like"
+nm t_p7r 98 OWNER "card zz_plate_like"
+nm t_p7z 6 OWNER "card zz_plate_like"
+nm t_p8z 6 OWNER "card zz_plate_like"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_t zero zero zero 0 0 1
+.part
+rv t 1 8 zero t_p1z t_p2r t_p2z t_p3r zero t_p4r t_p4z t_p5r t_p5z t_p6r t_p6z t_p7r t_p7z zero t_p8z
+at t f_t
+.joint
+.proof
+.end

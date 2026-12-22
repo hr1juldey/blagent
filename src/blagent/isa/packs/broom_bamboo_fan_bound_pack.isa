@@ -1,0 +1,518 @@
+; Broom -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   broom = handle + binding + bristles_01 + bristles_02 + bristles_03 + bristles_04 + bristles_05 + bristles_06 + bristles_07 + bristles_08 + bristles_09 + bristles_10 + bristles_11 + bristles_12 + bristles_13 + bristles_14 + bristles_15 + bristles_16 + bristles_17 + bristles_18 + bristles_19 + bristles_20 + bristles_21 + bristles_22 + bristles_23 + bristles_24 + bristles_25 + bristles_26 + bristles_27 + bristles_28 + bristles_29 + bristles_30 + bristles_31 + bristles_32 + bristles_33 + bristles_34 + bristles_35 + bristles_36 + bristles_37 + bristles_38 + bristles_39 + bristles_40
+;   handle = revolve
+;   binding = revolve
+;   bristles_01 = revolve
+;   bristles_02 = revolve
+;   bristles_03 = revolve
+;   bristles_04 = revolve
+;   bristles_05 = revolve
+;   bristles_06 = revolve
+;   bristles_07 = revolve
+;   bristles_08 = revolve
+;   bristles_09 = revolve
+;   bristles_10 = revolve
+;   bristles_11 = revolve
+;   bristles_12 = revolve
+;   bristles_13 = revolve
+;   bristles_14 = revolve
+;   bristles_15 = revolve
+;   bristles_16 = revolve
+;   bristles_17 = revolve
+;   bristles_18 = revolve
+;   bristles_19 = revolve
+;   bristles_20 = revolve
+;   bristles_21 = revolve
+;   bristles_22 = revolve
+;   bristles_23 = revolve
+;   bristles_24 = revolve
+;   bristles_25 = revolve
+;   bristles_26 = revolve
+;   bristles_27 = revolve
+;   bristles_28 = revolve
+;   bristles_29 = revolve
+;   bristles_30 = revolve
+;   bristles_31 = revolve
+;   bristles_32 = revolve
+;   bristles_33 = revolve
+;   bristles_34 = revolve
+;   bristles_35 = revolve
+;   bristles_36 = revolve
+;   bristles_37 = revolve
+;   bristles_38 = revolve
+;   bristles_39 = revolve
+;   bristles_40 = revolve
+; Q3/Q4 residences:
+;   handle in root at 0 0 0  (revolve, STANDARD)
+;   binding in root at 0 0 300  (revolve, OWNER)
+;   bristles_01 in root at 20 0 360  (revolve, STANDARD)
+;   bristles_02 in root at 19.754 3.129 360  (revolve, STANDARD)
+;   bristles_03 in root at 19.021 6.18 360  (revolve, STANDARD)
+;   bristles_04 in root at 17.82 9.08 360  (revolve, STANDARD)
+;   bristles_05 in root at 16.18 11.756 360  (revolve, STANDARD)
+;   bristles_06 in root at 14.142 14.142 360  (revolve, STANDARD)
+;   bristles_07 in root at 11.756 16.18 360  (revolve, STANDARD)
+;   bristles_08 in root at 9.08 17.82 360  (revolve, STANDARD)
+;   bristles_09 in root at 6.18 19.021 360  (revolve, STANDARD)
+;   bristles_10 in root at 3.129 19.754 360  (revolve, STANDARD)
+;   bristles_11 in root at 0 20 360  (revolve, STANDARD)
+;   bristles_12 in root at -3.129 19.754 360  (revolve, STANDARD)
+;   bristles_13 in root at -6.18 19.021 360  (revolve, STANDARD)
+;   bristles_14 in root at -9.08 17.82 360  (revolve, STANDARD)
+;   bristles_15 in root at -11.756 16.18 360  (revolve, STANDARD)
+;   bristles_16 in root at -14.142 14.142 360  (revolve, STANDARD)
+;   bristles_17 in root at -16.18 11.756 360  (revolve, STANDARD)
+;   bristles_18 in root at -17.82 9.08 360  (revolve, STANDARD)
+;   bristles_19 in root at -19.021 6.18 360  (revolve, STANDARD)
+;   bristles_20 in root at -19.754 3.129 360  (revolve, STANDARD)
+;   bristles_21 in root at -20 0 360  (revolve, STANDARD)
+;   bristles_22 in root at -19.754 -3.129 360  (revolve, STANDARD)
+;   bristles_23 in root at -19.021 -6.18 360  (revolve, STANDARD)
+;   bristles_24 in root at -17.82 -9.08 360  (revolve, STANDARD)
+;   bristles_25 in root at -16.18 -11.756 360  (revolve, STANDARD)
+;   bristles_26 in root at -14.142 -14.142 360  (revolve, STANDARD)
+;   bristles_27 in root at -11.756 -16.18 360  (revolve, STANDARD)
+;   bristles_28 in root at -9.08 -17.82 360  (revolve, STANDARD)
+;   bristles_29 in root at -6.18 -19.021 360  (revolve, STANDARD)
+;   bristles_30 in root at -3.129 -19.754 360  (revolve, STANDARD)
+;   bristles_31 in root at 0 -20 360  (revolve, STANDARD)
+;   bristles_32 in root at 3.129 -19.754 360  (revolve, STANDARD)
+;   bristles_33 in root at 6.18 -19.021 360  (revolve, STANDARD)
+;   bristles_34 in root at 9.08 -17.82 360  (revolve, STANDARD)
+;   bristles_35 in root at 11.756 -16.18 360  (revolve, STANDARD)
+;   bristles_36 in root at 14.142 -14.142 360  (revolve, STANDARD)
+;   bristles_37 in root at 16.18 -11.756 360  (revolve, STANDARD)
+;   bristles_38 in root at 17.82 -9.08 360  (revolve, STANDARD)
+;   bristles_39 in root at 19.021 -6.18 360  (revolve, STANDARD)
+;   bristles_40 in root at 19.754 -3.129 360  (revolve, STANDARD)
+.pack Broom
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm handle_p2r 15 STANDARD "stick"
+nm handle_p3r 15 STANDARD "stick"
+nm handle_p3z 300 STANDARD "stick"
+nm handle_p4z 300 STANDARD "stick"
+nm binding_dz 300 OWNER "card a031"
+nm binding_p2r 20 OWNER "card a031"
+nm binding_p3r 20 OWNER "card a031"
+nm binding_p3z 60 OWNER "card a031"
+nm binding_p4r 20 OWNER "card a031"
+nm binding_p4z 60 OWNER "card a031"
+nm binding_p5z 60 OWNER "card a031"
+nm bristles_01_dx 20 STANDARD "fan stick"
+nm bristles_01_dz 360 STANDARD "fan stick"
+nm bristles_01_p2r 1.5 STANDARD "fan stick"
+nm bristles_01_p3r 1.5 STANDARD "fan stick"
+nm bristles_01_p3z 657.647 STANDARD "fan stick"
+nm bristles_01_p4z 657.647 STANDARD "fan stick"
+nm bristles_02_dx 19.754 STANDARD "fan stick"
+nm bristles_02_dy 3.129 STANDARD "fan stick"
+nm bristles_02_dz 360 STANDARD "fan stick"
+nm bristles_02_p2r 1.5 STANDARD "fan stick"
+nm bristles_02_p3r 1.5 STANDARD "fan stick"
+nm bristles_02_p3z 657.647 STANDARD "fan stick"
+nm bristles_02_p4z 657.647 STANDARD "fan stick"
+nm bristles_03_dx 19.021 STANDARD "fan stick"
+nm bristles_03_dy 6.18 STANDARD "fan stick"
+nm bristles_03_dz 360 STANDARD "fan stick"
+nm bristles_03_p2r 1.5 STANDARD "fan stick"
+nm bristles_03_p3r 1.5 STANDARD "fan stick"
+nm bristles_03_p3z 657.647 STANDARD "fan stick"
+nm bristles_03_p4z 657.647 STANDARD "fan stick"
+nm bristles_04_dx 17.82 STANDARD "fan stick"
+nm bristles_04_dy 9.08 STANDARD "fan stick"
+nm bristles_04_dz 360 STANDARD "fan stick"
+nm bristles_04_p2r 1.5 STANDARD "fan stick"
+nm bristles_04_p3r 1.5 STANDARD "fan stick"
+nm bristles_04_p3z 657.647 STANDARD "fan stick"
+nm bristles_04_p4z 657.647 STANDARD "fan stick"
+nm bristles_05_dx 16.18 STANDARD "fan stick"
+nm bristles_05_dy 11.756 STANDARD "fan stick"
+nm bristles_05_dz 360 STANDARD "fan stick"
+nm bristles_05_p2r 1.5 STANDARD "fan stick"
+nm bristles_05_p3r 1.5 STANDARD "fan stick"
+nm bristles_05_p3z 657.647 STANDARD "fan stick"
+nm bristles_05_p4z 657.647 STANDARD "fan stick"
+nm bristles_06_dx 14.142 STANDARD "fan stick"
+nm bristles_06_dy 14.142 STANDARD "fan stick"
+nm bristles_06_dz 360 STANDARD "fan stick"
+nm bristles_06_p2r 1.5 STANDARD "fan stick"
+nm bristles_06_p3r 1.5 STANDARD "fan stick"
+nm bristles_06_p3z 657.647 STANDARD "fan stick"
+nm bristles_06_p4z 657.647 STANDARD "fan stick"
+nm bristles_07_dx 11.756 STANDARD "fan stick"
+nm bristles_07_dy 16.18 STANDARD "fan stick"
+nm bristles_07_dz 360 STANDARD "fan stick"
+nm bristles_07_p2r 1.5 STANDARD "fan stick"
+nm bristles_07_p3r 1.5 STANDARD "fan stick"
+nm bristles_07_p3z 657.647 STANDARD "fan stick"
+nm bristles_07_p4z 657.647 STANDARD "fan stick"
+nm bristles_08_dx 9.08 STANDARD "fan stick"
+nm bristles_08_dy 17.82 STANDARD "fan stick"
+nm bristles_08_dz 360 STANDARD "fan stick"
+nm bristles_08_p2r 1.5 STANDARD "fan stick"
+nm bristles_08_p3r 1.5 STANDARD "fan stick"
+nm bristles_08_p3z 657.647 STANDARD "fan stick"
+nm bristles_08_p4z 657.647 STANDARD "fan stick"
+nm bristles_09_dx 6.18 STANDARD "fan stick"
+nm bristles_09_dy 19.021 STANDARD "fan stick"
+nm bristles_09_dz 360 STANDARD "fan stick"
+nm bristles_09_p2r 1.5 STANDARD "fan stick"
+nm bristles_09_p3r 1.5 STANDARD "fan stick"
+nm bristles_09_p3z 657.647 STANDARD "fan stick"
+nm bristles_09_p4z 657.647 STANDARD "fan stick"
+nm bristles_10_dx 3.129 STANDARD "fan stick"
+nm bristles_10_dy 19.754 STANDARD "fan stick"
+nm bristles_10_dz 360 STANDARD "fan stick"
+nm bristles_10_p2r 1.5 STANDARD "fan stick"
+nm bristles_10_p3r 1.5 STANDARD "fan stick"
+nm bristles_10_p3z 657.647 STANDARD "fan stick"
+nm bristles_10_p4z 657.647 STANDARD "fan stick"
+nm bristles_11_dy 20 STANDARD "fan stick"
+nm bristles_11_dz 360 STANDARD "fan stick"
+nm bristles_11_p2r 1.5 STANDARD "fan stick"
+nm bristles_11_p3r 1.5 STANDARD "fan stick"
+nm bristles_11_p3z 657.647 STANDARD "fan stick"
+nm bristles_11_p4z 657.647 STANDARD "fan stick"
+nm bristles_12_dx -3.129 STANDARD "fan stick"
+nm bristles_12_dy 19.754 STANDARD "fan stick"
+nm bristles_12_dz 360 STANDARD "fan stick"
+nm bristles_12_p2r 1.5 STANDARD "fan stick"
+nm bristles_12_p3r 1.5 STANDARD "fan stick"
+nm bristles_12_p3z 657.647 STANDARD "fan stick"
+nm bristles_12_p4z 657.647 STANDARD "fan stick"
+nm bristles_13_dx -6.18 STANDARD "fan stick"
+nm bristles_13_dy 19.021 STANDARD "fan stick"
+nm bristles_13_dz 360 STANDARD "fan stick"
+nm bristles_13_p2r 1.5 STANDARD "fan stick"
+nm bristles_13_p3r 1.5 STANDARD "fan stick"
+nm bristles_13_p3z 657.647 STANDARD "fan stick"
+nm bristles_13_p4z 657.647 STANDARD "fan stick"
+nm bristles_14_dx -9.08 STANDARD "fan stick"
+nm bristles_14_dy 17.82 STANDARD "fan stick"
+nm bristles_14_dz 360 STANDARD "fan stick"
+nm bristles_14_p2r 1.5 STANDARD "fan stick"
+nm bristles_14_p3r 1.5 STANDARD "fan stick"
+nm bristles_14_p3z 657.647 STANDARD "fan stick"
+nm bristles_14_p4z 657.647 STANDARD "fan stick"
+nm bristles_15_dx -11.756 STANDARD "fan stick"
+nm bristles_15_dy 16.18 STANDARD "fan stick"
+nm bristles_15_dz 360 STANDARD "fan stick"
+nm bristles_15_p2r 1.5 STANDARD "fan stick"
+nm bristles_15_p3r 1.5 STANDARD "fan stick"
+nm bristles_15_p3z 657.647 STANDARD "fan stick"
+nm bristles_15_p4z 657.647 STANDARD "fan stick"
+nm bristles_16_dx -14.142 STANDARD "fan stick"
+nm bristles_16_dy 14.142 STANDARD "fan stick"
+nm bristles_16_dz 360 STANDARD "fan stick"
+nm bristles_16_p2r 1.5 STANDARD "fan stick"
+nm bristles_16_p3r 1.5 STANDARD "fan stick"
+nm bristles_16_p3z 657.647 STANDARD "fan stick"
+nm bristles_16_p4z 657.647 STANDARD "fan stick"
+nm bristles_17_dx -16.18 STANDARD "fan stick"
+nm bristles_17_dy 11.756 STANDARD "fan stick"
+nm bristles_17_dz 360 STANDARD "fan stick"
+nm bristles_17_p2r 1.5 STANDARD "fan stick"
+nm bristles_17_p3r 1.5 STANDARD "fan stick"
+nm bristles_17_p3z 657.647 STANDARD "fan stick"
+nm bristles_17_p4z 657.647 STANDARD "fan stick"
+nm bristles_18_dx -17.82 STANDARD "fan stick"
+nm bristles_18_dy 9.08 STANDARD "fan stick"
+nm bristles_18_dz 360 STANDARD "fan stick"
+nm bristles_18_p2r 1.5 STANDARD "fan stick"
+nm bristles_18_p3r 1.5 STANDARD "fan stick"
+nm bristles_18_p3z 657.647 STANDARD "fan stick"
+nm bristles_18_p4z 657.647 STANDARD "fan stick"
+nm bristles_19_dx -19.021 STANDARD "fan stick"
+nm bristles_19_dy 6.18 STANDARD "fan stick"
+nm bristles_19_dz 360 STANDARD "fan stick"
+nm bristles_19_p2r 1.5 STANDARD "fan stick"
+nm bristles_19_p3r 1.5 STANDARD "fan stick"
+nm bristles_19_p3z 657.647 STANDARD "fan stick"
+nm bristles_19_p4z 657.647 STANDARD "fan stick"
+nm bristles_20_dx -19.754 STANDARD "fan stick"
+nm bristles_20_dy 3.129 STANDARD "fan stick"
+nm bristles_20_dz 360 STANDARD "fan stick"
+nm bristles_20_p2r 1.5 STANDARD "fan stick"
+nm bristles_20_p3r 1.5 STANDARD "fan stick"
+nm bristles_20_p3z 657.647 STANDARD "fan stick"
+nm bristles_20_p4z 657.647 STANDARD "fan stick"
+nm bristles_21_dx -20 STANDARD "fan stick"
+nm bristles_21_dz 360 STANDARD "fan stick"
+nm bristles_21_p2r 1.5 STANDARD "fan stick"
+nm bristles_21_p3r 1.5 STANDARD "fan stick"
+nm bristles_21_p3z 657.647 STANDARD "fan stick"
+nm bristles_21_p4z 657.647 STANDARD "fan stick"
+nm bristles_22_dx -19.754 STANDARD "fan stick"
+nm bristles_22_dy -3.129 STANDARD "fan stick"
+nm bristles_22_dz 360 STANDARD "fan stick"
+nm bristles_22_p2r 1.5 STANDARD "fan stick"
+nm bristles_22_p3r 1.5 STANDARD "fan stick"
+nm bristles_22_p3z 657.647 STANDARD "fan stick"
+nm bristles_22_p4z 657.647 STANDARD "fan stick"
+nm bristles_23_dx -19.021 STANDARD "fan stick"
+nm bristles_23_dy -6.18 STANDARD "fan stick"
+nm bristles_23_dz 360 STANDARD "fan stick"
+nm bristles_23_p2r 1.5 STANDARD "fan stick"
+nm bristles_23_p3r 1.5 STANDARD "fan stick"
+nm bristles_23_p3z 657.647 STANDARD "fan stick"
+nm bristles_23_p4z 657.647 STANDARD "fan stick"
+nm bristles_24_dx -17.82 STANDARD "fan stick"
+nm bristles_24_dy -9.08 STANDARD "fan stick"
+nm bristles_24_dz 360 STANDARD "fan stick"
+nm bristles_24_p2r 1.5 STANDARD "fan stick"
+nm bristles_24_p3r 1.5 STANDARD "fan stick"
+nm bristles_24_p3z 657.647 STANDARD "fan stick"
+nm bristles_24_p4z 657.647 STANDARD "fan stick"
+nm bristles_25_dx -16.18 STANDARD "fan stick"
+nm bristles_25_dy -11.756 STANDARD "fan stick"
+nm bristles_25_dz 360 STANDARD "fan stick"
+nm bristles_25_p2r 1.5 STANDARD "fan stick"
+nm bristles_25_p3r 1.5 STANDARD "fan stick"
+nm bristles_25_p3z 657.647 STANDARD "fan stick"
+nm bristles_25_p4z 657.647 STANDARD "fan stick"
+nm bristles_26_dx -14.142 STANDARD "fan stick"
+nm bristles_26_dy -14.142 STANDARD "fan stick"
+nm bristles_26_dz 360 STANDARD "fan stick"
+nm bristles_26_p2r 1.5 STANDARD "fan stick"
+nm bristles_26_p3r 1.5 STANDARD "fan stick"
+nm bristles_26_p3z 657.647 STANDARD "fan stick"
+nm bristles_26_p4z 657.647 STANDARD "fan stick"
+nm bristles_27_dx -11.756 STANDARD "fan stick"
+nm bristles_27_dy -16.18 STANDARD "fan stick"
+nm bristles_27_dz 360 STANDARD "fan stick"
+nm bristles_27_p2r 1.5 STANDARD "fan stick"
+nm bristles_27_p3r 1.5 STANDARD "fan stick"
+nm bristles_27_p3z 657.647 STANDARD "fan stick"
+nm bristles_27_p4z 657.647 STANDARD "fan stick"
+nm bristles_28_dx -9.08 STANDARD "fan stick"
+nm bristles_28_dy -17.82 STANDARD "fan stick"
+nm bristles_28_dz 360 STANDARD "fan stick"
+nm bristles_28_p2r 1.5 STANDARD "fan stick"
+nm bristles_28_p3r 1.5 STANDARD "fan stick"
+nm bristles_28_p3z 657.647 STANDARD "fan stick"
+nm bristles_28_p4z 657.647 STANDARD "fan stick"
+nm bristles_29_dx -6.18 STANDARD "fan stick"
+nm bristles_29_dy -19.021 STANDARD "fan stick"
+nm bristles_29_dz 360 STANDARD "fan stick"
+nm bristles_29_p2r 1.5 STANDARD "fan stick"
+nm bristles_29_p3r 1.5 STANDARD "fan stick"
+nm bristles_29_p3z 657.647 STANDARD "fan stick"
+nm bristles_29_p4z 657.647 STANDARD "fan stick"
+nm bristles_30_dx -3.129 STANDARD "fan stick"
+nm bristles_30_dy -19.754 STANDARD "fan stick"
+nm bristles_30_dz 360 STANDARD "fan stick"
+nm bristles_30_p2r 1.5 STANDARD "fan stick"
+nm bristles_30_p3r 1.5 STANDARD "fan stick"
+nm bristles_30_p3z 657.647 STANDARD "fan stick"
+nm bristles_30_p4z 657.647 STANDARD "fan stick"
+nm bristles_31_dy -20 STANDARD "fan stick"
+nm bristles_31_dz 360 STANDARD "fan stick"
+nm bristles_31_p2r 1.5 STANDARD "fan stick"
+nm bristles_31_p3r 1.5 STANDARD "fan stick"
+nm bristles_31_p3z 657.647 STANDARD "fan stick"
+nm bristles_31_p4z 657.647 STANDARD "fan stick"
+nm bristles_32_dx 3.129 STANDARD "fan stick"
+nm bristles_32_dy -19.754 STANDARD "fan stick"
+nm bristles_32_dz 360 STANDARD "fan stick"
+nm bristles_32_p2r 1.5 STANDARD "fan stick"
+nm bristles_32_p3r 1.5 STANDARD "fan stick"
+nm bristles_32_p3z 657.647 STANDARD "fan stick"
+nm bristles_32_p4z 657.647 STANDARD "fan stick"
+nm bristles_33_dx 6.18 STANDARD "fan stick"
+nm bristles_33_dy -19.021 STANDARD "fan stick"
+nm bristles_33_dz 360 STANDARD "fan stick"
+nm bristles_33_p2r 1.5 STANDARD "fan stick"
+nm bristles_33_p3r 1.5 STANDARD "fan stick"
+nm bristles_33_p3z 657.647 STANDARD "fan stick"
+nm bristles_33_p4z 657.647 STANDARD "fan stick"
+nm bristles_34_dx 9.08 STANDARD "fan stick"
+nm bristles_34_dy -17.82 STANDARD "fan stick"
+nm bristles_34_dz 360 STANDARD "fan stick"
+nm bristles_34_p2r 1.5 STANDARD "fan stick"
+nm bristles_34_p3r 1.5 STANDARD "fan stick"
+nm bristles_34_p3z 657.647 STANDARD "fan stick"
+nm bristles_34_p4z 657.647 STANDARD "fan stick"
+nm bristles_35_dx 11.756 STANDARD "fan stick"
+nm bristles_35_dy -16.18 STANDARD "fan stick"
+nm bristles_35_dz 360 STANDARD "fan stick"
+nm bristles_35_p2r 1.5 STANDARD "fan stick"
+nm bristles_35_p3r 1.5 STANDARD "fan stick"
+nm bristles_35_p3z 657.647 STANDARD "fan stick"
+nm bristles_35_p4z 657.647 STANDARD "fan stick"
+nm bristles_36_dx 14.142 STANDARD "fan stick"
+nm bristles_36_dy -14.142 STANDARD "fan stick"
+nm bristles_36_dz 360 STANDARD "fan stick"
+nm bristles_36_p2r 1.5 STANDARD "fan stick"
+nm bristles_36_p3r 1.5 STANDARD "fan stick"
+nm bristles_36_p3z 657.647 STANDARD "fan stick"
+nm bristles_36_p4z 657.647 STANDARD "fan stick"
+nm bristles_37_dx 16.18 STANDARD "fan stick"
+nm bristles_37_dy -11.756 STANDARD "fan stick"
+nm bristles_37_dz 360 STANDARD "fan stick"
+nm bristles_37_p2r 1.5 STANDARD "fan stick"
+nm bristles_37_p3r 1.5 STANDARD "fan stick"
+nm bristles_37_p3z 657.647 STANDARD "fan stick"
+nm bristles_37_p4z 657.647 STANDARD "fan stick"
+nm bristles_38_dx 17.82 STANDARD "fan stick"
+nm bristles_38_dy -9.08 STANDARD "fan stick"
+nm bristles_38_dz 360 STANDARD "fan stick"
+nm bristles_38_p2r 1.5 STANDARD "fan stick"
+nm bristles_38_p3r 1.5 STANDARD "fan stick"
+nm bristles_38_p3z 657.647 STANDARD "fan stick"
+nm bristles_38_p4z 657.647 STANDARD "fan stick"
+nm bristles_39_dx 19.021 STANDARD "fan stick"
+nm bristles_39_dy -6.18 STANDARD "fan stick"
+nm bristles_39_dz 360 STANDARD "fan stick"
+nm bristles_39_p2r 1.5 STANDARD "fan stick"
+nm bristles_39_p3r 1.5 STANDARD "fan stick"
+nm bristles_39_p3z 657.647 STANDARD "fan stick"
+nm bristles_39_p4z 657.647 STANDARD "fan stick"
+nm bristles_40_dx 19.754 STANDARD "fan stick"
+nm bristles_40_dy -3.129 STANDARD "fan stick"
+nm bristles_40_dz 360 STANDARD "fan stick"
+nm bristles_40_p2r 1.5 STANDARD "fan stick"
+nm bristles_40_p3r 1.5 STANDARD "fan stick"
+nm bristles_40_p3z 657.647 STANDARD "fan stick"
+nm bristles_40_p4z 657.647 STANDARD "fan stick"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_handle zero zero zero 0 0 1
+fr f_binding zero zero binding_dz 0 0 1
+fr f_bristles_01 bristles_01_dx zero bristles_01_dz 0.152057 0 0.988372
+fr f_bristles_02 bristles_02_dx bristles_02_dy bristles_02_dz 0.150059 0.0240094 0.988386
+fr f_bristles_03 bristles_03_dx bristles_03_dy bristles_03_dz 0.145045 0.0470146 0.988307
+fr f_bristles_04 bristles_04_dx bristles_04_dy bristles_04_dz 0.135059 0.06903 0.98843
+fr f_bristles_05 bristles_05_dx bristles_05_dy bristles_05_dz 0.12305 0.0890359 0.988398
+fr f_bristles_06 bristles_06_dx bristles_06_dy bristles_06_dz 0.108029 0.108029 0.988261
+fr f_bristles_07 bristles_07_dx bristles_07_dy bristles_07_dz 0.0890359 0.12305 0.988398
+fr f_bristles_08 bristles_08_dx bristles_08_dy bristles_08_dz 0.06903 0.135059 0.98843
+fr f_bristles_09 bristles_09_dx bristles_09_dy bristles_09_dz 0.0470146 0.145045 0.988307
+fr f_bristles_10 bristles_10_dx bristles_10_dy bristles_10_dz 0.0240094 0.150059 0.988386
+fr f_bristles_11 zero bristles_11_dy bristles_11_dz 0 0.152057 0.988372
+fr f_bristles_12 bristles_12_dx bristles_12_dy bristles_12_dz -0.0240094 0.150059 0.988386
+fr f_bristles_13 bristles_13_dx bristles_13_dy bristles_13_dz -0.0470146 0.145045 0.988307
+fr f_bristles_14 bristles_14_dx bristles_14_dy bristles_14_dz -0.06903 0.135059 0.98843
+fr f_bristles_15 bristles_15_dx bristles_15_dy bristles_15_dz -0.0890359 0.12305 0.988398
+fr f_bristles_16 bristles_16_dx bristles_16_dy bristles_16_dz -0.108029 0.108029 0.988261
+fr f_bristles_17 bristles_17_dx bristles_17_dy bristles_17_dz -0.12305 0.0890359 0.988398
+fr f_bristles_18 bristles_18_dx bristles_18_dy bristles_18_dz -0.135059 0.06903 0.98843
+fr f_bristles_19 bristles_19_dx bristles_19_dy bristles_19_dz -0.145045 0.0470146 0.988307
+fr f_bristles_20 bristles_20_dx bristles_20_dy bristles_20_dz -0.150059 0.0240094 0.988386
+fr f_bristles_21 bristles_21_dx zero bristles_21_dz -0.152057 0 0.988372
+fr f_bristles_22 bristles_22_dx bristles_22_dy bristles_22_dz -0.150059 -0.0240094 0.988386
+fr f_bristles_23 bristles_23_dx bristles_23_dy bristles_23_dz -0.145045 -0.0470146 0.988307
+fr f_bristles_24 bristles_24_dx bristles_24_dy bristles_24_dz -0.135059 -0.06903 0.98843
+fr f_bristles_25 bristles_25_dx bristles_25_dy bristles_25_dz -0.12305 -0.0890359 0.988398
+fr f_bristles_26 bristles_26_dx bristles_26_dy bristles_26_dz -0.108029 -0.108029 0.988261
+fr f_bristles_27 bristles_27_dx bristles_27_dy bristles_27_dz -0.0890359 -0.12305 0.988398
+fr f_bristles_28 bristles_28_dx bristles_28_dy bristles_28_dz -0.06903 -0.135059 0.98843
+fr f_bristles_29 bristles_29_dx bristles_29_dy bristles_29_dz -0.0470146 -0.145045 0.988307
+fr f_bristles_30 bristles_30_dx bristles_30_dy bristles_30_dz -0.0240094 -0.150059 0.988386
+fr f_bristles_31 zero bristles_31_dy bristles_31_dz 0 -0.152057 0.988372
+fr f_bristles_32 bristles_32_dx bristles_32_dy bristles_32_dz 0.0240094 -0.150059 0.988386
+fr f_bristles_33 bristles_33_dx bristles_33_dy bristles_33_dz 0.0470146 -0.145045 0.988307
+fr f_bristles_34 bristles_34_dx bristles_34_dy bristles_34_dz 0.06903 -0.135059 0.98843
+fr f_bristles_35 bristles_35_dx bristles_35_dy bristles_35_dz 0.0890359 -0.12305 0.988398
+fr f_bristles_36 bristles_36_dx bristles_36_dy bristles_36_dz 0.108029 -0.108029 0.988261
+fr f_bristles_37 bristles_37_dx bristles_37_dy bristles_37_dz 0.12305 -0.0890359 0.988398
+fr f_bristles_38 bristles_38_dx bristles_38_dy bristles_38_dz 0.135059 -0.06903 0.98843
+fr f_bristles_39 bristles_39_dx bristles_39_dy bristles_39_dz 0.145045 -0.0470146 0.988307
+fr f_bristles_40 bristles_40_dx bristles_40_dy bristles_40_dz 0.150059 -0.0240094 0.988386
+.part
+rv handle 1 5 zero zero handle_p2r zero handle_p3r handle_p3z zero handle_p4z zero zero
+rv binding 1 5 zero zero binding_p2r zero binding_p3r binding_p3z binding_p4r binding_p4z zero binding_p5z
+rv bristles_01 1 5 zero zero bristles_01_p2r zero bristles_01_p3r bristles_01_p3z zero bristles_01_p4z zero zero
+rv bristles_02 1 5 zero zero bristles_02_p2r zero bristles_02_p3r bristles_02_p3z zero bristles_02_p4z zero zero
+rv bristles_03 1 5 zero zero bristles_03_p2r zero bristles_03_p3r bristles_03_p3z zero bristles_03_p4z zero zero
+rv bristles_04 1 5 zero zero bristles_04_p2r zero bristles_04_p3r bristles_04_p3z zero bristles_04_p4z zero zero
+rv bristles_05 1 5 zero zero bristles_05_p2r zero bristles_05_p3r bristles_05_p3z zero bristles_05_p4z zero zero
+rv bristles_06 1 5 zero zero bristles_06_p2r zero bristles_06_p3r bristles_06_p3z zero bristles_06_p4z zero zero
+rv bristles_07 1 5 zero zero bristles_07_p2r zero bristles_07_p3r bristles_07_p3z zero bristles_07_p4z zero zero
+rv bristles_08 1 5 zero zero bristles_08_p2r zero bristles_08_p3r bristles_08_p3z zero bristles_08_p4z zero zero
+rv bristles_09 1 5 zero zero bristles_09_p2r zero bristles_09_p3r bristles_09_p3z zero bristles_09_p4z zero zero
+rv bristles_10 1 5 zero zero bristles_10_p2r zero bristles_10_p3r bristles_10_p3z zero bristles_10_p4z zero zero
+rv bristles_11 1 5 zero zero bristles_11_p2r zero bristles_11_p3r bristles_11_p3z zero bristles_11_p4z zero zero
+rv bristles_12 1 5 zero zero bristles_12_p2r zero bristles_12_p3r bristles_12_p3z zero bristles_12_p4z zero zero
+rv bristles_13 1 5 zero zero bristles_13_p2r zero bristles_13_p3r bristles_13_p3z zero bristles_13_p4z zero zero
+rv bristles_14 1 5 zero zero bristles_14_p2r zero bristles_14_p3r bristles_14_p3z zero bristles_14_p4z zero zero
+rv bristles_15 1 5 zero zero bristles_15_p2r zero bristles_15_p3r bristles_15_p3z zero bristles_15_p4z zero zero
+rv bristles_16 1 5 zero zero bristles_16_p2r zero bristles_16_p3r bristles_16_p3z zero bristles_16_p4z zero zero
+rv bristles_17 1 5 zero zero bristles_17_p2r zero bristles_17_p3r bristles_17_p3z zero bristles_17_p4z zero zero
+rv bristles_18 1 5 zero zero bristles_18_p2r zero bristles_18_p3r bristles_18_p3z zero bristles_18_p4z zero zero
+rv bristles_19 1 5 zero zero bristles_19_p2r zero bristles_19_p3r bristles_19_p3z zero bristles_19_p4z zero zero
+rv bristles_20 1 5 zero zero bristles_20_p2r zero bristles_20_p3r bristles_20_p3z zero bristles_20_p4z zero zero
+rv bristles_21 1 5 zero zero bristles_21_p2r zero bristles_21_p3r bristles_21_p3z zero bristles_21_p4z zero zero
+rv bristles_22 1 5 zero zero bristles_22_p2r zero bristles_22_p3r bristles_22_p3z zero bristles_22_p4z zero zero
+rv bristles_23 1 5 zero zero bristles_23_p2r zero bristles_23_p3r bristles_23_p3z zero bristles_23_p4z zero zero
+rv bristles_24 1 5 zero zero bristles_24_p2r zero bristles_24_p3r bristles_24_p3z zero bristles_24_p4z zero zero
+rv bristles_25 1 5 zero zero bristles_25_p2r zero bristles_25_p3r bristles_25_p3z zero bristles_25_p4z zero zero
+rv bristles_26 1 5 zero zero bristles_26_p2r zero bristles_26_p3r bristles_26_p3z zero bristles_26_p4z zero zero
+rv bristles_27 1 5 zero zero bristles_27_p2r zero bristles_27_p3r bristles_27_p3z zero bristles_27_p4z zero zero
+rv bristles_28 1 5 zero zero bristles_28_p2r zero bristles_28_p3r bristles_28_p3z zero bristles_28_p4z zero zero
+rv bristles_29 1 5 zero zero bristles_29_p2r zero bristles_29_p3r bristles_29_p3z zero bristles_29_p4z zero zero
+rv bristles_30 1 5 zero zero bristles_30_p2r zero bristles_30_p3r bristles_30_p3z zero bristles_30_p4z zero zero
+rv bristles_31 1 5 zero zero bristles_31_p2r zero bristles_31_p3r bristles_31_p3z zero bristles_31_p4z zero zero
+rv bristles_32 1 5 zero zero bristles_32_p2r zero bristles_32_p3r bristles_32_p3z zero bristles_32_p4z zero zero
+rv bristles_33 1 5 zero zero bristles_33_p2r zero bristles_33_p3r bristles_33_p3z zero bristles_33_p4z zero zero
+rv bristles_34 1 5 zero zero bristles_34_p2r zero bristles_34_p3r bristles_34_p3z zero bristles_34_p4z zero zero
+rv bristles_35 1 5 zero zero bristles_35_p2r zero bristles_35_p3r bristles_35_p3z zero bristles_35_p4z zero zero
+rv bristles_36 1 5 zero zero bristles_36_p2r zero bristles_36_p3r bristles_36_p3z zero bristles_36_p4z zero zero
+rv bristles_37 1 5 zero zero bristles_37_p2r zero bristles_37_p3r bristles_37_p3z zero bristles_37_p4z zero zero
+rv bristles_38 1 5 zero zero bristles_38_p2r zero bristles_38_p3r bristles_38_p3z zero bristles_38_p4z zero zero
+rv bristles_39 1 5 zero zero bristles_39_p2r zero bristles_39_p3r bristles_39_p3z zero bristles_39_p4z zero zero
+rv bristles_40 1 5 zero zero bristles_40_p2r zero bristles_40_p3r bristles_40_p3z zero bristles_40_p4z zero zero
+at handle f_handle
+at binding f_binding
+at bristles_01 f_bristles_01
+at bristles_02 f_bristles_02
+at bristles_03 f_bristles_03
+at bristles_04 f_bristles_04
+at bristles_05 f_bristles_05
+at bristles_06 f_bristles_06
+at bristles_07 f_bristles_07
+at bristles_08 f_bristles_08
+at bristles_09 f_bristles_09
+at bristles_10 f_bristles_10
+at bristles_11 f_bristles_11
+at bristles_12 f_bristles_12
+at bristles_13 f_bristles_13
+at bristles_14 f_bristles_14
+at bristles_15 f_bristles_15
+at bristles_16 f_bristles_16
+at bristles_17 f_bristles_17
+at bristles_18 f_bristles_18
+at bristles_19 f_bristles_19
+at bristles_20 f_bristles_20
+at bristles_21 f_bristles_21
+at bristles_22 f_bristles_22
+at bristles_23 f_bristles_23
+at bristles_24 f_bristles_24
+at bristles_25 f_bristles_25
+at bristles_26 f_bristles_26
+at bristles_27 f_bristles_27
+at bristles_28 f_bristles_28
+at bristles_29 f_bristles_29
+at bristles_30 f_bristles_30
+at bristles_31 f_bristles_31
+at bristles_32 f_bristles_32
+at bristles_33 f_bristles_33
+at bristles_34 f_bristles_34
+at bristles_35 f_bristles_35
+at bristles_36 f_bristles_36
+at bristles_37 f_bristles_37
+at bristles_38 f_bristles_38
+at bristles_39 f_bristles_39
+at bristles_40 f_bristles_40
+.joint
+.proof
+.end

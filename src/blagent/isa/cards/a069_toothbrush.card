@@ -1,0 +1,7 @@
+id: a069
+name: toothbrush
+cls: brush
+recipe: parts
+slots: handle | head
+example: stick handle at 0 0 4 tilt 0 1 0 r 3 len 150 OWNER "the toothbrush in the shoe huddle: handle r 3, 150 long, measured against the comb 180 (the toothbrush is 0.83 of the comb)" ; box head at 0 150 6 size 8 24 10 STANDARD "the brush head, 8 wide by 24, 10 tall"
+gates: parts 2 | bounds 10 174 16

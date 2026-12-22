@@ -1,0 +1,7 @@
+id: a019
+name: window_wood_louver6_open45
+cls: window
+recipe: parts
+slots: frame | panel | louver
+example: box frame at 0 0 40 size 700 40 400 OWNER "awning window on the right wall: 700 wide by 400 tall, dark wood frame with a rusty red tilted panel, open 35 degrees" ; box panel at -20 100 40 size 660 20 360 STANDARD "the awning panel tilted out" ; box louver1 at -20 110 220 size 640 12 40 STANDARD "one of six louvers on the panel"
+gates: parts 3 | bounds 700 400 400

@@ -1,0 +1,74 @@
+; Bucket -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   bucket = bucket_body + bucket_upright_l + bucket_upright_r + bucket_bar
+;   bucket_body = revolve
+;   bucket_upright_l = revolve
+;   bucket_upright_r = revolve
+;   bucket_bar = box
+; Q3/Q4 residences:
+;   bucket_body in root at 0 0 0  (revolve, OWNER)
+;   bucket_upright_l in bucket_body at -142 0 380  (revolve, STANDARD)
+;   bucket_upright_r in bucket_body at 142 0 380  (revolve, STANDARD)
+;   bucket_bar in bucket_upright_l at 142 0 154  (box, STANDARD)
+.pack Bucket
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm bucket_body_p1z 10 OWNER "card a010"
+nm bucket_body_p2r 105 OWNER "card a010"
+nm bucket_body_p2z 10 OWNER "card a010"
+nm bucket_body_p3r 130 OWNER "card a010"
+nm bucket_body_p4r 145 OWNER "card a010"
+nm bucket_body_p5r 145 OWNER "card a010"
+nm bucket_body_p5z 380 OWNER "card a010"
+nm bucket_body_p6r 135 OWNER "card a010"
+nm bucket_body_p6z 380 OWNER "card a010"
+nm bucket_body_p7r 135 OWNER "card a010"
+nm bucket_body_p7z 10 OWNER "card a010"
+nm bucket_body_p8z 10 OWNER "card a010"
+nm bucket_body_p9z 10 OWNER "card a010"
+nm bucket_upright_l_dx -142 STANDARD "bail rise 150"
+nm bucket_upright_l_dz 380 STANDARD "bail rise 150"
+nm bucket_upright_l_p2r 4 STANDARD "bail rise 150"
+nm bucket_upright_l_p3r 4 STANDARD "bail rise 150"
+nm bucket_upright_l_p3z 150 STANDARD "bail rise 150"
+nm bucket_upright_l_p4z 150 STANDARD "bail rise 150"
+nm bucket_upright_r_dx 142 STANDARD "bail rise 150"
+nm bucket_upright_r_dz 380 STANDARD "bail rise 150"
+nm bucket_upright_r_p2r 4 STANDARD "bail rise 150"
+nm bucket_upright_r_p3r 4 STANDARD "bail rise 150"
+nm bucket_upright_r_p3z 150 STANDARD "bail rise 150"
+nm bucket_upright_r_p4z 150 STANDARD "bail rise 150"
+nm bucket_bar_dx 142 STANDARD "crossbar seated on the uprights"
+nm bucket_bar_dz 154 STANDARD "crossbar seated on the uprights"
+nm bucket_bar_sx 292 STANDARD "crossbar seated on the uprights"
+nm bucket_bar_sy 8 STANDARD "crossbar seated on the uprights"
+nm bucket_bar_sz 8 STANDARD "crossbar seated on the uprights"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_bucket_body zero zero zero 0 0 1
+lc f_bucket_upright_l f_bucket_body bucket_upright_l_dx zero bucket_upright_l_dz
+lc f_bucket_upright_r f_bucket_body bucket_upright_r_dx zero bucket_upright_r_dz
+lc f_bucket_bar f_bucket_upright_l bucket_bar_dx zero bucket_bar_dz
+.part
+rv bucket_body 1 9 zero bucket_body_p1z bucket_body_p2r bucket_body_p2z bucket_body_p3r zero bucket_body_p4r zero bucket_body_p5r bucket_body_p5z bucket_body_p6r bucket_body_p6z bucket_body_p7r bucket_body_p7z zero bucket_body_p8z zero bucket_body_p9z
+rv bucket_upright_l 1 5 zero zero bucket_upright_l_p2r zero bucket_upright_l_p3r bucket_upright_l_p3z zero bucket_upright_l_p4z zero zero
+rv bucket_upright_r 1 5 zero zero bucket_upright_r_p2r zero bucket_upright_r_p3r bucket_upright_r_p3z zero bucket_upright_r_p4z zero zero
+bx bucket_bar 1 bucket_bar_sx bucket_bar_sy bucket_bar_sz
+at bucket_body f_bucket_body
+at bucket_upright_l f_bucket_upright_l
+at bucket_upright_r f_bucket_upright_r
+at bucket_bar f_bucket_bar
+.joint
+.proof
+fl bucket_upright_l bucket_body zero
+fl bucket_upright_r bucket_body zero
+fl bucket_bar bucket_upright_l zero
+.end

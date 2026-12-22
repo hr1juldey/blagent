@@ -1,7 +1,0 @@
-id: a030
-name: slipper_rubber_pink_250
-cls: slipper
-recipe: parts
-slots: sole | strap_l | strap_r
-example: box sole at 0 0 10 size 250 90 20 OWNER "slipper 250 by 90, sole 20" ; stick strap_l at -40 0 20 tilt 1 0 1.4 r 6 len 50 STANDARD "strap" ; stick strap_r at 40 0 20 tilt -1 0 1.4 r 6 len 50 STANDARD "strap"
-gates: parts 3 | bounds 250 90 64

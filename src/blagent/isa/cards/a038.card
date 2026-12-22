@@ -1,7 +1,0 @@
-id: a038
-name: cloth_cotton_peach_plain_500
-cls: cloth
-recipe: box
-slots: size
-example: size 500 10 500 OWNER "peach: a hanging plane at rest, drape at layout"
-gates: parts 1 | bounds 500 10 500

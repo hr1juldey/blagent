@@ -1,7 +1,0 @@
-id: a046
-name: cloth_cotton_table_print_1000
-cls: cloth
-recipe: box
-slots: size
-example: size 1000 700 10 OWNER "table cloth 1000 by 700, flat at rest"
-gates: parts 1 | bounds 1000 700 10

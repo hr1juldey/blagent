@@ -1,7 +1,0 @@
-id: a053
-name: wall_teal_left_with_openings
-cls: wall
-recipe: box
-slots: size
-example: size 120 3600 3650 OWNER "left wall 120 thick, 3600 long, 3650 high"
-gates: parts 1 | bounds 120 3600 3650

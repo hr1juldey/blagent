@@ -1,0 +1,7 @@
+id: a072
+name: cloth_cotton_peach_hanging_400
+cls: cloth
+recipe: parts
+slots: body
+example: box body at 0 0 400 size 400 10 800 OWNER "dusty peach cloth on the line: 400 wide, 800 long"
+gates: bounds 400 10 800

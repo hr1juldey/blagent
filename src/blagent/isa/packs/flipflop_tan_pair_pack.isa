@@ -1,0 +1,63 @@
+; Flipflop -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   flipflop = sole_l + sole_r + strap_l + strap_r
+;   sole_l = box
+;   sole_r = box
+;   strap_l = revolve
+;   strap_r = revolve
+; Q3/Q4 residences:
+;   sole_l in root at -55 0 4  (box, OWNER)
+;   sole_r in root at 55 0 4  (box, OWNER)
+;   strap_l in root at -55 0 10  (revolve, STANDARD)
+;   strap_r in root at 55 0 10  (revolve, STANDARD)
+.pack Flipflop
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm sole_l_dx -55 OWNER "card a061"
+nm sole_l_dz 4 OWNER "card a061"
+nm sole_l_sx 90 OWNER "card a061"
+nm sole_l_sy 250 OWNER "card a061"
+nm sole_l_sz 8 OWNER "card a061"
+nm sole_r_dx 55 OWNER "card a061"
+nm sole_r_dz 4 OWNER "card a061"
+nm sole_r_sx 90 OWNER "card a061"
+nm sole_r_sy 250 OWNER "card a061"
+nm sole_r_sz 8 OWNER "card a061"
+nm strap_l_dx -55 STANDARD "stick"
+nm strap_l_dz 10 STANDARD "stick"
+nm strap_l_p2r 3 STANDARD "stick"
+nm strap_l_p3r 3 STANDARD "stick"
+nm strap_l_p3z 240 STANDARD "stick"
+nm strap_l_p4z 240 STANDARD "stick"
+nm strap_r_dx 55 STANDARD "stick"
+nm strap_r_dz 10 STANDARD "stick"
+nm strap_r_p2r 3 STANDARD "stick"
+nm strap_r_p3r 3 STANDARD "stick"
+nm strap_r_p3z 240 STANDARD "stick"
+nm strap_r_p4z 240 STANDARD "stick"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_sole_l sole_l_dx zero sole_l_dz 0 0 1
+fr f_sole_r sole_r_dx zero sole_r_dz 0 0 1
+fr f_strap_l strap_l_dx zero strap_l_dz 0 1 0
+fr f_strap_r strap_r_dx zero strap_r_dz 0 -1 0
+.part
+bx sole_l 1 sole_l_sx sole_l_sy sole_l_sz
+bx sole_r 1 sole_r_sx sole_r_sy sole_r_sz
+rv strap_l 1 5 zero zero strap_l_p2r zero strap_l_p3r strap_l_p3z zero strap_l_p4z zero zero
+rv strap_r 1 5 zero zero strap_r_p2r zero strap_r_p3r strap_r_p3z zero strap_r_p4z zero zero
+at sole_l f_sole_l
+at sole_r f_sole_r
+at strap_l f_strap_l
+at strap_r f_strap_r
+.joint
+.proof
+.end

@@ -1,0 +1,50 @@
+; Beam -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   beam = web + flange_b + flange_t
+;   web = box
+;   flange_b = box
+;   flange_t = box
+; Q3/Q4 residences:
+;   web in root at 0 0 75  (box, OWNER)
+;   flange_b in root at 0 45 5  (box, OWNER)
+;   flange_t in root at 0 45 145  (box, OWNER)
+.pack Beam
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm web_dz 75 OWNER "card a052"
+nm web_sx 1900 OWNER "card a052"
+nm web_sy 10 OWNER "card a052"
+nm web_sz 150 OWNER "card a052"
+nm flange_b_dy 45 OWNER "card a052"
+nm flange_b_dz 5 OWNER "card a052"
+nm flange_b_sx 1900 OWNER "card a052"
+nm flange_b_sy 80 OWNER "card a052"
+nm flange_b_sz 10 OWNER "card a052"
+nm flange_t_dy 45 OWNER "card a052"
+nm flange_t_dz 145 OWNER "card a052"
+nm flange_t_sx 1900 OWNER "card a052"
+nm flange_t_sy 80 OWNER "card a052"
+nm flange_t_sz 10 OWNER "card a052"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_web zero zero web_dz 0 0 1
+fr f_flange_b zero flange_b_dy flange_b_dz 0 0 1
+fr f_flange_t zero flange_t_dy flange_t_dz 0 0 1
+.part
+bx web 1 web_sx web_sy web_sz
+bx flange_b 1 flange_b_sx flange_b_sy flange_b_sz
+bx flange_t 1 flange_t_sx flange_t_sy flange_t_sz
+at web f_web
+at flange_b f_flange_b
+at flange_t f_flange_t
+.joint
+.proof
+.end

@@ -1,7 +1,0 @@
-id: a015
-name: shelf_wood_dark_1200
-cls: shelf
-recipe: box
-slots: size
-example: size 1200 300 30 OWNER "shelf 1200 by 300" bevel 0
-gates: parts 1 | bounds 1200 300 30

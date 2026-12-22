@@ -1,0 +1,7 @@
+id: a073
+name: garments_left_line_set
+cls: cloth
+recipe: parts
+slots: garments
+example: box stole at -80 0 700 size 180 10 1400 OWNER "pink stole on the left line, 1400 long" ; box wrap at 30 0 650 size 250 10 1300 STANDARD "orange wrap" ; box top1 at 130 0 600 size 150 10 700 STANDARD "black top" ; box top2 at 200 0 550 size 150 10 650 STANDARD "olive top"
+gates: parts 4 | bounds 500 10 1400

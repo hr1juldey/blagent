@@ -1,0 +1,35 @@
+; Cup -- written by the design tool from the BUILD PROTOCOL answers (docs/BUILD_PROTOCOL.md).
+; Q2 the tree:
+;   cup = revolve
+; Q3/Q4 residences:
+;   cup in root at 0 0 0  (revolve, OWNER)
+.pack Cup
+.units mm deg
+.type nm NAME VALRAW SRCKIND STRING
+.type fr NAME NUM NUM NUM DIR DIR DIR
+.type lc NAME FRAME NUM NUM NUM
+.type bx NAME COUNT NUM NUM NUM
+.type rv NAME COUNT COUNT PAIRS
+.type at PART FRAME
+.type fl PART PART NUM
+.type mt PART COLOR COLOR COLOR
+nm zero 0 DERIVED "a face seat"
+nm cup_p2r 30 OWNER "card a002"
+nm cup_p3r 30 OWNER "card a002"
+nm cup_p3z 3 OWNER "card a002"
+nm cup_p4r 30 OWNER "card a002"
+nm cup_p4z 70 OWNER "card a002"
+nm cup_p5r 27 OWNER "card a002"
+nm cup_p5z 70 OWNER "card a002"
+nm cup_p6r 25 OWNER "card a002"
+nm cup_p6z 5 OWNER "card a002"
+nm cup_p7z 5 OWNER "card a002"
+.frame
+fr f_root zero zero zero 0 0 1
+fr f_cup zero zero zero 0 0 1
+.part
+rv cup 1 8 zero zero cup_p2r zero cup_p3r cup_p3z cup_p4r cup_p4z cup_p5r cup_p5z cup_p6r cup_p6z zero cup_p7z zero zero
+at cup f_cup
+.joint
+.proof
+.end

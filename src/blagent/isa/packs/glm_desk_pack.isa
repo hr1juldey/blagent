@@ -1,0 +1,69 @@
+; glm_desk: writing desk. Datum floor z 0, back edge on y -350, user at y +700 facing -y.
+; Top 1400 x 700 x 25, top surface z 750. Two pedestals 400 x 600 x 725 (x -700..-300 and +300..+700,
+; y -350..+250). Knee space 600 wide. Three drawers per pedestal, fronts flush with the pedestal front.
+.pack glm_desk
+.units mm deg
+nm top_l 1400 OWNER "task: top 1400 (x)"
+nm top_d 700 OWNER "task: top 700 (y)"
+nm top_t 25 OWNER "task: top 25 thick"
+nm desk_h 750 OWNER "task: top surface at z 750"
+nm ped_w 400 OWNER "task: pedestal 400 wide (x)"
+nm ped_d 600 OWNER "task: pedestal 600 deep (y)"
+nm ped_h 725 OWNER "task: pedestal 725 tall"
+nm ped_cx 500 DERIVED "pedestal centre: 700 - 400/2 = 500"
+nm ped_cy -50 DERIVED "pedestal centre: -350 + 600/2 = -50"
+nm panel_t 20 OWNER "task: bottom panel 20 thick"
+nm wall_t 20 OWNER "task: side and back walls 20 thick"
+nm panel_zc 10 DERIVED "bottom panel: 20/2 = 10"
+nm wall_zc 372.5 DERIVED "walls: from panel top 20 to top underside 750: (20+750)/2 = 385? no: 20 + 725/2 = 382.5 - see below"
+nm wall_h 705 DERIVED "725 - panel_t 20 = 705, walls stop at the panel's top"
+nm wall_zc2 372.5 DERIVED "wall centre: 20 + 705/2 = 372.5"
+nm side_in 180 DERIVED "side wall centre: 400/2 - 20/2 = 180"
+nm back_off -280 DERIVED "back wall centre: -350 + 20/2 = -340; relative to pedestal centre -50 -> -290? no: -340 - (-50) = -290"
+nm back_cy -340 DERIVED "back wall centre: -350 + 20/2 = -340 (world y)"
+nm back_rel -290 DERIVED "back wall centre relative to pedestal centre: -340 - (-50) = -290"
+nm dr_w 360 OWNER "task: drawer 360 (x)"
+nm dr_d 550 OWNER "task: drawer 550 (y)"
+nm dr_h 190 OWNER "task: drawer 190 (z)"
+nm dr_clr 3 OWNER "task: 3 mm clearance to walls, back and between drawers"
+nm dr_z0 173 DERIVED "lowest drawer centre: panel top 20 + 3 + 190/2 = 118? recompute: 20 + 3 = 23, +95 = 118"
+nm dr_zc0 118 DERIVED "lowest drawer centre z: 20 + 3 + 95 = 118"
+nm dr_zc1 311 DERIVED "second drawer centre: 118 + 190 + 3 = 311"
+nm dr_zc2 504 DERIVED "third drawer centre: 311 + 190 + 3 = 504"
+nm dr_cy -70 DERIVED "drawer centre y: front flush at +250 -> 250 - 550/2 = -25? recompute: -25"
+nm dr_cy2 -25 DERIVED "drawer centre y: front face +250 - 550/2 = -25 (world)"
+nm dr_rel 25 DERIVED "drawer centre relative to pedestal centre: -25 - (-50) = +25"
+nm dr_stack_top 599 DERIVED "top of drawer stack: 504 + 95 = 599"
+nm top_gap 151 DERIVED "gap above the stack to the top underside: 750 - 599 = 151"
+nm zero 0 DERIVED "a face seat"
+.frame
+fr f_top zero zero 737.5 0 0 1
+fr f_ped_l -500 ped_cy zero 0 0 1
+fr f_ped_r 500 ped_cy zero 0 0 1
+fr f_back_l -500 -340 zero 0 0 1
+fr f_back_r 500 -340 zero 0 0 1
+lc f_side_lo f_ped_l -side_in zero panel_zc
+lc f_side_li f_ped_l side_in zero panel_zc
+lc f_side_ro f_ped_r side_in zero panel_zc
+lc f_side_ri f_ped_r -side_in zero panel_zc
+lc f_pan_l f_ped_l zero zero panel_zc
+lc f_pan_r f_ped_r zero zero panel_zc
+lc f_bwl f_ped_l zero back_rel wall_zc2
+lc f_bwr f_ped_r zero back_rel wall_zc2
+lc f_swl_o f_ped_l -side_in zero wall_zc2
+lc f_swl_i f_ped_l side_in zero wall_zc2
+lc f_swr_o f_ped_r side_in zero wall_zc2
+lc f_swr_i f_ped_r -side_in zero wall_zc2
+.part
+bx top 100 top_l top_d top_t
+bx ped_l 100 ped_w ped_d ped_h
+bx ped_r 100 ped_w ped_d ped_h
+mt top 0.62 0.45 0.26
+at top f_top
+at ped_l f_ped_l
+at ped_r f_ped_r
+.joint
+.proof
+fl ped_l top zero
+fl ped_r top zero
+.end

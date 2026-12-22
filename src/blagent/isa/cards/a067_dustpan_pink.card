@@ -1,0 +1,7 @@
+id: a067
+name: dustpan_pink
+cls: dustpan
+recipe: parts
+slots: pan | handle
+example: box pan at 0 0 10 size 200 300 20 OWNER "the pink dustpan lying flat on the bin lid: pan 200 by 300, 20 thick, base at z 0"
+gates: parts 1 | bounds 200 300 20

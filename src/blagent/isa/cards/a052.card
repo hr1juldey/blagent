@@ -1,7 +1,0 @@
-id: a052
-name: beam_steel_channel_1900
-cls: beam
-recipe: parts
-slots: web | flange_b | flange_t
-example: box web at 0 0 75 size 1900 10 150 OWNER "channel 1900, 150 deep" ; box flange_b at 0 45 5 size 1900 80 10 STANDARD "bottom flange" ; box flange_t at 0 45 145 size 1900 80 10 STANDARD "top flange"
-gates: parts 3 | bounds 1900 90 150

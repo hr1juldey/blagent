@@ -1,7 +1,0 @@
-id: a029
-name: shoe_rubber_blue_250
-cls: shoe
-recipe: parts
-slots: sole | upper
-example: box sole at 0 0 10 size 250 90 20 OWNER "shoe 250 by 90, sole 20" ; box upper at -20 0 45 size 180 85 50 STANDARD "upper 50"
-gates: parts 2 | bounds 250 90 70

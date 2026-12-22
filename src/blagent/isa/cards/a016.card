@@ -1,7 +1,0 @@
-id: a016
-name: shelf_plastic_pink_2cell
-cls: shelf
-recipe: box
-slots: size
-example: size 250 120 200 cells 2 OWNER "small shelf 250 by 200" wall 3 STANDARD
-gates: parts 1 | bounds 250 120 200

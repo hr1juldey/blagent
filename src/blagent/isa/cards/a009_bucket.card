@@ -1,7 +1,0 @@
-id: a009
-name: bucket_tapered_plastic_pink_lid
-cls: bucket
-recipe: bucket
-slots: profile | wall | lip | handle | handle_r
-example: profile 0 10 120 10 150 0 186 0 186 394 176 394 176 10 0 10 0 10 OWNER "top 372 base 300 h 394, foot ring" wall 10 STANDARD lip 6 STANDARD handle up handle_r 3 STANDARD
-gates: parts 4 | bounds 372 372 550

@@ -1,0 +1,7 @@
+id: a062
+name: electrical_box_grey
+cls: box
+recipe: box
+slots: box
+example: size 180 90 120 OWNER "grey electrical box on the left wall between the pole and the shelf: 180 wide, 90 deep, 120 tall, measured against the peg 70 (its face is 1.7 pegs high)"
+gates: bounds 180 90 120
