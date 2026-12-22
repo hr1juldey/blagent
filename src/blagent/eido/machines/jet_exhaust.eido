@@ -1,0 +1,59 @@
+eidograph 1
+# Narration: jet exhaust (source: ~/Downloads/Jet Exhaust_Rig_YT_free.blend).
+#
+# The source is a 135-bone armature rig driving 278 meshes (153,774
+# vertices total, 2 GN groups, no materials in the manifest, no
+# camera, timeline 1..450).  The rig is a single armature "Armature"
+# at the origin with a root bone and a direction/controller split:
+# root -> Direction / Controller / Bone (three non-connected
+# children), and 128 numbered Bone.NNN leaves under root, paired
+# into 64 two-bone segments that form the exhaust pipe spine.  The
+# meshes are 84 top-level cubes (Cube.001..Cube.084) and 36
+# top-level cylinders (Cylinder.001..037 + Cylinder.071..082 +
+# Cylinder.116) plus 144 parented cubes, all carrying GN "Smooth by
+# Angle" and a MIRROR modifier on the symmetric half (the left/right
+# split of the manifold; 2 meshes carry BEVEL instead, 2 carry an
+# ARMATURE modifier).  Three weight meshes (WGT-Armature_Bone.009,
+# WGT-Armature_Bone.010, WGT-Armature_Controller) are the
+# armature-vertex-parent targets: the pipe deforms along the bone
+# chain, the manifold follows the root/controller.
+#
+# The mechanism is a deformable exhaust pipe: the 64 two-bone
+# segments chain from the root through the spine to the turbine hub
+# at the far end; the manifold and controller are rigid couples to
+# the root.  The top 20 bones by manifest order (connect flags in
+# parentheses, parent in braces):
+#   root, Direction{root}, Controller{root}, Bone{root}
+#   Bone.001{Bone, conn}, Bone.002{Bone.001, conn}, Bone.008{Bone.002}
+#   Bone.003{root}, Bone.004{Bone.003, conn}, Bone.005{Bone.004, conn}
+#   Bone.006{root}, Bone.009{Bone.006, conn}, Bone.010{Bone.009}
+#   Bone.007{Bone.010}, Bone.011{root}, Bone.012{Bone.011, conn},
+#   Bone.013{Bone.012, conn}, Bone.014{Bone.013}, Bone.015{root},
+#   Bone.016{Bone.015, conn}, Bone.017{Bone.016, conn}, Bone.018{root}
+#   ... (48 more root-level segments; 135 bones total)
+#
+# Stated plainly, the spec omits: the bone lengths, the connect
+# flags beyond the top-20 window, the vertex-parent weights (which
+# meshes deform to which bone beyond the three WGT meshes), the GN
+# graph topology, and any drive spec — there is no gear train, no
+# period in the source; the pipe is posed by the armature, not
+# driven by a mechanism.  The strongest gate the compiler supports
+# is a structural expect on the spine-segment count; the gate
+# `expect seg_2 1` asserts that the spine is built (the third
+# segment part exists in the store).  The manifold sides couple to
+# seg_0 (narrated); the assembler sibling will chain the full
+# 64-segment spine.  The 3-segment subset here is what the current
+# 30-op cap admits.
+
+param spine_segments = 64
+param timeline_end = 0.45s
+
+assembly jet_exhaust "135-bone exhaust pipe rig, two-sided manifold, no drive":
+  plate seg_0 x=0.1m y=0.1m t=1mm at=(0mm, 0mm, 0mm)
+  plate seg_1 x=0.1m y=0.1m t=1mm at=(50mm, 0mm, 0mm)
+  plate seg_2 x=0.1m y=0.1m t=1mm at=(100mm, 0mm, 0mm)
+  # ... 61 more segments through seg_63 at seg63_x; the assembler
+  # expands the full 64-segment spine.
+  plate manifold_L x=0.3m y=0.2m t=2mm at=(0mm, -150mm, 0mm)
+  plate manifold_R x=0.3m y=0.2m t=2mm at=(0mm, 150mm, 0mm)
+  expect seg_2 1
