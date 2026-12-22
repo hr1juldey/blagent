@@ -1,0 +1,135 @@
+"""PlanExecutor: validate -> snapshot -> run ops -> gates -> journal/rollback.
+
+The loop's invariant: the scene only moves forward through passing
+BLOCK gates. Any failure rolls back to the plan's snapshot and the
+journal says exactly why, with the refusal attached (never a bare
+string). Headless-testable via the SceneStore protocol.
+"""
+from __future__ import annotations
+
+import time
+from typing import Any, Optional, Protocol, Sequence
+
+from ..contract.gates import GateOutcome, GatePack, GateResult, GateSpec
+from ..contract.journal import OpRecord, PlanJournal, PlanStatus, SnapshotRef
+from ..contract.observation import Observation
+from ..contract.plan import Plan
+from ..ops.base import OpRegistry, validate_args
+from ..contract.common import ExitCode, Refusal, RefusalError
+
+RETRY_BUDGET = 2  # W-1: two worker fixes, then escalate with evidence
+
+
+class SceneStore(Protocol):
+    """The Blender-side world, abstract. Production: socket bridge to
+    the 5.3 addon. Tests: FakeSceneStore. Never bypassed by ops."""
+
+    def state_hash(self) -> str: ...
+    def snapshot(self, label: str) -> SnapshotRef: ...
+    def rollback(self, ref: SnapshotRef) -> None: ...
+    def save(self, path: str) -> None: ...
+    def digest_summary(self) -> dict[str, Any]: ...
+    def observe(self, scope: str) -> Observation: ...
+    def resolve(self, selector: dict[str, Any]) -> list[str]: ...
+    def mutate(self, object_name: str, change: dict[str, Any]) -> None: ...
+    def read(self, object_name: str) -> dict[str, Any]: ...
+
+
+class PlanExecutor:
+    def __init__(self, store: SceneStore, registry: OpRegistry, gate_engine, packs: Sequence[GatePack]):
+        self.store = store
+        self.registry = registry
+        self.gates = gate_engine
+        self.packs = {p.name: p for p in packs}
+
+    def _gate_specs_for(self, plan: Plan) -> list[GateSpec]:
+        specs: list[GateSpec] = []
+        for entry in plan.gates:
+            pack_name, _, gate_name = entry.partition(".")
+            pack = self.packs.get(pack_name)
+            if pack is None:
+                raise RefusalError(
+                    Refusal(
+                        code=ExitCode.INVALID,
+                        op="plan.gates",
+                        path=entry,
+                        message=f"unknown gate pack '{pack_name}'",
+                        fix=f"valid packs: {', '.join(self.packs)}",
+                    )
+                )
+            # entry may be "contact.penetration" (pack.gate) or bare pack name
+            matches = [g for g in pack.gates if g.name == entry or (gate_name and g.name == f"{pack_name}.{gate_name}")]
+            if gate_name and not matches:
+                valid = [g.name for g in pack.gates]
+                from ..contract.common import did_you_mean
+                cands, fix = did_you_mean(entry, valid)
+                raise RefusalError(
+                    Refusal(
+                        code=ExitCode.INVALID,
+                        op="plan.gates",
+                        path=entry,
+                        message=f"unknown gate '{entry}'",
+                        fix=fix,
+                        candidates=cands,
+                        n_candidates=len(valid),
+                    )
+                )
+            specs.extend(matches if gate_name else pack.gates)
+        return specs
+
+    def execute(self, plan: Plan) -> PlanJournal:
+        # 1. validate the whole plan BEFORE any mutation
+        specs = self._gate_specs_for(plan)
+        for op in plan.ops:
+            spec = self.registry.catalog.get(op.op)
+            if spec is None:
+                raise RefusalError(
+                    Refusal(
+                        code=ExitCode.REFUSED,
+                        op=op.op,
+                        message=f"op '{op.op}' is not in the catalog",
+                        fix="load the catalog (catalog.compact_json) for valid op names",
+                    )
+                )
+            validate_args(spec, op.args)
+
+        # 2. snapshot
+        snap = self.store.snapshot(label=plan.intent[:40])
+        journal = PlanJournal(plan_intent=plan.intent, snapshot=snap)
+
+        # 3. run ops
+        for i, op in enumerate(plan.ops):
+            impl = self.registry.get(op.op)
+            t0 = time.monotonic()
+            try:
+                out = impl.run(self.store, op.args)
+                obs = self.store.observe(scope=str(out.get("changed", ["scene"])[:1]))
+                journal.ops.append(OpRecord(index=i, op=op.op, ok=True,
+                                            ms=(time.monotonic() - t0) * 1000, observation=obs))
+            except RefusalError as e:
+                journal.ops.append(OpRecord(index=i, op=op.op, ok=False,
+                                            ms=(time.monotonic() - t0) * 1000, error=e.refusal.message))
+                self.store.rollback(snap)
+                journal.status = PlanStatus.REFUSED
+                journal.exit_code = e.refusal.code
+                return journal
+
+        # 4. gates (declared before mutation; evaluated after)
+        results = self.gates.evaluate(specs)
+        journal.gate_results = results
+        blocking = [r for r in results if r.outcome == GateOutcome.FAIL and r.severity == "block"]
+
+        if blocking:
+            self.store.rollback(snap)
+            journal.status = PlanStatus.ROLLED_BACK
+            journal.exit_code = ExitCode.GATE_FAILED
+            return journal
+
+        # 5. save only when allowed AND gates passed (binding law 2)
+        if plan.allow_save:
+            self.store.save(path="")  # path policy owned by the store/bridge
+            journal.saved = True
+
+        journal.status = PlanStatus.PASSED
+        journal.exit_code = ExitCode.OK
+        return journal

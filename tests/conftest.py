@@ -5,6 +5,11 @@ import copy
 
 import pytest
 
+from blagent.contract.gates import CORE_GEOMETRY_PACK, CONTACT_PACK
+from blagent.engine.gates import GateEngine
+from blagent.engine.dispatch import Dispatcher
+from blagent.ops import build_p0_registry
+
 
 class _Ref:
     def __init__(self, snapshot_id, state_hash, label):
@@ -26,7 +31,9 @@ class FakeSceneStore:
 
     def snapshot(self, label: str = "") -> _Ref:
         self.snapshots.append(copy.deepcopy(self.objects))
-        return _Ref(f"snap{len(self.snapshots)}", self.state_hash(), label)
+        from blagent.contract.journal import SnapshotRef
+        return SnapshotRef(snapshot_id=f"snap{len(self.snapshots)}", state_hash=self.state_hash(),
+                           label=label)
 
     def rollback(self, ref) -> None:
         # snap ids are 1-based positions into the snapshot stack
@@ -63,6 +70,12 @@ class FakeSceneStore:
     def read(self, object_name: str) -> dict:
         return dict(self.objects[object_name])
 
+    def observe(self, scope: str):
+        from blagent.contract.observation import Delta, Observation
+        return Observation(state_hash=self.state_hash(), scope=scope or "scene",
+                           summary=f"{len(self.objects)} objects",
+                           deltas=[Delta(field=f"{scope}.state", change="probed")])
+
     # -- fake gate inputs --------------------------------------------------
     def penetration(self) -> float:
         """Worst penetration across objects (mm), caused by mutations."""
@@ -80,3 +93,11 @@ def store():
         "Cube": {"kind": "mesh", "location": [0.0, 0.0, 0.0], "rotation_euler": [0.0, 0.0, 0.0]},
         "Floor": {"kind": "mesh", "location": [0.0, -1.0, 0.0], "rotation_euler": [0.0, 0.0, 0.0]},
     })
+
+
+@pytest.fixture
+def dispatcher(store):
+    packs = [CORE_GEOMETRY_PACK, CONTACT_PACK]
+    engine = GateEngine(packs, store)
+    engine.register_predicate("mesh_penetration", penetration_predicate)
+    return Dispatcher(store=store, registry=build_p0_registry(), gate_engine=engine, packs=packs)

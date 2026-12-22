@@ -5,7 +5,6 @@
   "src/blagent/isa/notation.py": "6df2e738db7da07a0cc347454230e2f6c0b07d9d112cdd2e45319c5e3d35831c",
   "src/blagent/isa/compile.py": "472822cb02bc3dbfd8cfece1e6170d9a42e5b0c586ff0c8205e0d5b5bea118e0",
   "src/blagent/plugins/make.py": "a3159d541ed3046bbb9cc084f2d36828db41789ab2928ebc5645ab7b0b7021f7",
-  "src/blagent/plugins/cycle.py": "2b84f7878745c9128c3a0a4813bf0d56fde4d7ea50ecd395a9572c1b2adf4da6",
   "/home/riju279/.agents/skills/procedural-blender-nodes/nodekit/verbs.py": "df645dde6f576945e9d05056920ad1c6079b9061b151369fb1f9a22f22673435"
  },
  "changes": [
@@ -38,6 +37,11 @@
    "commit": "e904330",
    "object": "the census bounds (the floor gate, the card bounds, the sheet)",
    "reason": "DEFECT 5: the census took each polygon's FIRST vertex for the part's bounds, so a slanted band whose foot vertices were never first (a plate's foot ring) measured 4 mm high and failed the floor gate while the mesh was right. Every vertex of every polygon counts now (minimum.reduceat over the loops)."
+  },
+  {
+   "commit": "807dd1c",
+   "reason": "cleanup ordered 22 Dec 16:15: the cable-era plugins, cards, film and story were removed from the public tree (tag cable-era-2026-12-22); the engine was kept, the loop is rewritten on top of the new language",
+   "object": "cycle.py, cards/, plugins/film, vault, room_sheet leftovers"
   }
  ]
 }
