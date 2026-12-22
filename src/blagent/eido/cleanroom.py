@@ -181,8 +181,15 @@ def _eido_to_spec(eido_path: Path) -> dict:
             name = str(a.get("name", a.get("part", "rig")))
             at = _as_f3(a.get("at"))
             n_bones = int(a.get("n", 1) or 1)
-            # a named list of exactly the source bone names (manifest truth)
-            named = [str(b) for b in (a.get("bones") or [])]
+            # a named list of exactly the source bone names (manifest truth).
+            # Two forms: a list value (list of strings) or a single
+            # comma-joined STRING (the parser carries long name lists this
+            # way, since the language has no bracketed list literal).
+            raw_bones = a.get("bones") or []
+            if isinstance(raw_bones, str):
+                named = [b for b in raw_bones.split(",") if b.strip()]
+            else:
+                named = [str(b) for b in raw_bones]
             if len(named) == n_bones:
                 bones = [
                     {"name": b,
