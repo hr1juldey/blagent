@@ -106,9 +106,13 @@ impl OwnershipMap {
     pub fn new() -> Self {
         Self {
             grants: BTreeMap::new(),
-            // The NoopGnNodeTable default: the case-5 stub (always-None
-            // owner reading) 19b's table replaces.
-            gn: Box::new(crate::gn_table::NoopGnNodeTable),
+            // The default is now the RealGnNodeTable (task 37b): a
+            // real table built from the census.  The NoopGnNodeTable
+            // stays for the explicit 'no GN in this merge' constructor
+            // (the case-5-vacuous test: a merge with no GN-node facts
+            // at all is still a valid no-GN case — the Noop's honest
+            // 'nothing declared, nothing refused' reading holds).
+            gn: Box::new(crate::gn_table::RealGnNodeTable::empty()),
         }
     }
 

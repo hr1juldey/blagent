@@ -681,7 +681,11 @@ mod tests {
         // reading ("nothing declared, nothing measured"), NOT a silence.
         // The moment a real table names an owner, the same code path
         // refuses SharedGnNode (no re-architecture: the table slot swaps).
-        let om = OwnershipMap::new(); // NoopGnNodeTable default
+        // The Noop table is the explicit 'no GN in this merge' constructor
+        // (task 37b: the DEFAULT is now RealGnNodeTable::empty(); the Noop
+        // is the test-corpus's no-GN-facts case — same behavior, explicit).
+        let mut om = OwnershipMap::new();
+        om.set_gn_table(Box::new(crate::gn_table::NoopGnNodeTable));
         let mut s = BTreeSet::new();
         s.insert(GnNodeId(5));
         let page = Page {
@@ -702,6 +706,121 @@ mod tests {
         // And the table slot answers None under Noop (19b's drop-in will
         // change exactly this line's reading).
         assert_eq!(om.gn_owner(GnNodeId(5)), None);
+    }
+
+    #[test]
+    fn case_5_real_table_refuses_shared_gn_node() {
+        // The real GN table (task 37b): the wristwatch census carries
+        // NO GN-node fact (7 objects are gears + camera — no GN group
+        // in the narration).  An inline census that adds one GN node
+        // (auto_smooth, one of the 3 spine kinds) claimed by two agents
+        // on the SAME object = the SharedGnNode shape: two agents, same
+        // node-group.  Under RealGnNodeTable the merge path's case-5
+        // check now REFUSES — the Noop stub gave None (nothing declared,
+        // nothing refused); the real table names an owner, so the same
+        // code path fires SharedGnNode.
+        //
+        // Use inline pages (not two_census_snaps — those have disjoint
+        // object IDs per agent, so a shared object id 0 is the case-1
+        // 'different objects' shape, not case 5).  Two pages at the
+        // SAME ObjectId(0), each carrying the same GN node, claimed by
+        // a different agent = the two-agent-same-group conflict.
+        use crate::gn_table::GnNodeTable;
+        use std::collections::BTreeSet;
+        let gn_node = GnNodeId(5);
+        let gn_kind = "auto_smooth".to_string();
+        let mut om = OwnershipMap::new();
+        // The census's ownership record: node 5 is an auto_smooth group
+        // claimed by agent 1 (the census's sole-owner reading — agent
+        // 2's claim on the same node is what the case-5 check catches
+        // as the SharedGnNode shape: two agents reached one owned node).
+        let table = crate::gn_table::RealGnNodeTable::from_census(
+            vec![(gn_node, gn_kind, AgentId(1))],
+        );
+        om.set_gn_table(Box::new(table));
+        // Build two pages at the SAME ObjectId(0): agent 1's page
+        // carries the GN node + a vertex range [0,100), agent 2's page
+        // carries the same GN node + a vertex range [100,200).  The
+        // vertex ranges are disjoint (no case-4 conflict); the GN node
+        // is shared (case-5 conflict).
+        let mut s_a = BTreeSet::new();
+        s_a.insert(gn_node);
+        let page_a = Page {
+            object: ObjectId(0),
+            object_name: "gn-host".into(),
+            kind: "MESH".into(),
+            vertex_count: 200,
+            props: BTreeMap::new(),
+            vertex_ranges: {
+                let mut s = BTreeSet::new();
+                s.insert((VertexRange::new(0, 100).unwrap(), AgentId(1)));
+                s
+            },
+            gn_nodes: s_a,
+        };
+        let mut s_b = BTreeSet::new();
+        s_b.insert(gn_node);
+        let page_b = Page {
+            object: ObjectId(0),
+            object_name: "gn-host".into(),
+            kind: "MESH".into(),
+            vertex_count: 200,
+            props: BTreeMap::new(),
+            vertex_ranges: {
+                let mut s = BTreeSet::new();
+                s.insert((VertexRange::new(100, 200).unwrap(), AgentId(2)));
+                s
+            },
+            gn_nodes: s_b,
+        };
+        let a = Snapshot::empty().with_page(page_a);
+        let b = Snapshot::empty().with_page(page_b);
+        let diff = a.diff(&b);
+        let mut clock = LogicalClock::new();
+        let err = a
+            .apply(&diff, &om, &mut clock)
+            .expect_err("Real table: shared GN node refuses SharedGnNode");
+        assert_eq!(err.len(), 1, "exactly one conflict: the SharedGnNode");
+        match &err[0].kind {
+            ConflictKind::SharedGnNode { node } => {
+                assert_eq!(node.0, gn_node.0, "the conflict names the shared node");
+            }
+            other => panic!("expected SharedGnNode, got {other:?}"),
+        }
+        assert_eq!(err[0].a.0, AgentId(1), "agent 1 is named in the conflict");
+        assert_eq!(err[0].b.0, AgentId(2), "agent 2 is named in the conflict");
+        // The refused apply wrote NOTHING: the GN node did NOT land on
+        // a's page (a is the unmodified snapshot).
+        assert!(
+            a.page(&ObjectId(0)).unwrap().gn_nodes.contains(&gn_node),
+            "a still carries the node (refuse-not-warn: a is untouched)"
+        );
+        // The table's owner reading: the table names agent 1 as the
+        // census owner of the node (the SharedGnNode shape: two agents
+        // reached one owned node -> the check fired).
+        assert_eq!(
+            om.gn_owner(gn_node),
+            Some(AgentId(1)),
+            "table names agent 1 as owner (the census's first claimant)"
+        );
+        // The spine-gap law: a 4th kind (tex_group) in the census is a
+        // gap, NOT forced into the spine — the table's owner() returns
+        // None for it (reported via gap(), not silently refused).
+        let table2 = crate::gn_table::RealGnNodeTable::from_census(vec![(
+            GnNodeId(9),
+            "tex_group".to_string(),
+            AgentId(1),
+        )]);
+        assert_eq!(
+            table2.owner(GnNodeId(9)),
+            None,
+            "tex_group is a spine gap: owner() = None (not forced, not silently refused)"
+        );
+        assert_eq!(
+            table2.gap(GnNodeId(9)),
+            Some("tex_group"),
+            "the gap is named: 'new kind, the table needs a row'"
+        );
     }
 
     #[test]
