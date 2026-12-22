@@ -44,25 +44,50 @@ from typing import Any, Optional
 from ..contract.gates import GateSpec
 from .executor import SceneStore
 
-__all__ = ["eido_check", "mesh_expect_count", "parse_eido_check_expr", "period_of"]
+__all__ = [
+    "eido_check",
+    "mesh_expect_count",
+    "moved_of",
+    "parse_eido_check_expr",
+    "period_of",
+]
 
 # The Eido gate string for a check is 'check.<expr>.<expr>' — the engine's
 # measure is the second (identical) half, so parsing the half-string
 # 'period(mins)==3600.0' suffices.  The half-string is delimited by the
 # comparison operator, not by '.', so '3600.0' is not split.
+#
+# Second alternative: the moved() motion gate.  It PROVES the motion —
+# the driven angle of `part` at scene frame F in degrees:
+#   moved(<part>, <frame>) {==, >=} <deg>      e.g. moved(mins, 86400)==360.0
+# The frame->time map uses the drive tick's fps (the smallest honest
+# extension: an 'fps' arg on the eido.drive tick; no new narration token —
+# the gate still rides the eido.check form, the bridge is untouched).
+# When the fps is undeclared the predicate cannot map frame to time and
+# returns None -> NOT_APPLICABLE (never invents a value).
 _CHECK_EXPR_RE = re.compile(
-    r"^period\(([A-Za-z_]\w*)\)\s*(==|!=|<=|>=)\s*([0-9]*\.?[0-9]+)\s*$")
+    r"^(?:"
+    r"period\(([A-Za-z_]\w*)\)\s*(==|!=|<=|>=)\s*([0-9]*\.?[0-9]+)\s*$"
+    r"|moved\(([A-Za-z_]\w*)\s*,\s*(\d+(?:\.\d+)?)\)\s*(==|>=)\s*([0-9]*\.?[0-9]+)\s*$"
+    r")")
 
 #: the seconds gear completes one revolution per 3600s (the base period)
 _EPOCH_S = 3600.0
 
 
 def parse_eido_check_expr(expr: str) -> Optional[dict[str, Any]]:
-    """'period(mins)==3600.0' -> {'part', 'op', 'rhs'}; None when unparseable."""
+    """'period(mins)==3600.0' -> {'kind','part','op','rhs'};
+    'moved(mins, 86400)==360.0' -> {'kind': 'moved', 'part', 'frame', 'op',
+    'rhs'}.  None when unparseable."""
     m = _CHECK_EXPR_RE.match(expr.strip())
     if m is None:
         return None
-    return {"part": m.group(1), "op": m.group(2), "rhs": float(m.group(3))}
+    if m.group(1) is not None:  # period(...) alternative
+        return {"kind": "period", "part": m.group(1),
+                "op": m.group(2), "rhs": float(m.group(3))}
+    return {"kind": "moved", "part": m.group(4),
+            "frame": int(float(m.group(5))),
+            "op": m.group(6), "rhs": float(m.group(7))}
 
 
 def _journal_facts(store: Any) -> list[dict]:
@@ -246,6 +271,87 @@ def period_of(store: Any, part: str) -> Optional[float]:
     return period.get(part)
 
 
+def _drive_fps(store: Any) -> Optional[float]:
+    """The drive tick's declared frame rate (fps) from the raw plan's
+    eido.drive op, or None when undeclared.
+
+    The smallest honest extension of the drive narration: an 'fps' arg on
+    the escapement tick call (the frame->time map for moved() gates).  The
+    bridge's catalog arg filter drops it from the bridged op, so it is read
+    from the RAW plan's drive args — the same source _drive_period_s uses
+    for step/period.  No new narration token: the gate still rides the
+    eido.check form; only the tick gains an optional fps arg.  Two shapes
+    are accepted: the tick call's inner args ({'call':..., 'args':{fps}})
+    and a scalar 'fps' arg directly on the drive op."""
+    journal = getattr(store, "last_journal", None)
+    if journal is None:
+        return None
+    for op in journal.get("raw_plan_ops", []):
+        op_name = op.get("op", "")
+        if op_name not in ("eido.drive", "drive"):
+            continue
+        args = op.get("args", {})
+        # a scene-level fps narration line: a scalar 'fps' arg on the drive op
+        scalar_fps = args.get("fps")
+        if scalar_fps is not None and float(scalar_fps) > 0.0:
+            return float(scalar_fps)
+        for val in args.values():
+            if not isinstance(val, dict):
+                continue
+            inner = val.get("args") or {}
+            fps = inner.get("fps")
+            if fps is not None and float(fps) > 0.0:
+                return float(fps)
+    return None
+
+
+def moved_of(store: Any, part: str, frame: int) -> Optional[float]:
+    """The driven angle of `part` at scene frame F, in DEGREES.
+
+    Law (reuses period_of's train walk):
+      - frames map to time at the drive tick's fps: t = frame / fps
+      - every part completes one revolution in period(part), so
+        angle(part) at time t = 360deg * t / period(part)
+      - fps undeclared -> None (never invent a frame->time map)
+
+    Narration span: 0 <= frame <= fps*span, where span is the LONGEST
+    period in the reachable gear train (the slowest part's revolution —
+    the hours hand on a clock).  A frame beyond the span means the
+    journal has no facts there -> None.
+
+    Returns the angle in degrees, or None when the part is unreachable in
+    the gear train, the drive period or fps is missing, or the frame
+    exceeds the narration span (each case -> NOT_APPLICABLE at the gate)."""
+    period_s = period_of(store, part)
+    if period_s is None:
+        return None
+    fps = _drive_fps(store)
+    if fps is None:
+        return None
+    time_s = float(frame) / fps
+    # narration span = the longest period in the reachable train: the
+    # slowest part's revolution is the last fact the journal holds.
+    span_s = _narration_span_s(store)
+    if span_s is not None and time_s > span_s:
+        return None
+    return 360.0 * time_s / period_s
+
+
+def _narration_span_s(store: Any) -> Optional[float]:
+    """The narration's time span: the longest period among all parts the
+    gear train can reach from the drive.  Reuses period_of over every
+    tooth-carrying part; None when no part is reachable (no train facts)."""
+    teeth = _teeth(store)
+    if not teeth:
+        return None
+    longest: Optional[float] = None
+    for part in teeth:
+        p = period_of(store, part)
+        if p is not None and (longest is None or p > longest):
+            longest = p
+    return longest
+
+
 def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Optional[int], Optional[str]]]:
     """Measure an Eido expect.* gate: 'expect.<sel>==<count>'.
 
@@ -277,30 +383,63 @@ def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[flo
 def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Optional[int], Optional[str]]]:
     """Measure one Eido check.* gate: deviation, subject; None = not measurable.
 
-    The gate spec's args carry the half-string in 'expr':
-      'period(mins)==3600.0'
-    (the bridge strips the 'check.' prefix and the duplicated half).
+    The gate spec's args carry the half-string in 'expr' (the bridge strips
+    the 'check.' prefix and the duplicated half).  Two forms:
+      period(part) {==, !=, <=, >=} <val>   — the part's period in seconds
+      moved(part, frame) {==, >=} <deg>      — the part's angle at frame F
     The predicate parses the part name and the asserted value, walks the
-    gear train to compute the actual period, and returns the deviation.
-    A true equality measures 0.0; a false one measures the gap."""
+    gear train (period_of / moved_of) to compute the actual measurement,
+    and returns the deviation.  A true equality measures 0.0; a false one
+    measures the gap.  Returns None (-> NOT_APPLICABLE) when the part is
+    unreachable or a required fact (z, drive period, fps) is missing — it
+    never invents a value."""
     expr = gate.args.get("expr") or gate.args.get("entry") or ""
-    # The expr may be the full duplicated half-string
+    # The expr is the duplicated half-string the compiler emits:
     #   'period(mins)==3600.0.period(mins)==3600.0'
-    # or a single half-string 'period(mins)==3600.0'.
-    # Split on the second 'period(' occurrence to get the first half.
-    if ".period(" in expr:
-        flat = expr.split(".period(")[0]  # 'period(mins)==3600.0'
-    else:
-        flat = expr
+    #   'moved(mins, 86400)==360.0.moved(mins, 86400)==360.0'
+    # (the bridge strips the 'check.' prefix from gate.args['expr']; a
+    # hand-built spec may still carry it).  The two halves are identical
+    # and each is a complete comparison, so measure the FIRST half and
+    # find its end at the LAST marker occurrence (the duplicate's start).
+    flat = expr
+    if flat.startswith("check."):
+        flat = flat[len("check."):]
+    for marker in ("period(", "moved("):
+        idx = flat.rfind(marker)
+        if idx > 0:
+            # idx is the start of the SECOND (duplicate) half; the first
+            # half occupies [0, idx), but its own operand ends right before
+            # the duplicate's leading character — since the halves are
+            # identical, cut at the midpoint of the duplicated region.
+            half = flat[:idx]
+            # 'H.H' with identical halves: the first half ends at len(H)
+            first = flat[:len(flat) - idx]
+            flat = first if first.strip() else half
+            break
     parsed = parse_eido_check_expr(flat)
     if parsed is None:
         parsed = parse_eido_check_expr(expr)
     if parsed is None:
         return None
+    kind = parsed.get("kind", "period")
+    op, rhs = parsed["op"], parsed["rhs"]
+    if kind == "moved":
+        # moved(part, frame): the driven angle in degrees at scene frame F
+        lhs = moved_of(store, parsed["part"], parsed["frame"])
+        if lhs is None:
+            return None
+        match op:
+            case "==":
+                deviation = abs(lhs - rhs)
+            case ">=":
+                deviation = max(0.0, rhs - lhs)
+            case _ :
+                deviation = abs(lhs - rhs)
+        return deviation, None, f"moved({parsed['part']},{parsed['frame']})={lhs:.1f}deg {op} {rhs}deg"
+    # period form
     lhs = period_of(store, parsed["part"])
     if lhs is None:
         return None
-    op, rhs = parsed["op"], parsed["rhs"]
     match op:
         case "==":
             deviation = abs(lhs - rhs)
