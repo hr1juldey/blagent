@@ -1,13 +1,17 @@
 [project]
 name = "blagent"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.2.0"
+description = "Eido: a language and headless executor for Blender scene programs"
 readme = "README.md"
 authors = [
     { email = "44521405+hr1juldey@users.noreply.github.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
+    # headless Eido path (parse -> compile -> bridge -> execute -> gates -> journal):
+    # only these two are imported by src/blagent/{eido,ops,engine,contract,run,cli}
+    "pydantic>=2",
+    # heavy deps: film/audio research tooling, not needed for eido
     "anthropic>=2.22.0",
     "cactus-compute>=4.3.1",
     "fonttools>=4.69.1",
@@ -16,7 +20,6 @@ dependencies = [
     "numpy>=2.5.5",
     "opencv-python-headless>=5.1.0.95",
     "pycolmap>=4.2.1",
-    "pydantic>=2",
     "python-toon>=0.2.0",
     "soundfile>=0.14.0",
     "tiktoken>=0.14.0",

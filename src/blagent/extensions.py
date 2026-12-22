@@ -48,7 +48,14 @@ def load(force: bool = False) -> list[str]:
     for m in pkgutil.iter_modules(pkg.__path__):
         if m.name in REGISTRY["loaded"] and not force:
             continue
-        mod = importlib.import_module(f"blagent.plugins.{m.name}")
+        try:
+            mod = importlib.import_module(f"blagent.plugins.{m.name}")
+        except ModuleNotFoundError as e:
+            # a broken film-era plugin (missing sibling module) must not take
+            # down the whole CLI: log and skip
+            import sys as _sys
+            print(f"plugin '{m.name}' skipped ({e.name})", file=_sys.stderr)
+            continue
         if hasattr(mod, "register"):
             mod.register()
         REGISTRY["loaded"].append(m.name)
