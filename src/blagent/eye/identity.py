@@ -1,66 +1,67 @@
-"""Stable semantic identity: survives renaming, survives parent changes.
-It only changes when the geometry itself changes (vertices, edges, modifiers,
-collection membership), which is exactly when a re-evaluation is needed.
-
-The identity is a content hash over the shape's structural fingerprint, not its name.
-The threaded re-evaluation compares the current fingerprint against the stored one
-and reports which parts changed and how."""
+"""Stable semantic identity: from bmesh, which is what Blender already computed.
+No separate identity layer. bmesh is the geometry Blender has already evaluated.
+When the geometry changes, bmesh reflects it. We read that and hash it.
+Renaming an object changes nothing here. Moving it changes nothing here.
+Only a vertex, edge or face count change (a real geometry edit) changes the id."""
 from __future__ import annotations
 
 import hashlib, json, math
 
-def fingerprint(mesh: dict) -> dict:
-    """mesh: {'n_verts', 'n_edges', 'n_faces', 'bounds', 'modifier_kinds', 'material'}
-    Returns a stable dict whose 'id' is the SHA-1 of its normalised JSON.
-    Renaming the object, moving it, re-parenting it, none of these appear here.
-    Only changing the actual geometry (vertex counts, bounds beyond scale,
-    modifier types, material) changes the id."""
+
+def fingerprint(bm) -> dict:
+    """bm: a bmesh type (from bpy.data.meshes or a live bmesh.new()).
+    Counts are taken from the bmesh itself, not from the mesh datablock,
+    so modifiers that add geometry are already reflected if evaluated."""
     key = json.dumps({
-        "nv": mesh.get("n_verts", 0),
-        "ne": mesh.get("n_edges", 0),
-        "nf": mesh.get("n_faces", 0),
-        "b": [round(x, 3) for x in mesh.get("bounds", [0.0] * 6)],
-        "m": sorted(mesh.get("modifiers", [])),
-        "mat": mesh.get("material", ""),
+        "nv": len(bm.verts),
+        "ne": len(bm.edges),
+        "nf": len(bm.faces),
+        # bounds from the bmesh's own vertex coordinates
+        "bx": [round(min(v.co[i] for v in bm.verts), 4) for i in range(3)],
+        "hx": [round(max(v.co[i] for v in bm.verts), 4) for i in range(3)],
     }, sort_keys=True)
     return {"id": hashlib.sha1(key.encode()).hexdigest()[:16], "key": key}
 
-def semantic_role(mesh: dict, context: dict) -> dict:
-    """Guess what a part is from its geometry and surroundings, without trusting its name.
-    context: {'floor_z', 'n_parts', 'siblings'}. Returns a small stable dict the
-    digest can print next to the part. This is the 'what is this in real life' read."""
-    b = mesh.get("bounds", [0.0] * 6)
-    lo, hi = b[:3], b[3:6]
-    w, d, h = hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]
-    vol = w * d * h
-    flat  = h < 0.1 * max(w, d) and vol > 0
-    tall  = h > 3 * max(w, d)
-    roundy = abs(w - d) < 0.15 * max(w, d) and mesh.get("n_faces", 0) < 60
-    role = "panel" if flat else ("post" if tall else ("hub" if roundy else "block"))
-    # where it sits relative to its siblings
-    zs = [s.get("z_c", 0.0) for s in context.get("siblings", [])]
-    z_c = (lo[2] + hi[2]) / 2
-    rank = sum(1 for z in zs if z < z_c) / max(1, len(zs) - 1) if zs else 0.5
-    return {"role": role, "size": [round(w, 3), round(d, 3), round(h, 3)],
-            "height_rank": round(rank, 2)}
 
-def diff(prev: dict, now: dict) -> list[dict]:
-    """Two fingerprinted part lists -> what moved, what changed geometry, what is new/gone.
-    A move changes no id; a geometry change does. The multi-threaded re-evaluation
-    is: for every part whose id changed, re-run semantic_role and the digest for
-    that branch only. The list here says exactly which branches those are."""
-    prev_ids = {p["fp"]["id"]: p for p in prev}
-    now_ids = {p["fp"]["id"]: p for p in now}
+def role_from(bm, mat: str = "", modifiers: list = None) -> dict:
+    """What this shape is, from its bmesh geometry alone. No name, no artist choice.
+    modifiers: the list of modifier kinds currently on the object (affects the
+    evaluated shape, so it is part of the role read)."""
+    import bmesh as _bm
+    verts = list(bm.verts)
+    if not verts:
+        return {"role": "empty", "reason": "no vertices"}
+    lo = [min(v.co[i] for v in verts) for i in range(3)]
+    hi = [max(v.co[i] for v in verts) for i in range(3)]
+    w, d, h = hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]
+    m = max(w, d, h)
+    if m < 1e-6:
+        return {"role": "degenerate", "size": [w, d, h]}
+    flat = h < 0.08 * m and (w * d) > (h * m)
+    tall = h > 3.0 * max(w, d)
+    roundy = abs(w - d) < 0.2 * m and len(bm.faces) < 80
+    # a GN scatter or array modifier makes it a repeat unit
+    is_repeat = any(k in ("NODES", "ARRAY") for k in (modifiers or []))
+    role = ("unit" if is_repeat else "panel" if flat else "post" if tall
+            else "hub" if roundy else "block")
+    return {"role": role, "size": [round(w,4), round(d,4), round(h,4)],
+            "faces": len(bm.faces), "mat": mat}
+
+
+def diff(prev: list, now: list) -> list:
+    """Two lists of {name, id} -> what changed. A moved object keeps its id.
+    A geometry edit changes it. The re-evaluation is: for every part whose id
+    changed, re-read its bmesh role. That is the only work the threads do."""
+    pmap = {p["id"]: p for p in prev}
     out = []
-    for i, p in enumerate(now):
-        pid = p["fp"]["id"]
-        if pid not in prev_ids:
-            out.append({"i": i, "kind": "new", "name": p.get("name", "?")})
+    for p in now:
+        if p["id"] not in pmap:
+            out.append({"name": p.get("name","?"), "kind": "new"})
         else:
-            moved = p.get("pos") and prev_ids[pid].get("pos") and p["pos"] != prev_ids[pid]["pos"]
-            out.append({"i": i, "kind": "moved" if moved else "unchanged",
-                       "name": p.get("name", "?"), "id": pid})
-    for pid in prev_ids:
-        if pid not in now_ids:
-            out.append({"kind": "gone", "name": prev_ids[pid].get("name", "?"), "id": pid})
+            q = pmap[p["id"]]
+            out.append({"name": p.get("name","?"), "kind": "moved" if p.get("pos") and q.get("pos") and p["pos"] != q["pos"] else "same",
+                       "id": p["id"]})
+    for pid, q in pmap.items():
+        if pid not in {p["id"] for p in now}:
+            out.append({"name": q.get("name","?"), "kind": "gone"})
     return out
