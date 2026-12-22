@@ -22,7 +22,11 @@ RETRY_BUDGET = 2  # W-1: two worker fixes, then escalate with evidence
 
 class SceneStore(Protocol):
     """The Blender-side world, abstract. Production: socket bridge to
-    the 5.3 addon. Tests: FakeSceneStore. Never bypassed by ops."""
+    the 5.3 addon. Tests: FakeSceneStore. Never bypassed by ops.
+
+    The executor attaches the running plan journal as
+    ``store.last_journal`` so gate predicates (gnl_check) can read
+    what the plan actually did."""
 
     def state_hash(self) -> str: ...
     def snapshot(self, label: str) -> SnapshotRef: ...
@@ -33,6 +37,7 @@ class SceneStore(Protocol):
     def resolve(self, selector: dict[str, Any]) -> list[str]: ...
     def mutate(self, object_name: str, change: dict[str, Any]) -> None: ...
     def read(self, object_name: str) -> dict[str, Any]: ...
+    last_journal: "dict | None"
 
 
 class PlanExecutor:
@@ -41,6 +46,82 @@ class PlanExecutor:
         self.registry = registry
         self.gates = gate_engine
         self.packs = {p.name: p for p in packs}
+
+    def execute(self, plan: Plan) -> PlanJournal:
+        # 1. validate the whole plan BEFORE any mutation
+        specs = self._gate_specs_for(plan)
+        for op in plan.ops:
+            spec = self.registry.catalog.get(op.op)
+            if spec is None:
+                raise RefusalError(
+                    Refusal(
+                        code=ExitCode.REFUSED,
+                        op=op.op,
+                        message=f"op '{op.op}' is not in the catalog",
+                        fix="load the catalog (catalog.compact_json) for valid op names",
+                    )
+                )
+            validate_args(spec, op.args)
+
+        # 2. snapshot
+        snap = self.store.snapshot(label=plan.intent[:40])
+        journal = PlanJournal(plan_intent=plan.intent, snapshot=snap)
+
+        # 3. run ops
+        op_results: list[tuple[str, Any]] = []
+        for i, op in enumerate(plan.ops):
+            impl = self.registry.get(op.op)
+            t0 = time.monotonic()
+            try:
+                out = impl.run(self.store, op.args)
+                obs = self.store.observe(scope=str(out.get("changed", ["scene"])[:1]))
+                journal.ops.append(OpRecord(index=i, op=op.op, ok=True,
+                                            ms=(time.monotonic() - t0) * 1000, observation=obs))
+                op_results.append((op.op, out))  # gate predicates read what the plan did
+            except RefusalError as e:
+                journal.ops.append(OpRecord(index=i, op=op.op, ok=False,
+                                            ms=(time.monotonic() - t0) * 1000, error=e.refusal.message))
+                self.store.rollback(snap)
+                journal.status = PlanStatus.REFUSED
+                journal.exit_code = e.refusal.code
+                return journal
+
+        # 4. gates (declared before mutation; evaluated after)
+        from ..contract.gates import GateSpec as _GS
+        self._attach_journal(journal, op_results, plan)
+        results = self.gates.evaluate(specs)
+        journal.gate_results = results
+        blocking = [r for r in results if r.outcome == GateOutcome.FAIL and r.severity == "block"]
+
+        if blocking:
+            self.store.rollback(snap)
+            journal.status = PlanStatus.ROLLED_BACK
+            journal.exit_code = ExitCode.GATE_FAILED
+            return journal
+
+        # 5. save only when allowed AND gates passed (binding law 2)
+        if plan.allow_save:
+            self.store.save(path="")  # path policy owned by the store/bridge
+            journal.saved = True
+
+        journal.status = PlanStatus.PASSED
+        journal.exit_code = ExitCode.OK
+        return journal
+
+    def _attach_journal(self, journal: PlanJournal, op_results: "list[tuple[str, Any]] | None" = None, plan: "Plan | None" = None) -> None:
+        """The plan journal rides on the store: the gnl_check gate predicate
+        reads drive/period facts from it (the ops that produced them), so
+        gates can MEASURE against what the plan actually did.
+
+        Pre-seeded journal fields (e.g. gear-train plan_ops attached by
+        the GNL runner before dispatch) are merged, not wiped."""
+        new = {"plan_intent": journal.plan_intent,
+               "ops": [dict(r.model_dump()) for r in journal.ops],
+               "results": op_results or [],
+               "plan_ops": [dict(o.model_dump()) for o in (plan.ops if plan else [])]}
+        existing = getattr(self.store, "last_journal", None) or {}
+        # merge: keep any pre-seeded keys the executor didn't set
+        self.store.last_journal = {**existing, **new}
 
     def _gate_specs_for(self, plan: Plan) -> list[GateSpec]:
         # Entry grammar: "pack" (all gates in that pack) or "pack.gate",
@@ -96,59 +177,3 @@ class PlanExecutor:
             specs.extend(matches)
         return specs
 
-    def execute(self, plan: Plan) -> PlanJournal:
-        # 1. validate the whole plan BEFORE any mutation
-        specs = self._gate_specs_for(plan)
-        for op in plan.ops:
-            spec = self.registry.catalog.get(op.op)
-            if spec is None:
-                raise RefusalError(
-                    Refusal(
-                        code=ExitCode.REFUSED,
-                        op=op.op,
-                        message=f"op '{op.op}' is not in the catalog",
-                        fix="load the catalog (catalog.compact_json) for valid op names",
-                    )
-                )
-            validate_args(spec, op.args)
-
-        # 2. snapshot
-        snap = self.store.snapshot(label=plan.intent[:40])
-        journal = PlanJournal(plan_intent=plan.intent, snapshot=snap)
-
-        # 3. run ops
-        for i, op in enumerate(plan.ops):
-            impl = self.registry.get(op.op)
-            t0 = time.monotonic()
-            try:
-                out = impl.run(self.store, op.args)
-                obs = self.store.observe(scope=str(out.get("changed", ["scene"])[:1]))
-                journal.ops.append(OpRecord(index=i, op=op.op, ok=True,
-                                            ms=(time.monotonic() - t0) * 1000, observation=obs))
-            except RefusalError as e:
-                journal.ops.append(OpRecord(index=i, op=op.op, ok=False,
-                                            ms=(time.monotonic() - t0) * 1000, error=e.refusal.message))
-                self.store.rollback(snap)
-                journal.status = PlanStatus.REFUSED
-                journal.exit_code = e.refusal.code
-                return journal
-
-        # 4. gates (declared before mutation; evaluated after)
-        results = self.gates.evaluate(specs)
-        journal.gate_results = results
-        blocking = [r for r in results if r.outcome == GateOutcome.FAIL and r.severity == "block"]
-
-        if blocking:
-            self.store.rollback(snap)
-            journal.status = PlanStatus.ROLLED_BACK
-            journal.exit_code = ExitCode.GATE_FAILED
-            return journal
-
-        # 5. save only when allowed AND gates passed (binding law 2)
-        if plan.allow_save:
-            self.store.save(path="")  # path policy owned by the store/bridge
-            journal.saved = True
-
-        journal.status = PlanStatus.PASSED
-        journal.exit_code = ExitCode.OK
-        return journal

@@ -137,6 +137,12 @@ def doctor(as_json: bool):
 
 
 
+# The 'run' subcommand is wired through the plugin surface (blagent/run.py
+# registers itself on import); import it here so `blagent run <file>` works
+# end to end headless without touching the kernel.
+import blagent.run  # noqa: F401  (side effect: registers the 'run' command)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="blagent")
     sub = ap.add_subparsers(dest="cmd", required=True)

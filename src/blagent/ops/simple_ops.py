@@ -59,7 +59,8 @@ def _material_input(ctx: OpContext, args: dict[str, Any], names: list[str]) -> l
     return list(names)
 
 
-def build_p0_registry() -> OpRegistry:
+def _p0_core() -> OpRegistry:
+    """The original P0 bindings (transform/material families)."""
     reg = OpRegistry(P0_CATALOG)
     for name, fn in (
         ("transform.set_location", _set_location),
@@ -71,3 +72,10 @@ def build_p0_registry() -> OpRegistry:
             raise ValueError(f"catalog spec missing: {name}")
         reg.bind(SimpleOp(spec, fn))
     return reg
+
+
+def build_p0_registry() -> OpRegistry:
+    """P0 registry + every gnl.* op binding (ops/gnl_ops.build_gnl_registry)."""
+    from .gnl_ops import build_gnl_registry
+
+    return build_gnl_registry(_p0_core())

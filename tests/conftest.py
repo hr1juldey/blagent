@@ -18,13 +18,17 @@ class _Ref:
 
 class FakeSceneStore:
     """In-memory SceneStore: same protocol the Blender bridge will
-    implement. Mutations are dicts; state_hash covers everything."""
+    implement. Mutations are dicts; state_hash covers everything.
+    Supports object creation (mutate auto-creates unknown names), so
+    GNL geometry ops can run against it headlessly."""
 
-    def __init__(self, objects: dict | None = None):
+    def __init__(self, objects: dict | None = None, create_on_mutate: bool = True):
         self.objects = objects or {}
         self.saved = False
         self.save_path = ""
         self.snapshots: list[dict] = []
+        self.last_journal: dict | None = None  # the executor attaches it
+        self.create_on_mutate = create_on_mutate  # GNL ops need object creation
 
     def state_hash(self) -> str:
         return hashlib.md5(repr(sorted(self.objects.items())).encode()).hexdigest()[:12]
@@ -57,8 +61,13 @@ class FakeSceneStore:
         return []
 
     def mutate(self, object_name: str, change: dict) -> None:
+        # creation protocol: a GNL geometry op may name a part that does
+        # not exist yet; the store materializes it instead of refusing.
+        # (create_on_mutate=False restores the original KeyError behavior)
         if object_name not in self.objects:
-            raise KeyError(object_name)
+            if not self.create_on_mutate:
+                raise KeyError(object_name)
+            self.objects[object_name] = {}
         self.objects[object_name].update(change)
         # truthful fake: sinking below the floor = penetration in mm
         loc = self.objects[object_name].get("location")

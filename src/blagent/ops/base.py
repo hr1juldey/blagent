@@ -6,13 +6,10 @@ and never touch the scene (SD §3).
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Protocol, Sequence
+from typing import Any, Protocol, Sequence
 
 from ..contract.catalog import ArgSpec, OpCatalog, OpSpec
 from ..contract.common import ExitCode, Refusal, RefusalError, did_you_mean
-
-if TYPE_CHECKING:  # pragma: no cover
-    from ..contract.plan import Op
 
 
 class OpContext(Protocol):

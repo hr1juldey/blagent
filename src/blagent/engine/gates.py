@@ -28,10 +28,23 @@ class GateEngine:
         self.predicates: dict[str, PredicateFn] = {}
         self.overrides: list[OverrideEntry] = []
         self.health: dict[str, HealthStats] = {}
+        self._register_defaults()
 
     # -- wiring -----------------------------------------------------------
     def register_predicate(self, predicate_id: str, fn: PredicateFn) -> None:
         self.predicates[predicate_id] = fn
+
+    def _register_defaults(self) -> None:
+        """Built-in predicates: gnl_check + mesh_expect_count.
+
+        gnl_check (gnl_predicates) measures period/velocity equalities
+        for GNL check.* gates.  mesh_expect_count measures selector
+        counts for GNL expect.* gates.  Both are auto-registered so
+        GNL-bridged plans measure for real without manual wiring."""
+        from .gnl_predicates import gnl_check, mesh_expect_count
+
+        self.predicates.setdefault("gnl_check", gnl_check)
+        self.predicates.setdefault("mesh_expect_count", mesh_expect_count)
 
     def active_severity(self, gate: GateSpec) -> Severity:
         """G3: the most recent matching override wins; permanent > project > plan."""

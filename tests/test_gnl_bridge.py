@@ -105,19 +105,15 @@ def test_float_literal_cast_to_int_arg():
 # ---------------------------------------------------------------------------
 # deliverable 2: gate bridging
 # ---------------------------------------------------------------------------
-def test_check_gates_refuse_with_unimplemented_list():
-    """The clock's check.* gates have no engine predicate: honest refusal."""
+def test_check_gates_bridge_to_gnl_check_predicate():
+    """The clock's check.* gates now have a real engine predicate (gnl_check)."""
     plan = compile_gnl(parse(CLOCK_SRC))
     bridged = bridge_plan(plan)
     res = bridge_gates(bridged)
-    assert not res.ok
-    assert res.refusal is not None
-    assert res.unimplemented  # every check.* gate is listed
-    # the refusal says which forms are implemented vs unimplemented
-    fix = res.refusal.fix or ""
-    assert "unimplemented" in fix
-    # and no specs are produced from the unimplemented forms
-    assert res.specs == ()
+    assert res.ok
+    assert res.refusal is None
+    assert len(res.specs) == 2
+    assert all(s.predicate == "gnl_check" for s in res.specs)
 
 
 def test_expect_gate_bridges_to_a_spec():
@@ -130,9 +126,9 @@ def test_expect_gate_bridges_to_a_spec():
     assert gate_predicate("expect.faces==40") == "mesh_expect_count"
 
 
-def test_gate_predicate_none_for_check_and_unknown():
-    """check.* and non-GNL forms both have no predicate (None)."""
-    assert gate_predicate("check.period(mins)==3600.0.period(mins)==3600.0") is None
+def test_gate_predicate_gnl_check_for_check_form():
+    """check.* now maps to gnl_check; non-GNL forms still have no predicate."""
+    assert gate_predicate("check.period(mins)==3600.0.period(mins)==3600.0") == "gnl_check"
     assert gate_predicate("something.unknown") is None
     assert not GATE_FORM_RE.match("something.unknown")
 

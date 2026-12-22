@@ -117,13 +117,17 @@ def bridge_plan(plan: Plan) -> Plan:
 #   "check.<flat>.<flat>"   e.g. check.period(mins)==3600.0.period(mins)==3600.0
 #   "expect.<sel>==<count>" e.g. expect.faces==40
 #
-# Only 'expect' has a real GateEngine predicate (mesh_expect_count,
-# engine/gates.py); every 'check.*' form is UNIMPLEMENTED and the bridge
-# refuses it with a clear message rather than a silent pass-through.
+# Both forms have real GateEngine predicates:
+#   check.*  -> 'gnl_check'  (engine/gnl_predicates.py): measures the
+#               period/velocity equality deviation from the store's plan
+#               journal (drive law: period(part) = 3600s * z/z_s); a true
+#               equality measures 0.0 -> PASS, a false one the gap -> FAIL.
+#   expect.* -> 'mesh_expect_count' (engine/gates.py)
 GATE_FORM_RE = re.compile(r"^(check|expect)\.(.+)$")
 
-# predicate ids that exist in engine/gates.py for GNL forms
-_PREDICATE_BY_FORM = {"expect": "mesh_expect_count"}
+# predicate ids that exist in engine/gates.py (gnl_check registered by
+# default on the GateEngine) for GNL forms
+_PREDICATE_BY_FORM = {"check": "gnl_check", "expect": "mesh_expect_count"}
 
 
 def gate_predicate(gate_entry: str) -> Optional[str]:
