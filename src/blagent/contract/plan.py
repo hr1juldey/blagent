@@ -48,7 +48,25 @@ class Plan(StrictModel):
     @field_validator("ops")
     @classmethod
     def _no_duplicate_op_objects(cls, v: Sequence[Op]) -> Sequence[Op]:
-        names = [o.op for o in v]
-        if len(names) != len(set(names)) and len(names) > 8:
-            raise ValueError("plan repeats ops suspiciously; factor into one op with list args")
+        """Refuse a plan that repeats the SAME op with the SAME args more than
+        8 times (a sign the model is looping). Repeated ops with *different*
+        args are legitimate (e.g. GNL-compiled plans with multiple part
+        instantiations) and pass."""
+        from collections import Counter
+        # count (op_name, frozen_args) pairs
+        def key(o: Op) -> tuple:
+            try:
+                import json
+                args_repr = json.dumps(o.args, sort_keys=True, default=str)
+            except Exception:
+                args_repr = repr(o.args)
+            return (o.op, args_repr)
+        counts = Counter(key(o) for o in v)
+        over = [k for k, c in counts.items() if c > 8]
+        if over:
+            sample = over[0]
+            raise ValueError(
+                f"plan repeats op '{sample[0]}' with identical args "
+                f"{counts[sample]} times; factor into one op with list args"
+            )
         return v
