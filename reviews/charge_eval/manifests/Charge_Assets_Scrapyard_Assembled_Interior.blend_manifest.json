@@ -1,0 +1,829 @@
+{
+  "asset": "Charge_Assets_Scrapyard_Assembled_Interior.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Scrapyard_Assembled_Interior.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "CURVE-stove_handles",
+    "Empty.020",
+    "GEO-bolt_phil_round_flat",
+    "GEO-bolt_phil_round_flat.001",
+    "GEO-bolt_phil_round_flat.002",
+    "GEO-bolt_phil_round_flat.003",
+    "GEO-brace_metal_old",
+    "GEO-brace_metal_old.001",
+    "GEO-closet_door_wood_hut_entrance",
+    "GEO-closet_door_wood_hut_entrance.001",
+    "GEO-closet_hinges_hut_entrance",
+    "GEO-closet_planks_hut_entrance",
+    "GEO-closet_planks_hut_entrance.001",
+    "GEO-closet_planks_hut_entrance.003",
+    "GEO-closet_planks_hut_entrance.004",
+    "GEO-closet_planks_hut_entrance.005",
+    "GEO-closet_planks_hut_entrance.006",
+    "GEO-closet_planks_hut_entrance.007",
+    "GEO-closet_wood_hut_entrance",
+    "GEO-closet_wood_hut_entrance.001",
+    "GEO-hearth_rack",
+    "GEO-hearth_rack.001",
+    "GEO-kitchen_open_shelves",
+    "GEO-kitchen_open_shelves.001",
+    "GEO-kitchen_open_shelves.003",
+    "GEO-kitchen_open_shelves.004",
+    "GEO-kitchen_sink.001",
+    "GEO-kitchen_table.001",
+    "GEO-kitchen_wood_counter_sideboards.001",
+    "GEO-long_nail.001",
+    "GEO-long_nail.002",
+    "GEO-long_nail.003",
+    "GEO-long_nail.004",
+    "GEO-long_nail.005",
+    "GEO-long_nail.006",
+    "GEO-long_nail.007",
+    "GEO-long_nail.008",
+    "GEO-long_nail.009",
+    "GEO-long_nail.010",
+    "GEO-long_nail.011",
+    "GEO-long_nail.012",
+    "GEO-long_nail.013",
+    "GEO-long_nail.014",
+    "GEO-long_nail.015",
+    "GEO-long_nail.016",
+    "GEO-long_nail.017",
+    "GEO-long_nail.018",
+    "GEO-long_nail.019",
+    "GEO-long_nail.020",
+    "GEO-metal_brace",
+    "GEO-metal_brace.001",
+    "GEO-metal_bracket.003",
+    "GEO-metal_bracket.006",
+    "GEO-metal_bracket.small.001",
+    "GEO-metal_bracket.small.002",
+    "GEO-metal_bracket.small.003",
+    "GEO-metal_bracket.small.004",
+    "GEO-metal_bracket.small.005",
+    "GEO-metal_bracket.small.006",
+    "GEO-metal_bracket.small.011",
+    "GEO-metal_kitchen_shelves_rods",
+    "GEO-metal_pipes",
+    "GEO-metal_pipes.001",
+    "GEO-metal_tube_entrance",
+    "GEO-metal_tube_entrance.001",
+    "GEO-metal_tube_entrance.002",
+    "GEO-nut_small.007",
+    "GEO-nut_small.008",
+    "GEO-oil_drum_dented_opened.003",
+    "GEO-rubber_plug.001",
+    "GEO-sink_plug.001",
+    "GEO-soap.001",
+    "GEO-stove_array_ring",
+    "GEO-stove_cannister",
+    "GEO-stove_cannister_bolts",
+    "GEO-stove_cannister_bolts.001",
+    "GEO-stove_cannister_drawer_handle",
+    "GEO-stove_cannister_hinge",
+    "GEO-stove_cannister_tube",
+    "GEO-stove_cannister_tube_opening",
+    "GEO-stove_handle_clamps",
+    "GEO-tool_rack_bolt.050",
+    "GEO-tool_rack_bolt.051",
+    "GEO-tool_rack_bolt.052",
+    "GEO-tool_rack_bolt.053",
+    "GEO-tool_rack_bolt.054",
+    "GEO-tool_rack_bolt.055",
+    "GEO-tool_rack_bolt.056",
+    "GEO-tool_rack_bolt.057",
+    "GEO-water_tank.036",
+    "GEO-water_tank.037",
+    "GEO-water_tank.038",
+    "GEO-water_tank.039",
+    "GEO-water_tank.040",
+    "GEO-water_tank.041",
+    "GEO-water_tank.042",
+    "GEO-water_tank.043",
+    "GEO-water_tank.044",
+    "GEO-water_tank.045",
+    "GEO-water_tank.046",
+    "GEO-water_tank.047",
+    "GEO-water_tank.048",
+    "GEO-water_tank.049",
+    "GEO-water_tank.050",
+    "GEO-water_tank.051",
+    "GEO-water_tank.052",
+    "GEO-water_tank.053",
+    "GEO-water_tank.054",
+    "GEO-water_tank.055",
+    "GEO-water_tank.056",
+    "GEO-water_tank.057",
+    "GEO-water_tank.058",
+    "GEO-water_tank.059",
+    "GEO-water_tank.060",
+    "GEO-water_tank.061",
+    "GEO-water_tank.062",
+    "GEO-water_tank.063",
+    "GEO-water_tank.064",
+    "GEO-water_tank.065",
+    "GEO-water_tank.066",
+    "GEO-water_tank.067",
+    "GEO-water_tank.068",
+    "GEO-water_tank.069",
+    "GEO-wooden_kitchen_shelf",
+    "GEO-wooden_planks_workshop",
+    "GEO-wooden_planks_workshop.001",
+    "GEO-wooden_planks_workshop.002",
+    "GEO-wooden_planks_workshop.003",
+    "GEO-wooden_planks_workshop.004",
+    "GEO-wooden_planks_workshop.005",
+    "GEO-wooden_planks_workshop.006",
+    "GEO-wooden_planks_workshop.008"
+  ],
+  "object_types": {
+    "MESH": 126,
+    "EMPTY": 1,
+    "CURVE": 5
+  },
+  "object_count_total": 132,
+  "top_level_objects": [
+    "GEO-closet_door_wood_hut_entrance",
+    "GEO-closet_door_wood_hut_entrance.001",
+    "GEO-closet_planks_hut_entrance",
+    "GEO-closet_planks_hut_entrance.001",
+    "GEO-closet_planks_hut_entrance.003",
+    "GEO-closet_planks_hut_entrance.004",
+    "GEO-closet_planks_hut_entrance.005",
+    "GEO-closet_planks_hut_entrance.006",
+    "GEO-closet_planks_hut_entrance.007",
+    "GEO-closet_wood_hut_entrance",
+    "GEO-closet_wood_hut_entrance.001",
+    "GEO-hearth_rack",
+    "GEO-hearth_rack.001",
+    "GEO-kitchen_open_shelves",
+    "GEO-kitchen_open_shelves.001",
+    "GEO-kitchen_open_shelves.003",
+    "GEO-kitchen_open_shelves.004",
+    "GEO-kitchen_wood_counter_sideboards.001",
+    "GEO-long_nail.001",
+    "GEO-long_nail.002",
+    "GEO-long_nail.003",
+    "GEO-long_nail.004",
+    "GEO-long_nail.005",
+    "GEO-long_nail.006",
+    "GEO-long_nail.007",
+    "GEO-long_nail.008",
+    "GEO-long_nail.009",
+    "GEO-long_nail.010",
+    "GEO-long_nail.011",
+    "GEO-long_nail.012",
+    "GEO-long_nail.013",
+    "GEO-long_nail.014",
+    "GEO-long_nail.015",
+    "GEO-long_nail.016",
+    "GEO-long_nail.017",
+    "GEO-long_nail.018",
+    "GEO-long_nail.019",
+    "GEO-long_nail.020",
+    "GEO-metal_brace",
+    "GEO-metal_brace.001",
+    "GEO-metal_bracket.small.001",
+    "GEO-metal_bracket.small.002",
+    "GEO-metal_bracket.small.003",
+    "GEO-metal_bracket.small.004",
+    "GEO-metal_bracket.small.005",
+    "GEO-metal_bracket.small.006",
+    "GEO-metal_bracket.small.011",
+    "GEO-metal_pipes.001",
+    "GEO-metal_tube_entrance",
+    "GEO-metal_tube_entrance.001"
+  ],
+  "node_groups_total": 106,
+  "node_group_names": [
+    "Auto Smooth",
+    "store_attributes",
+    "store_attributes.004",
+    "store_attributes.007",
+    "store_attributes.025",
+    "store_attributes.034"
+  ],
+  "materials_total": 21,
+  "material_names": [],
+  "vertex_total": 35325,
+  "armatures": [],
+  "expressibility": {
+    "total_top_level_objects": 132,
+    "expressible_count": 65,
+    "non_expressible_count": 67,
+    "expressible": [
+      "Empty.020",
+      "GEO-bolt_phil_round_flat.001",
+      "GEO-bolt_phil_round_flat.002",
+      "GEO-bolt_phil_round_flat.003",
+      "GEO-kitchen_open_shelves.001",
+      "GEO-kitchen_open_shelves.003",
+      "GEO-kitchen_open_shelves.004",
+      "GEO-long_nail.001",
+      "GEO-long_nail.002",
+      "GEO-long_nail.003",
+      "GEO-long_nail.004",
+      "GEO-long_nail.005",
+      "GEO-long_nail.006",
+      "GEO-long_nail.007",
+      "GEO-long_nail.008",
+      "GEO-long_nail.009",
+      "GEO-long_nail.010",
+      "GEO-long_nail.011",
+      "GEO-long_nail.012",
+      "GEO-long_nail.013",
+      "GEO-long_nail.014",
+      "GEO-long_nail.015",
+      "GEO-long_nail.016",
+      "GEO-long_nail.017",
+      "GEO-long_nail.018",
+      "GEO-long_nail.019",
+      "GEO-long_nail.020",
+      "GEO-metal_bracket.006",
+      "GEO-metal_bracket.small.001",
+      "GEO-metal_bracket.small.002",
+      "GEO-metal_bracket.small.003",
+      "GEO-metal_bracket.small.004",
+      "GEO-metal_bracket.small.005",
+      "GEO-metal_bracket.small.006",
+      "GEO-metal_bracket.small.011",
+      "GEO-metal_kitchen_shelves_rods",
+      "GEO-nut_small.007",
+      "GEO-nut_small.008",
+      "GEO-stove_array_ring",
+      "GEO-tool_rack_bolt.050",
+      "GEO-tool_rack_bolt.051",
+      "GEO-tool_rack_bolt.052",
+      "GEO-tool_rack_bolt.053",
+      "GEO-tool_rack_bolt.054",
+      "GEO-tool_rack_bolt.055",
+      "GEO-tool_rack_bolt.056",
+      "GEO-tool_rack_bolt.057",
+      "GEO-water_tank.041",
+      "GEO-water_tank.043",
+      "GEO-water_tank.045",
+      "GEO-water_tank.046",
+      "GEO-water_tank.048",
+      "GEO-water_tank.050",
+      "GEO-water_tank.053",
+      "GEO-water_tank.054",
+      "GEO-water_tank.057",
+      "GEO-water_tank.058",
+      "GEO-water_tank.059",
+      "GEO-water_tank.061",
+      "GEO-water_tank.062",
+      "GEO-water_tank.064",
+      "GEO-water_tank.069",
+      "GEO-wooden_planks_workshop.001",
+      "GEO-wooden_planks_workshop.003",
+      "GEO-wooden_planks_workshop.005"
+    ],
+    "non_expressible": [
+      {
+        "name": "CURVE-stove_handles",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.025)",
+        "gn_groups": [
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-bolt_phil_round_flat",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-brace_metal_old",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-brace_metal_old.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-closet_door_wood_hut_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_door_wood_hut_entrance.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_hinges_hut_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_planks_hut_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_planks_hut_entrance.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_planks_hut_entrance.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_planks_hut_entrance.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_planks_hut_entrance.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_planks_hut_entrance.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_planks_hut_entrance.007",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_wood_hut_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-closet_wood_hut_entrance.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-hearth_rack",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-hearth_rack.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-kitchen_open_shelves",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-kitchen_sink.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-kitchen_table.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-kitchen_wood_counter_sideboards.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_brace",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_brace.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_bracket.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_tube_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_tube_entrance.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_tube_entrance.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-oil_drum_dented_opened.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes,store_attributes.007)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes",
+          "store_attributes.007"
+        ]
+      },
+      {
+        "name": "GEO-rubber_plug.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-sink_plug.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-soap.001",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.034)",
+        "gn_groups": [
+          "store_attributes.034"
+        ]
+      },
+      {
+        "name": "GEO-stove_cannister",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.025)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-stove_cannister_bolts",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.025)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-stove_cannister_bolts.001",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.025)",
+        "gn_groups": [
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-stove_cannister_drawer_handle",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.025)",
+        "gn_groups": [
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-stove_cannister_hinge",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.025)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-stove_cannister_tube",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.025)",
+        "gn_groups": [
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-stove_cannister_tube_opening",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-stove_handle_clamps",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.025)",
+        "gn_groups": [
+          "store_attributes.025"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.036",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.034)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.034"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.037",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.038",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.039",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.040",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.042",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.044",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.047",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.049",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.051",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.052",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.055",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.056",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.060",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.063",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.065",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.066",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.067",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-water_tank.068",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_kitchen_shelf",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_planks_workshop",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_planks_workshop.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_planks_workshop.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_planks_workshop.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_planks_workshop.008",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      }
+    ],
+    "fraction": 0.4924
+  }
+}

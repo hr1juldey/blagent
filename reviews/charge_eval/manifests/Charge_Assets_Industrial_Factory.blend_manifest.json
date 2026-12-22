@@ -1,0 +1,829 @@
+{
+  "asset": "Charge_Assets_Industrial_Factory.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Industrial_Factory.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "GEO-arm_security_camera",
+    "GEO-arm_security_camera.001",
+    "GEO-base_plate_security_camera",
+    "GEO-base_plate_security_camera.001",
+    "GEO-base_railling",
+    "GEO-base_railling.001",
+    "GEO-bolt_hexnut",
+    "GEO-bolt_hexnut.001",
+    "GEO-bolts_nuts.001",
+    "GEO-bolts_nuts.002",
+    "GEO-bolts_nuts.003",
+    "GEO-bolts_nuts.004",
+    "GEO-bolts_nuts.005",
+    "GEO-bolts_nuts.006",
+    "GEO-bolts_nuts.007",
+    "GEO-bolts_nuts.008",
+    "GEO-button",
+    "GEO-conveyor_line_overhead_section_connection",
+    "GEO-conveyor_line_overhead_section_spring",
+    "GEO-conveyor_line_overhead_section_spring.001",
+    "GEO-door",
+    "GEO-door_bolts",
+    "GEO-door_locks",
+    "GEO-door_terminal",
+    "GEO-door_terminal_screen",
+    "GEO-factory_pipe_base",
+    "GEO-generator_pipe_clamp.002",
+    "GEO-hinge_base_plate",
+    "GEO-hinge_base_plate.001",
+    "GEO-hinge_camera.001",
+    "GEO-hinge_camera.002",
+    "GEO-hinge_camera.003",
+    "GEO-IR_lights",
+    "GEO-IR_lights.001",
+    "GEO-IR_ring",
+    "GEO-IR_ring.001",
+    "GEO-nut_dia2cm.020",
+    "GEO-plate_railling_brace",
+    "GEO-plate_railling_brace.001",
+    "GEO-screw_base_plate_security_camera",
+    "GEO-screw_base_plate_security_camera.001",
+    "GEO-screw_base_plate_security_camera.002",
+    "GEO-screw_base_plate_security_camera.003",
+    "GEO-screw_base_plate_security_camera.006",
+    "GEO-screw_base_plate_security_camera.007",
+    "GEO-screw_base_plate_security_camera.008",
+    "GEO-screw_base_plate_security_camera.009",
+    "GEO-screw_base_plate_security_camera.010",
+    "GEO-screw_railling_brace",
+    "GEO-screw_railling_brace.001",
+    "GEO-security_camera_backplate",
+    "GEO-security_camera_backplate.001",
+    "GEO-security_camera_base",
+    "GEO-security_camera_base.001",
+    "GEO-security_camera_base.002",
+    "GEO-security_camera_base.003",
+    "GEO-security_camera_base.004",
+    "GEO-security_camera_base.005",
+    "GEO-security_camera_base.006",
+    "GEO-security_camera_base.007",
+    "GEO-security_camera_base.008",
+    "GEO-security_camera_base.009",
+    "GEO-security_camera_glass_IR",
+    "GEO-security_camera_glass_IR.001",
+    "GEO-security_camera_hull.001",
+    "GEO-security_camera_hull.002",
+    "GEO-security_camera_hull.003",
+    "GEO-security_camera_hull.004",
+    "GEO-security_camera_lens.001",
+    "GEO-security_camera_lens.002",
+    "GEO-security_camera_lens.003",
+    "GEO-security_camera_lens.004",
+    "GEO-security_camera_lens_sensor.001",
+    "GEO-security_camera_lens_sensor.002",
+    "GEO-security_camera_outer_hull",
+    "GEO-security_camera_outer_hull.002",
+    "GEO-security_camera_slide_cover",
+    "GEO-security_camera_slide_cover.001",
+    "GEO-socket_hinge_security_camera",
+    "GEO-socket_hinge_security_camera.001",
+    "GEO-terminal",
+    "GEO-terminal_cover",
+    "GEO-terminal_panel1",
+    "GEO-terminal_panel2",
+    "GEO-terminal_panel_main",
+    "GEO-tightening_screw",
+    "GEO-tightening_screw.001",
+    "GEO-tightening_screw.002",
+    "GEO-tightening_screw.003",
+    "GEO-top_support.001",
+    "GEO-top_support.010",
+    "GEO-top_support.011",
+    "GEO-top_support.012",
+    "GEO-tray_wiring",
+    "GEO-tray_wiring.001",
+    "GEO-trays_small",
+    "GEO-trays_small.001",
+    "GEO-working_light_security_camera",
+    "GEO-working_light_security_camera.001",
+    "LGT-terminal",
+    "Radial Empty.044",
+    "Radial Empty.045",
+    "Radial Empty.046",
+    "Radial Empty.047",
+    "Radial Empty.048",
+    "Radial Empty.049",
+    "Radial Empty.050",
+    "Radial Empty.051",
+    "Radial Empty.052",
+    "Radial Empty.053",
+    "Radial Empty.054",
+    "Radial Empty.055",
+    "Radial Empty.056",
+    "Radial Empty.057",
+    "Radial Empty.058",
+    "Radial Empty.059",
+    "RIG-security_camera_ceiling",
+    "RIG-security_camera_socket",
+    "RIG-security_terminal",
+    "WGT-arrow_joint",
+    "WGT-base",
+    "WGT-camera",
+    "WGT-joint",
+    "WGT-Root.006"
+  ],
+  "object_types": {
+    "MESH": 102,
+    "CURVE": 2,
+    "LIGHT": 1,
+    "EMPTY": 16,
+    "ARMATURE": 3
+  },
+  "object_count_total": 124,
+  "top_level_objects": [
+    "GEO-bolt_hexnut",
+    "GEO-bolt_hexnut.001",
+    "GEO-bolts_nuts.001",
+    "GEO-bolts_nuts.002",
+    "GEO-bolts_nuts.003",
+    "GEO-bolts_nuts.004",
+    "GEO-bolts_nuts.005",
+    "GEO-bolts_nuts.006",
+    "GEO-bolts_nuts.007",
+    "GEO-bolts_nuts.008",
+    "GEO-button",
+    "GEO-conveyor_line_overhead_section_connection",
+    "GEO-conveyor_line_overhead_section_spring",
+    "GEO-conveyor_line_overhead_section_spring.001",
+    "GEO-door",
+    "GEO-door_bolts",
+    "GEO-door_locks",
+    "GEO-door_terminal",
+    "GEO-door_terminal_screen",
+    "GEO-factory_pipe_base",
+    "GEO-generator_pipe_clamp.002",
+    "GEO-nut_dia2cm.020",
+    "GEO-top_support.001",
+    "GEO-top_support.010",
+    "GEO-top_support.011",
+    "GEO-top_support.012",
+    "RIG-security_camera_ceiling",
+    "RIG-security_camera_socket",
+    "RIG-security_terminal",
+    "WGT-arrow_joint",
+    "WGT-base",
+    "WGT-camera",
+    "WGT-joint",
+    "WGT-Root.006"
+  ],
+  "node_groups_total": 48,
+  "node_group_names": [
+    "Auto Smooth",
+    "radial_bolts",
+    "store_attributes",
+    "store_attributes.008",
+    "store_attributes.015"
+  ],
+  "materials_total": 28,
+  "material_names": [],
+  "vertex_total": 35765,
+  "armatures": [
+    {
+      "name": "RIG-security_camera_ceiling",
+      "bones": 4
+    },
+    {
+      "name": "RIG-security_camera_socket",
+      "bones": 4
+    },
+    {
+      "name": "RIG-security_terminal",
+      "bones": 1
+    }
+  ],
+  "expressibility": {
+    "total_top_level_objects": 124,
+    "expressible_count": 56,
+    "non_expressible_count": 68,
+    "expressible": [
+      "GEO-base_railling.001",
+      "GEO-bolt_hexnut.001",
+      "GEO-conveyor_line_overhead_section_spring.001",
+      "GEO-factory_pipe_base",
+      "GEO-generator_pipe_clamp.002",
+      "GEO-IR_lights.001",
+      "GEO-IR_ring.001",
+      "GEO-plate_railling_brace.001",
+      "GEO-screw_base_plate_security_camera.001",
+      "GEO-screw_base_plate_security_camera.002",
+      "GEO-screw_base_plate_security_camera.003",
+      "GEO-screw_base_plate_security_camera.007",
+      "GEO-screw_base_plate_security_camera.008",
+      "GEO-screw_base_plate_security_camera.009",
+      "GEO-screw_base_plate_security_camera.010",
+      "GEO-screw_railling_brace.001",
+      "GEO-security_camera_backplate.001",
+      "GEO-security_camera_base.005",
+      "GEO-security_camera_base.006",
+      "GEO-security_camera_base.007",
+      "GEO-security_camera_base.008",
+      "GEO-security_camera_hull.004",
+      "GEO-security_camera_lens.001",
+      "GEO-security_camera_lens.002",
+      "GEO-security_camera_lens_sensor.001",
+      "GEO-security_camera_lens_sensor.002",
+      "GEO-terminal_panel1",
+      "GEO-tightening_screw",
+      "GEO-tray_wiring.001",
+      "GEO-trays_small",
+      "GEO-trays_small.001",
+      "LGT-terminal",
+      "Radial Empty.044",
+      "Radial Empty.045",
+      "Radial Empty.046",
+      "Radial Empty.047",
+      "Radial Empty.048",
+      "Radial Empty.049",
+      "Radial Empty.050",
+      "Radial Empty.051",
+      "Radial Empty.052",
+      "Radial Empty.053",
+      "Radial Empty.054",
+      "Radial Empty.055",
+      "Radial Empty.056",
+      "Radial Empty.057",
+      "Radial Empty.058",
+      "Radial Empty.059",
+      "RIG-security_camera_ceiling",
+      "RIG-security_camera_socket",
+      "RIG-security_terminal",
+      "WGT-arrow_joint",
+      "WGT-base",
+      "WGT-camera",
+      "WGT-joint",
+      "WGT-Root.006"
+    ],
+    "non_expressible": [
+      {
+        "name": "GEO-arm_security_camera",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-arm_security_camera.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-base_plate_security_camera",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-base_plate_security_camera.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-base_railling",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-bolt_hexnut",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.001",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.002",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.003",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.004",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.005",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.006",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.007",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-bolts_nuts.008",
+        "type": "MESH",
+        "reason": "GN-driven (radial_bolts)",
+        "gn_groups": [
+          "radial_bolts"
+        ]
+      },
+      {
+        "name": "GEO-button",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-conveyor_line_overhead_section_connection",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-conveyor_line_overhead_section_spring",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-door",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes,store_attributes.008)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes",
+          "store_attributes.008"
+        ]
+      },
+      {
+        "name": "GEO-door_bolts",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.008)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.008"
+        ]
+      },
+      {
+        "name": "GEO-door_locks",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.008)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.008"
+        ]
+      },
+      {
+        "name": "GEO-door_terminal",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes,store_attributes.008)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes",
+          "store_attributes.008"
+        ]
+      },
+      {
+        "name": "GEO-door_terminal_screen",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.008)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.008"
+        ]
+      },
+      {
+        "name": "GEO-hinge_base_plate",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-hinge_base_plate.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-hinge_camera.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-hinge_camera.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-hinge_camera.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-IR_lights",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-IR_ring",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-nut_dia2cm.020",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plate_railling_brace",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-screw_base_plate_security_camera",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-screw_base_plate_security_camera.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-screw_railling_brace",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_backplate",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_base",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_base.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_base.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_base.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_base.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_base.009",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_glass_IR",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_glass_IR.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_hull.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_hull.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_hull.003",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.015)",
+        "gn_groups": [
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_lens.003",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.015)",
+        "gn_groups": [
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_lens.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.015)",
+        "gn_groups": [
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_outer_hull",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_outer_hull.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_slide_cover",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.015)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.015"
+        ]
+      },
+      {
+        "name": "GEO-security_camera_slide_cover.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-socket_hinge_security_camera",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-socket_hinge_security_camera.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-terminal",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-terminal_cover",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-terminal_panel2",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-terminal_panel_main",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tightening_screw.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tightening_screw.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tightening_screw.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-top_support.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-top_support.010",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-top_support.011",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-top_support.012",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tray_wiring",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-working_light_security_camera",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-working_light_security_camera.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      }
+    ],
+    "fraction": 0.4516
+  }
+}

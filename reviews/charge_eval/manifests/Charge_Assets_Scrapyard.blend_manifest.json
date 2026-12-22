@@ -1,0 +1,207 @@
+{
+  "asset": "Charge_Assets_Scrapyard.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Scrapyard.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "GEO-folding_chair.brace",
+    "GEO-folding_chair.brace.001",
+    "GEO-folding_chair.brace.screws",
+    "GEO-folding_chair.brace.screws.001",
+    "GEO-folding_chair.screws",
+    "GEO-folding_chair.screws.001",
+    "GEO-folding_chair.screws.002",
+    "GEO-folding_chair.screws.003",
+    "GEO-folding_chair.screws.004",
+    "GEO-folding_chair.seat",
+    "GEO-folding_chair_back_seat",
+    "GEO-folding_chair_braces_metal_main_frame",
+    "GEO-folding_chair_front_legs",
+    "GEO-folding_chair_hinge",
+    "GEO-folding_chair_rear_legs",
+    "GEO-traffic_cone.small_damaged",
+    "Radial Empty.036",
+    "RIG-folding_chair",
+    "WGT-Root.009",
+    "WGT-Square"
+  ],
+  "object_types": {
+    "MESH": 18,
+    "EMPTY": 1,
+    "ARMATURE": 1
+  },
+  "object_count_total": 20,
+  "top_level_objects": [
+    "GEO-traffic_cone.small_damaged",
+    "RIG-folding_chair",
+    "WGT-Root.009",
+    "WGT-Square"
+  ],
+  "node_groups_total": 22,
+  "node_group_names": [
+    "Auto Smooth",
+    "store_attributes",
+    "store_attributes.018"
+  ],
+  "materials_total": 3,
+  "material_names": [],
+  "vertex_total": 7429,
+  "armatures": [
+    {
+      "name": "RIG-folding_chair",
+      "bones": 3
+    }
+  ],
+  "expressibility": {
+    "total_top_level_objects": 20,
+    "expressible_count": 4,
+    "non_expressible_count": 16,
+    "expressible": [
+      "Radial Empty.036",
+      "RIG-folding_chair",
+      "WGT-Root.009",
+      "WGT-Square"
+    ],
+    "non_expressible": [
+      {
+        "name": "GEO-folding_chair.brace",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.brace.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.brace.screws",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.brace.screws.001",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.018)",
+        "gn_groups": [
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.screws",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.018)",
+        "gn_groups": [
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.screws.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.screws.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.screws.003",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.018)",
+        "gn_groups": [
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.screws.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.018)",
+        "gn_groups": [
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair.seat",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair_back_seat",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair_braces_metal_main_frame",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair_front_legs",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair_hinge",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-folding_chair_rear_legs",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.018)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.018"
+        ]
+      },
+      {
+        "name": "GEO-traffic_cone.small_damaged",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      }
+    ],
+    "fraction": 0.2
+  }
+}
