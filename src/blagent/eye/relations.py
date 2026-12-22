@@ -20,11 +20,16 @@ for o in bpy.data.objects:
     for c in o.constraints:
         tgt = c.sub_target if c.sub_target else ""
         out["constraints"].append({"name": o.name, "type": c.type, "target": c.target.name if c.target else "", "sub": tgt})
+# drivers: in Blender 5.3 an FCurve keeps its expressions in its data dict
 for o in bpy.data.objects:
-    for fcurves in o.animation_data.drivers if o.animation_data and o.animation_data.drivers else []:
-        for d in fcurves:
-            for v in d.data:
-                out["drivers"].append({"name": o.name, "expr": v.expression, "vars": [vv.name for vv in v.variables]})
+    ad = o.animation_data
+    if ad is None:
+        continue
+    for fc in (ad.drivers or []):
+        for v in (getattr(fc, "variables", None) or []):
+            out["drivers"].append({"name": o.name, "path": fc.data_path,
+                                  "expr": v.expression or "",
+                                  "vars": [vv.name for vv in v.variables]})
 for o in bpy.data.objects:
     if o.type == "MESH" and o.modifiers:
         out["modifiers"].append({"name": o.name, "kinds": [m.type for m in o.modifiers]})
