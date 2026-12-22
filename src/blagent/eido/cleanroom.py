@@ -521,8 +521,17 @@ def _run_bpy_build(spec_path: str, out_blend: str) -> None:
         raise RuntimeError(f"blender exited {proc.returncode}:\n{proc.stderr[-800:]}")
     if "Traceback" in (proc.stdout or "") or "Traceback" in (proc.stderr or ""):
         raise RuntimeError(f"bpy build failed:\nstdout:\n{proc.stdout[-1000:]}\nstderr:\n{proc.stderr[-800:]}")
-    if "REBUILD_SAVED" not in (proc.stdout or ""):
-        raise RuntimeError(f"bpy build did not save blend; stderr tail:\n{proc.stderr[-500:]}")
+    # No trust in REBUILD_SAVED: verify the file actually landed at the
+    # exact out path the caller asked for.  (An out-of-tree absolute path
+    # that never appears means the save silently went elsewhere or failed.)
+    out_blend_path = Path(out_blend)
+    if not out_blend_path.is_file() or out_blend_path.stat().st_size == 0:
+        tail = (proc.stdout or "")[-1200:]
+        raise RuntimeError(
+            f"bpy build saved nothing at {out_blend_path} "
+            f"(missing or empty); stdout tail:\n{tail}\n"
+            f"stderr tail:\n{(proc.stderr or '')[-500:]}"
+        )
 
 
 def render_workbench(blend_path: str | Path, camera: Optional[dict] = None,

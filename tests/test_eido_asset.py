@@ -134,3 +134,52 @@ def test_gate_fail_run_saves_no_blend_and_line_shows_fail(tmp_path):
     assert "Traceback" not in stdout, f"gate FAIL must not leak a traceback:\n{stdout}"
     # exit 4 = gate failed (the run's own convention)
     assert proc.returncode == 4, f"expected exit 4 on gate FAIL, got {proc.returncode}"
+
+
+# ---------------------------------------------------------------------------
+# (c) an explicit --blend OUT path OUTSIDE the repo must land there exactly
+# ---------------------------------------------------------------------------
+
+def test_blend_out_out_of_tree_lands_where_named(tmp_path):
+    """--blend <absolute path outside the repo>: the saved .blend must be
+    created AT that exact path, not in the repo's cleanroom_rebuilds/.
+    The out path lives in a fresh tmp dir (always out-of-tree), and the
+    file is verified by reading it back in the reader."""
+    out_blend = tmp_path / "clock_moved_outoftree.blend"
+    assert out_blend.is_absolute()
+    assert not out_blend.exists()
+    # sanity: tmp_path is not under the repo
+    try:
+        out_blend.relative_to(REPO)
+        raise AssertionError(f"tmp_path must be out-of-tree, got {out_blend}")
+    except ValueError:
+        pass
+
+    proc = subprocess.run(
+        [_venv_python(), "-m", "blagent.run", str(CLOCK),
+         "--blend", str(out_blend)],
+        cwd=REPO, capture_output=True, text=True, timeout=600, env=ENV,
+    )
+    stdout = proc.stdout or ""
+    run_lines = [ln for ln in stdout.splitlines() if ln.startswith("[passed]")]
+    assert proc.returncode == 0, (
+        f"out-of-tree --blend run failed: {stdout}\n{proc.stderr or ''}"
+    )
+    assert run_lines, f"no run line on stdout:\n{stdout}"
+    line = run_lines[0]
+    assert f" blend={out_blend}" in line, (
+        f"run line must name the out-of-tree path it saved to:\n{line}"
+    )
+    # the .blend actually landed at the named out-of-tree path
+    assert out_blend.exists() and out_blend.stat().st_size > 0, (
+        f"out-of-tree blend missing at {out_blend}"
+    )
+    # and it re-opens in the reader (the no-cheating verification)
+    from blagent.eido.reader import read_blend
+    m = read_blend(out_blend, timeout_s=300)
+    assert m.status == "ok", f"reader failed on the out-of-tree blend: {m.error_msg}"
+    narrated = _mesh_op_count(CLOCK)
+    on_disk = sum(sc.get("object_count", 0) for sc in m.scenes)
+    assert on_disk == narrated, (
+        f"object count mismatch: reader={on_disk} narrated={narrated}"
+    )
