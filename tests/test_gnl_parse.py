@@ -36,8 +36,9 @@ def test_a_rational_and_a_colour():
 
 
 def test_a_malformed_line_raises_a_named_error():
+    # a statement that starts with a bare '=' is not a valid statement head
     try:
-        parse("eidograph 1\npart a:\n  box x=80mm y=40mm\n")
+        parse("eidograph 1\n= 80mm\n")
         raise AssertionError("no error raised")
     except GnlError as e:
-        assert "80mm" in str(e) or "line" in str(e).lower() or e.line > 0
+        assert e.line > 0
