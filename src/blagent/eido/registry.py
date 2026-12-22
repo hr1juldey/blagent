@@ -110,8 +110,8 @@ VERBS = {
                  "units": {},
                  "requires": ["kind in {gear,belt,chain,rack,cam,link}"],
                  "ensures": ["ratio exact as a rational"]},
-    "drive":   {"args": ["part","speed"],
-                 "units": {"speed":"AngularSpeed"},
+    "drive":   {"args": ["part","speed","fps"],
+                 "units": {"speed":"AngularSpeed","fps":"Fps"},
                  "requires": ["one drive per moving degree of freedom"],
                  "ensures": ["period computable"]},
     "material":{"args": ["color","rough","metal"],
@@ -192,8 +192,10 @@ def _verb_arg_types() -> dict[str, dict[str, str]]:
     """Verb -> {arg: catalog ArgSpec.type} from the VERBS units map.
 
     Type mapping (SD contract): Length -> float, Vec3 -> vec3,
-    Frame -> str, AngularSpeed -> float (rad/s), int stays int,
-    everything else (part references, names) -> str.
+    Frame -> str, AngularSpeed -> float (rad/s), Fps -> float (frames
+    per second, the drive tick's frame->time map the moved() gate reads
+    to map frame -> time), int stays int, everything else (part
+    references, names) -> str.
     """
     out: dict[str, dict[str, str]] = {}
     for verb, entry in _EIDO_VERBS.items():
@@ -207,6 +209,8 @@ def _verb_arg_types() -> dict[str, dict[str, str]]:
             elif unit == "Frame":
                 types[arg] = "str"
             elif unit == "AngularSpeed":
+                types[arg] = "float"
+            elif unit == "Fps":
                 types[arg] = "float"
             elif unit == "Int":
                 types[arg] = "int"

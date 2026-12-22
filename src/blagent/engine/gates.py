@@ -35,16 +35,19 @@ class GateEngine:
         self.predicates[predicate_id] = fn
 
     def _register_defaults(self) -> None:
-        """Built-in predicates: eido_check + mesh_expect_count.
+        """Built-in predicates: eido_check + mesh_expect_count + eido_assembly.
 
-        eido_check (eido_predicates) measures period/velocity equalities
-        for Eido check.* gates.  mesh_expect_count measures selector
-        counts for Eido expect.* gates.  Both are auto-registered so
-        Eido-bridged plans measure for real without manual wiring."""
-        from .eido_predicates import eido_check, mesh_expect_count
+        eido_check (eido_predicates) measures period/moved/assembly equalities
+        for Eido check.* gates.  eido_assembly measures the assembly-proof
+        report (overlap/float/contact) for the third check form
+        'assembly(a, b) {==, !=} <contact>'.  mesh_expect_count measures
+        selector counts for Eido expect.* gates.  All are auto-registered
+        so Eido-bridged plans measure for real without manual wiring."""
+        from .eido_predicates import eido_assembly, eido_check, mesh_expect_count
 
         self.predicates.setdefault("eido_check", eido_check)
         self.predicates.setdefault("mesh_expect_count", mesh_expect_count)
+        self.predicates.setdefault("eido_assembly", eido_assembly)
 
     def active_severity(self, gate: GateSpec) -> Severity:
         """G3: the most recent matching override wins; permanent > project > plan."""

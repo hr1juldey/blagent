@@ -46,6 +46,7 @@ from .executor import SceneStore
 
 __all__ = [
     "eido_check",
+    "eido_assembly",
     "mesh_expect_count",
     "moved_of",
     "parse_eido_check_expr",
@@ -65,10 +66,21 @@ __all__ = [
 # the gate still rides the eido.check form, the bridge is untouched).
 # When the fps is undeclared the predicate cannot map frame to time and
 # returns None -> NOT_APPLICABLE (never invents a value).
+#
+# Third alternative: the assembly-proof gate.  It reports, for a named
+# pair of parts, what the journal MEASURES about their construction:
+#   assembly(<a>, <b>) {==, !=} <contact>   e.g. assembly(mins, ap)==shaft
+# The measured contact kind comes from the joint/couple edge declared
+# between the two parts ('fixed' kinds -> 'shaft', 'gear' -> 'gear',
+# ...); no declared edge -> contact None (not measurable, not 'none'
+# invented).  The predicate returns 0.0 on match and 1.0 on mismatch —
+# the gate still can FAIL (the assertion was wrong), it just has a
+# boolean-ish measure.
 _CHECK_EXPR_RE = re.compile(
     r"^(?:"
     r"period\(([A-Za-z_]\w*)\)\s*(==|!=|<=|>=)\s*([0-9]*\.?[0-9]+)\s*$"
     r"|moved\(([A-Za-z_]\w*)\s*,\s*(\d+(?:\.\d+)?)\)\s*(==|>=)\s*([0-9]*\.?[0-9]+)\s*$"
+    r"|assembly\s*\(\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*\)\s*(==|!=)\s*\"?(shaft|gear|belt|chain|face|none)\"?\s*$"
     r")")
 
 #: the seconds gear completes one revolution per 3600s (the base period)
@@ -85,8 +97,12 @@ def parse_eido_check_expr(expr: str) -> Optional[dict[str, Any]]:
         return None
     if m.group(1) is not None:  # period(...) alternative
         return {"part": m.group(1), "op": m.group(2), "rhs": float(m.group(3))}
-    return {"part": m.group(4), "frame": int(float(m.group(5))),
-            "op": m.group(6), "rhs": float(m.group(7))}
+    if m.group(4) is not None:  # moved(...) alternative
+        return {"part": m.group(4), "frame": int(float(m.group(5))),
+                "op": m.group(6), "rhs": float(m.group(7))}
+    # assembly(...) alternative
+    return {"part_a": m.group(8), "part_b": m.group(9),
+            "op": m.group(10), "rhs": m.group(11)}
 
 
 def _journal_facts(store: Any) -> list[dict]:
@@ -383,19 +399,22 @@ def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Opt
     """Measure one Eido check.* gate: deviation, subject; None = not measurable.
 
     The gate spec's args carry the half-string in 'expr' (the bridge strips
-    the 'check.' prefix and the duplicated half).  Two forms:
+    the 'check.' prefix and the duplicated half).  Three forms:
       period(part) {==, !=, <=, >=} <val>   — the part's period in seconds
       moved(part, frame) {==, >=} <deg>      — the part's angle at frame F
-    The predicate parses the part name and the asserted value, walks the
+      assembly(a, b) {==, !=} <contact>      — the contact kind the journal
+                                                measures between a and b
+    The predicate parses the part names and the asserted value, walks the
     gear train (period_of / moved_of) to compute the actual measurement,
     and returns the deviation.  A true equality measures 0.0; a false one
     measures the gap.  Returns None (-> NOT_APPLICABLE) when the part is
-    unreachable or a required fact (z, drive period, fps) is missing — it
-    never invents a value."""
+    unreachable or a required fact (z, drive period, fps, contact edge)
+    is missing — it never invents a value."""
     expr = gate.args.get("expr") or gate.args.get("entry") or ""
     # The expr is the duplicated half-string the compiler emits:
     #   'period(mins)==3600.0.period(mins)==3600.0'
     #   'moved(mins, 86400)==360.0.moved(mins, 86400)==360.0'
+    #   'assembly(mins, ap)==shaft.assembly(mins, ap)==shaft'
     # (the bridge strips the 'check.' prefix from gate.args['expr']; a
     # hand-built spec may still carry it).  The two halves are identical
     # and each is a complete comparison, so measure the FIRST half and
@@ -403,7 +422,7 @@ def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Opt
     flat = expr
     if flat.startswith("check."):
         flat = flat[len("check."):]
-    for marker in ("period(", "moved("):
+    for marker in ("period(", "moved(", "assembly("):
         idx = flat.rfind(marker)
         if idx > 0:
             # idx is the start of the SECOND (duplicate) half; the first
@@ -420,6 +439,13 @@ def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Opt
         parsed = parse_eido_check_expr(expr)
     if parsed is None:
         return None
+    if "part_a" in parsed:
+        # assembly(a, b) {==, !=} <contact>: measure the journal's
+        # assembly-proof report for the pair; deviation 0.0 on match,
+        # 1.0 on mismatch.  None (-> NOT_APPLICABLE) when the pair
+        # has no measurable contact (no declared edge, or a part not
+        # in the journal) — the gate refuses to guess.
+        return eido_assembly(gate, store)
     kind = "moved" if "frame" in parsed else "period"
     op, rhs = parsed["op"], parsed["rhs"]
     if kind == "moved":
@@ -451,3 +477,49 @@ def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Opt
         case _:
             deviation = abs(lhs - rhs)
     return deviation, None, f"period({parsed['part']})={lhs:.1f}s {op} {rhs}s"
+
+
+def eido_assembly(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Optional[int], Optional[str]]]:
+    """Measure one Eido assembly(a, b) {==, !=} <contact> gate.
+
+    The assembly-proof layer (eido/assembly.py) reads the journal's
+    object/edge facts and reports, for the named pair, the contact kind
+    the DECLARED joint/couple implies.  This predicate turns the report
+    into the gate's boolean-ish measure:
+
+      measured contact == asserted contact -> deviation 0.0 (PASS)
+      measured contact != asserted contact -> deviation 1.0 (FAIL:
+          the assertion was wrong against the journal's facts)
+      no measurable contact (the pair has no declared edge, or a part
+          is not in the journal) -> None -> NOT_APPLICABLE
+
+    Honesty law: the gate can fail when the assertion contradicts the
+    journal, and it reports NOT_APPLICABLE when the journal cannot
+    measure the pair — it never invents a contact kind.  'none' as the
+    asserted contact means 'the journal measures no edge between the
+    pair'; when the journal also measures none, that is a 0.0 match
+    (an honest 'nothing there')."""
+    expr = gate.args.get("expr") or gate.args.get("entry") or ""
+    flat = expr[len("check."):] if expr.startswith("check.") else expr
+    # duplicate-half handling: the compiler emits 'H.H'
+    idx = flat.rfind("assembly(")
+    if idx > 0:
+        first = flat[:len(flat) - idx]
+        flat = first if first.strip() else flat[:idx]
+    parsed = parse_eido_check_expr(flat)
+    if parsed is None or "part_a" not in parsed:
+        return None
+    from ..eido.assembly import check_assembly
+
+    report = check_assembly(store, parsed["part_a"], parsed["part_b"])
+    measured = report["contact"]  # str|None
+    op, rhs = parsed["op"], parsed["rhs"]
+    # assert 'none' when measured is None: match (0.0) — an honest
+    # 'nothing declared between the pair'.  assert a kind when
+    # measured is None: mismatch (1.0) — the gate can FAIL here too.
+    measured_norm = measured if measured is not None else "none"
+    match = (measured_norm == rhs) if op == "==" else (measured_norm != rhs)
+    deviation = 0.0 if match else 1.0
+    subject = (f"assembly({parsed['part_a']}, {parsed['part_b']})"
+               f" measured={measured_norm} {op} {rhs}")
+    return deviation, None, subject

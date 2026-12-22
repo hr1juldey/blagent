@@ -307,6 +307,8 @@ _EIDO_OPS: list[OpSpec] = [
     _g("drive", [
         ArgSpec(name="part", type="str"), ArgSpec(name="speed", type="float", unit="rad/s"),
         ArgSpec(name="name", type="str"),
+        ArgSpec(name="fps", type="float", unit="frame/s",
+                doc="drive tick frame rate; moved() gate's frame->time map"),
     ], "eido drive one moving degree of freedom"),
     _g("material", [
         ArgSpec(name="color", type="str"), ArgSpec(name="rough", type="float"),
