@@ -140,7 +140,7 @@ class EidoOp:
 # and the journal's op results carry those facts so gate predicates can
 # measure them (bone_n for 'expect <armature> N', dims for mesh fact
 # checks, lens for camera).
-_DENSE_VERBS = frozenset(("mesh", "curve", "empty", "armature", "camera", "bone"))
+_DENSE_VERBS = frozenset(("mesh", "curve", "empty", "armature", "camera", "bone", "gn_group"))
 
 
 class DenseOp:
@@ -192,6 +192,52 @@ class DenseOp:
                         "lens_mm": float(args.get("lens", 50.0)),
                         "location": at,
                         "rot": args.get("rot")}
+            case "gn_group":
+                # The GN node-group fact: the object's group KIND (the spine)
+                # plus its socket counts (the fringe fact the gate measures).
+                # The kind enum is closed (catalog); a typo is a compile-time
+                # refusal, not a silent runtime miss.  The journal fact
+                # 'gn_groups' is a name->kind map + per-object socket counts.
+                #
+                # Socket counts: the narration's 'in'/'out' args carry the
+                # primary socket names (bare Eido NAME tokens — the Eido
+                # tokenizer rejects ':' so 'name:type' pairs cannot ride the
+                # narration; the full spelling lives in the version table in
+                # eido/registry.py, GN_SOCKET_SPLICINGS).  The handler reads
+                # the version table for the AUTHORITATIVE socket counts and
+                # uses the narration's in/out only as a sanity hint.  The
+                # journal fact is the version-table count, not a parsed
+                # narration fragment.
+                name = args.get("name") or f"eido_gn_group"
+                kind = args.get("kind") or "auto_smooth"
+                # Count sockets from the version table (authoritative fringe).
+                # If the kind is not in the table the handler falls back to
+                # the narration's in/out arg count (0 when absent) — never a
+                # forced value that would make the gate PASS silently.
+                try:
+                    from ..eido.registry import gn_socket_spelling
+                    spelling = gn_socket_spelling(kind)
+                    in_n = len(spelling.get("in", []))
+                    out_n = len(spelling.get("out", []))
+                except (KeyError, Exception):
+                    # Unknown kind or version table miss: count from the
+                    # narration's in/out args (bare socket names the bridge
+                    # passes through).  This is the honest fallback — the
+                    # gate measures what the handler actually wrote, and a
+                    # forced count would NOT appear in the subject string.
+                    in_sp = args.get("in") or ""
+                    out_sp = args.get("out") or ""
+                    # The Eido parser treats 'in=a,b,c' as in='a' (commas
+                    # become separate bare-ref keys), so the narration's
+                    # 'in' arg is a single socket name or empty.
+                    in_n = 1 if in_sp else 0
+                    out_n = 1 if out_sp else 0
+                return {"kind": "gn_group",
+                        "gn_kind": kind,
+                        "gn_name": name,
+                        "gn_in": in_n,
+                        "gn_out": out_n,
+                        "location": at}
             case _:
                 return {"kind": self.verb}
 

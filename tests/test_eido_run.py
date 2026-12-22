@@ -49,12 +49,13 @@ def _clock_store():
 def test_registry_binds_all_eido_ops():
     """build_p0_registry() binds every catalog eido.* op — executor.get()
     must not raise 'unknown op' for any of them.  28 registry verbs +
-    6 dense v2 verbs (mesh/curve/empty/armature/camera/bone, task 19)."""
+    6 dense v2 verbs (mesh/curve/empty/armature/camera/bone, task 19) +
+    1 GN node-group verb (gn_group, task 19b)."""
     from blagent.contract.catalog import P0_CATALOG
 
     reg = build_p0_registry()
     eido_names = [n for n in P0_CATALOG.names() if n.startswith("eido.")]
-    assert len(eido_names) == 34
+    assert len(eido_names) == 35
     for name in eido_names:
         impl = reg.get(name)
         assert impl.spec.name == name

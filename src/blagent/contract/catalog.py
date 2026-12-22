@@ -389,3 +389,26 @@ _DENSE_OPS.append(_g("bone", [
     ArgSpec(name="bones", type="str", doc="comma-separated census names"),
 ], "eido bone-census entry: records named bones; no Blender mutation"))
 P0_CATALOG.ops.extend(_DENSE_OPS[-1:])
+
+# ---------------------------------------------------------------------------
+# GN node-group verb family (task 19b): closes the 0% Charge expressibility
+# wall for the census top groups.  The KIND is the geometry-script spine —
+# stable across Blender versions (the group's ROLE, not its socket
+# spellings).  The SOCKET SPELLINGS ride the version table in
+# eido/registry.py GN_SOCKET_SPLICINGS — the fringe.  A Blender 6 rename
+# breaks the table, not the narration.  The kind enum is CLOSED: a typo
+# (kind=auto_smth) is a compile-time refusal with a did-you-mean hint, not
+# a silent runtime miss.  The op writes the 'gn_groups' journal fact (a
+# name->kind map + per-object socket counts) that 'expect gn_groups N'
+# counts: distinct group KINDS present on the store's objects.
+# ---------------------------------------------------------------------------
+GN_KINDS = ("auto_smooth", "store_attributes", "tex_group", "smooth_by_angle")
+
+_DENSE_OPS.append(_g("gn_group", [
+    ArgSpec(name="name", type="str", doc="named object the group is applied to"),
+    ArgSpec(name="kind", type="enum", required=True, enum_values=GN_KINDS,
+            doc="the group's ROLE: stable spine; socket spellings ride the version table"),
+    ArgSpec(name="in", type="str", doc="input socket spelling(s), comma-separated"),
+    ArgSpec(name="out", type="str", doc="output socket spelling(s), comma-separated"),
+], "dense gn_group: one Geometry Nodes group on a named object; kind fact is gate-measurable"))
+P0_CATALOG.ops.extend(_DENSE_OPS[-1:])

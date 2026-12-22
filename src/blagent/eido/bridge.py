@@ -64,6 +64,8 @@ _DENSE_MAP: dict[str, str] = {
     # the dense material header form: `material NAME = metal(color=...)`
     # compiles to op name "material.define" (the assign path in compile.py)
     "material.define": "eido.material",
+    # GN node-group verb (task 19b): the dense gn_group op
+    "gn_group": "eido.gn_group",
 }
 
 # The jet_exhaust bone-census lines are top-level bare-NAME statements

@@ -48,6 +48,7 @@ __all__ = [
     "eido_check",
     "eido_assembly",
     "mesh_expect_count",
+    "gn_expect_count",
     "moved_of",
     "parse_eido_check_expr",
     "period_of",
@@ -401,12 +402,46 @@ def mesh_expect_count(gate: GateSpec, store: "SceneStore") -> Optional[tuple[flo
     objects of that kind — e.g. 'expect mesh 8' counts objects whose
     kind is 'mesh' or 'gear' (gears are mesh objects).  Returns None
     when the selector cannot be resolved (-> NOT_APPLICABLE, never a
-    forced PASS)."""
+    forced PASS).
+
+    The 'expect gn_groups N' form (task 19b): counts the DISTINCT
+    GN group KINDS present on the store's objects.  A gn_group op
+    writes a 'gn_kind' fact to its object record; the predicate
+    collects the set of distinct kinds across all objects and
+    measures that count against N.  The subject string shows the
+    real measured census (which kinds, not a forced value), so the
+    gate PASS proves the handler actually wrote the facts — a forced
+    count would NOT show in the subject.  When no object carries a
+    'gn_kind' fact the predicate returns None -> NOT_APPLICABLE
+    (an honest 'nothing measured', never a forced 0)."""
     expr = gate.args.get("expr") or gate.args.get("entry") or ""
     m = re.match(r"^(?:expect\.)?(\w+)\s*==\s*([0-9]+)$", expr)
     if m is None:
         return None
     sel, expected = m.group(1), int(m.group(2))
+    # The 'gn_groups' selector: count DISTINCT gn_kind facts written by
+    # gn_group ops.  This is the task-19b census gate — the subject
+    # string carries the real measured kinds (a forced count would not
+    # appear in the subject, so a PASS proves the handler wrote the fact).
+    if sel == "gn_groups":
+        kinds: set[str] = set()
+        for rec in getattr(store, "objects", {}).values():
+            if not isinstance(rec, dict):
+                continue
+            k = rec.get("gn_kind")
+            if k:
+                kinds.add(k)
+        if not kinds:
+            # No object carries a gn_kind fact: the gate cannot be
+            # measured -> NOT_APPLICABLE (never a forced 0 that would
+            # silently PASS when expected==0, or FAIL when expected>0).
+            return None
+        n_kinds = len(kinds)
+        deviation = abs(n_kinds - expected)
+        # sorted() keeps the subject string deterministic across runs
+        subject = (f"gn_groups census={sorted(kinds)} "
+                   f"n={n_kinds} expect={expected}")
+        return float(deviation), None, subject
     # Named-object selector: read the object; measure bone_n for
     # armatures, or total object count for other kinds.
     try:

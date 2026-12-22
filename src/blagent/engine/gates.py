@@ -48,6 +48,10 @@ class GateEngine:
         self.predicates.setdefault("eido_check", eido_check)
         self.predicates.setdefault("mesh_expect_count", mesh_expect_count)
         self.predicates.setdefault("eido_assembly", eido_assembly)
+        # The 'expect gn_groups N' form (task 19b): the GN census gate
+        # rides the mesh_expect_count predicate (it is an expect-form
+        # gate); registered under its own id so the engine routes by name.
+        self.predicates.setdefault("gn_expect_count", mesh_expect_count)
 
     def active_severity(self, gate: GateSpec) -> Severity:
         """G3: the most recent matching override wins; permanent > project > plan."""
