@@ -104,8 +104,9 @@ def test_crate_builds_and_cargo_suite_is_green():
         text=True,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    # the count the report names: 7 lib tests, all green
-    assert "7 passed; 0 failed" in proc.stdout, proc.stdout
+    # the count the report names: 8 lib tests, all green
+    # (7 from 37a + 1 new case_5_real_table_refuses_shared_gn_node from 37b)
+    assert "8 passed; 0 failed" in proc.stdout, proc.stdout
 
 
 def test_cases_1_2_the_two_charge_manifests_diff_and_merge_clean():
