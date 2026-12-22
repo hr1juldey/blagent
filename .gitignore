@@ -17,3 +17,4 @@ vault/*.blend1
 # rendered audio never enters the repo (voice/sfx stems, stand-in or final)
 films/*/stems/
 films/*/stems
+docs/marketing_private/
