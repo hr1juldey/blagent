@@ -145,6 +145,17 @@ class Parser:
 
     def want(self, kind: str, val=None) -> Token:
         t = self.peek()
+        # Keyword words like `in` or `..` are tokenized as kind="NAME" but
+        # val="in"/"..".  want("in") must therefore match on val, not kind.
+        # All other calls use a token kind ("NAME", "NUM", "(" etc.) where
+        # matching on kind is correct.
+        KEYWORD_VALS = {"in", ".."}
+        if kind in KEYWORD_VALS:
+            if t.kind != "NAME" or t.val != kind:
+                raise GnlError(t.line, f"expected {kind}, got {t.val!r}",
+                               "check the statement shape: verb name arguments")
+            return self.next()
+        # normal: match on kind (and optionally on val)
         if t.kind != kind or (val is not None and t.val != val):
             raise GnlError(t.line, f"expected {val or kind}, got {t.val!r}",
                            "check the statement shape: verb name arguments")
@@ -250,10 +261,11 @@ class Parser:
                 self.want("(")
                 params = []
                 while self.peek().kind != ")":
-                    p2 = self.next()
-                    if p2.kind == ")":
-                        break
-                    pname = p2.val
+                    if self.peek().kind == ",":
+                        # comma: separator between params, skip it
+                        self.next()
+                        continue
+                    pname = self.next().val
                     ptype = None
                     if self.peek().kind == ":":
                         self.next()
@@ -271,25 +283,19 @@ class Parser:
                 self.next()  # for
                 var = self.want("NAME")
                 self.want("in")
-                lo = self.parse_expr()
-                self.want("..")
-                hi = self.parse_expr()
-                # colon then indented body
+                # lo..hi is tokenized as a single NUM/UNIT value like "0..3".
+                # parse_expr returns it as {"v": "0..3", "u": ""}; split on "..".
+                lo_hi = self.parse_expr()
+                if ".." in lo_hi.get("v", ""):
+                    lo_str, hi_str = lo_hi["v"].split("..", 1)
+                    lo = {"v": lo_str, "u": lo_hi.get("u", "")}
+                    hi = {"v": hi_str, "u": lo_hi.get("u", "")}
+                else:
+                    lo = lo_hi
+                    hi = {"v": "", "u": ""}
+                # colon then indented body (use parse_body, same as def)
                 self.want(":")
-                body = []
-                guard = 0
-                while self.i < len(self.toks) and guard < 2000:
-                    guard += 1
-                    tk = self.peek()
-                    if tk.kind in ("EOF", "END"):
-                        break
-                    if tk.kind == "NL":
-                        self.next(); continue
-                    if tk.kind == "INDENT":
-                        self.next()
-                        body.append(self.parse_stmt())
-                        continue
-                    break
+                body = self.parse_body()
                 return {"op": "for", "var": var.val, "lo": lo, "hi": hi, "body": body}
             # param / set / check / expect — each consumes its keyword first
             if word == "param":
