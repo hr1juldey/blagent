@@ -76,17 +76,16 @@ _EPOCH_S = 3600.0
 
 
 def parse_eido_check_expr(expr: str) -> Optional[dict[str, Any]]:
-    """'period(mins)==3600.0' -> {'kind','part','op','rhs'};
-    'moved(mins, 86400)==360.0' -> {'kind': 'moved', 'part', 'frame', 'op',
-    'rhs'}.  None when unparseable."""
+    """'period(mins)==3600.0' -> {'part','op','rhs'};
+    'moved(mins, 86400)==360.0' -> {'part','frame','op','rhs'}.  None when
+    unparseable.  The moved form is distinguished by its extra 'frame' key
+    (the period form keeps its historical dict shape)."""
     m = _CHECK_EXPR_RE.match(expr.strip())
     if m is None:
         return None
     if m.group(1) is not None:  # period(...) alternative
-        return {"kind": "period", "part": m.group(1),
-                "op": m.group(2), "rhs": float(m.group(3))}
-    return {"kind": "moved", "part": m.group(4),
-            "frame": int(float(m.group(5))),
+        return {"part": m.group(1), "op": m.group(2), "rhs": float(m.group(3))}
+    return {"part": m.group(4), "frame": int(float(m.group(5))),
             "op": m.group(6), "rhs": float(m.group(7))}
 
 
@@ -421,7 +420,7 @@ def eido_check(gate: GateSpec, store: "SceneStore") -> Optional[tuple[float, Opt
         parsed = parse_eido_check_expr(expr)
     if parsed is None:
         return None
-    kind = parsed.get("kind", "period")
+    kind = "moved" if "frame" in parsed else "period"
     op, rhs = parsed["op"], parsed["rhs"]
     if kind == "moved":
         # moved(part, frame): the driven angle in degrees at scene frame F
