@@ -155,12 +155,17 @@ def test_charge_panels_run_pass_and_saved_blend_reopens(tmp_path):
     subj = gates[0].get("worst_subject") or ""
     assert "mesh" in subj and f"count={PANELS_EXPECT_MESH}" in subj and f"expect={PANELS_EXPECT_MESH}" in subj, subj
     # the narration's 19 mesh ops + 4 empty ops are all in the store; the
-    # .001-suffixed empty proves the census empty names survived the
-    # parser/tokenizer verbatim (not a forced count)
+    # .001-suffixed empties (corrugated_metal_sheet_030x100.001,
+    # corrugated_metal_sheet_050x070.001) prove the census empty names
+    # survived the parser/tokenizer verbatim (not a forced count)
     objs = res["store_objects"]
     assert "corrugated_metal_sheet_030x100.001" in objs, sorted(objs)[:8]
+    assert "corrugated_metal_sheet_050x070.001" in objs, sorted(objs)[:8]
     n_mesh = sum(1 for r in objs.values() if r.get("kind") == "mesh")
     n_empty = sum(1 for r in objs.values() if r.get("kind") == "empty")
+    # The two empty census names that collide with mesh names in the source
+    # get an 'empty-' prefix in the name= key (see charge_panels.eido
+    # header comment) — they still count as kind=empty in the store
     assert n_mesh == PANELS_EXPECT_MESH, n_mesh
     assert n_empty == 4, n_empty
 

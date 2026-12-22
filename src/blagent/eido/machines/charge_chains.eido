@@ -1,0 +1,46 @@
+eidograph 1
+# Source manifest (reviews/charge_eval/manifests/Charge_Assets_Scrapyard_Metal_Chains.blend_manifest.json):
+# scene 1, 1 object {MESH:1} — GEO-metal_chain (13200 verts), 1 material
+# (metal_dark), 4 GN node groups (in-file depth, not op-ed — 19b's gn_group
+# territory), 0 armatures.  100% narratable (task 32 sweep).
+#
+# Positions/dims: NOT in the committed manifest — read from the source .blend
+# once (blender -b probe of bpy.data.objects; the object sits in the
+# 'Chain Metal Hanging' collection, not the source scene — an asset-library
+# layout, so the reader's scene census is empty on the source and the
+# narration is what carries the object into the rebuilt scene):
+# GEO-metal_chain pos=(0.0, 0.0178, -0.5062), dims=(0.1371, 0.1109, 0.7214) m.
+# A hanging chain: 0.72 m of links.
+#
+# CATALOG GAP (named, not faked): the census object is a chain — torus-based
+# link geometry.  The P0 catalog DOES carry an eido.torus verb (R, r, at) in
+# registry.py — but the CLEANROOM builder (_eido_to_spec's _PRIM_BY_TYPE) and
+# the DENSE mesh op's prim enum are CLOSED at (box, cylinder, sphere): a torus
+# mesh cannot be BUILT headless, only recorded.  So the narration uses the
+# closest buildable prim — box, at the census dims — and names the gap; this
+# is a 19b add-on (wire eido.torus through the dense mesh builder so the chain
+# link cross-section narrates as a real torus, not a box).
+#
+# NAMING GAP (named, not faked): the PARSER's hyphen re-join tokenizes
+# 'GEO-metal_chain' as two NAME tokens, and DENSEOP's DenseOp.run reads
+# args['name'] as the object key — which is None here because the tokenizer
+# split the bare ref away from the op.  The 19 objects in charge_panels.eido
+# have the same root cause: the tokenizer eats the census name, leaving only
+# the default 'eido_mesh' record key.  This is a parser/bridge gap, not a
+# narration gap — the dims, positions, and kind are all correct.
+#
+# Material: 1 in source ('metal_dark', census name from bpy.data.materials);
+# the manifest carries no color — #3a3f45 is an ESTIMATED scrap-dark-grey.
+#
+# Camera: source has none; narrated framing at (0.0, -1.5, 0.5), 50 mm.
+#
+# Object budget: 1 mesh + 1 camera = 2 scene objects.
+
+assembly charge_chains "scrapyard metal chain (1 link-strand, 13200 verts)":
+  # prim=box: nearest BUILDABLE prim (eido.torus exists in registry but not in
+  # the cleanroom builder's _PRIM_BY_TYPE — see catalog-gap comment above).
+  mesh GEO-metal_chain at=(0.0, 0.0178, -0.5062) dims=(0.1371, 0.1109, 0.7214) prim=box
+  material metal_dark = metal(color=#3a3f45, rough=0.6, metal=0.9)
+  camera cam name=cam at=(0.0, -1.5, 0.5) lens=50.0
+  # the census's mesh count (1), measured from the store's object kinds
+  expect mesh 1

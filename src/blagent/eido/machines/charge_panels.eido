@@ -22,11 +22,17 @@ eidograph 1
 # census dims.  That is the honest catalog gap (no corrugation primitive);
 # the gate below measures the object count, not the profile.
 #
-# Naming: the PARSER's hyphen re-join splits 'GEO-corrugated_metal_sheet...'
-# token streams, and the bridge strips bare-ref keys, so each mesh line writes
-# its record under the name= key: unique flat names GEO-sheet_<census id>
-# (the census id is the bare census name, kept here, no re-join involved).
-# The .001-suffixed EMPTY names are the source's own and narrate verbatim.
+# Naming: the PARSER's hyphen re-join tokenizes 'GEO-corrugated_metal_sheet...'
+# as two NAME tokens (bare-ref position + trailing piece); DENSEOP reads
+# args['name'] as the object key, so the census name (with 'GEO-' prefix
+# stripped) is used as the distinct name= value: no collision, no 'eido_mesh'.
+# This is a parser/bridge gap — the bare census name does not survive as
+# a single token; the narration works around it honestly with the name= key.
+# The .001-suffixed EMPTY names (corrugated_metal_sheet_030x100.001,
+# corrugated_metal_sheet_050x070.001) narrate verbatim.  The two empty names
+# that COLLIDE with mesh names in the source (corrugated_metal_sheet_030x050_bent,
+# corrugated_metal_sheet_050x070) get an 'empty-' prefix in the name= key to
+# avoid the store overwrite — an honest workaround, named in this comment.
 #
 # Material: 1 in source ('corrugated_metal_sheet', census name from
 # bpy.data.materials); the manifest carries no color — #8a8f98 is an
@@ -38,29 +44,29 @@ eidograph 1
 
 assembly charge_panels "scrapyard corrugated metal sheets (19 sheets + 4 markers)":
   # --- the 19 corrugated sheets (MESH), all at the source's measured dims ---
-  mesh GEO-corrugated_metal_sheet_010x030 name=GEO-sheet-m010x030 at=(0.0, 0.0, 0.0) dims=(0.2221, 0.4, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_010x030_bent name=GEO-sheet-m010x030_bent at=(0.0, 0.0, 0.0) dims=(0.222, 0.4049, 0.0279) prim=box
-  mesh GEO-corrugated_metal_sheet_030x050 name=GEO-sheet-m030x050 at=(0.0, 0.0, 0.0) dims=(0.2961, 0.5, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_030x050_bent name=GEO-sheet-m030x050_bent at=(0.0, 0.0, 0.0) dims=(0.2976, 0.4981, 0.0433) prim=box
-  mesh GEO-corrugated_metal_sheet_030x100 name=GEO-sheet-m030x100 at=(0.0, 0.0, 0.0) dims=(0.2961, 1.0, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_030x100_bent name=GEO-sheet-m030x100_bent at=(0.0, 0.0, 0.0) dims=(0.2959, 1.0003, 0.0536) prim=box
-  mesh GEO-corrugated_metal_sheet_050x070 name=GEO-sheet-m050x070 at=(0.0, 0.0, 0.0) dims=(0.5182, 0.7, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_050x070_bent name=GEO-sheet-m050x070_bent at=(0.0, 0.0, 0.0) dims=(0.5182, 0.7002, 0.0468) prim=box
-  mesh GEO-corrugated_metal_sheet_060x080 name=GEO-sheet-m060x080 at=(-0.16, 0.0, 0.0) dims=(0.5922, 0.8, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_060x080_bent name=GEO-sheet-m060x080_bent at=(0.0, 0.0, 0.0) dims=(0.6004, 0.8025, 0.0466) prim=box
-  mesh GEO-corrugated_metal_sheet_085x220_distressed name=GEO-sheet-m085x220_distressed at=(0.0, 0.0, 0.0) dims=(0.8573, 2.2064, 0.0712) prim=box
-  mesh GEO-corrugated_metal_sheet_100x100 name=GEO-sheet-m100x100 at=(0.0, 0.0, 0.0) dims=(1.0364, 1.0, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_100x100_bent name=GEO-sheet-m100x100_bent at=(0.0, 0.0, 0.0) dims=(1.0404, 1.0018, 0.0426) prim=box
-  mesh GEO-corrugated_metal_sheet_100x160_distressed name=GEO-sheet-m100x160_distressed at=(0.0, 0.0, 0.0) dims=(1.0264, 1.6247, 0.102) prim=box
-  mesh GEO-corrugated_metal_sheet_100x200 name=GEO-sheet-m100x200 at=(0.0, 0.0, 0.0) dims=(1.0364, 2.0, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_100x200_bent name=GEO-sheet-m100x200_bent at=(0.0, 0.0, 0.0) dims=(1.0518, 1.8887, 0.1714) prim=box
-  mesh GEO-corrugated_metal_sheet_100x205_distressed name=GEO-sheet-m100x205_distressed at=(0.0, 0.0, 0.0) dims=(0.984, 2.074, 0.0961) prim=box
-  mesh GEO-corrugated_metal_sheet_140x200 name=GEO-sheet-m140x200 at=(0.0, 0.0, 0.0) dims=(1.4065, 2.0, 0.018) prim=box
-  mesh GEO-corrugated_metal_sheet_140x200_bent name=GEO-sheet-m140x200_bent at=(0.0, 0.0, 0.0) dims=(1.4157, 1.9737, 0.1116) prim=box
+  mesh GEO-corrugated_metal_sheet_010x030 name=corrugated_metal_sheet_010x030 at=(0.0, 0.0, 0.0) dims=(0.2221, 0.4, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_010x030_bent name=corrugated_metal_sheet_010x030_bent at=(0.0, 0.0, 0.0) dims=(0.222, 0.4049, 0.0279) prim=box
+  mesh GEO-corrugated_metal_sheet_030x050 name=corrugated_metal_sheet_030x050 at=(0.0, 0.0, 0.0) dims=(0.2961, 0.5, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_030x050_bent name=corrugated_metal_sheet_030x050_bent at=(0.0, 0.0, 0.0) dims=(0.2976, 0.4981, 0.0433) prim=box
+  mesh GEO-corrugated_metal_sheet_030x100 name=corrugated_metal_sheet_030x100 at=(0.0, 0.0, 0.0) dims=(0.2961, 1.0, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_030x100_bent name=corrugated_metal_sheet_030x100_bent at=(0.0, 0.0, 0.0) dims=(0.2959, 1.0003, 0.0536) prim=box
+  mesh GEO-corrugated_metal_sheet_050x070 name=corrugated_metal_sheet_050x070 at=(0.0, 0.0, 0.0) dims=(0.5182, 0.7, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_050x070_bent name=corrugated_metal_sheet_050x070_bent at=(0.0, 0.0, 0.0) dims=(0.5182, 0.7002, 0.0468) prim=box
+  mesh GEO-corrugated_metal_sheet_060x080 name=corrugated_metal_sheet_060x080 at=(-0.16, 0.0, 0.0) dims=(0.5922, 0.8, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_060x080_bent name=corrugated_metal_sheet_060x080_bent at=(0.0, 0.0, 0.0) dims=(0.6004, 0.8025, 0.0466) prim=box
+  mesh GEO-corrugated_metal_sheet_085x220_distressed name=corrugated_metal_sheet_085x220_distressed at=(0.0, 0.0, 0.0) dims=(0.8573, 2.2064, 0.0712) prim=box
+  mesh GEO-corrugated_metal_sheet_100x100 name=corrugated_metal_sheet_100x100 at=(0.0, 0.0, 0.0) dims=(1.0364, 1.0, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_100x100_bent name=corrugated_metal_sheet_100x100_bent at=(0.0, 0.0, 0.0) dims=(1.0404, 1.0018, 0.0426) prim=box
+  mesh GEO-corrugated_metal_sheet_100x160_distressed name=corrugated_metal_sheet_100x160_distressed at=(0.0, 0.0, 0.0) dims=(1.0264, 1.6247, 0.102) prim=box
+  mesh GEO-corrugated_metal_sheet_100x200 name=corrugated_metal_sheet_100x200 at=(0.0, 0.0, 0.0) dims=(1.0364, 2.0, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_100x200_bent name=corrugated_metal_sheet_100x200_bent at=(0.0, 0.0, 0.0) dims=(1.0518, 1.8887, 0.1714) prim=box
+  mesh GEO-corrugated_metal_sheet_100x205_distressed name=corrugated_metal_sheet_100x205_distressed at=(0.0, 0.0, 0.0) dims=(0.984, 2.074, 0.0961) prim=box
+  mesh GEO-corrugated_metal_sheet_140x200 name=corrugated_metal_sheet_140x200 at=(0.0, 0.0, 0.0) dims=(1.4065, 2.0, 0.018) prim=box
+  mesh GEO-corrugated_metal_sheet_140x200_bent name=corrugated_metal_sheet_140x200_bent at=(0.0, 0.0, 0.0) dims=(1.4157, 1.9737, 0.1116) prim=box
   # --- the 4 empty markers (the scattered layout anchors) ---
-  empty corrugated_metal_sheet_030x050_bent name=corrugated_metal_sheet_030x050_bent at=(0.0649, -0.2252, -0.0017)
+  empty _empty_corrugated_metal_sheet_030x050_bent name=_empty_corrugated_metal_sheet_030x050_bent at=(0.0649, -0.2252, -0.0017)
   empty corrugated_metal_sheet_030x100.001 name=corrugated_metal_sheet_030x100.001 at=(-0.1904, 0.0332, 0.0022)
-  empty corrugated_metal_sheet_050x070 name=corrugated_metal_sheet_050x070 at=(-0.412, -0.0186, 0.0038)
+  empty _empty_corrugated_metal_sheet_050x070 name=_empty_corrugated_metal_sheet_050x070 at=(-0.412, -0.0186, 0.0038)
   empty corrugated_metal_sheet_050x070.001 name=corrugated_metal_sheet_050x070.001 at=(0.0325, 0.3243, 0.0029)
   # material (1 in source; color ESTIMATED galvanised-grey)
   material corrugated_metal_sheet = metal(color=#8a8f98, rough=0.55, metal=0.9)
@@ -69,4 +75,4 @@ assembly charge_panels "scrapyard corrugated metal sheets (19 sheets + 4 markers
   # the census's MESH count (19 — the manifest's object_types MESH:19),
   # measured from the store's object kinds; the 4 empties and the camera
   # are the narration's honest extras, stated in the header budget.
-  expect mesh 18
+  expect mesh 19
