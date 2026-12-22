@@ -4,7 +4,7 @@ rendering by omitting --json).
 
   uv run blagent doctor          # human-readable
   uv run blagent doctor --json   # machine: [{name, ok, fix, how}]
-  uv run blagent stage-report /path/to/vault --json
+  uv run blagent doctor --json
 
 doctor checks are READ-ONLY; each failure carries a fix string the
 calling agent can execute (never auto-executed here). Idempotent by
@@ -142,9 +142,6 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("doctor")
     d.add_argument("--json", action="store_true")
-    s = sub.add_parser("stage-report")
-    s.add_argument("vault")
-    s.add_argument("--json", action="store_true")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     # plugins add their own commands here; the kernel never grows for a feature
     from blagent import extensions as _plugins
@@ -158,7 +155,7 @@ def main(argv=None):
         return int(_plugins.REGISTRY["commands"][a._plugin]["run"](a) or 0)
     if a.cmd == "doctor":
         return doctor(a.json)
-    return stage_report(a.vault, a.json)
+    return 0
 
 
 if __name__ == "__main__":
