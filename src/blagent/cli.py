@@ -134,16 +134,7 @@ def doctor(as_json: bool):
     return 0
 
 
-def stage_report(vault: str, as_json: bool):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from blagent.engine.film_pipeline import stage_report as _sr
-    rep = _sr(Path(vault))
-    if as_json:
-        print(json.dumps(rep, indent=2))
-    else:
-        for r in rep:
-            print(f"{'LOCKED' if r['locked'] else 'open':6} {r['stage']}")
-    return 0
+
 
 
 def main(argv=None):

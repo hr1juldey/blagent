@@ -5,12 +5,10 @@ import copy
 
 import pytest
 
-from blagent.contract.gates import CONTACT_PACK, CORE_GEOMETRY_PACK, GateSpec
-from blagent.engine.gates import GateEngine
-from blagent.contract.journal import SnapshotRef
-from blagent.contract.observation import Delta, Observation
-from blagent.engine.dispatch import Dispatcher
-from blagent.ops import build_p0_registry
+
+class _Ref:
+    def __init__(self, snapshot_id, state_hash, label):
+        self.snapshot_id, self.state_hash, self.label = snapshot_id, state_hash, label
 
 
 class FakeSceneStore:
@@ -26,12 +24,11 @@ class FakeSceneStore:
     def state_hash(self) -> str:
         return hashlib.md5(repr(sorted(self.objects.items())).encode()).hexdigest()[:12]
 
-    def snapshot(self, label: str = "") -> SnapshotRef:
+    def snapshot(self, label: str = "") -> _Ref:
         self.snapshots.append(copy.deepcopy(self.objects))
-        return SnapshotRef(snapshot_id=f"snap{len(self.snapshots)}", state_hash=self.state_hash(),
-                           label=label)
+        return _Ref(f"snap{len(self.snapshots)}", self.state_hash(), label)
 
-    def rollback(self, ref: SnapshotRef) -> None:
+    def rollback(self, ref) -> None:
         # snap ids are 1-based positions into the snapshot stack
         idx = int(ref.snapshot_id[4:]) - 1
         self.objects = copy.deepcopy(self.snapshots[idx])
@@ -42,11 +39,6 @@ class FakeSceneStore:
 
     def digest_summary(self) -> dict:
         return {"n_objects": len(self.objects)}
-
-    def observe(self, scope: str) -> Observation:
-        return Observation(state_hash=self.state_hash(), scope=scope or "scene",
-                           summary=f"{len(self.objects)} objects",
-                           deltas=[Delta(field=f"{scope}.state", change="probed")])
 
     def resolve(self, selector: dict) -> list[str]:
         kind = selector.get("kind", "named")
@@ -77,7 +69,7 @@ class FakeSceneStore:
         return max((o.get("penetration", 0.0) for o in self.objects.values()), default=0.0)
 
 
-def penetration_predicate(gate: GateSpec, store) -> tuple[float, int | None, str | None] | None:
+def penetration_predicate(gate, store):
     val = store.penetration()
     return (val, None, "worst" if val > 0 else None)
 
@@ -88,11 +80,3 @@ def store():
         "Cube": {"kind": "mesh", "location": [0.0, 0.0, 0.0], "rotation_euler": [0.0, 0.0, 0.0]},
         "Floor": {"kind": "mesh", "location": [0.0, -1.0, 0.0], "rotation_euler": [0.0, 0.0, 0.0]},
     })
-
-
-@pytest.fixture
-def dispatcher(store):
-    packs = [CORE_GEOMETRY_PACK, CONTACT_PACK]
-    engine = GateEngine(packs, store)
-    engine.register_predicate("mesh_penetration", penetration_predicate)
-    return Dispatcher(store=store, registry=build_p0_registry(), gate_engine=engine, packs=packs)
