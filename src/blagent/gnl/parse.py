@@ -57,15 +57,21 @@ def tokenize(text: str) -> list[Token]:
             toks.append(Token("INDENT", indent, i))
         while j < len(line):
             ch = line[j]
+            if ch == '"':
+                k = j + 1
+                while k < len(line) and line[k] != '"':
+                    k += 1
+                if k >= len(line):
+                    raise GnlError(i, "unterminated string", "close the quote")
+                toks.append(Token("STRING", line[j+1:k], i)); j = k + 1; continue
             if ch.isspace():
                 j += 1; continue
             if ch == "#":
-                # colour literal or comment: #hex is a token, else comment to end
+                # try a colour literal first; if that fails, it is a comment
                 m = re.match(r"#[0-9a-fA-F]{6}\b", line[j:])
                 if m:
-                    toks.append(Token("COLOR", m.group(0), i)); j += len(m.group(0))
-                else:
-                    break  # comment: rest of line ignored
+                    toks.append(Token("COLOR", m.group(0), i)); j += len(m.group(0)); continue
+                break  # comment: rest of line ignored
             if ch in "(),=:.[]{}":
                 toks.append(Token(ch, ch, i)); j += 1; continue
             m = LIT_RE.match(line[j:])
@@ -110,6 +116,8 @@ class Parser:
         return None
 
     def parse_file(self) -> dict:
+        while self.peek().kind in ("NL", "INDENT"):
+            self.next()
         t = self.peek()
         if t.val != "eidograph":
             raise GnlError(t.line, "a file must start with 'eidograph'",
@@ -118,7 +126,7 @@ class Parser:
         ver = self.want("NUM")
         stmts = []
         while self.peek().kind not in ("EOF",):
-            if self.peek().kind == "NL":
+            if self.peek().kind in ("NL", "INDENT"):
                 self.next(); continue
             stmts.append(self.parse_stmt())
         return {"version": ver.val, "stmts": stmts}
@@ -149,7 +157,12 @@ class Parser:
             if word == "expect":
                 self.next(); sel = self.want("NAME"); cnt = self.want("NUM")
                 return {"op": "expect", "sel": sel.val, "count": int(cnt.val)}
-            # otherwise it is a verb: VERB [NAME =] expr { , ... }
+            if word in ("use", "cut", "join", "hole", "shell", "inflate",
+                        "subdivide", "mirror", "array", "scatter", "loft",
+                        "bevel", "gear", "thread", "joint", "couple",
+                        "drive", "material", "view", "check", "rig"):
+                pass  # fall through to verb parsing
+            # a verb: VERB [NAME =] expr { , ... }
             self.next()
             args = self.parse_args()
             return {"op": "verb", "verb": word, "args": args}
@@ -158,27 +171,20 @@ class Parser:
         raise GnlError(t.line, f"cannot parse statement starting with {t.val!r}")
 
     def parse_block(self, head: str) -> dict:
-        # head NAME [STRING] [args] ":"
+        # head NAME [intent string in quotes] [args] ":"
         self.next()  # the head word
         name = self.want("NAME")
         label = None
-        if self.peek().kind == "NAME" and not self.peek().val[:1].isdigit() and \
-           re.match(r'^"[^"]*"$|^[A-Za-z_]\w*$', self.peek().val) is None:
-            pass
-        # an optional intent string in quotes
-        if self.peek().val.startswith('"') or (self.peek().kind in ("NAME",) and
-               re.match(r'^"[^"]+"$', self.peek().val)):
+        if self.peek().kind == "NAME" and self.peek().val.startswith('"'):
             label = self.next().val.strip('"')
         args = self.parse_args()
         self.want(":")
         body = []
         while self.peek().kind not in ("EOF",):
-            while self.peek().kind in ("NL",):
-                self.next()
-            if self.peek().kind == "INDENT":
-                self.next()
-                body.append(self.parse_stmt())
-            else:
+            if self.peek().kind in ("NL", "INDENT"):
+                self.next(); continue
+            body.append(self.parse_stmt())
+            if self.peek().kind in ("NL", "END"):
                 break
         return {"op": "block", "head": head, "name": name.val,
                 "label": label, "args": args, "body": body}
