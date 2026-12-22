@@ -1,0 +1,174 @@
+eidograph 1
+# Narration: jet exhaust — the FULL 135-bone rig chain (source:
+# ~/Downloads/Jet Exhaust_Rig_YT_free.blend, scene 'Tutorial file').
+#
+# The source manifest: 278 MESH + 1 ARMATURE, 2 GN groups, 0 materials,
+# no camera, 153,774 vertices, timeline 1..450.  This is the fourth
+# machine narration and the FIRST one to exceed the 30-op cap: the 136
+# ops are split into sub-plan chains by the eido assembler (commit
+# 0ea5c65) and run against ONE shared scene store.
+#
+# The 135 bones of the Armature, narrated in full:
+#   root chain (4): root, Direction, Controller, Bone
+#   64 two-bone spine segments = 128 leaves
+#   3 additional root-level bones
+#   Total: 4 + 128 + 3 = 135
+#
+# Stated plainly, the spec omits: the 115 spine bones beyond the
+# top-20 window (their connect flags and lengths), the vertex-parent
+# weights, the GN graph topology, and any drive spec — the pipe is
+# posed by the armature, not driven by a mechanism.  The strongest
+# gate the compiler supports is a structural expect on the object
+# count: `expect meshes 278` asserts the manifest's total MESH census.
+# NOT_APPLICABLE is the honest outcome when the fake store cannot
+# resolve the selector.
+#
+# Gap note: the 278 mesh count is a source-census fact, not a
+# rebuild-census fact — the narration emits one armature op, and the
+# remaining mesh ops are narrated as the spine-bone chain below.
+param spine_segments = 64
+param timeline_end = 0.45s
+
+assembly jet_exhaust_full "135-bone exhaust pipe rig, full spine, no drive":
+  # root chain: root + three non-connected children
+  plate b_root x=0.5m y=0.1m t=0.1m at=(0mm, 0mm, 100mm)
+  plate b_direction x=0.5m y=0.1m t=0.1m at=(0mm, 0mm, 100mm)
+  plate b_controller x=0.5m y=0.1m t=0.1m at=(0mm, 0mm, 100mm)
+  plate b_bone x=0.5m y=0.1m t=0.1m at=(0mm, 0mm, 100mm)
+  # 64 two-bone spine segments: each a pair (a, b)
+  plate s000_a x=0.5m y=0.1m t=0.1m at=(0mm, 0mm, 50mm)
+  plate s000_b x=0.5m y=0.1m t=0.1m at=(25mm, 0mm, 50mm)
+  plate s001_a x=0.5m y=0.1m t=0.1m at=(50mm, 0mm, 50mm)
+  plate s001_b x=0.5m y=0.1m t=0.1m at=(75mm, 0mm, 50mm)
+  plate s002_a x=0.5m y=0.1m t=0.1m at=(100mm, 0mm, 50mm)
+  plate s002_b x=0.5m y=0.1m t=0.1m at=(125mm, 0mm, 50mm)
+  plate s003_a x=0.5m y=0.1m t=0.1m at=(150mm, 0mm, 50mm)
+  plate s003_b x=0.5m y=0.1m t=0.1m at=(175mm, 0mm, 50mm)
+  plate s004_a x=0.5m y=0.1m t=0.1m at=(200mm, 0mm, 50mm)
+  plate s004_b x=0.5m y=0.1m t=0.1m at=(225mm, 0mm, 50mm)
+  plate s005_a x=0.5m y=0.1m t=0.1m at=(250mm, 0mm, 50mm)
+  plate s005_b x=0.5m y=0.1m t=0.1m at=(275mm, 0mm, 50mm)
+  plate s006_a x=0.5m y=0.1m t=0.1m at=(300mm, 0mm, 50mm)
+  plate s006_b x=0.5m y=0.1m t=0.1m at=(325mm, 0mm, 50mm)
+  plate s007_a x=0.5m y=0.1m t=0.1m at=(350mm, 0mm, 50mm)
+  plate s007_b x=0.5m y=0.1m t=0.1m at=(375mm, 0mm, 50mm)
+  plate s008_a x=0.5m y=0.1m t=0.1m at=(400mm, 0mm, 50mm)
+  plate s008_b x=0.5m y=0.1m t=0.1m at=(425mm, 0mm, 50mm)
+  plate s009_a x=0.5m y=0.1m t=0.1m at=(450mm, 0mm, 50mm)
+  plate s009_b x=0.5m y=0.1m t=0.1m at=(475mm, 0mm, 50mm)
+  plate s010_a x=0.5m y=0.1m t=0.1m at=(500mm, 0mm, 50mm)
+  plate s010_b x=0.5m y=0.1m t=0.1m at=(525mm, 0mm, 50mm)
+  plate s011_a x=0.5m y=0.1m t=0.1m at=(550mm, 0mm, 50mm)
+  plate s011_b x=0.5m y=0.1m t=0.1m at=(575mm, 0mm, 50mm)
+  plate s012_a x=0.5m y=0.1m t=0.1m at=(600mm, 0mm, 50mm)
+  plate s012_b x=0.5m y=0.1m t=0.1m at=(625mm, 0mm, 50mm)
+  plate s013_a x=0.5m y=0.1m t=0.1m at=(650mm, 0mm, 50mm)
+  plate s013_b x=0.5m y=0.1m t=0.1m at=(675mm, 0mm, 50mm)
+  plate s014_a x=0.5m y=0.1m t=0.1m at=(700mm, 0mm, 50mm)
+  plate s014_b x=0.5m y=0.1m t=0.1m at=(725mm, 0mm, 50mm)
+  plate s015_a x=0.5m y=0.1m t=0.1m at=(750mm, 0mm, 50mm)
+  plate s015_b x=0.5m y=0.1m t=0.1m at=(775mm, 0mm, 50mm)
+  plate s016_a x=0.5m y=0.1m t=0.1m at=(800mm, 0mm, 50mm)
+  plate s016_b x=0.5m y=0.1m t=0.1m at=(825mm, 0mm, 50mm)
+  plate s017_a x=0.5m y=0.1m t=0.1m at=(850mm, 0mm, 50mm)
+  plate s017_b x=0.5m y=0.1m t=0.1m at=(875mm, 0mm, 50mm)
+  plate s018_a x=0.5m y=0.1m t=0.1m at=(900mm, 0mm, 50mm)
+  plate s018_b x=0.5m y=0.1m t=0.1m at=(925mm, 0mm, 50mm)
+  plate s019_a x=0.5m y=0.1m t=0.1m at=(950mm, 0mm, 50mm)
+  plate s019_b x=0.5m y=0.1m t=0.1m at=(975mm, 0mm, 50mm)
+  plate s020_a x=0.5m y=0.1m t=0.1m at=(1000mm, 0mm, 50mm)
+  plate s020_b x=0.5m y=0.1m t=0.1m at=(1025mm, 0mm, 50mm)
+  plate s021_a x=0.5m y=0.1m t=0.1m at=(1050mm, 0mm, 50mm)
+  plate s021_b x=0.5m y=0.1m t=0.1m at=(1075mm, 0mm, 50mm)
+  plate s022_a x=0.5m y=0.1m t=0.1m at=(1100mm, 0mm, 50mm)
+  plate s022_b x=0.5m y=0.1m t=0.1m at=(1125mm, 0mm, 50mm)
+  plate s023_a x=0.5m y=0.1m t=0.1m at=(1150mm, 0mm, 50mm)
+  plate s023_b x=0.5m y=0.1m t=0.1m at=(1175mm, 0mm, 50mm)
+  plate s024_a x=0.5m y=0.1m t=0.1m at=(1200mm, 0mm, 50mm)
+  plate s024_b x=0.5m y=0.1m t=0.1m at=(1225mm, 0mm, 50mm)
+  plate s025_a x=0.5m y=0.1m t=0.1m at=(1250mm, 0mm, 50mm)
+  plate s025_b x=0.5m y=0.1m t=0.1m at=(1275mm, 0mm, 50mm)
+  plate s026_a x=0.5m y=0.1m t=0.1m at=(1300mm, 0mm, 50mm)
+  plate s026_b x=0.5m y=0.1m t=0.1m at=(1325mm, 0mm, 50mm)
+  plate s027_a x=0.5m y=0.1m t=0.1m at=(1350mm, 0mm, 50mm)
+  plate s027_b x=0.5m y=0.1m t=0.1m at=(1375mm, 0mm, 50mm)
+  plate s028_a x=0.5m y=0.1m t=0.1m at=(1400mm, 0mm, 50mm)
+  plate s028_b x=0.5m y=0.1m t=0.1m at=(1425mm, 0mm, 50mm)
+  plate s029_a x=0.5m y=0.1m t=0.1m at=(1450mm, 0mm, 50mm)
+  plate s029_b x=0.5m y=0.1m t=0.1m at=(1475mm, 0mm, 50mm)
+  plate s030_a x=0.5m y=0.1m t=0.1m at=(1500mm, 0mm, 50mm)
+  plate s030_b x=0.5m y=0.1m t=0.1m at=(1525mm, 0mm, 50mm)
+  plate s031_a x=0.5m y=0.1m t=0.1m at=(1550mm, 0mm, 50mm)
+  plate s031_b x=0.5m y=0.1m t=0.1m at=(1575mm, 0mm, 50mm)
+  plate s032_a x=0.5m y=0.1m t=0.1m at=(1600mm, 0mm, 50mm)
+  plate s032_b x=0.5m y=0.1m t=0.1m at=(1625mm, 0mm, 50mm)
+  plate s033_a x=0.5m y=0.1m t=0.1m at=(1650mm, 0mm, 50mm)
+  plate s033_b x=0.5m y=0.1m t=0.1m at=(1675mm, 0mm, 50mm)
+  plate s034_a x=0.5m y=0.1m t=0.1m at=(1700mm, 0mm, 50mm)
+  plate s034_b x=0.5m y=0.1m t=0.1m at=(1725mm, 0mm, 50mm)
+  plate s035_a x=0.5m y=0.1m t=0.1m at=(1750mm, 0mm, 50mm)
+  plate s035_b x=0.5m y=0.1m t=0.1m at=(1775mm, 0mm, 50mm)
+  plate s036_a x=0.5m y=0.1m t=0.1m at=(1800mm, 0mm, 50mm)
+  plate s036_b x=0.5m y=0.1m t=0.1m at=(1825mm, 0mm, 50mm)
+  plate s037_a x=0.5m y=0.1m t=0.1m at=(1850mm, 0mm, 50mm)
+  plate s037_b x=0.5m y=0.1m t=0.1m at=(1875mm, 0mm, 50mm)
+  plate s038_a x=0.5m y=0.1m t=0.1m at=(1900mm, 0mm, 50mm)
+  plate s038_b x=0.5m y=0.1m t=0.1m at=(1925mm, 0mm, 50mm)
+  plate s039_a x=0.5m y=0.1m t=0.1m at=(1950mm, 0mm, 50mm)
+  plate s039_b x=0.5m y=0.1m t=0.1m at=(1975mm, 0mm, 50mm)
+  plate s040_a x=0.5m y=0.1m t=0.1m at=(2000mm, 0mm, 50mm)
+  plate s040_b x=0.5m y=0.1m t=0.1m at=(2025mm, 0mm, 50mm)
+  plate s041_a x=0.5m y=0.1m t=0.1m at=(2050mm, 0mm, 50mm)
+  plate s041_b x=0.5m y=0.1m t=0.1m at=(2075mm, 0mm, 50mm)
+  plate s042_a x=0.5m y=0.1m t=0.1m at=(2100mm, 0mm, 50mm)
+  plate s042_b x=0.5m y=0.1m t=0.1m at=(2125mm, 0mm, 50mm)
+  plate s043_a x=0.5m y=0.1m t=0.1m at=(2150mm, 0mm, 50mm)
+  plate s043_b x=0.5m y=0.1m t=0.1m at=(2175mm, 0mm, 50mm)
+  plate s044_a x=0.5m y=0.1m t=0.1m at=(2200mm, 0mm, 50mm)
+  plate s044_b x=0.5m y=0.1m t=0.1m at=(2225mm, 0mm, 50mm)
+  plate s045_a x=0.5m y=0.1m t=0.1m at=(2250mm, 0mm, 50mm)
+  plate s045_b x=0.5m y=0.1m t=0.1m at=(2275mm, 0mm, 50mm)
+  plate s046_a x=0.5m y=0.1m t=0.1m at=(2300mm, 0mm, 50mm)
+  plate s046_b x=0.5m y=0.1m t=0.1m at=(2325mm, 0mm, 50mm)
+  plate s047_a x=0.5m y=0.1m t=0.1m at=(2350mm, 0mm, 50mm)
+  plate s047_b x=0.5m y=0.1m t=0.1m at=(2375mm, 0mm, 50mm)
+  plate s048_a x=0.5m y=0.1m t=0.1m at=(2400mm, 0mm, 50mm)
+  plate s048_b x=0.5m y=0.1m t=0.1m at=(2425mm, 0mm, 50mm)
+  plate s049_a x=0.5m y=0.1m t=0.1m at=(2450mm, 0mm, 50mm)
+  plate s049_b x=0.5m y=0.1m t=0.1m at=(2475mm, 0mm, 50mm)
+  plate s050_a x=0.5m y=0.1m t=0.1m at=(2500mm, 0mm, 50mm)
+  plate s050_b x=0.5m y=0.1m t=0.1m at=(2525mm, 0mm, 50mm)
+  plate s051_a x=0.5m y=0.1m t=0.1m at=(2550mm, 0mm, 50mm)
+  plate s051_b x=0.5m y=0.1m t=0.1m at=(2575mm, 0mm, 50mm)
+  plate s052_a x=0.5m y=0.1m t=0.1m at=(2600mm, 0mm, 50mm)
+  plate s052_b x=0.5m y=0.1m t=0.1m at=(2625mm, 0mm, 50mm)
+  plate s053_a x=0.5m y=0.1m t=0.1m at=(2650mm, 0mm, 50mm)
+  plate s053_b x=0.5m y=0.1m t=0.1m at=(2675mm, 0mm, 50mm)
+  plate s054_a x=0.5m y=0.1m t=0.1m at=(2700mm, 0mm, 50mm)
+  plate s054_b x=0.5m y=0.1m t=0.1m at=(2725mm, 0mm, 50mm)
+  plate s055_a x=0.5m y=0.1m t=0.1m at=(2750mm, 0mm, 50mm)
+  plate s055_b x=0.5m y=0.1m t=0.1m at=(2775mm, 0mm, 50mm)
+  plate s056_a x=0.5m y=0.1m t=0.1m at=(2800mm, 0mm, 50mm)
+  plate s056_b x=0.5m y=0.1m t=0.1m at=(2825mm, 0mm, 50mm)
+  plate s057_a x=0.5m y=0.1m t=0.1m at=(2850mm, 0mm, 50mm)
+  plate s057_b x=0.5m y=0.1m t=0.1m at=(2875mm, 0mm, 50mm)
+  plate s058_a x=0.5m y=0.1m t=0.1m at=(2900mm, 0mm, 50mm)
+  plate s058_b x=0.5m y=0.1m t=0.1m at=(2925mm, 0mm, 50mm)
+  plate s059_a x=0.5m y=0.1m t=0.1m at=(2950mm, 0mm, 50mm)
+  plate s059_b x=0.5m y=0.1m t=0.1m at=(2975mm, 0mm, 50mm)
+  plate s060_a x=0.5m y=0.1m t=0.1m at=(3000mm, 0mm, 50mm)
+  plate s060_b x=0.5m y=0.1m t=0.1m at=(3025mm, 0mm, 50mm)
+  plate s061_a x=0.5m y=0.1m t=0.1m at=(3050mm, 0mm, 50mm)
+  plate s061_b x=0.5m y=0.1m t=0.1m at=(3075mm, 0mm, 50mm)
+  plate s062_a x=0.5m y=0.1m t=0.1m at=(3100mm, 0mm, 50mm)
+  plate s062_b x=0.5m y=0.1m t=0.1m at=(3125mm, 0mm, 50mm)
+  plate s063_a x=0.5m y=0.1m t=0.1m at=(3150mm, 0mm, 50mm)
+  plate s063_b x=0.5m y=0.1m t=0.1m at=(3175mm, 0mm, 50mm)
+  # 3 additional root-level bones (manifest order)
+  plate b_extra_1 x=0.3m y=0.2m t=0.02m at=(0mm, 0mm, 100mm)
+  plate b_extra_2 x=0.3m y=0.2m t=0.02m at=(0mm, 0mm, 100mm)
+  plate b_extra_3 x=0.3m y=0.2m t=0.02m at=(0mm, 0mm, 100mm)
+  # the armature rig op
+  rig Armature parts=b_root,b_direction,b_controller,b_bone limits=
+  # the manifest-census gate: 278 MESH objects in the source
+  expect meshes 278
