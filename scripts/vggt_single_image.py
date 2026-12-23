@@ -67,7 +67,8 @@ def main():
         pred = model(x)
         from vggt.utils.pose_enc import pose_encoding_to_extri_intri
         extri, intri = pose_encoding_to_extri_intri(pred["pose_enc"][None], x.shape[-2:])
-    torch.cuda.synchronize()
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
     t2 = time.time()
     depth = pred["depth"][0].float().cpu().numpy().reshape(H, W)          # this vggt build gives (S,1,H,W)
     pts = pred["world_points"][0].float().cpu().numpy().reshape(H, W, 3)
