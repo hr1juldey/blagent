@@ -86,3 +86,48 @@ def test_cli_hold_release_and_log(tmp_path, monkeypatch):
     assert scene.cmd_lane(Namespace(action="release", port=9877))["released"] is True
     out = scene.cmd_lane(Namespace(action="status", port=9877))
     assert out["hold"] is None and out["alive"] is True
+
+
+def test_forbidden_scripts_never_cross():
+    for code in ("bpy.ops.wm.save_mainfile()", "bpy.ops.wm.open_mainfile(filepath='x')", "bpy.ops.wm.quit_blender()", "bpy.ops.wm.read_homefile()"):
+        with pytest.raises(turn.Refused):
+            turn.wrap(code, "x")
+    assert turn.lint("print(1)") == ""
+
+
+def test_locks_guard_and_rollback_are_in_the_wrap():
+    w = turn.wrap("bpy.data.objects['A'].location.x += 1", "move")
+    assert "_locked = [" in w and "LOCKED " in w and 'bpy.ops.ed.undo(message="blagent: rollback")' in w
+    assert w.index("_locked = [") < w.index("location.x += 1") < w.index("LOCKED ") < w.index("_turn[\"camera\"]")   # order: snapshot, locks, code, rollback, restore
+    assert "_locked" not in turn.wrap("print(1)", "x", lock=False)
+
+
+def test_agent_scene_code_and_publish_code_compile_and_refuse_his_objects():
+    for window in (False, True):
+        code = turn.ensure_agent_scene_code("ROOM", window=window)
+        compile(code, "agent", "exec")
+        assert "AGENT_VIEW" in code and "CAM_agent" in code and "_src.collection.children.unlink(_own)" in code
+        assert ("if True:" in code) is window
+    compile(turn.publish_code("/tmp/stage.blend", ["ITEM_table"]), "publish", "exec")
+    with pytest.raises(turn.Refused):
+        turn.publish_code("/tmp/stage.blend", ["Camera.001"])                 # his camera is his: never published over
+
+
+def test_cli_agent_and_publish_namespaces(tmp_path, monkeypatch):
+    from argparse import Namespace
+    from blagent.plugins import scene
+    monkeypatch.setattr(turn, "LOG_FILE", str(tmp_path / "log.jsonl"))
+    monkeypatch.setattr(turn, "alive", lambda port=9877: True)
+    monkeypatch.setattr(scene, "alive", lambda port=9877: True)
+    monkeypatch.setattr(turn, "wait_quiet", lambda rt, port, wait, quiet=1.5, poll=0.5, sleep=None: (quiet(), 0.0))
+    sent = []
+
+    def fake_rt(code, port=9877, timeout=200.0):
+        sent.append(code)
+        return {"status": "ok", "stdout": 'AGENT {"scene": "AGENT_VIEW", "camera": "CAM_agent"}\nTURN {"label": "x", "reverted": [], "kept": []}', "stderr": ""}
+
+    monkeypatch.setattr(turn, "_rt", fake_rt)
+    out = scene.cmd_lane(Namespace(action="agent", port=9877, scene="ROOM", window=False, wait=0.0, no_lock=False))
+    assert out["ok"] and out["result"]["camera"] == "CAM_agent" and "_locked = [" in sent[-1]
+    out = scene.cmd_lane(Namespace(action="publish", port=9877, scene="ROOM", stage="/tmp/stage.blend", names="Camera.001", wait=0.0, no_lock=False))
+    assert out["ok"] is False and out["refused"] == "Refused"

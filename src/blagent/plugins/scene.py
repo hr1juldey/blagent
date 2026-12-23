@@ -61,15 +61,25 @@ def cmd_lane(a) -> dict:
     if action == "log":
         return {"ok": True, "log": turn.log_tail(a.n)}
     out = {"alive": alive(a.port), "file": None, "hold": turn.held()}
-    if action == "run":
+    if action in ("run", "agent", "publish"):
         if not out["alive"]:
             return {**out, "ok": False, "error": "no live Blender"}
         try:
-            r = turn.run(open(a.script).read(), a.label or os.path.basename(a.script), keeps=tuple(k for k in a.keep.split(",") if k),
-                         wait=a.wait, port=a.port)
+            if action == "run":
+                code, label, keeps = open(a.script).read(), a.label or os.path.basename(a.script), tuple(k for k in a.keep.split(",") if k)
+            elif action == "agent":
+                code, label, keeps = turn.ensure_agent_scene_code(a.scene, window=a.window), "agent scene", ()
+            else:
+                names = [n for n in a.names.split(",") if n]
+                code, label, keeps = turn.publish_code(a.stage, names, a.scene), "publish " + ",".join(names)[:40], ()
+            r = turn.run(code, label, keeps=keeps, wait=a.wait, port=a.port, lock=not a.no_lock)
         except (turn.HoldError, turn.BusyError, turn.Refused) as e:
             return {**out, "ok": False, "refused": type(e).__name__, "error": str(e)}
-        out.update({"ok": r["reply"].get("status") == "ok", "turn": r["turn"], "waited": r["log"]["waited"],
+        extra = None
+        for line in (r["reply"].get("stdout") or "").splitlines():
+            if line.startswith(("AGENT ", "PUBLISH ")):
+                extra = json.loads(line.split(" ", 1)[1])
+        out.update({"ok": r["reply"].get("status") == "ok", "turn": r["turn"], "result": extra, "waited": r["log"]["waited"],
                     "duration": r["log"]["duration"]})
         if r["reply"].get("status") != "ok":
             out["error"] = r["reply"].get("message") or r["reply"].get("stderr")
@@ -102,15 +112,20 @@ def add_parser(p):
     c.add_argument("report")
     r = sub.add_parser("cloth", help="a NeDO rag bake report judged")
     r.add_argument("report")
-    l = sub.add_parser("lane", help="the Blender Lab bridge: status (alive, file, hold) | hold [reason] | release | log [-n] | run SCRIPT")
-    l.add_argument("action", nargs="?", default="status", choices=["status", "hold", "release", "log", "run"])
+    l = sub.add_parser("lane", help="the Blender Lab bridge: status | hold [--reason] | release | log [-n] | run SCRIPT | agent [--window] | publish --stage F --names a,b")
+    l.add_argument("action", nargs="?", default="status", choices=["status", "hold", "release", "log", "run", "agent", "publish"])
     l.add_argument("script", nargs="?", default=None, help="run: a python file to run as ONE agent turn")
     l.add_argument("--port", type=int, default=9877)
     l.add_argument("-n", type=int, default=20, help="log: last n lines")
     l.add_argument("--reason", default="owner working", help="hold: why")
     l.add_argument("--label", default=None, help="run: a name for the undo step and the log")
-    l.add_argument("--keep", default="", help="run: view keys the script may change for good (camera,frame,scenes,active,selected,mode,markers)")
-    l.add_argument("--wait", type=float, default=0.0, help="run: seconds to wait for the owner to go quiet before refusing")
+    l.add_argument("--keep", default="", help="run: view keys the script may change for good (camera,frame,scenes,active,selected,mode,viewport,markers)")
+    l.add_argument("--wait", type=float, default=0.0, help="seconds to wait for the owner to go quiet before refusing")
+    l.add_argument("--no-lock", action="store_true", help="run without the per-object locks (never needed normally)")
+    l.add_argument("--scene", default="ROOM", help="agent/publish: his scene")
+    l.add_argument("--window", action="store_true", help="agent: also open a second window on the agent scene")
+    l.add_argument("--stage", default=None, help="publish: the stage .blend the agent prepared")
+    l.add_argument("--names", default="", help="publish: comma-separated agent objects (ITEM_*, RAG_*, HANG_*)")
 
 
 def run_cli(a) -> int:
