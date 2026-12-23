@@ -1,0 +1,218 @@
+# The physics under the judge: light transport, the microfacet BSDF, Principled sockets, and what a pixel can tell
+
+24 Dec 2026. Read before changing a slider rule in `mat_metrics.py` or a family in `mat_groups.py`.
+Owner's question that this answers: the match "has to come from computational accuracy", colours and roughness
+"don't match", lighting direction matters, the object's material and use and the place's conditions matter. Every
+statement below is from the cited source; the consequences for our judge are marked **Judge:**.
+
+## 1. What a pixel is
+
+Kajiya's rendering equation (Immel et al. and Kajiya 1986; the form below from the Wikipedia article, which is the
+textbook statement):
+
+    L_o(x, w_o, lambda) = L_e(x, w_o, lambda) + integral over the hemisphere of  f_r(x, w_i, w_o, lambda) L_i(x, w_i, lambda) (w_i . n) dw_i
+
+[W: Rendering equation]. `L_o` is the spectral radiance leaving the point toward the camera, `L_e` emitted light,
+`f_r` the BRDF (material), `L_i` the incoming radiance (light), `(w_i . n)` the cosine falloff.
+
+1. A pixel is LINEAR in the BRDF for a fixed light field. So for every continuous material parameter theta the
+   derivative `dL_o/dtheta = integral (df_r/dtheta) L_i cos dw_i` exists: gradient descent on continuous sliders
+   is legitimate. It is NOT defined across the discrete structure (metal or dielectric, transmission or not,
+   subsurface or not): those change which terms exist. **Judge:** the lobe structure is a decision by material
+   class (section 5), the sliders are identified by the loop. Never "search" the structure by gradient.
+2. The pixel entangles material and light: `f_r . L_i` appears only as a product. One photo under one light cannot
+   separate albedo from irradiance by itself. **Judge:** the rig is calibrated first on a neutral object (we do),
+   and the light's COLOUR must be known too (section 4, change 1).
+3. The equation is a Fredholm integral of the second kind: the light arriving at the drum includes light bounced
+   off the walls. In the judge scene the object is alone under a grey world, so this term is small and known.
+
+## 2. The microfacet BSDF (what Roughness, IOR and Metallic actually are)
+
+Walter, Marschner, Li, Torrance 2007 [W07], equations 8 and 15-23; Heitz 2014 [H14]; Burley 2012 [B12].
+
+    f_r(i, o) = diffuse  +  D(m) F(i, m) G(i, o, m) / (4 (i.n)(o.n))         (B12 section 2; W07 eq. 8)
+
+- `D` the distribution of micronormals: GGX, `D(m) proportional to (1 + tan^2(theta_m) / alpha^2)^(-2)` [OpenPBR,
+  Microfacet model]. `alpha` in [0,1]; **`alpha = r^2`** where `r` is the user-facing roughness, "as this produces
+  a more perceptually linear resulting change in apparent roughness" [OpenPBR, following Burley 2012]. In Cycles:
+  `float alpha_x = sqr(roughness);` (intern/cycles/kernel/svm/closure.h, line 313, main, 24 Dec 2026).
+  **Judge:** roughness 0.3 is alpha 0.09, a lobe about 17 degrees wide; roughness 0.6 is alpha 0.36, about
+  36 degrees. The slider's resolution near 0 is worth far more than near 1; a step of 0.1 at r = 0.2 changes the
+  lobe by 7 degrees, at r = 0.8 by 3 degrees. Steps in alpha, not in r.
+- `G` the masking-shadowing: the fraction of microfacets with normal m visible from both directions. Smith's model
+  is the physically based one (height-correlated form, [H14] eq. 131); the V-cavity model "yields incorrect glossy
+  highlights at grazing view angles" [H14]. The constraint that defines it is the conservation of projected area,
+  [H14] eq. 14. **Judge:** nothing to tune; it is fixed by the model. It matters at grazing angles (the drum's
+  rim in our crop), where it "keeps the grazing reflectance in check" [B12 4.3].
+- `F` the Fresnel term. Dielectrics: `F_0 = ((n - 1)/(n + 1))^2`; for n = 1.5, F_0 = 0.04, "the most common 0 to 8
+  percent range" [Blender manual, Principled, Specular]. The reflection is white for non-metals; only metals tint
+  it (their F_0 is the measured reflectance colour, [OpenPBR, Metal]). Cycles: `f0 = F0_from_ior(eta); if
+  (specular_ior_level != 0.5f) f0 *= 2.0f * specular_ior_level` (closure.h 439-441). **Judge:** for plastic,
+  rubber, cloth, concrete, paint: F_0 = 0.04 fixed, never searched. For metals: the colour IS the parameter, read
+  from the photo (section 4).
+- Multiple scattering: single-scatter GGX loses energy at high roughness ("visible as excessive darkening"); Cycles'
+  default distribution on the Principled node is `SHD_GLOSSY_MULTI_GGX` (node_shader_bsdf_principled.cc line 350),
+  the energy-conserving one [Blender manual, Specular, Distribution]. **Judge:** keep the default; a rough drum
+  rendered in plain GGX would be darker than the real one, and the loop would charge that to albedo.
+- The diffuse is NOT Lambert for real materials: "very few materials exhibit a Lambertian response"; rough
+  surfaces show a retroreflective peak at grazing, smooth ones a shadowed edge, "strongly correlated to roughness"
+  [B12 4.1]. OpenPBR's diffuse is energy-preserving Oren-Nayar (Fujii's version plus a compensation term)
+  [OpenPBR, Glossy-diffuse]; Cycles: `bsdf_oren_nayar_setup(sd, N, diffuse_weight, diffuse_roughness, base_color)`
+  (closure.h 528). **Judge:** Diffuse Roughness is a real slider for plaster, concrete, cloth (0.3 to 0.6), near 0
+  for plastic.
+- Measured albedos are low: "few materials having an albedo above 0.3" over the MERL 100 [B12 4.4]; white paint is
+  the exception (0.7 to 0.85 by measurement tables). **Judge:** a converged base colour value above 0.5 for a
+  coloured object is a wrong light, not a bright material. The exposure absorbs brightness, never the albedo.
+- Specular tails are long: GGX "has a much longer tail than other distributions" [B12 4.2]. **Judge:** the glow
+  around a highlight on the drum is the tail, not grime; the millimetre texture band must be measured away from
+  the highlight, or the tail is counted as texture.
+
+## 3. The Principled BSDF as layered slabs (the order Cycles composes them)
+
+Blender 5.3 manual: "based on the OpenPBR Surface shading model" [B-manual]. OpenPBR defines the ground truth as
+"the BSDF obtained by physical light transport through the whole structure of component slabs"; layering is
+`f_layer = f_coat + (1 - E_coat(w_o)) f_sub`, "a straightforward approximation ... which does not take into account
+the effect of multiple light bounces back and forth between the interfaces" [OpenPBR, Layering]. The node builds
+the stack in this order (node_shader_bsdf_principled.cc 702-735, MaterialX path, identical to the SVM order in
+closure.h: sheen first at line 120):
+
+    base = mix(diffuse Oren-Nayar [base_color, diffuse_roughness], subsurface, subsurface_weight)
+    -> layer(sheen_bsdf[sheen weight, tint, roughness], base)
+    -> mix(that, transmission BSDF, transmission_weight)
+    -> layer(specular GGX dielectric [roughness, ior, tint, anisotropy], that)
+    -> mix(that, metal GGX conductor [base_color as F_0], metallic)
+    -> layer(thin film, that)
+    -> layer(coat GGX [coat weight, roughness, ior, tint], that * coat_tint)
+
+One line a socket, with the physics:
+
+1. Base Color: the diffuse albedo rho (for dielectrics), the metal F_0 (for metals), the transmission tint.
+2. Roughness: GGX alpha = r^2 of the specular lobe (and of transmission).
+3. Metallic: 1 = conductor, no diffuse, F_0 = Base Color; 0 = dielectric, F_0 = 0.04 from IOR.
+4. IOR: n of the dielectric; 1.5 is glass and most plastics; Specular IOR Level scales F_0 (0.5 = unchanged).
+5. Diffuse Roughness: Oren-Nayar sigma, 0 = Lambert.
+6. Subsurface Weight / Radius / Scale: light scattering below the surface, Random Walk; for plastic drums, cloth,
+   rubber: 0 unless the drum is translucent (open question Q4).
+7. Transmission Weight: refraction through the surface (glass jar, bottles): 1 with IOR 1.5; the BTDF uses the
+   generalized half vector of [W07] eq. 16.
+8. Coat: a second, smoother GGX dielectric on top (lacquer, car paint, varnished wood): its own roughness and IOR.
+9. Sheen: the fuzz layer, "micro-fibers ... cloth ... dust" [B-manual]; Cycles uses an LTC lobe (bsdf_sheen.h);
+   in OpenPBR it is the microflake model (Heitz 2015). Retroreflective: strongest at grazing.
+10. Anisotropy: the NDF stretched along a tangent (brushed metal, hair); alpha_x / aspect, alpha_y * aspect with
+    aspect = sqrt(1 - 0.9 anisotropy) (closure.h 317-319).
+11. Specular Tint: "in reality non-metallic specular reflection is fully white" [B-manual]; a tint is a fake.
+
+## 4. What a pixel can and cannot tell (identifiability)
+
+Given a calibrated light (known E, known colour) and a crop of one object:
+
+1. Diffuse albedo: identifiable from the lit, colour-carrying pixels (saturation above 0.35, mid luminance). This is
+   `hsv_median`. The albedo is a scene-linear quantity: measure in Standard (sRGB inverse) or EXR, never through
+   AgX (a tone map that "bleaches" saturated colour; the saturation band pinned under it tonight).
+2. Light colour: identifiable only from a known neutral in the same photo (white paint, a white label, white
+   plastic). Its RGB in the photo is `illuminant x camera white balance`; the judge's key must carry that colour so
+   a neutral albedo renders as that neutral. **Change 1:** measure the photo's neutral (the white bucket, the
+   drum's white label band, the white paint at the doorway) and set the key colour from it. Then the albedo's hue
+   measured from the drum IS the drum's hue; the hue slider stops compensating for a warm key.
+3. Roughness (alpha): identifiable from the highlight's SIZE and PEAK together. The specular lobe is white
+   (dielectric): its pixels are bright and desaturated. **Change 2:** a band `spec_frac`, the fraction of crop
+   pixels with saturation below half the crop's median and luminance above the median (the highlight's area),
+   paired with `lum_p95` (its peak). Rougher: area up, peak down. Both must move the same way or the band
+   disagreement is the light's fault (key size), not the material's.
+4. The shadow side (p5) is the ambient-to-key ratio, fixed by the rig; grime can lower it, but a p5 that is off
+   with grime at 0 is a rig error, not a material one. **Judge:** do not let grime chase p5 below its start.
+5. What is NOT identifiable from one crop: F_0 (fixed by class), IOR (fixed), anisotropy (needs a brushed
+   surface and a known tangent), the tail separately from the peak (same alpha), subsurface versus transmission
+   (needs a back-lit view). These are decided by class and reported as "not identified by this photo".
+6. Sensitivity, measured not assumed: the shader wall gives 49 renders; finite differences on it give
+   `d(band)/d(slider)` per slider. A slider with no effect on any band under this crop cannot be identified here.
+   **Change 3:** report the sensitivity table with every converged profile; the unidentifiable sliders stay at the
+   class prior and are named.
+
+## 5. Structure by material class (decided, not searched)
+
+Class decides the lobes; the class is read from the object (what it is, how it was used):
+
+1. Plastic drum, bucket, jerry can, crocs (HDPE, PP): dielectric. Diffuse Oren-Nayar sigma ~0, GGX specular
+   F_0 0.04 with alpha 0.05 to 0.3 (glossy when new, chalky when sun-faded: fade raises alpha, lowers saturation),
+   Sheen only where dust sits, no coat, no transmission unless translucent (Q4).
+2. Painted metal (drum with paint, stair rail, sheet roof painted): dielectric diffuse (the paint albedo) + GGX
+   specular alpha 0.1 to 0.4 + where the paint is gone: metallic 1 with the metal's F_0 and alpha 0.3 to 0.6.
+   Two materials mixed by the paint mask (edge wear, Blender Guru's peel logic).
+3. Galvanised steel (roof sheet, conduit): metallic 1, F_0 grey 0.56 to 0.68 (zinc), alpha 0.3 to 0.6, spangle
+   pattern from a Voronoi at the cm scale in roughness only.
+4. Concrete, plaster: dielectric diffuse Oren-Nayar sigma 0.3 to 0.5, GGX alpha 0.6 to 1.0 (nearly no highlight),
+   bump from the mm band, no sheen, no coat.
+5. Glazed tile: diffuse dark or coloured + GGX alpha 0.05 to 0.2, grout is class 4. The highlight on the floor
+   tiles is the one place the floor's roughness is identifiable.
+6. Cloth (sari, rags, sack): diffuse + Sheen weight 0.3 to 0.8 with roughness 0.3 to 0.6 (the fuzz layer), no
+   specular highlight to speak of (alpha 0.8), grime in the folds (AO).
+7. Rubber (chappal, tyre): diffuse dark, alpha 0.7 to 0.9, no sheen.
+8. Glass (jar, bottle, bulb): transmission 1, IOR 1.5, alpha 0.0 to 0.15 (fingerprints in roughness only, aumission's
+   channel doctrine), dirt as a dielectric layer with alpha in the mask.
+9. Wood (door, table): diffuse with grain at the cm scale along one axis + GGX alpha 0.2 to 0.5 + coat if varnished.
+
+## 6. Context is the prior, the photo is the likelihood, the profile is the posterior
+
+The owner: what the object is made of, how it was used, the economic and environmental condition of the place all
+matter. They matter as PRIORS on the sliders and the masks, and the photo then narrows them:
+
+1. Kolkata stairwell, outdoors under a roof, monsoon: moisture streaks below every fixing (MR_Streaks), algae low on
+   the shaded walls, rust on every unpainted steel, chalk fade on the sun side (the doorway side of the drum),
+   dust only in the dry season and only on up faces.
+2. Use: handles, rims, stair rails get touch polish (roughness down, grime down in the touched band 0.9 to 1.2 m);
+   bottoms of walls and drums get foot scuffs (bottom 30 cm); floors get wear paths (roughness down where feet fall).
+3. Economic condition: repair quality. Mismatched paint patches, labels half torn, more repair and less replacement
+   on old objects: the wear masks are larger and patchier, not uniformly "dirty".
+4. These set the START values and the where-masks (section 5 of MATERIAL_REALISM, the ageing profile). The loop
+   then moves only what the photo can identify (section 4). The converged profile records which sliders the photo
+   moved and which stayed at the prior. That record is the honest "match": it says what was measured and what was
+   assumed.
+
+## 7. Validation beyond the one light
+
+The owner: it can look the same under this light and not under another. Checks that do not need a second photo:
+
+1. Physical range: albedo within the class's measured range (section 2), F_0 by class, alpha within the class band.
+   A profile outside the range is rejected whatever its bands.
+2. Lit-to-shadow consistency: p5/p50 of the crop must be explained by the rig's ambient-to-key ratio and the
+   albedo alone; if the fit needs grime to reach p5, the rig is wrong (section 4.4).
+3. A second and third key (from the right, from above) rendered after convergence: the eye check that the material
+   is a material and not a picture of this light. Numbers across lights need a second photo; we have none.
+4. The one VLM look (ours, or the offered glimmer endpoint when it answers) is a semantic veto only: it names a
+   tell (too clean, chalky, wrong wear pattern) or says none. It never measures the match. Endpoint status 24 Dec
+   02:40: `cachyos.tail4d094c.ts.net` resolves outside the tailnet (public 2a00:dd80:3e:: addresses, no Tailscale
+   node of that name) and cuts the TLS handshake; `cachyos-x8664.tail4d094c.ts.net` answers TLS but has no `/v1`
+   (404 from the NAS web server). Needs the right host or port from the friend.
+
+## 8. Changes to the judge, in order
+
+1. Key colour from the photo's known neutral (section 4.2). One measurement, every material benefits.
+2. `spec_frac` band paired with `lum_p95`, both owned by roughness (section 4.3); roughness steps in alpha.
+3. Sensitivity report from the shader wall; unidentifiable sliders named in the profile (section 4.6).
+4. Measure in linear: Standard view plus the exact sRGB inverse in numpy (or EXR when a reader is in the venv).
+5. Family tables per class (section 5) with the class prior, the where-masks (section 6) and the range checks (7.1).
+6. Keep the hue slider for the albedo (it is a real property), but after change 1 it must not need to move for a
+   correct albedo; if it moves more than 0.02, the light colour is wrong, say so.
+
+## 9. Sources (read 24 Dec 2026)
+
+- [W] Rendering equation, Wikipedia (the Kajiya/Immel 1986 statement): https://en.wikipedia.org/wiki/Rendering_equation
+- [W07] Walter, Marschner, Li, Torrance, Microfacet Models for Refraction through Rough Surfaces, EGSR 2007
+  (GGX; the microsurface BSDF integral eq. 8; the Smith G1 derivation, Appendix A):
+  https://www.cs.cornell.edu/~srm/publications/EGSR07-btdf.pdf
+- [H14] Heitz, Understanding the Masking-Shadowing Function in Microfacet-Based BRDFs, JCGT 3(2) 2014 (the
+  conservation of projected area eq. 14; the height-correlated Smith G2 eq. 131; the weak white furnace test):
+  https://jcgt.org/published/0003/02/03/paper.pdf
+- [B12] Burley, Physically Based Shading at Disney, 2012 (v3): sections 2, 4.1 to 4.5, the GTR appendix, the
+  sheen addendum: https://media.disneyanimation.com/uploads/production/publication_asset/48/asset/s2012_pbs_disney_brdf_notes_v3.pdf
+- [OpenPBR] OpenPBR Surface specification v1.1.2, 2026-10-28 (slabs, layering, the GGX NDF and alpha = r^2, the
+  dielectric base, energy-preserving Oren-Nayar, coat, fuzz): https://academysoftwarefoundation.github.io/OpenPBR/
+- [B-manual] Blender 5.3 Manual, Principled BSDF (layers, every socket's meaning, GGX versus Multiscatter GGX):
+  https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html
+- [Cycles] blender/blender main, read 24 Dec 2026 through the GitHub API: intern/cycles/kernel/svm/closure.h
+  (lines 120-134 sheen first; 296-320 roughness to alpha; 437-444 F_0 from IOR and the IOR level; 520-531 the
+  Oren-Nayar diffuse), source/blender/nodes/shader/nodes/node_shader_bsdf_principled.cc (line 350 the default
+  distribution SHD_GLOSSY_MULTI_GGX; 702-735 the layer stack), intern/cycles/kernel/closure/bsdf_sheen.h (LTC lobe).
+- Not read: Heitz 2016, Multiple-Scattering Microfacet BSDFs with the Smith Model (the HAL copy did not answer);
+  the manual's statement on Multiscatter GGX and the kernel's closure id are what this doc relies on for it.
