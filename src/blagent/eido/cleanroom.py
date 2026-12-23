@@ -135,9 +135,24 @@ def _eido_to_spec(eido_path: Path) -> dict:
     armatures: dict[str, dict] = {}
     camera: Optional[dict] = None
 
-    for op in plan_ops:
+    # `use <material>` is POSITIONAL: it applies to the op right before it
+    # (compiled as use {<material>: None}, no part name).  Fold it into
+    # that op's material so the build can assign it; the op itself is
+    # consumed here and never becomes an object.
+    use_mat: dict[int, str] = {}
+    for _i, _op in enumerate(plan_ops):
+        if _op.op.split(".")[-1] != "use":
+            continue
+        _names = [k for k, v in _op.args.items() if v is None and k != "part"]
+        if _names and _i > 0:
+            use_mat[_i - 1] = _names[0]
+
+    for _idx, op in enumerate(plan_ops):
         a = op.args
         verb = op.op
+        _mat = use_mat.get(_idx)
+        if verb.split(".")[-1] == "use":
+            continue
 
         # ------------------------------------------------------------------
         # material NAME = expr  (dense style: `material Main.Metal = metal(color=...)`)
@@ -178,7 +193,10 @@ def _eido_to_spec(eido_path: Path) -> dict:
                 "dims": a.get("dims") or [0.1, 0.1, 0.1],
                 "at": a.get("at") or [0.0, 0.0, 0.0],
                 "parent": a.get("parent"),
-                "material": a.get("material"),
+                "material": a.get("material") or _mat,
+                # narration-authored: dims ARE the truth (x=y=diameter, z=height
+                # along Z); the builder makes true-size data, never object scale
+                "narrated": True,
             })
             continue
 
@@ -270,10 +288,11 @@ def _eido_to_spec(eido_path: Path) -> dict:
                 "dims": dims,
                 "at": at,
                 "rot": rot,
-                "material": a.get("mat") or a.get("material"),
+                "material": a.get("mat") or a.get("material") or _mat,
             }
             if verb == "gear":
                 rec["teeth"] = int(a.get("z", 0))
+                rec["narrated"] = True
             objects.append(rec)
             continue
 
@@ -341,8 +360,16 @@ for m in spec.get("materials", []):
         mat.metallic = False
     mat_by_name[name] = mat
 
-def _make_mesh(prim, dims, at, teeth=None):
-    sx, sy, sz = (max(float(d), 1e-3) for d in dims)
+def _make_mesh(prim, dims, at, teeth=None, narrated=False):
+    if narrated:
+        # the narration's dims are the truth: a 0.07 mm hand IS 0.07 mm.
+        # (the old max(d, 1e-3) floor flattened every sub-mm part to 1 mm)
+        for _d in dims:
+            if float(_d) <= 0.0:
+                raise RuntimeError("narrated dim <= 0: " + str(dims))
+        sx, sy, sz = (float(d) for d in dims)
+    else:
+        sx, sy, sz = (max(float(d), 1e-3) for d in dims)
     if teeth is not None and int(teeth) >= 3:
         # task 39: a gear is BUILT BY RAW MATH from the narration's own
         # m/z/w — toothed profile fan-capped and extruded in Python at
@@ -446,6 +473,44 @@ def _make_mesh(prim, dims, at, teeth=None):
               + " delta_r=" + str(round(max(_rs) - min(_rs), 6)))
         return ob
 
+    if narrated:
+        # narration-authored prim: true-size DATA, ob.scale stays (1,1,1)
+        # (object-space scaling to reach dimensions is the owner's named
+        # crime), axis is Z for a cylinder: dims x=y=diameter, z=height.
+        if prim == "cylinder":
+            bpy.ops.mesh.primitive_cylinder_add(radius=sx / 2.0, depth=sz,
+                                                location=at)
+            ob = bpy.context.active_object
+        elif prim == "sphere":
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=sx / 2.0, location=at)
+            ob = bpy.context.active_object
+        else:
+            hx, hy, hz = sx / 2.0, sy / 2.0, sz / 2.0
+            corners = [(-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz), (-hx, hy, -hz),
+                       (-hx, -hy, hz), (hx, -hy, hz), (hx, hy, hz), (-hx, hy, hz)]
+            faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
+                     (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+            me = bpy.data.meshes.new("eido_box_mesh")
+            me.from_pydata(corners, [], faces)
+            me.validate(); me.update()
+            ob = bpy.data.objects.new("box", me)
+            ob.location = at
+            bpy.context.collection.objects.link(ob)
+        # verify the eval bbox IS the narrated dims before shipping
+        bpy.context.view_layer.update()
+        _ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        _bb = [_ev.matrix_world @ Vector(c) for c in _ev.bound_box]
+        _got = [max(v.x for v in _bb) - min(v.x for v in _bb),
+                max(v.y for v in _bb) - min(v.y for v in _bb),
+                max(v.z for v in _bb) - min(v.z for v in _bb)]
+        for _g, _w, _ax in zip(_got, (sx, sy, sz), "xyz"):
+            if abs(_g - _w) > 0.02 * max(_w, 1e-9):
+                raise RuntimeError("narrated prim " + prim + " " + _ax + " extent "
+                                   + str(_g) + " != dims " + str(_w)
+                                   + " — refusing to ship a mis-sized part")
+        print("[eido] prim " + prim + " dims=" + str((round(sx, 6), round(sy, 6), round(sz, 6))) + " OK")
+        return ob
+
     if prim == "cylinder":
         # Blender cylinders stand along Z; for a horizontal one (a wheel,
         # an axle) a Y-90 deg data rotation lays it over X and leaves the
@@ -480,7 +545,8 @@ for o in spec.get("objects", []):
     dims = [float(x) for x in o.get("dims", [0.1, 0.1, 0.1])]
     at = [float(x) for x in o.get("at", [0.0, 0.0, 0.0])]
     if otype == "MESH":
-        ob = _make_mesh(o.get("prim", "cube"), dims, tuple(at), teeth=o.get("teeth"))
+        ob = _make_mesh(o.get("prim", "cube"), dims, tuple(at), teeth=o.get("teeth"),
+                        narrated=bool(o.get("narrated", False)))
         ob.name = name
         ob.location = at
         mat_name = o.get("material")

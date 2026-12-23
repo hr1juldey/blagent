@@ -61,15 +61,19 @@ class Plan(StrictModel):
         args are legitimate (e.g. Eido-compiled plans with multiple part
         instantiations) and pass."""
         from collections import Counter
-        # count (op_name, frozen_args) pairs
-        def key(o: Op) -> tuple:
+        # count (op_name, frozen_args) pairs; POSITIONAL ops (eido.use
+        # materialises the op before it) are keyed by index too: identical
+        # `use` ops on different parts are structure, not a loop.
+        def key(o: Op, i: int) -> tuple:
             try:
                 import json
                 args_repr = json.dumps(o.args, sort_keys=True, default=str)
             except Exception:
                 args_repr = repr(o.args)
+            if o.op.split(".")[-1] == "use":
+                return (o.op, args_repr, i)
             return (o.op, args_repr)
-        counts = Counter(key(o) for o in v)
+        counts = Counter(key(o, i) for i, o in enumerate(v))
         over = [k for k, c in counts.items() if c > 8]
         if over:
             sample = over[0]
