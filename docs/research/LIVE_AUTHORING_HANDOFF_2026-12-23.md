@@ -118,11 +118,16 @@ A9 RUST OR NOT, CRDT OR NOT. (a) Does this collaboration system need Rust: give 
 
 ## 5. Deliverables expected
 
-1. An architecture diagram (text or SVG) of the five parts: capture, intent, lane, swap, voice.
-2. The event and intent JSON schemas, the executor protocol, and the data model (A8) as a diagram plus its
-   on-disk formats.
-3. A minimal prototype plan in bite-sized tasks with exact file paths, each with a failing test first and
-   the command that proves it.
-4. The critique (A7) with its smallest fixes.
-5. The three-line Rust and CRDT verdict (A9 d), with the latency budget behind it.
-6. Honest limits. No marketing.
+WRITE YOUR ANSWER INTO A FILE AS YOU GO, section by section (docs/research/LIVE_AUTHORING_CLAUDE_ANSWER.md),
+not only into chat: the session may be cut off by a credit limit, and a partial file must still be usable.
+Answer in THIS order, most needed first; each section self-contained:
+1. The three-line verdicts (A9 d): Rust for the prototype yes or no, Rust for the local-model version yes or no,
+   CRDT yes or no; and the second-system verdict (A4 and 2.7): the viewport, Godot, or other.
+2. The critique (A7): where the decided model breaks, with the smallest fix for each.
+3. The event and intent JSON schemas (A1, A2) and the executor protocol (A3).
+4. The data model (A8) as a diagram plus its on-disk formats.
+5. The swap mechanism (A4) and the hotkey and voice pipeline (A5), each with its price.
+6. An architecture diagram (text or SVG) of the five parts: capture, intent, lane, swap, voice.
+7. The minimal prototype plan in bite-sized tasks with exact file paths, each with a failing test first and
+   the command that proves it (A6 is its last task).
+8. The latency budget behind the Rust verdict, and honest limits. No marketing.
