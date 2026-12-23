@@ -86,7 +86,7 @@ def _fake_bridge(reply, connections=2):
 def test_lane_reads_the_open_file_from_the_bridge():
     srv, port = _fake_bridge({"status": "ok", "stdout": "/home/riju279/scenes/x_v1.blend\n", "stderr": "", "message": ""})
     try:
-        assert cli.cmd_lane(Namespace(port=port)) == {"alive": True, "file": "/home/riju279/scenes/x_v1.blend"}
+        assert cli.cmd_lane(Namespace(port=port)) == {"alive": True, "file": "/home/riju279/scenes/x_v1.blend", "hold": None}   # 23 Dec: status carries the hold state
     finally:
         srv.close()
     probe = socket.socket()

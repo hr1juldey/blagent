@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 
 from blagent.scene import checks, metrology
+import os
 from blagent.scene.blender_lane import alive, rt
 
 HANDLERS = {}
@@ -51,13 +52,34 @@ def cmd_cloth(a) -> dict:
 
 @_handler("lane")
 def cmd_lane(a) -> dict:
-    out = {"alive": alive(a.port), "file": None}
+    from blagent.scene import turn
+    action = getattr(a, "action", "status") or "status"
+    if action == "hold":
+        return {"ok": True, "hold": turn.hold(a.reason)}
+    if action == "release":
+        return {"ok": True, "released": turn.release()}
+    if action == "log":
+        return {"ok": True, "log": turn.log_tail(a.n)}
+    out = {"alive": alive(a.port), "file": None, "hold": turn.held()}
+    if action == "run":
+        if not out["alive"]:
+            return {**out, "ok": False, "error": "no live Blender"}
+        try:
+            r = turn.run(open(a.script).read(), a.label or os.path.basename(a.script), keeps=tuple(k for k in a.keep.split(",") if k),
+                         wait=a.wait, port=a.port)
+        except (turn.HoldError, turn.BusyError, turn.Refused) as e:
+            return {**out, "ok": False, "refused": type(e).__name__, "error": str(e)}
+        out.update({"ok": r["reply"].get("status") == "ok", "turn": r["turn"], "waited": r["log"]["waited"],
+                    "duration": r["log"]["duration"]})
+        if r["reply"].get("status") != "ok":
+            out["error"] = r["reply"].get("message") or r["reply"].get("stderr")
+        return out
     if not out["alive"]:
         return out
     try:
         r = rt("import bpy; print(bpy.data.filepath)", port=a.port)
     except (OSError, ValueError) as e:                   # the port answered the probe and then failed the request
-        return {"alive": False, "file": None, "error": str(e)}
+        return {**out, "error": str(e)}
     lines = [l for l in (r.get("stdout") or "").splitlines() if l.strip()]
     out["file"] = lines[-1] if lines else None
     if r.get("status") != "ok":
@@ -80,8 +102,15 @@ def add_parser(p):
     c.add_argument("report")
     r = sub.add_parser("cloth", help="a NeDO rag bake report judged")
     r.add_argument("report")
-    l = sub.add_parser("lane", help="the Blender Lab bridge: alive and the open file")
+    l = sub.add_parser("lane", help="the Blender Lab bridge: status (alive, file, hold) | hold [reason] | release | log [-n] | run SCRIPT")
+    l.add_argument("action", nargs="?", default="status", choices=["status", "hold", "release", "log", "run"])
+    l.add_argument("script", nargs="?", default=None, help="run: a python file to run as ONE agent turn")
     l.add_argument("--port", type=int, default=9877)
+    l.add_argument("-n", type=int, default=20, help="log: last n lines")
+    l.add_argument("--reason", default="owner working", help="hold: why")
+    l.add_argument("--label", default=None, help="run: a name for the undo step and the log")
+    l.add_argument("--keep", default="", help="run: view keys the script may change for good (camera,frame,scenes,active,selected,mode,markers)")
+    l.add_argument("--wait", type=float, default=0.0, help="run: seconds to wait for the owner to go quiet before refusing")
 
 
 def run_cli(a) -> int:
