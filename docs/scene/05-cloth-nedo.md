@@ -4,14 +4,15 @@ When to read: when cloth must land on something (a rag over a bucket, cloths on 
 
 ## The simulator
 1. Cloth that lands on something is NOT sculpted lumps and not a displaced sphere: plain quad cloth, released above the
-   object, perturbed, simulated against invisible collision shells, then frozen. NeDO bakes in 9 to 50 s; Blender's cloth
-   takes minutes (`rag_sim.py` in the project, Blender's cloth, is kept as a record; the NeDO verb is the working path).
-2. NeDO bakes on the CPU here (there is no GPU backend in this build): nothing cloth needs the GPU, and it stays free.
-3. The runner: `env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project python scripts/cloth_drape_run.py --job=<job.json> --script=<verb>.py`
+   object, perturbed, simulated against invisible collision shells, then frozen.
+2. NeDO bakes in 9 to 50 s; Blender's cloth takes minutes. `rag_sim.py` (Blender's cloth, in the project) is kept as a
+   record; the NeDO verb is the working path.
+3. NeDO bakes on the CPU here (there is no GPU backend in this build): nothing cloth needs the GPU, and it stays free.
+4. The runner: `env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project python scripts/cloth_drape_run.py --job=<job.json> --script=<verb>.py`
    from `/home/riju279/Documents/code/blagent`. The verb is the `--script`; the job is plain JSON.
-4. Two verbs: `scripts/rag_throw_nedo.py` (a rag thrown onto a body) and `scripts/cloth_drape_nedo.py` (cloths folded over a
+5. Two verbs: `scripts/rag_throw_nedo.py` (a rag thrown onto a body) and `scripts/cloth_drape_nedo.py` (cloths folded over a
    rope, the hanging line). Both through the same runner with `--job=<job.json>`.
-5. The runner copies the job to ONE shared path (`~/.cache/cli-anything-blender/drape_job.json`): never two bakes at once.
+6. The runner copies the job to ONE shared path (`~/.cache/cli-anything-blender/drape_job.json`): never two bakes at once.
 
 ## Fidelity is a job switch (OWNER 23 Dec: fast, low fidelity)
 1. Set `"final_quality": "LOW"` in the job. Without it the verb defaults to HIGH on the last pass: it silently doubles the

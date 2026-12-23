@@ -37,15 +37,15 @@ Nothing is placed until the asset list is CLOSED.
 | 9 | materials | `09-material-realism.md` |
 
 ## 3. Where the numbers live
-1. Code with the numbers, pure Python, no bpy, tested: `src/blagent/scene/`: `metrology.py` (pixel to floor metres),
-   `checks.py` (intersections, support gaps, corridor, rag bake), `merge_plan.py` (what one placement run does),
-   `blender_lane.py` (the 9877 client), `family.py` (one builder per kind), `compile_asset.py` (the compile engine),
+1. Code with the numbers, pure Python, no bpy, tested, under `src/blagent/scene/`: `metrology.py` (pixel to floor
+   metres), `checks.py` (intersections, support gaps, corridor, rag bake), `merge_plan.py` (one placement run's actions).
+2. The same dir: `blender_lane.py` (the 9877 client), `family.py` (one builder per kind), `compile_asset.py` (the engine),
    `sand3d_ext.py` (our verbs on their namespace), `pack_check.py` (this pack cannot drift).
-2. Commands the blender agent runs itself: `blagent scene floor|check|cloth|lane` (`src/blagent/plugins/scene.py`),
+3. Commands the blender agent runs itself: `blagent scene floor|check|cloth|lane` (`src/blagent/plugins/scene.py`),
    `scripts/sand3d_sync.py` (the upstream we track), `scripts/scene_pack_check.py` (this pack).
-3. A project's own data stays in the project: parameters, tiles, the scene document, the scene file. The worked example
+4. A project's own data stays in the project: parameters, tiles, the scene document, the scene file. The worked example
    throughout is the stairwell, `/home/riju279/Documents/code/sketch-bpy` (its tables: `sand3d/compile_spec.py`).
-4. Hermes holds ONE router skill and no copy of the numbers (`~/.hermes/skills/creative/scene-authoring/SKILL.md`):
+5. Hermes holds ONE router skill and no copy of the numbers (`~/.hermes/skills/creative/scene-authoring/SKILL.md`):
    skills alone bloat and drift; the pack is the single source of truth.
 
 ## 4. Laws that hold everywhere

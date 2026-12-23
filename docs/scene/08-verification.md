@@ -18,13 +18,14 @@ When to read: before any claim that a scene, a placement or a bake is done.
 1. `scripts/scene_dump_bounds.py` runs INSIDE Blender and is read-only: for every `ITEM_<name>` root the union of its mesh
    children's world bounds, for every shell mesh its own bounds; it writes `<project>/out/scene_check.json` (metres).
 2. Through the 9877 lane, from the blagent venv:
-   `rt("exec(open('/home/riju279/Documents/code/blagent/scripts/scene_dump_bounds.py').read())")`, or headless on a COPY of
-   the file in a venv that has bpy: `blender -b <copy.blend> --python scripts/scene_dump_bounds.py`.
-3. Its DEFAULTS are the worked example (the stairwell: scene ROOM, supports bricks, table, the flight, the floor, the
+   `rt("exec(open('/home/riju279/Documents/code/blagent/scripts/scene_dump_bounds.py').read())")`.
+3. Or headless, on a COPY of the file, in a venv that has bpy:
+   `blender -b <copy.blend> --python scripts/scene_dump_bounds.py`.
+4. Its DEFAULTS are the worked example (the stairwell: scene ROOM, supports bricks, table, the flight, the floor, the
    corridor, the `room_` prefixes ignored); override any key with a JSON file in `SCENE_DUMP_CONFIG`.
-4. It updates the scene's OWN view layers before reading `matrix_world`: `bpy.context.view_layer` may belong to another scene
+5. It updates the scene's OWN view layers before reading `matrix_world`: `bpy.context.view_layer` may belong to another scene
    (the owner's window), and then every child reads at the origin.
-5. The shell is excluded by name prefix from the intersections and the corridor (things stand ON it); a wall in the route
+6. The shell is excluded by name prefix from the intersections and the corridor (things stand ON it); a wall in the route
    is a shell fault, caught by the shell compile and the one look.
 
 ## What ok means, and the named exceptions

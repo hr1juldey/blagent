@@ -8,10 +8,11 @@ When to read: before anything is placed into, moved in or removed from the scene
 2. The owner's finished file is never touched (OWNER 23 Dec: v1 is done well). Work happens in a COPY: the copy is made from
    v1 when it does not exist yet, and every experiment lands in the copy.
 3. Re-import items into the copy with `sketch-bpy/place_in_copy.py <copy.blend> <item> [<item> ...]` (the project's venv,
-   the one with bpy): it copies v1 when the copy is missing, replaces the named items with their current GLB at the transform
-   they have in the copy (a hand placement survives), saves the copy and prints one RESULT json line (copy, replaced, missing,
-   bounds_m). Hanging cloths go in the same way with `sketch-bpy/place_hang_nedo.py <copy.blend> <bake.json> <line_y>`.
-4. A hand edit in v1 is read back from the scene and written into the parameters; it is never overwritten by a placement.
+   the one with bpy): it copies v1 when the copy is missing, replaces the named items, saves the copy.
+4. Each named item gets its current GLB at the transform it has in the copy (a hand placement survives); the script prints
+   one RESULT json line: copy, replaced, missing, bounds_m.
+5. Hanging cloths go in the same way: `sketch-bpy/place_hang_nedo.py <copy.blend> <bake.json> <line_y>`.
+6. A hand edit in v1 is read back from the scene and written into the parameters; it is never overwritten by a placement.
    (The pier: y 2.714, w 0.322, x -1.286 to -1.076, top 1.746, placed by hand, read back, now a pinned parameter.)
 
 ## What one placement run does (a pure decision, `src/blagent/scene/merge_plan.py`)

@@ -10,20 +10,21 @@ When to read: when an asset must be modelled from the photo and its references, 
 
 ## The layering (R1: build on sand3d, never fight it)
 1. Their verbs (`import sand3d as s3d`) are frozen and sacred. Never edit their package, never break or shadow a verb.
-2. `src/blagent/scene/family.py`: one builder per KIND (revolved, lofted, slab, moulded, footwear, bundle, lump, stairs, room,
-   table, pipe, jar, clip, pan, catenary, junk, tiled_floor), each kind with its OWN topology contract (Experiment A).
-3. `src/blagent/scene/compile_asset.py`: the engine, params -> program.py -> build -> GLB export in metres -> report.json.
-   It needs `--project DIR` (or SCENE_PROJECT): where assets/ and out/ live. Pure Python; the family is imported only when
-   compiling, so the engine loads where sand3d cannot.
-4. The project's tables stay in the project: `<project>/sand3d/compile_spec.py` (KIND, PROFILE_M, PRIOR, params_for, the
-   runner import of `comfy_ref_drawing.py`), loaded by importlib. A project's `sand3d/compile_asset.py` is a shim that puts
-   blagent's src on sys.path (BLAGENT_SRC) and calls the engine with its own dir as the project.
-5. Our own verbs go in the extension layer, `src/blagent/scene/sand3d_ext.py`, written in their style: `attach(s3d)` adds
+2. `src/blagent/scene/family.py`: one builder per KIND (revolved, lofted, slab, moulded, footwear, bundle, lump, stairs,
+   room, table, pipe, jar, clip, pan, catenary, junk, tiled_floor), each with its OWN topology contract (Experiment A).
+3. `src/blagent/scene/compile_asset.py` is the engine: params -> program.py -> build -> GLB export in metres -> report.json.
+4. It needs `--project DIR` (or SCENE_PROJECT): the dir where assets/ and out/ live. It is pure Python: the family is
+   imported only when compiling, so the engine loads where sand3d cannot.
+5. The project's tables stay in the project: `<project>/sand3d/compile_spec.py` (KIND, PROFILE_M, PRIOR, params_for, the
+   runner import of `comfy_ref_drawing.py`), loaded by importlib from the project dir.
+6. A project's `sand3d/compile_asset.py` is a shim: it puts blagent's src on sys.path (BLAGENT_SRC) and calls the engine
+   with its own dir as the project. The command a project documents does not change.
+7. Our own verbs go in the extension layer, `src/blagent/scene/sand3d_ext.py`, written in their style: `attach(s3d)` adds
    only names absent upstream (bail, coil, tangent_fit today) and raises before touching anything if one would shadow.
-   Import it where sand3d runs and it attaches at once; a program written against their API keeps running.
-6. `scripts/sand3d_sync.py` reports the upstream commit we track (`src/blagent/scene/SAND3D_UPSTREAM`), the verbs we add,
-   any we would shadow (must be none) and the verbs new upstream: an upgrade is a report, not a surprise; `--record` only
-   after an upgrade is adopted.
+8. Import it where sand3d runs and it attaches at once: a program written against their API keeps running unchanged.
+9. `scripts/sand3d_sync.py` reports the upstream commit we track (`src/blagent/scene/SAND3D_UPSTREAM`), the verbs we add,
+   any we would shadow (must be none) and the verbs new upstream: an upgrade is a report, not a surprise.
+10. `--record` rewrites the recorded commit and names only after an upstream upgrade is adopted, never to silence a shadow.
 
 ## Their semantics (worth a line each; learned the hard way)
 1. A solid's origin is its BASE: `at(z=H)` puts the base at H (a sphere at z=H sits ON a tube of height H; to centre it
@@ -36,14 +37,15 @@ When to read: when an asset must be modelled from the photo and its references, 
 
 ## Parameters
 1. A parameter is `{value, source, confidence, lo, hi, pinned, units}`, built by `P(value, source, conf, lo, hi, pinned)`.
-   Sources: PRINTED (the measured overall, the authority, pinned), TRACED (read off a tile), PRIOR, OWNER with his words and
-   the date. Every owner correction is a pinned parameter.
-2. An existing `params.json` overrides every re-derived value: when a derivation changes, delete the file (or the stale
-   key) first or the fix never applies. (Worked example: the room failed with `KeyError: 'x0'` because its committed
-   params.json kept a beam without x0 while the builder had moved on.)
-3. Author from the photo object by object; keep the automatic path for the objects it already wins (Experiment C: the broom's
-   error fell 0.074 to 0.041, the jerry can 0.208 to 0.143, the table 0.057 to 0.036; the drum and the stairs stayed automatic).
-4. The tile-to-params merge lives in the compiler's params_for, never only in params.json: a deleted file must cost nothing.
+2. Sources: PRINTED (the measured overall, the authority, pinned), TRACED (read off a tile), PRIOR, OWNER with his words
+   and the date. Every owner correction is a pinned parameter.
+3. An existing `params.json` overrides every re-derived value: when a derivation changes, delete the file (or the stale
+   key) first or the fix never applies.
+4. Worked example: the room failed with `KeyError: 'x0'` because its committed params.json kept a beam without x0 while
+   the builder had moved on.
+5. Author from the photo object by object; keep the automatic path for the objects it already wins (Experiment C: the broom's
+   error fell 0.074 to 0.041, the jerry can 0.208 to 0.143, the table 0.057 to 0.036; the drum and stairs stayed automatic).
+6. The tile-to-params merge lives in the compiler's params_for, never only in params.json: a deleted file must cost nothing.
 
 ## Programs and files
 1. Programs are in millimetres, exports in metres (sand3d's export scales); the report asserts the GLB's metres against the

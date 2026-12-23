@@ -3,12 +3,12 @@
 When to read: when the room itself is built (the asset of kind `room`), before any item is placed in it.
 
 ## What a shell is
-1. The shell is ONE asset of kind `room`, built by `room()` in `src/blagent/scene/family.py` from the scene document's room
-   block (its parameters carry the owner's corrections like any other asset). Its contract is an assembly: each part a closed
-   solid, the openings present.
-2. Compile it before anything is placed; the shell's GLB is imported ONCE and then never re-imported unless the owner asks
+1. The shell is ONE asset of kind `room`, built by `room()` in `src/blagent/scene/family.py` from the scene document's
+   room block: its parameters carry the owner's corrections like any other asset.
+2. Its contract is an assembly: each part a closed solid, the openings present.
+3. Compile it before anything is placed; the shell's GLB is imported ONCE and then never re-imported unless the owner asks
    (`04-merge-placement.md`): his hand edits in the shell are sacred.
-3. Every dimension comes from the scene document or the photo (`01-photo-metrology.md`); a correction is a parameter.
+4. Every dimension comes from the scene document or the photo (`01-photo-metrology.md`); a correction is a parameter.
 
 ## Walls and recesses
 1. A wall shared with another room is not a free wall: it runs past both ends (the right wall of the stairwell runs 0.6 m

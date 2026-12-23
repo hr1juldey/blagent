@@ -4,12 +4,13 @@ When to read: when a photo must become geometry: before any object is measured, 
 
 ## The camera, solved once
 1. Solve the camera once from three or more known photo points: lens, shift_x, shift_y, position. Check it in PIXELS
-   against those points; under 3 px or it is not solved. (Worked example: `/home/riju279/Documents/code/sketch-bpy/rebuild_greybox.py`,
-   a greybox whose camera came out at lens 38.4 mm, shift_x -0.0333, shift_y -0.0289, errors 0.0, 1.6, 0.6 px.)
-2. Set the portrait aspect BEFORE projecting: a projection on the wrong aspect puts every point off.
-3. `world_to_camera_view` returns a 3-vector (x, y, z): take x and y in 0..1, never treat it as a pair.
-4. Blender measures shift in sensor-WIDTH units: `shift_y` divides by the width, not the height.
-5. Pixel intrinsics from Blender's lens: `camera_from_shift(lens_mm, sensor_mm, width_px, height_px, shift_x, shift_y)`
+   against those points; under 3 px or it is not solved.
+2. Worked example: `/home/riju279/Documents/code/sketch-bpy/rebuild_greybox.py`, a greybox whose camera came out at lens
+   38.4 mm, shift_x -0.0333, shift_y -0.0289, errors 0.0, 1.6, 0.6 px.
+3. Set the portrait aspect BEFORE projecting: a projection on the wrong aspect puts every point off.
+4. `world_to_camera_view` returns a 3-vector (x, y, z): take x and y in 0..1, never treat it as a pair.
+5. Blender measures shift in sensor-WIDTH units: `shift_y` divides by the width, not the height.
+6. Pixel intrinsics from Blender's lens: `camera_from_shift(lens_mm, sensor_mm, width_px, height_px, shift_x, shift_y)`
    in `src/blagent/scene/metrology.py` gives f, cx, cy in pixels (38.4 mm over 36 mm at 675 px wide: f = 720 px).
 
 ## Measuring an object
@@ -28,14 +29,14 @@ When to read: when a photo must become geometry: before any object is measured, 
    that is a FAIL, never a clean PASS (the paper's own Fig. S6).
 
 ## Depth: where a pixel meets the floor
-1. Depth of an object comes from its FOOT pixel through the solved camera onto the floor plane:
-   `blagent scene floor U V --f F --cx CX --cy CY --h H --pitch P [--roll R]` prints forward_m, right_m, range_m
-   (`src/blagent/scene/metrology.py`: a camera at height H, pitched down by P degrees).
-2. The camera's height and pitch are read from the solve, never guessed; write them into the scene document.
-3. A pixel at or above the horizon never meets the floor: the command says so (ok false); such a pixel is a wall or the
+1. Depth of an object comes from its FOOT pixel through the solved camera onto the floor plane; the command prints
+   forward_m, right_m, range_m: `blagent scene floor U V --f F --cx CX --cy CY --h H --pitch P [--roll R]`.
+2. It is the pinhole in `src/blagent/scene/metrology.py`: a camera at height H above the floor, pitched down by P degrees.
+3. The camera's height and pitch are read from the solve, never guessed; write them into the scene document.
+4. A pixel at or above the horizon never meets the floor: the command says so (ok false); such a pixel is a wall or the
    roof, not a floor point.
-4. Lower in the picture means nearer (a check the tests hold): if a placement breaks this, the camera is wrong.
-5. The forward distance lands the object; the solved camera then gives its pixel box back (step 1) as the cross-check.
+5. Lower in the picture means nearer (a check the tests hold): if a placement breaks this, the camera is wrong.
+6. The forward distance lands the object; the solved camera then gives its pixel box back (step 1) as the cross-check.
 
 ## What a photo cannot give
 1. A silhouette gives no depth (Experiment B, 23 Dec): rebuilding from the silhouette alone saturates by 32 px and the depth

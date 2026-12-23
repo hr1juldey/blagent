@@ -4,11 +4,12 @@ When to read: before ANY step that touches the owner's running Blender. Read it 
 
 ## Two bridges
 1. The Blender Lab bridge, 9877: request = JSON + ONE NUL byte, response = JSON + NUL (`rt()` in
-   `src/blagent/scene/blender_lane.py`). It returns status, stdout, stderr, message and its context runs operators such as
-   the glTF importer. Use it for anything that runs an operator or whose error text you need.
-2. The pump, 7701: `bpy_exec` in a fresh namespace, no error text, about 50 ms a call. Fine for reads and plain builds.
-3. RELOADING A FILE INSIDE THE PUMP KILLS IT: the port keeps listening and every call after it is a silent no-op (23 Dec,
-4. 20:29). Never `open_mainfile` through 7701; the owner opens the file, a script iterates it in place.
+   `src/blagent/scene/blender_lane.py`). It returns status, stdout, stderr, message.
+2. Its context runs operators such as the glTF importer: use it for anything that runs an operator or whose error text
+   you need.
+3. The pump, 7701: `bpy_exec` in a fresh namespace, no error text, about 50 ms a call. Fine for reads and plain builds.
+4. RELOADING A FILE INSIDE THE PUMP KILLS IT: the port keeps listening and every call after it is a silent no-op (23 Dec,
+   20:29). Never `open_mainfile` through 7701; the owner opens the file, a script iterates it in place.
 5. `alive(port)` says whether a bridge answers; `blagent scene lane [--port]` prints `{"alive": true, "file": "<open file>"}`.
 
 ## What the error text means
@@ -19,10 +20,11 @@ When to read: before ANY step that touches the owner's running Blender. Read it 
 ## Recovery (the pump died)
 1. Find the port owner: `ss -tlnp | grep :<port>`; kill by that pid, never by name.
 2. Relaunch as a background process: `~/.local/bin/blender <abs file.blend> --python <abs bridge>.py --window-geometry 60 60 1500 940`
-   (the project's launcher: `scripts/launch_blender.sh gui`), with the display variables exported from
-   `/proc/<firefox pid>/environ` (DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS).
-3. Paths absolute; the port answers in about 5 s; check `alive` before the first call.
-4. Never schedule live work as the only path: the checks run on files (`08`); a dead lane costs a relaunch, never a redo.
+   (the project's launcher: `scripts/launch_blender.sh gui`).
+3. Export the display variables first from `/proc/<firefox pid>/environ`: DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR,
+   DBUS_SESSION_BUS_ADDRESS.
+4. Paths absolute; the port answers in about 5 s; check `alive` before the first call.
+5. Never schedule live work as the only path: the checks run on files (`08`); a dead lane costs a relaunch, never a redo.
 
 ## Files and paths
 1. Files for Blender go under the home dir (the project dir, `~/.cache`), never /tmp: its /tmp is sandboxed and the importer
