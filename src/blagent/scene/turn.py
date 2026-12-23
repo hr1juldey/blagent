@@ -23,7 +23,7 @@ from blagent.scene.blender_lane import alive, rt as _rt
 
 HOLD_FILE = os.path.expanduser("~/.config/blagent/owner_hold")
 LOG_FILE = os.path.expanduser("~/.cache/blagent/lane_log.jsonl")
-VIEW_KEYS = ("camera", "frame", "scenes", "active", "selected", "mode")
+VIEW_KEYS = ("camera", "frame", "scenes", "active", "selected", "mode", "viewport")
 
 
 class HoldError(RuntimeError):
@@ -116,7 +116,11 @@ import bpy, json
 _turn = {"camera": bpy.context.scene.camera, "frame": bpy.context.scene.frame_current,
          "scenes": [(w, w.scene) for w in bpy.context.window_manager.windows],
          "active": bpy.context.view_layer.objects.active, "selected": [o for o in bpy.context.view_layer.objects if o.select_get()],
-         "mode": bpy.context.object.mode if bpy.context.object else None}
+         "mode": bpy.context.object.mode if bpy.context.object else None,
+         "_views": [(sp, sp.shading.type, sp.shading.color_type, sp.shading.light, sp.region_3d.view_perspective,
+                     tuple(sp.region_3d.view_camera_offset), sp.region_3d.view_camera_zoom)       # 23 Dec: gui_show.py forced CAMERA on a
+                    for w in bpy.context.window_manager.windows for a in w.screen.areas if a.type == "VIEW_3D"   # 150 px region and left NaN offsets in the file
+                    for sp in [a.spaces.active]]}
 bpy.ops.ed.undo_push(message="blagent: before %s")
 '''
 
@@ -140,6 +144,17 @@ def wrap(code: str, label: str, keeps=()) -> str:
         restore.append('    _sel = {o for o in bpy.context.view_layer.objects if o.select_get()}\n    if _sel != set(_turn["selected"]):\n        for _o in bpy.context.view_layer.objects: _o.select_set(_o in _turn["selected"])')
     if "mode" not in keeps:
         restore.append('    try:\n        if _turn["mode"] and bpy.context.object and bpy.context.object.mode != _turn["mode"]: bpy.ops.object.mode_set(mode=_turn["mode"])\n    except Exception: pass')
+    if "viewport" not in keeps:
+        restore.append('    for _sp, _sh, _ct, _li, _vp, _off, _zm in _turn["_views"]:\n'
+                       '        if _sp.shading.type != _sh: _sp.shading.type = _sh\n'
+                       '        if _sp.shading.color_type != _ct: _sp.shading.color_type = _ct\n'
+                       '        if _sp.shading.light != _li: _sp.shading.light = _li\n'
+                       '        _r = _sp.region_3d\n'
+                       '        if _r.view_perspective != _vp: _r.view_perspective = _vp\n'
+                       '        if tuple(_r.view_camera_offset) != _off: _r.view_camera_offset = _off\n'
+                       '        if _r.view_camera_zoom != _zm: _r.view_camera_zoom = _zm\n'
+                       '        if any(_v != _v for _v in _r.view_camera_offset) or _r.view_camera_zoom <= -28.0:\n'
+                       '            _r.view_camera_offset = (0.0, 0.0); _r.view_camera_zoom = 0.0')
     parts = [SNAPSHOT.replace("%s", label), code,
              'print("TURN " + json.dumps({"label": %s, "reverted": %s, "kept": %s}))\n'
              % (json.dumps(label), json.dumps([k for k in VIEW_KEYS if k not in keeps]), json.dumps(list(keeps)))]
