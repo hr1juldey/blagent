@@ -50,3 +50,13 @@ def cloth_report_ok(report):
     r = report["rag"]["bounds"]
     ok = r["inside_bucket"] == 0 and r["nan"] == 0 and r["z"][0] >= -0.001
     return ok, {"inside_bucket": r["inside_bucket"], "nan": r["nan"], "z_min": r["z"][0]}
+
+
+def run_report(rep):
+    """A bounds report ({'bounds', 'items', 'supports', 'corridor', 'ignore_prefixes'}) through every check; ok = all empty."""
+    ign = tuple(rep.get("ignore_prefixes", ()))
+    skip = lambda n: n.startswith(ign) if ign else False   # the shell (and cloth) by name prefix: things stand ON it, it is never an intrusion
+    hit = intersections(rep["bounds"], ignore=skip)
+    gaps = support_gaps(rep.get("items", {}), rep.get("supports", {}))
+    intr = corridor_intrusions({n: b for n, b in rep["bounds"].items() if not skip(n)}, *rep["corridor"]) if "corridor" in rep else []
+    return {"intersections": hit, "support_gaps": gaps, "corridor": intr, "ok": not (hit or gaps or intr)}
