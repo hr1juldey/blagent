@@ -114,12 +114,23 @@ class PlanExecutor:
         gates can MEASURE against what the plan actually did.
 
         Pre-seeded journal fields (e.g. gear-train plan_ops attached by
-        the Eido runner before dispatch) are merged, not wiped."""
-        new = {"plan_intent": journal.plan_intent,
-               "ops": [dict(r.model_dump()) for r in journal.ops],
-               "results": op_results or [],
-               "plan_ops": [dict(o.model_dump()) for o in (plan.ops if plan else [])]}
+        the Eido runner before dispatch) are merged, not wiped.
+
+        ACCUMULATION across a sub-plan chain: a program over the 30-op
+        cap runs as several sub-plans against ONE shared store.  The
+        journal's 'ops' and 'results' are the chain's shared memory —
+        they APPEND across sub-plans, never replace — so gate predicates
+        measure the FULL journal of the whole program.  (Replacing them
+        per sub-plan silently dropped every earlier chunk's facts: a
+        44-op watch narration kept only its last 5 results and every
+        period gate read NOT_APPLICABLE.)"""
         existing = getattr(self.store, "last_journal", None) or {}
+        prior_ops = existing.get("ops") or []
+        prior_results = existing.get("results") or []
+        new = {"plan_intent": journal.plan_intent,
+               "ops": prior_ops + [dict(r.model_dump()) for r in journal.ops],
+               "results": prior_results + (op_results or []),
+               "plan_ops": [dict(o.model_dump()) for o in (plan.ops if plan else [])]}
         # merge: keep any pre-seeded keys the executor didn't set
         self.store.last_journal = {**existing, **new}
 

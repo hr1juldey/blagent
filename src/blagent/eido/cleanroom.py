@@ -50,7 +50,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from blagent.eido.parse import parse
-from blagent.eido.compile import compile_eido
+from blagent.eido.compile import compile_eido, compile_to_subplans
 from blagent.eido.reader import read_blend, SceneManifest
 
 _REPO = Path(__file__).resolve().parents[3]
@@ -120,15 +120,22 @@ def _eido_to_spec(eido_path: Path) -> dict:
       materials:  list of {name, color}
       camera:     {lens_mm, at: [x,y,z], rot?: [rx,ry,rz] deg}
     """
-    tree = parse(Path(eido_path).read_text())
-    plan = compile_eido(tree)
+    text = Path(eido_path).read_text()
+    tree = parse(text)
+    # A program over the 30-op cap compiles to a sub-plan CHAIN (the
+    # rollback unit stays 30; the split is the assembler's job).  The
+    # spec flattens the WHOLE program, so walk every sub-plan's ops —
+    # a single compile_eido() here refused any narration past the cap
+    # (the 36-op watch train never reached the blender build).
+    subplans = compile_to_subplans(text)
+    plan_ops = [op for sub in subplans for op in sub.ops]
 
     objects: list[dict] = []
     materials: dict[str, dict] = {}
     armatures: dict[str, dict] = {}
     camera: Optional[dict] = None
 
-    for op in plan.ops:
+    for op in plan_ops:
         a = op.args
         verb = op.op
 
@@ -241,13 +248,22 @@ def _eido_to_spec(eido_path: Path) -> dict:
             elif verb == "cylinder":
                 r = a.get("r", 0.05)
                 dims = [r * 2, r * 2, a.get("h", 0.1)]
+            elif verb == "gear":
+                # task 39: a gear's dims are its pitch diameter (m*z) and
+                # thickness (w), in meters — the same numbers the narration
+                # already states, so no estimate.  teeth = z, the count the
+                # builder must actually cut.
+                m_ = float(a.get("m", 0.001))
+                z_ = int(a.get("z", 0))
+                w_ = float(a.get("w", 0.001))
+                dims = [m_ * z_, m_ * z_, w_]
             else:
                 dims = [0.1, 0.1, 0.1]
             at = a.get("at")
             at = _as_f3(at) if at is not None else [0.0, 0.0, 0.0]
             rot = a.get("rot")
             rot = _as_f3(rot) if rot is not None else [0.0, 0.0, 0.0]
-            objects.append({
+            rec = {
                 "name": name,
                 "type": "MESH",
                 "prim": _PRIM_BY_TYPE.get(verb, "cube"),
@@ -255,7 +271,10 @@ def _eido_to_spec(eido_path: Path) -> dict:
                 "at": at,
                 "rot": rot,
                 "material": a.get("mat") or a.get("material"),
-            })
+            }
+            if verb == "gear":
+                rec["teeth"] = int(a.get("z", 0))
+            objects.append(rec)
             continue
 
     cam = _camera_for(_eido_name(eido_path), {"camera": camera})
@@ -283,8 +302,13 @@ def _bpy_build_script(spec_path: str, out_blend: str) -> str:
     Reads the spec JSON, creates objects / armatures / materials / camera,
     and saves to out_blend."""
     return f'''
-import bpy, json, math, sys
+import bpy, json, math, sys, os
 from mathutils import Vector, Euler
+# legacy: the vendored geometry_script library path (the gear builder no
+# longer imports it — gears are raw math now; kept for any other user)
+_REPO_SRC = {str(_REPO / "src")!r}
+if _REPO_SRC not in sys.path:
+    sys.path.insert(0, _REPO_SRC)
 
 spec = json.load(open({spec_path!r}))
 
@@ -317,8 +341,111 @@ for m in spec.get("materials", []):
         mat.metallic = False
     mat_by_name[name] = mat
 
-def _make_mesh(prim, dims, at):
+def _make_mesh(prim, dims, at, teeth=None):
     sx, sy, sz = (max(float(d), 1e-3) for d in dims)
+    if teeth is not None and int(teeth) >= 3:
+        # task 39: a gear is BUILT BY RAW MATH from the narration's own
+        # m/z/w — toothed profile fan-capped and extruded in Python at
+        # true dimensions, no live modifier (the Extrude-Modifier's
+        # Translation socket turned 0.001 into a 1.0 m extrusion on this
+        # build: metre-tall needles), no object-space scale.
+        z = int(teeth)
+        pitch_r = min(sx, sy) / 2.0
+        m_ = 2.0 * pitch_r / z
+        tip_r  = pitch_r + m_
+        root_r = max(pitch_r - 1.25 * m_, 0.0)
+
+        # Build the gear's node graph directly, with the narration's m/z/w
+        # baked in as literal node constants (not as parameterized group
+        # inputs, which a plain object never binds, so they'd stay 0 and
+        # the star would produce an empty mesh).  This is what the
+        # geometry-script DSL compiles to anyway; doing it by hand here
+        # keeps the values fixed per-gear, which is what a real gear is.
+        import math as _math
+        tip_r = pitch_r + m_
+        root_r = max(pitch_r - 1.25 * m_, 0.0)
+
+        # A real gear tooth is trapezoidal (flat top, sloped flanks,
+        # flat valley), not a pointy star spike.  Build the 2D tooth
+        # outline explicitly as a polygon, then extrude it for thickness
+        # — the exact recipe verified working on this Blender build, and
+        # it avoids the broken curve_to_mesh profile-sweep node entirely.
+        import math as _m2
+        N = z  # teeth
+        def _tooth_points(n_teeth, tip, root):
+            pts = []
+            slot = _m2.pi * 2 / n_teeth
+            gap_frac, tip_frac = 0.15, 0.35
+            for i in range(n_teeth):
+                a0 = slot * i
+                pts.append((a0, root))
+                pts.append((a0 + slot*gap_frac, tip))
+                pts.append((a0 + slot*(gap_frac + tip_frac), tip))
+                pts.append((a0 + slot*(gap_frac + tip_frac + 0.35), root))
+            return pts
+        tps = _tooth_points(N, tip_r, root_r)
+        xs = [_m2.cos(a)*r for a, r in tps]
+        ys = [_m2.sin(a)*r for a, r in tps]
+        # TRIANGLE FAN caps, extruded IN PYTHON to real mesh data — no
+        # live Extrude-Modifier: on this Blender build the node's
+        # Translation socket turned offset 0.001 into a 1.0 METER
+        # extrusion (every gear a metre-tall needle: "long sticks of
+        # gears").  Gears are math; build them as data at true dims.
+        _n = len(xs)
+        # the TRUE narrated thickness: the max(d, 1e-3) clamp above is
+        # for degenerate primitive specs; a watch gear is 0.09-0.45 mm
+        # and clamping it to 1 mm flattens the narration's own number
+        _h = max(abs(float(dims[2])), 1e-6)
+        verts_data = []
+        for zz in (0.0, _h):                # bottom ring, then top ring
+            for x, y in zip(xs, ys):
+                verts_data.append((x, y, zz))
+            verts_data.append((0.0, 0.0, zz))   # fan centre per ring
+        c0, c1 = 2 * _n, 2 * _n + 1         # bottom/top fan centres
+        face_data = []
+        for i in range(_n):                 # bottom fan (normals down)
+            face_data.append(((i + 1) % _n, i, c0))
+            face_data.append((_n + i, _n + (i + 1) % _n, c1))  # top fan
+            face_data.append((i, (i + 1) % _n,                # wall
+                              _n + (i + 1) % _n, _n + i))
+
+        me = bpy.data.meshes.new("eido_gear_mesh_" + str(z))
+        me.from_pydata(verts_data, [], face_data)
+        me.validate()
+        me.update()
+        ob = bpy.data.objects.new("gear", me)
+        ob.location = at
+        bpy.context.collection.objects.link(ob)
+        # verify before shipping: real teeth, real thickness, real caps
+        _deps = bpy.context.evaluated_depsgraph_get()
+        _ev = ob.evaluated_get(_deps)
+        _vs = [v.co for v in _ev.data.vertices]
+        _n_v = len(_vs)
+        if _n_v < 10:
+            raise RuntimeError("gear evaluated to " + str(_n_v) +
+                               " verts — refusing to ship a non-gear")
+        _zs = [v.z for v in _vs]
+        _rs = [_m2.hypot(v.x, v.y) for v in _vs]
+        if max(_rs) - min(_rs) < 0.01 * m_:
+            raise RuntimeError("gear evaluated to a flat disc (delta_r="
+                               + str(max(_rs) - min(_rs))
+                               + ") — refusing to ship a non-gear")
+        _thick = max(_zs) - min(_zs)
+        if abs(_thick - _h) > 0.02 * max(_h, 1e-9):
+            # the metre-needle trap: thickness must BE the narration's w
+            raise RuntimeError("gear thickness " + str(_thick)
+                               + " != narrated w " + str(_h)
+                               + " — refusing to ship a non-gear")
+        _area = sum(pg.area for pg in _ev.data.polygons)
+        if _area <= 1e-12:
+            raise RuntimeError("gear evaluated with zero cap area ("
+                               + str(len(_ev.data.polygons)) + " polys) —"
+                               " refusing to ship a non-gear")
+        print("[eido] gear z=" + str(z) + " verts=" + str(_n_v)
+              + " thickness=" + str(round(_thick, 6))
+              + " delta_r=" + str(round(max(_rs) - min(_rs), 6)))
+        return ob
+
     if prim == "cylinder":
         # Blender cylinders stand along Z; for a horizontal one (a wheel,
         # an axle) a Y-90 deg data rotation lays it over X and leaves the
@@ -353,7 +480,7 @@ for o in spec.get("objects", []):
     dims = [float(x) for x in o.get("dims", [0.1, 0.1, 0.1])]
     at = [float(x) for x in o.get("at", [0.0, 0.0, 0.0])]
     if otype == "MESH":
-        ob = _make_mesh(o.get("prim", "cube"), dims, tuple(at))
+        ob = _make_mesh(o.get("prim", "cube"), dims, tuple(at), teeth=o.get("teeth"))
         ob.name = name
         ob.location = at
         mat_name = o.get("material")

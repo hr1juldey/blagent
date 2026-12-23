@@ -174,10 +174,18 @@ class DenseOp:
         at = args.get("at") or [0.0, 0.0, 0.0]
         match self.verb:
             case "mesh":
-                return {"kind": "mesh",
+                rec = {"kind": "mesh",
                         "dims": args.get("dims") or [0.1, 0.1, 0.1],
                         "prim": args.get("prim") or "box",
                         "location": at}
+                # task 39: a dense mesh op may name the primitive it wants;
+                # 'gear' is a real geometry verb, not just a label — carry
+                # the teeth count into the record so the geometry builder
+                # (cleanroom._make_mesh) can cut actual teeth, and the
+                # reader's census can measure tooth count, not just kind.
+                if (args.get("prim") or "").lower() == "gear" and args.get("z"):
+                    rec["teeth"] = int(args["z"])
+                return rec
             case "curve":
                 return {"kind": "curve", "location": at}
             case "empty":

@@ -98,7 +98,8 @@ _EPOCH_S = 3600.0
 #: band edge outside it.
 _ASSEMBLY_BAND_RE = re.compile(
     r"^assembly\s*\(\s*(?P<a>[A-Za-z_]\w*)\s*,\s*(?P<b>[A-Za-z_]\w*)\s*,"
-    r"\s*(?P<lo>[0-9]*\.?[0-9]+)\s*,\s*(?P<hi>[0-9]*\.?[0-9]+)\s*\)$"
+    r"\s*(?P<lo>[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?)\s*,"
+    r"\s*(?P<hi>[0-9]*\.?[0-9]+(?:[eE][+-]?[0-9]+)?)\s*\)$"
 )
 
 
@@ -242,18 +243,41 @@ def _drive_period_s(store: Any) -> Optional[float]:
     return None
 
 
+def _drive_part(store: Any) -> str:
+    """The wheel the escapement drives, from the raw plan's eido.drive
+    op (``_pos[0]`` of the escapement call).  Falls back to 's' — the
+    clock convention — when the drive op does not name its wheel."""
+    journal = getattr(store, "last_journal", None)
+    if journal is not None:
+        for op in journal.get("raw_plan_ops", []):
+            if op.get("op", "") not in ("eido.drive", "drive"):
+                continue
+            for val in (op.get("args") or {}).values():
+                if isinstance(val, dict):
+                    pos = (val.get("args") or {}).get("_pos") or []
+                    if pos:
+                        return str(pos[0])
+    return "s"
+
+
 def period_of(store: Any, part: str) -> Optional[float]:
     """Walk the gear train to compute period(part) in seconds.
 
     Law:
-      - The seconds gear 's' has period = _drive_period_s (read from
-        the escapement drive spec in the raw plan; 60s for the clock).
-      - A gear pair (driver z_a -> driven z_b):
-        period(driven) = period(driver) * z(driven) / z(driver)
+      - The DRIVEN wheel (the one the escapement drive names; the
+        clock convention names it 's') has period = _drive_period_s.
+      - A gear pair is BIDIRECTIONAL: the escapement sets the rate
+        wherever it sits in the train.  Clock form: the escapement
+        drives the head of the train and the rate flows downstream
+        (period(driven) = period(driver) * z(driven)/z(driver)).
+        Watch form: the escapement sits at the TAIL of the going
+        train and the rate flows UPSTREAM
+        (period(driver) = period(driven) * z(driver)/z(driven)).
+        Both directions are iterated to a fixed point.
       - Gears on the same shaft (fixed joint) share a period.
 
-    Returns None when the part cannot be reached from 's' or when a
-    required z-value or drive period is missing."""
+    Returns None when the part cannot be reached from the driven
+    wheel or when a required z-value is missing."""
     teeth = _teeth(store)
     if not teeth or part not in teeth:
         return None
@@ -263,10 +287,11 @@ def period_of(store: Any, part: str) -> Optional[float]:
         # fall back to the epoch constant when no drive spec is found
         base_period = _EPOCH_S
 
-    # Build the period map by walking the gear train from 's'
+    # Build the period map by walking the gear train from the driven wheel
     period: dict[str, float] = {}
-    if "s" in teeth:
-        period["s"] = base_period
+    driven_wheel = _drive_part(store)
+    if driven_wheel in teeth:
+        period[driven_wheel] = base_period
 
     # Propagate through shaft pairs (same period)
     shaft = _shaft_pairs(store)
@@ -291,8 +316,16 @@ def period_of(store: Any, part: str) -> Optional[float]:
         changed = False
         for driver, driven in edges:
             z_d, z_drv = teeth.get(driven), teeth.get(driver)
-            if z_drv and z_d and driver in period and driven not in period:
+            if not (z_d and z_drv):
+                continue
+            if driver in period and driven not in period:
+                # downstream (clock form): the driver's rate sets the driven
                 period[driven] = period[driver] * z_d / z_drv
+                changed = True
+            elif driven in period and driver not in period:
+                # upstream (watch form): the escapement sits at the tail
+                # of the going train and the rate flows back up it
+                period[driver] = period[driven] * z_drv / z_d
                 changed = True
         # re-propagate shaft pairs after each round of couple edges
         for a, b in shaft:

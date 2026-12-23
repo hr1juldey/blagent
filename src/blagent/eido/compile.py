@@ -88,7 +88,7 @@ def _num(v: Any, default: Any = None) -> Any:
                     # the number, apply the sign, convert the unit
                     neg = s.startswith("-")
                     body = s[1:] if neg else s
-                    m = re.match(r"(\d+(?:/\d+)?|\d+(?:\.\d+)?)(mm|cm|km|m|deg|rad|s|ms|min|rpm|bpm)?", body)
+                    m = re.match(r"(\d+(?:/\d+)?|\d+(?:\.\d+)?)(mm|cm|km|m|deg|rad|s|ms|min|rpm|bpm)?$", body)
                     if not m:
                         return s
                     try:

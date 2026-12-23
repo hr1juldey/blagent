@@ -87,12 +87,16 @@ def test_scissor_46_runs_on_one_store():
     # outcome), not a forced PASS
     gate_str = _gate_str(res)
     assert gate_str.count("NOT_APPLICABLE") == 2, gate_str
-    # the shared store ran both sub-plans in sequence; the last
-    # sub-plan's journal carries its 17 ops, the raw_plan_ops attached
-    # for the chain carry the whole program's 47
+    # the shared store ran both sub-plans in sequence; the journal
+    # ACCUMULATES every sub-plan's op records (the chain's shared
+    # memory — gates measure the FULL program's facts, never just the
+    # last chunk; the old replace-per-sub-plan behavior silently
+    # dropped every earlier chunk's facts), and the raw_plan_ops
+    # attached for the chain carry the whole program's 47
     journal = store.last_journal
     assert journal is not None and "ops" in journal
-    assert len(journal["ops"]) == 17, "last sub-plan's op records"
+    assert len(journal["ops"]) == 47, \
+        "the chain's journal accumulates all sub-plans' op records"
     assert len(journal.get("raw_plan_ops", [])) == 47, \
         "the full pre-bridge program rides the shared journal"
 
