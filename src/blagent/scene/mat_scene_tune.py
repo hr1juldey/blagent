@@ -390,8 +390,9 @@ def main():
             errs = []
             for r in rs:                                                  # hue of a near-neutral is noise: weigh it by the saturation
                 e = mat_metrics.errors(pb_all[r["name"]], rb[r["name"]])
-                if "mean_hue" in e:
-                    e["mean_hue"] *= float(np.clip(pb_all[r["name"]]["mean_sat"] / 0.3, 0.0, 1.0))
+                if "mean_hue" in e:                                          # hue of a near-neutral is noise: weigh it by the
+                    w_h = float(np.clip((pb_all[r["name"]]["mean_sat"] - 0.15) / 0.15, 0.0, 1.0))   # saturation, zero below 0.15
+                    e["mean_hue"] *= w_h
                 errs.append(e)
             wts = np.array([pb_all[r["name"]]["px"] for r in rs], float); wts /= wts.sum()
             fam_err[f] = {k: float(sum(w * e.get(k, 0.0) for w, e in zip(wts, errs))) for k in CONTEXT_BANDS if all(k in e for e in errs)}

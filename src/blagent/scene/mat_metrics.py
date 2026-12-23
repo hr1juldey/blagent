@@ -13,7 +13,7 @@ BANDS = {
     "lum_p50": (0.08, [("value", +1)]),             # exposure is fixed first from the whole crop; after that, the colour's value
     "lum_p5": (0.05, [("grime", -1), ("gloss_loss", -1)]),   # darker grime and a duller surface lower the dark percentile
     "lum_p95": (0.05, [("gloss_loss", -1), ("roughness_base", -1), ("fade", +1)]),   # rougher surface, dimmer highlights
-    "mean_sat": (0.05, [("fade", -1), ("value", -1), ("sat", +1)]),   # chalk desaturates; the base saturation is the reserve
+    "mean_sat": (0.05, [("fade", -1), ("value", -1), ("sat", +1), ("roughness_base", -1)]),   # chalk desaturates; the base saturation is the reserve; a rougher metal averages the sky it reflects
     "mean_hue": (0.02, [("hue", +1)]),          # the circular hue distance, in turns; the hue slider owns it
     "hi_frac": (0.005, [("gloss_loss", -1), ("roughness_base", -1), ("value", -1)]),         # the fraction above 0.95 shrinks as gloss and value go
     "lo_frac": (0.01, [("grime", +1), ("value", -1)]),              # the fraction below 0.05 grows with grime
