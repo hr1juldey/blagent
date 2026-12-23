@@ -1,6 +1,7 @@
 """Turn-taking on the owner's live Blender (scene/turn.py): a hold no write crosses, his activity stops a write,
 every write restores his view, every run is logged, a camera bound to a marker is refused."""
 import json
+import os
 import pytest
 
 from blagent.scene import turn
@@ -131,3 +132,13 @@ def test_cli_agent_and_publish_namespaces(tmp_path, monkeypatch):
     assert out["ok"] and out["result"]["camera"] == "CAM_agent" and "_locked = [" in sent[-1]
     out = scene.cmd_lane(Namespace(action="publish", port=9877, scene="ROOM", stage="/tmp/stage.blend", names="Camera.001", wait=0.0, no_lock=False))
     assert out["ok"] is False and out["refused"] == "Refused"
+
+
+def test_the_sidebar_panel_addon_is_self_contained_and_compiles():
+    src = open(os.path.join(os.path.dirname(turn.__file__), "..", "bridge", "lane_panel.py")).read()
+    compile(src, "lane_panel.py", "exec")
+    assert "from blagent" not in src and "import socket" not in src          # it reads two files, runs nothing, calls nothing
+    for name in ("AGENTLANE_OT_hold", "AGENTLANE_OT_release", "AGENTLANE_OT_show_agent", "AGENTLANE_PT_panel", "def register", "def unregister"):
+        assert name in src
+    assert "scene.camera" not in src.replace("context.window.scene", "")     # the panel never writes a camera
+    assert "context.window.scene = target" in src and 'ag["agentlane_owner_scene"]' in src   # show-agent returns where it came from
