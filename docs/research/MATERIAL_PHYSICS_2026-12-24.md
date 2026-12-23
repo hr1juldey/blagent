@@ -195,7 +195,34 @@ The owner: it can look the same under this light and not under another. Checks t
 6. Keep the hue slider for the albedo (it is a real property), but after change 1 it must not need to move for a
    correct albedo; if it moves more than 0.02, the light colour is wrong, say so.
 
-## 9. Sources (read 24 Dec 2026)
+Two more, read on 24 Dec after the owner's word that the new sky model "lights fully realistically":
+
+- Technouveau, "Teaching you my secret shader tricks" (24:47), a painterly grime shader on metal: (1) dust in the
+  crevices from an AO node (distance set by the object's size, "inside" and "only local" OFF so neighbouring objects
+  count, samples 8) through a stretched ColorRamp, mixed OVERLAY in a dusty orange, and a touch of BLUE added to the
+  ramp's falloff before the white, "it almost feels like sun damage" (1:21 to 4:39); (2) edge wear from Bevel dot
+  Geometry normal through Difference and a ColorRamp, with the SCRATCH MAP plugged into the bevel RADIUS so the chips
+  follow the scratches, mixed LIGHTEN over a base dark enough to show them (6:58 to 8:26); (3) a swirly noise (scale
+  15, detail 3) through a ramp as the OVERLAY's factor makes the grime look airbrushed, mapped from ONE object's
+  coordinates so every part shares the pattern (9:54 to 11:50); (4) a dark brushy halo under the chips: the inverted
+  bevel mask with a larger radius, dark brown, DARKEN ("more linear" than multiply) before the lighten (12:39 to
+  14:40); (5) roughness from a ramp of the wear mask, worn metal reflective and paint medium, plus a small bevel to
+  soften every edge (17:29 to 18:01); (6) wear never in the inner crevices: the AO mask erases the edge wear
+  (20:17 to 21:32); (7) a scratch map that is too uniform is masked on and off by the swirly noise (21:48 to 24:15);
+  (8) the layer order: base, AO dust by overlay, darkening under the scratches by darken, chipping by lighten;
+  "we erase our effects with other effects".
+- Extra 3d, "Realistic Product Lighting" (8:02): a strong back light for highlights, a sharp side light (small
+  spread) for hard shadows, a soft light on the other side for the fill (1:45 to 3:53); glossy and glass: emission
+  PLANES with a gradient (spline ramp, soft fade, bright side to the back) instead of area lights, hidden from the
+  camera by visibility (4:06 to 6:29); light linking to keep the lights off the ground (6:44).
+
+**Judge:** items 1, 4, 5, 6, 7, 8 of the grime shader go into the v2 node list (AO dust by overlay with the blue
+falloff, the darken halo under the chips, wear erased from crevices by AO, wear switched on and off by the cm
+field, the overlay/darken/lighten order). The product lighting scheme does not apply to a photo-matched room under
+the sky, except one thing: if the sky's sun enters the doorway harder than the photo's light, a soft gradient
+emission plane in the doorway, hidden from camera, stands in for the sky through the opening.
+
+## 10. Sources (read 24 Dec 2026)
 
 Two more Extra 3d videos, read in full as transcripts on 24 Dec (the owner's "photorealism check"):
 

@@ -103,6 +103,6 @@ def test_neutral_rgb_is_the_photos_white_and_none_without_one():
 def test_sensitivity_names_the_slider_no_band_sees():
     rngs = {"sat": (0.0, 1.0), "weight_mm": (0.0, 1.0), "dust": (0.0, 1.0)}
     cands = [{"sat": s, "weight_mm": w, "dust": d} for s in (0.2, 0.8) for w in (0.2, 0.8) for d in (0.2, 0.8)]
-    tbs = [{"mean_sat": 0.5 * c["sat"], "band_2": 0.02 * c["weight_mm"], "band_16": 0.05, "band_128": 0.1} for c in cands]
+    tbs = [{"mean_sat": 0.5 * c["sat"], "band_2": 0.5 * c["weight_mm"], "band_16": 0.05, "band_128": 0.1} for c in cands]
     coefs, blind = mm.sensitivity(cands, tbs, rngs)
-    assert blind == ["dust"] and coefs["mean_sat"]["sat"] == pytest.approx(0.5 / 0.05) and coefs["band_2"]["weight_mm"] == pytest.approx(0.02)
+    assert blind == ["dust"] and coefs["mean_sat"]["sat"] == pytest.approx(0.5 / 0.05) and coefs["band_2"]["weight_mm"] == pytest.approx(0.5)

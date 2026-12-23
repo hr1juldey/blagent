@@ -105,8 +105,10 @@ def set_sky(sc, elevation=50.0, rotation=225.0, sun_intensity=1.0, sun_size=0.54
     out = next((n for n in nt.nodes if n.type == "OUTPUT_WORLD"), None)
     if sky is None:
         sky = nt.nodes.new("ShaderNodeTexSky")
-    types = [i.identifier for i in sky.bl_rna.properties["sky_type"].enum_items]
-    sky.sky_type = "NISHITA" if "NISHITA" in types else types[-1]
+        types = [i.identifier for i in sky.bl_rna.properties["sky_type"].enum_items]
+        sky.sky_type = "MULTIPLE_SCATTERING" if "MULTIPLE_SCATTERING" in types else ("NISHITA" if "NISHITA" in types else types[-1])
+    # an existing sky keeps its type: the file's multiple-scattering sky is the owner's choice and the only 5.x type
+    # with a sun direction; Hosek-Wilkie and Preetham ignore rotation and elevation, and every setting renders alike
     if bg is None:
         bg = nt.nodes.new("ShaderNodeBackground")
     if out is None:
@@ -211,6 +213,18 @@ def main():
         n.inputs["Strength"].default_value = v
     sc.cycles.samples = a.samples
     sc.render.filepath = os.path.join(a.out, "frame.png")
+    # judge renders in half-float EXR (scene linear, no display transform): a bright sky clips an 8-bit PNG before
+    # the exposure is solved, and the bands would read the clipping. Loaded back through bpy (pixels are row-major
+    # from the bottom-left, so the array is flipped).
+    sc.render.image_settings.file_format = "OPEN_EXR"
+    sc.render.image_settings.color_depth = "16"
+    sc.render.image_settings.color_mode = "RGB"
+
+    def load_linear(path):
+        im = bpy.data.images.load(path, check_existing=False)
+        arr = np.array(im.pixels[:], dtype=np.float32).reshape(im.size[1], im.size[0], 4)[::-1, :, :3]
+        bpy.data.images.remove(im)
+        return np.clip(arr, 0.0, None)
     idimg = np.asarray(Image.open(os.path.join(a.out, "index.png")).convert("RGB")).astype(float) / 255.0
     idx_arr = np.rint(srgb_to_linear(idimg[..., 0]) * 255.0).astype(int)
     rev = {v: k for k, v in idx.items()}
@@ -246,19 +260,21 @@ def main():
 
     def render_frame(tag="frame"):
         t = time.time()
-        sc.render.filepath = os.path.join(a.out, tag + ".png")
+        path = os.path.join(a.out, tag + ".exr")
+        sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
-        sc.render.filepath = os.path.join(a.out, "frame.png")
-        return Image.open(os.path.join(a.out, tag + ".png")).convert("RGB"), time.time() - t
+        return load_linear(path), time.time() - t
 
-    def solve_exposure(img):
+    def to_img(lin, ev):
+        """The display image the bands read: scene linear times 2^ev through the sRGB OETF, clipped at display."""
+        return Image.fromarray(np.asarray(linear_to_srgb(lin * (2.0 ** ev)) * 255 + 0.5, dtype=np.uint8))
+
+    def solve_exposure(lin):
         """The scene's exposure: the frame's median against the photo's, in EV, solved on the whole frame (both are
-        the same room). Returns (image with exposure applied, ev)."""
-        a_r = srgb_to_linear(np.asarray(img).astype(float) / 255.0)
+        the same room). The median, not the mean: the sky through the openings would skew a mean."""
         a_p = srgb_to_linear(np.asarray(photo).astype(float) / 255.0)
-        lr, lph = float(np.median(mat_metrics.LUM(a_r))), float(np.median(mat_metrics.LUM(a_p)))   # the median: the sky through
-        ev = float(np.clip(math.log2(max(lph, 1e-4) / max(lr, 1e-4)), -12, 12))                       # the openings skews a mean
-        return with_exposure(img, ev), ev
+        lr, lph = float(np.median(mat_metrics.LUM(lin))), float(np.median(mat_metrics.LUM(a_p)))
+        return float(np.clip(math.log2(max(lph, 1e-4) / max(lr, 1e-4)), -12, 12))
 
     def region_bands(img):
         out = {}
@@ -271,8 +287,9 @@ def main():
         for el in (4.0, 30.0, 55.0):                                   # the file's 4 degree sunset orange up to a winter noon
             for rot in (135.0, 225.0, 315.0):
                 set_sky(sc, elevation=el, rotation=rot, sun_intensity=1.0, strength=1.0)   # the physical sky at strength 1
-                img, _ = render_frame("sky_%d_%d" % (el, rot))
-                img, ev = solve_exposure(img)
+                lin, _ = render_frame("sky_%d_%d" % (el, rot))
+                ev = solve_exposure(lin)
+                img = to_img(lin, ev)
                 rb = region_bands(img)
                 a_r = np.asarray(img).astype(float).mean(2)
                 lr = (a_r[idx_arr == lp[0]["rmask_idx"]].mean() - a_r[idx_arr == rp[0]["rmask_idx"]].mean()) / 255.0 if lp and rp else 0.0
@@ -329,15 +346,22 @@ def main():
     stall = {f: 0 for f in fam_objs}
     history = []
     for it in range(a.iters + 1):
-        img, sec = render_frame()
-        img, ev = solve_exposure(img)
+        lin, sec = render_frame()
+        ev = solve_exposure(lin)
+        img = to_img(lin, ev)
+        img.save(os.path.join(a.out, "it_%02d.png" % it))
         rb = region_bands(img)
         fam_err = {}
         for f in fam_objs:
             rs = [r for r in regions if family_of(r["obj"]) == f]
             if not rs:
                 continue
-            errs = [mat_metrics.errors(pb_all[r["name"]], rb[r["name"]]) for r in rs]
+            errs = []
+            for r in rs:                                                  # hue of a near-neutral is noise: weigh it by the saturation
+                e = mat_metrics.errors(pb_all[r["name"]], rb[r["name"]])
+                if "mean_hue" in e:
+                    e["mean_hue"] *= float(np.clip(pb_all[r["name"]]["mean_sat"] / 0.3, 0.0, 1.0))
+                errs.append(e)
             wts = np.array([pb_all[r["name"]]["px"] for r in rs], float); wts /= wts.sum()
             fam_err[f] = {k: float(sum(w * e.get(k, 0.0) for w, e in zip(wts, errs))) for k in CONTEXT_BANDS if all(k in e for e in errs)}
         tot = sum(mat_metrics.total(e, CONTEXT_BANDS) for e in fam_err.values())
@@ -357,8 +381,7 @@ def main():
             for f in fam_objs:
                 stall[f] += 1
                 gain[f] = max(0.05, gain[f] * 0.6)
-        history.append(os.path.join(a.out, "frame.png"))
-        os.replace(os.path.join(a.out, "frame.png"), os.path.join(a.out, "it_%02d.png" % it))
+        history.append(os.path.join(a.out, "it_%02d.png" % it))
         if it == a.iters or tot == 0.0:
             break
         moved = False
@@ -374,6 +397,8 @@ def main():
                 h, s, v = colour_of[worst_r["obj"].name]
                 lo, hi = rngs[f][slider]
                 mag = float(np.clip(gain[f] * abs(e[band]), 0.05, 0.3)) * (hi - lo)
+                if slider == "hue":
+                    mag = min(mag, 0.08 * (hi - lo))                       # a hue walks a tenth of the circle at most
                 sign = dict(mat_metrics.BANDS[band][1]).get(slider, +1)
                 cur = {"hue": h, "sat": s, "value": v}[slider]
                 nv = float(np.clip(cur - np.sign(e[band]) * sign * mag, lo, hi))
@@ -393,9 +418,9 @@ def main():
         params[f] = dict(best_params[f])
     colour_of = dict(best_colour)
     apply_all()
-    img, sec = render_frame("final")
-    img, ev = solve_exposure(img)
-    img.save(os.path.join(a.out, "final_exposed.png"))
+    lin, sec = render_frame("final")
+    ev = solve_exposure(lin)
+    to_img(lin, ev).save(os.path.join(a.out, "final_exposed.png"))
     profiles = {"families": {f: {k: round(v, 4) for k, v in p.items()} for f, p in params.items()},
                 "colours": {o: [round(c[0], 4), round(c[1], 4), round(c[2], 4)] for o, c in colour_of.items()},
                 "family_of": {o.name: family_of(o) for o in meshes}, "total": round(tot, 3), "ev": round(ev, 2),
