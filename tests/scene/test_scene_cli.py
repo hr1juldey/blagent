@@ -93,7 +93,7 @@ def test_lane_reads_the_open_file_from_the_bridge():
     probe.bind(("127.0.0.1", 0))
     dead = probe.getsockname()[1]
     probe.close()
-    assert cli.cmd_lane(Namespace(port=dead)) == {"alive": False, "file": None}
+    assert cli.cmd_lane(Namespace(port=dead)) == {"alive": False, "file": None, "hold": None}
 
 
 def test_the_group_is_registered_and_runs_one_json_line(capsys):
