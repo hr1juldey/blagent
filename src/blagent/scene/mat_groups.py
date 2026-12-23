@@ -97,6 +97,41 @@ FAMILIES = {
     },
 }
 
+# ------------------------------------------------------------------ v2 sliders (the procedural photoreal stack)
+# Added to every family: the layers the five human videos build by hand and the Technouveau grime shader, with no
+# image texture anywhere (owner, 25 Dec 2026: "everything procedurally and computationally"). Each layer is a noise,
+# a Voronoi field, a bevel or an ambient-occlusion mask in object space, and its amount and its spatial scale are
+# sliders the loops fit against the photo's statistics at three scales (band_2 the millimetre, band_16 the
+# centimetre, band_128 the metre).
+V2_COMMON = {
+    "var_amount": [0.0, 1.0, 0.25], "var_scale": [0.5, 20.0, 3.0],                 # large-scale colour variation, desaturated
+    "grunge_fine": [0.0, 1.0, 0.2], "grunge_med": [0.0, 1.0, 0.2], "grunge_large": [0.0, 1.0, 0.2],   # darkening grime at three scales
+    "scale_fine": [50.0, 2000.0, 400.0], "scale_med": [5.0, 200.0, 40.0], "scale_large": [0.5, 20.0, 3.0],   # per metre
+    "edge_wear": [0.0, 1.0, 0.1], "edge_width": [0.001, 0.03, 0.006], "halo": [0.0, 1.0, 0.1], "wear_lighten": [0.0, 1.0, 0.3],
+    "dust_distance": [0.02, 0.5, 0.15],                                            # the AO reach of the crevice dust
+    "scratches": [0.0, 1.0, 0.1], "scratch_scale": [5.0, 200.0, 30.0],
+    "bump_med": [0.0, 0.6, 0.1],                                                   # centimetre relief under the millimetre bump
+}
+V2_CLASS = {
+    "plastic_drum": {"edge_wear": [0.0, 1.0, 0.15], "halo": [0.0, 1.0, 0.1], "wear_lighten": [0.0, 1.0, 0.3], "scratches": [0.0, 1.0, 0.1]},
+    "metal": {"edge_wear": [0.0, 1.0, 0.3], "halo": [0.0, 1.0, 0.2], "wear_lighten": [0.0, 1.0, 0.2], "scratches": [0.0, 1.0, 0.25],
+              "scale_fine": [50.0, 2000.0, 300.0], "grunge_fine": [0.0, 1.0, 0.25], "grunge_med": [0.0, 1.0, 0.25], "bump_med": [0.0, 0.6, 0.08]},
+    "rubber": {"edge_wear": [0.0, 1.0, 0.05], "scratches": [0.0, 1.0, 0.0], "grunge_med": [0.0, 1.0, 0.2]},
+    "cloth": {"edge_wear": [0.0, 1.0, 0.0], "halo": [0.0, 1.0, 0.0], "scratches": [0.0, 1.0, 0.0], "var_amount": [0.0, 1.0, 0.2]},
+    "wood": {"edge_wear": [0.0, 1.0, 0.2], "edge_width": [0.001, 0.03, 0.004], "halo": [0.0, 1.0, 0.15], "wear_lighten": [0.0, 1.0, 0.4],
+             "scratches": [0.0, 1.0, 0.15], "var_amount": [0.0, 1.0, 0.3], "scale_large": [0.5, 20.0, 1.5], "bump_med": [0.0, 0.6, 0.15]},
+    "concrete": {"edge_wear": [0.0, 1.0, 0.1], "halo": [0.0, 1.0, 0.05], "scratches": [0.0, 1.0, 0.0], "grunge_fine": [0.0, 1.0, 0.3],
+                 "grunge_med": [0.0, 1.0, 0.3], "grunge_large": [0.0, 1.0, 0.3], "scale_large": [0.5, 20.0, 2.0], "bump_med": [0.0, 0.6, 0.25],
+                 "dust_distance": [0.02, 0.5, 0.25]},
+    "tile": {"edge_wear": [0.0, 1.0, 0.1], "edge_width": [0.001, 0.03, 0.003], "halo": [0.0, 1.0, 0.05], "wear_lighten": [0.0, 1.0, 0.5],
+             "scratches": [0.0, 1.0, 0.1], "grunge_med": [0.0, 1.0, 0.25]},
+    "glass": {"edge_wear": [0.0, 1.0, 0.0], "halo": [0.0, 1.0, 0.0], "scratches": [0.0, 1.0, 0.15], "grunge_fine": [0.0, 1.0, 0.1],
+              "grunge_med": [0.0, 1.0, 0.1], "grunge_large": [0.0, 1.0, 0.1], "bump_med": [0.0, 0.6, 0.0]},
+}
+for _f, _p in FAMILIES.items():
+    _p["params"].update(V2_COMMON)
+    _p["params"].update(V2_CLASS.get(_f, {}))
+
 
 def family_of_material(name: str) -> str:
     """The class of one of the pipeline's material names (`plastic #hex`, `brushed_steel #hex`, `oak`, `fabric`,
@@ -210,6 +245,60 @@ def group_roughness(tree):
     return tree
 
 
+def group_roughness_v2(tree):
+    """MR_RoughnessStoryV2: base + gloss_loss on the worn (cm) mask + the three-scale grime (rougher) + dust (rougher)
+    - the worn edges (glossier where the paint is gone or the surface is rubbed), clamped to [0.03, Range]."""
+    for n in ("Base", "Gloss_loss", "Wear", "Worn", "Grunge", "Dust", "Range"):
+        tree.interface.new_socket(n, in_out="INPUT", socket_type="NodeSocketFloat")
+    tree.interface.new_socket("Roughness", in_out="OUTPUT", socket_type="NodeSocketFloat")
+    gi, go = tree.nodes.new("NodeGroupInput"), tree.nodes.new("NodeGroupOutput")
+    a = tree.nodes.new("ShaderNodeMath"); a.operation = "MULTIPLY_ADD"   # wear * gloss_loss + base
+    tree.links.new(gi.outputs["Wear"], a.inputs[0]); tree.links.new(gi.outputs["Gloss_loss"], a.inputs[1]); tree.links.new(gi.outputs["Base"], a.inputs[2])
+    g = tree.nodes.new("ShaderNodeMath"); g.operation = "MULTIPLY_ADD"   # grunge * 0.2 + (above)
+    tree.links.new(gi.outputs["Grunge"], g.inputs[0]); g.inputs[1].default_value = 0.2; tree.links.new(a.outputs[0], g.inputs[2])
+    d = tree.nodes.new("ShaderNodeMath"); d.operation = "MULTIPLY_ADD"   # dust * 0.1 + (above)
+    tree.links.new(gi.outputs["Dust"], d.inputs[0]); d.inputs[1].default_value = 0.1; tree.links.new(g.outputs[0], d.inputs[2])
+    w = tree.nodes.new("ShaderNodeMath"); w.operation = "MULTIPLY_ADD"   # worn * -0.4 + (above)
+    tree.links.new(gi.outputs["Worn"], w.inputs[0]); w.inputs[1].default_value = -0.4; tree.links.new(d.outputs[0], w.inputs[2])
+    r = tree.nodes.new("ShaderNodeMapRange"); r.inputs["From Min"].default_value = 0.0; r.inputs["From Max"].default_value = 1.0
+    r.inputs["To Min"].default_value = 0.03; r.inputs["To Max"].default_value = 1.0; r.clamp = True
+    tree.links.new(gi.outputs["Range"], r.inputs["To Max"])
+    tree.links.new(w.outputs[0], r.inputs["Value"])
+    tree.links.new(r.outputs["Result"], go.inputs["Roughness"])
+    return tree
+
+
+# ------------------------------------------------------------------ small node helpers (v2)
+def _math(nt, loc, op, a=None, b=None, av=None, bv=None):
+    m = nt.nodes.new("ShaderNodeMath"); m.operation = op; m.location = loc
+    if a is not None:
+        nt.links.new(a, m.inputs[0])
+    elif av is not None:
+        m.inputs[0].default_value = av
+    if b is not None:
+        nt.links.new(b, m.inputs[1])
+    elif bv is not None:
+        m.inputs[1].default_value = bv
+    return m
+
+
+def _ramp(nt, loc, p0, p1, c0=(0, 0, 0, 1), c1=(1, 1, 1, 1)):
+    r = nt.nodes.new("ShaderNodeValToRGB"); r.location = loc
+    r.color_ramp.elements[0].position = p0; r.color_ramp.elements[0].color = c0
+    r.color_ramp.elements[1].position = p1; r.color_ramp.elements[1].color = c1
+    return r
+
+
+def _noise(nt, loc, scale, detail, rough=0.55, vec=None, w=None):
+    n = nt.nodes.new("ShaderNodeTexNoise"); n.location = loc; n.noise_dimensions = "4D"
+    n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail; n.inputs["Roughness"].default_value = rough
+    if vec is not None:
+        nt.links.new(vec, n.inputs["Vector"])
+    if w is not None:
+        nt.links.new(w, n.inputs["W"])
+    return n
+
+
 # ------------------------------------------------------------------ the family builder
 def _mix(nt, loc):
     """A ShaderNodeMix in RGBA mode with the COLOUR sockets picked by identifier (bpy 5: A_Color, B_Color, Result[2])."""
@@ -245,28 +334,51 @@ def build_material(bpy, name, family, params, existing=None):
         ms.inputs[k].default_value = params[k.lower()]
     ms.inputs["Distortion"].default_value = 0.08
     ms.inputs["Seed"].default_value = params["seed"]
-    # colour: dark and light ends of the photo's range, mixed by the metre field; cm field chalks (fade); grime darkens the low cm
+    obj_co = nt.nodes.new("ShaderNodeTexCoord"); obj_co.location = (-1500, -700)
+    wsv = _math(nt, (-1500, -900), "MULTIPLY", av=params["seed"], bv=0.013)       # the seed as the 4D W of every new field
+    wsock, obj = wsv.outputs[0], obj_co.outputs["Object"]
+
+    # colour: dark and light ends of the photo's range, mixed by the metre field
     dark = tuple(c * 0.72 for c in base) + (1,)
     light = tuple(min(1.0, c * 1.12) for c in base) + (1,)
     c1, c1f, c1a, c1b, c1o = _mix(nt, (-600, 200))
     c1a.default_value = dark; c1b.default_value = light
     nt.links.new(ms.outputs["Fac_m"], c1f)
-    chalky = tuple(0.6 * c + 0.4 * 0.75 for c in base) + (1,)     # toward light grey, the chalked version of the hue
-    c2, c2f, c2a, c2b, c2o = _mix(nt, (-350, 200))
-    nt.links.new(c1o, c2a); c2b.default_value = chalky
+    # v2 layer 1: large-scale colour variation, toward the desaturated self (the videos' step 4)
+    nv = _noise(nt, (-1300, 500), params["var_scale"], 2.0, 0.5, obj, wsock)
+    rv = _ramp(nt, (-1100, 500), 0.4, 0.6)
+    nt.links.new(nv.outputs[0], rv.inputs["Factor"])
+    fv = _math(nt, (-900, 500), "MULTIPLY", rv.outputs["Color"], bv=params["var_amount"])
+    hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.location = (-1100, 350)
+    hs.inputs["Saturation"].default_value = 0.5; hs.inputs["Value"].default_value = 0.85
+    nt.links.new(c1o, hs.inputs["Color"])
+    cv, cvf, cva, cvb, cvo = _mix(nt, (-700, 200))
+    nt.links.new(c1o, cva); nt.links.new(hs.outputs["Color"], cvb); nt.links.new(fv.outputs[0], cvf)
+    # chalk: the cm field chalks (fade)
+    chalky = tuple(0.6 * c + 0.4 * 0.75 for c in base) + (1,)
+    c2, c2f, c2a, c2b, c2o = _mix(nt, (-500, 200))
+    nt.links.new(cvo, c2a); c2b.default_value = chalky
     f2 = nt.nodes.new("ShaderNodeMath"); f2.operation = "MULTIPLY"
     nt.links.new(ms.outputs["Fac_cm"], f2.inputs[0]); f2.inputs[1].default_value = params["fade"]
     nt.links.new(f2.outputs[0], c2f)
-    c3, c3f, c3a, c3b, c3o = _mix(nt, (-100, 200))
-    nt.links.new(c2o, c3a); c3b.default_value = (0.05, 0.045, 0.04, 1)
-    inv = nt.nodes.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
-    nt.links.new(ms.outputs["Fac_cm"], inv.inputs[1])
-    f3 = nt.nodes.new("ShaderNodeMath"); f3.operation = "MULTIPLY"
-    nt.links.new(inv.outputs[0], f3.inputs[0]); f3.inputs[1].default_value = params["grime"] * 0.8
-    nt.links.new(f3.outputs[0], c3f)
-    # dust: up-facing normals only, grey, with sheen
+    # v2 layer 2: grime at three scales (Technouveau's darkening; a ramp per scale, summed and clamped)
+    gf = _noise(nt, (-1300, 150), params["scale_fine"], 5.0, 0.6, obj, wsock); rf = _ramp(nt, (-1100, 150), 0.45, 0.75)
+    gm = _noise(nt, (-1300, 0), params["scale_med"], 3.0, 0.55, obj, wsock); rm = _ramp(nt, (-1100, 0), 0.45, 0.75)
+    gl = _noise(nt, (-1300, -150), params["scale_large"], 2.0, 0.5, obj, wsock); rl = _ramp(nt, (-1100, -150), 0.4, 0.7)
+    nt.links.new(gf.outputs[0], rf.inputs["Factor"]); nt.links.new(gm.outputs[0], rm.inputs["Factor"]); nt.links.new(gl.outputs[0], rl.inputs["Factor"])
+    af = _math(nt, (-900, 150), "MULTIPLY", rf.outputs["Color"], bv=params["grunge_fine"])
+    am = _math(nt, (-900, 0), "MULTIPLY", rm.outputs["Color"], bv=params["grunge_med"])
+    al = _math(nt, (-900, -150), "MULTIPLY", rl.outputs["Color"], bv=params["grunge_large"])
+    sg1 = _math(nt, (-750, 50), "ADD", af.outputs[0], am.outputs[0])
+    sg2 = _math(nt, (-750, -50), "ADD", sg1.outputs[0], al.outputs[0])
+    grunge = _math(nt, (-600, -50), "MINIMUM", sg2.outputs[0], bv=1.0)
+    g = params["grime"]                                                       # `grime` is the darkness of the grime colour
+    grime_col = (0.25 + 0.45 * (1 - g), 0.22 + 0.42 * (1 - g), 0.19 + 0.40 * (1 - g), 1)
+    cg, cgf, cga, cgb, cgo = _mix(nt, (-300, 200)); cg.blend_type = "MULTIPLY"
+    nt.links.new(c2o, cga); cgb.default_value = grime_col; nt.links.new(grunge.outputs[0], cgf)
+    # dust on the up-facing surfaces: grey, with sheen (kept from the first cut)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    geo = nt.nodes.new("ShaderNodeNewGeometry"); geo.location = (-1500, -1100)
     nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
     up = nt.nodes.new("ShaderNodeMath"); up.operation = "MAXIMUM"; up.inputs[1].default_value = 0.0
     nt.links.new(sep.outputs["Z"], up.inputs[0])
@@ -274,10 +386,64 @@ def build_material(bpy, name, family, params, existing=None):
     nt.links.new(up.outputs[0], du.inputs[0]); nt.links.new(ms.outputs["Fac_m"], du.inputs[1])
     du2 = nt.nodes.new("ShaderNodeMath"); du2.operation = "MULTIPLY"
     nt.links.new(du.outputs[0], du2.inputs[0]); du2.inputs[1].default_value = params["dust"]
-    c4, c4f, c4a, c4b, c4o = _mix(nt, (150, 200))
-    nt.links.new(c3o, c4a); c4b.default_value = (0.5, 0.48, 0.45, 1)
+    c4, c4f, c4a, c4b, c4o = _mix(nt, (-100, 200))
+    nt.links.new(cgo, c4a); c4b.default_value = (0.5, 0.48, 0.45, 1)
     nt.links.new(du2.outputs[0], c4f)
-    nt.links.new(c4o, bsdf.inputs["Base Color"])
+    # v2 layer 3: crevice dust by ambient occlusion, overlaid, with the blue in the falloff (Technouveau 1:21-4:39)
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.location = (-1300, -400)
+    ao.inputs["Distance"].default_value = params["dust_distance"]; ao.samples = 4   # 4: the loop renders hundreds of frames
+    if hasattr(ao, "inside"):
+        ao.inside = False
+    if hasattr(ao, "only_local"):
+        ao.only_local = False
+    inv_ao = _math(nt, (-1100, -400), "SUBTRACT", av=1.0, b=ao.outputs["AO"])
+    rd = _ramp(nt, (-900, -400), 0.25, 0.7, c0=(0.55, 0.42, 0.30, 1.0), c1=(1.0, 1.0, 1.0, 1.0))
+    e = rd.color_ramp.elements.new(0.6); e.color = (0.45, 0.50, 0.62, 1.0)   # the sun-damage blue in the falloff
+    nt.links.new(inv_ao.outputs[0], rd.inputs["Factor"])
+    fd = _math(nt, (-700, -400), "MULTIPLY", inv_ao.outputs[0], bv=params["dust"])
+    cd, cdf, cda, cdb, cdo = _mix(nt, (50, 200)); cd.blend_type = "OVERLAY"
+    nt.links.new(c4o, cda); nt.links.new(rd.outputs["Color"], cdb); nt.links.new(fd.outputs[0], cdf)
+    # v2 layer 4: edge wear. A bevel's normal against the true normal marks the edge; the AO keeps wear out of the
+    # crevices; the dark halo (darken) goes under the chips (lighten). Technouveau 6:58-14:40, 20:17-21:32.
+    ao_r = _ramp(nt, (-1100, -600), 0.5, 0.9)
+    nt.links.new(ao.outputs["AO"], ao_r.inputs["Factor"])
+
+    def _edge_mask(radius, ramp_hi, loc):
+        bv_ = nt.nodes.new("ShaderNodeBevel"); bv_.location = loc; bv_.samples = 2
+        bv_.inputs["Radius"].default_value = radius
+        dot = nt.nodes.new("ShaderNodeVectorMath"); dot.operation = "DOT_PRODUCT"; dot.location = (loc[0] + 180, loc[1])
+        nt.links.new(bv_.outputs["Normal"], dot.inputs[0]); nt.links.new(geo.outputs["Normal"], dot.inputs[1])
+        dev = _math(nt, (loc[0] + 360, loc[1]), "SUBTRACT", av=1.0, b=dot.outputs["Value"])
+        rmp = _ramp(nt, (loc[0] + 540, loc[1]), 0.0, ramp_hi)
+        nt.links.new(dev.outputs[0], rmp.inputs["Factor"])
+        return rmp.outputs["Color"]
+
+    em = _edge_mask(params["edge_width"], 0.2, (-1300, -800))
+    hm = _edge_mask(params["edge_width"] * 2.5, 0.25, (-1300, -1000))
+    em_x = _math(nt, (-400, -800), "MULTIPLY", em, ao_r.outputs["Color"])
+    hm_x = _math(nt, (-400, -1000), "MULTIPLY", hm, ao_r.outputs["Color"])
+    wear = _math(nt, (-250, -800), "MULTIPLY", em_x.outputs[0], bv=params["edge_wear"])
+    halo = _math(nt, (-250, -1000), "MULTIPLY", hm_x.outputs[0], bv=params["halo"])
+    ch, chf, cha, chb, cho = _mix(nt, (150, 100)); ch.blend_type = "DARKEN"
+    nt.links.new(cdo, cha); chb.default_value = (0.12, 0.08, 0.06, 1); nt.links.new(halo.outputs[0], chf)
+    wl = tuple(min(1.0, c * (1.0 + params["wear_lighten"]) + 0.05 * params["wear_lighten"]) for c in base) + (1,)
+    cw, cwf, cwa, cwb, cwo = _mix(nt, (250, 100)); cw.blend_type = "LIGHTEN"
+    nt.links.new(cho, cwa); cwb.default_value = wl; nt.links.new(wear.outputs[0], cwf)
+    # v2 layer 5: scratches, a stretched noise switched on and off by the cm field (Technouveau 21:48-24:15)
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.location = (-1300, -1250)
+    mp.inputs["Scale"].default_value = (params["scratch_scale"], params["scratch_scale"] * 20.0, params["scratch_scale"])
+    nt.links.new(obj, mp.inputs["Vector"])
+    ns = _noise(nt, (-1100, -1250), 1.0, 1.0, 0.5, mp.outputs["Vector"], wsock)
+    rs_ = _ramp(nt, (-900, -1250), 0.47, 0.53)
+    nt.links.new(ns.outputs[0], rs_.inputs["Factor"])
+    rcm = _ramp(nt, (-900, -1400), 0.4, 0.6)
+    nt.links.new(ms.outputs["Fac_cm"], rcm.inputs["Factor"])
+    sc1 = _math(nt, (-700, -1300), "MULTIPLY", rs_.outputs["Color"], rcm.outputs["Color"])
+    scr = _math(nt, (-550, -1300), "MULTIPLY", sc1.outputs[0], bv=params["scratches"])
+    cs, csf, csa, csb, cso = _mix(nt, (350, 100)); cs.blend_type = "LIGHTEN"
+    nt.links.new(cwo, csa); csb.default_value = tuple(min(1.0, c * 1.5 + 0.1) for c in base) + (1,)
+    nt.links.new(scr.outputs[0], csf)
+    nt.links.new(cso, bsdf.inputs["Base Color"])
     sh = nt.nodes.new("ShaderNodeMath"); sh.operation = "MULTIPLY"; sh.inputs[1].default_value = 0.4
     nt.links.new(du2.outputs[0], sh.inputs[0])
     if "sheen" in params:                                               # the cloth class: the fuzz layer is a slider, not dust
@@ -287,24 +453,29 @@ def build_material(bpy, name, family, params, existing=None):
                 nt.links.remove(l)
         sh.inputs[0].default_value = params["sheen"]
     nt.links.new(sh.outputs[0], bsdf.inputs["Sheen Weight"])
-    # roughness: the one story
-    rs = nt.nodes.new("ShaderNodeGroup"); rs.node_tree = bpy.data.node_groups["MR_RoughnessStory"]; rs.location = (300, -200)
+    # roughness: the one story, v2 (wear, grime and the worn edges all write here)
+    if "MR_RoughnessStoryV2" not in bpy.data.node_groups:
+        group_roughness_v2(bpy.data.node_groups.new("MR_RoughnessStoryV2", "ShaderNodeTree"))
+    rs = nt.nodes.new("ShaderNodeGroup"); rs.node_tree = bpy.data.node_groups["MR_RoughnessStoryV2"]; rs.location = (300, -200)
     rs.inputs["Base"].default_value = params["roughness_base"]; rs.inputs["Gloss_loss"].default_value = params["gloss_loss"]
     rs.inputs["Range"].default_value = 1.0; rs.inputs["Dust"].default_value = params["dust"]
-    gr = nt.nodes.new("ShaderNodeMath"); gr.operation = "MULTIPLY"; gr.inputs[1].default_value = 0.8
-    nt.links.new(f3.outputs[0], gr.inputs[0]); nt.links.new(gr.outputs[0], rs.inputs["Dirt"])
     nt.links.new(ms.outputs["Fac_cm"], rs.inputs["Wear"])
+    nt.links.new(wear.outputs[0], rs.inputs["Worn"])
+    nt.links.new(grunge.outputs[0], rs.inputs["Grunge"])
     fam = FAMILIES[family]
     if fam.get("rough_scale", 1.0) != 1.0:                             # the class's lobe lives elsewhere: scale the story
         sc = nt.nodes.new("ShaderNodeMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = fam["rough_scale"]
         nt.links.new(rs.outputs["Roughness"], sc.inputs[0]); nt.links.new(sc.outputs[0], bsdf.inputs["Roughness"])
     else:
         nt.links.new(rs.outputs["Roughness"], bsdf.inputs["Roughness"])
-    # micro bump from the mm field only
+    # relief: the millimetre bump over the centimetre bump, chained
     bp = nt.nodes.new("ShaderNodeBump"); bp.location = (300, -450); bp.inputs["Strength"].default_value = params["bump_mm"]
     bp.inputs["Distance"].default_value = 0.001
     nt.links.new(ms.outputs["Fac_mm"], bp.inputs["Height"])
-    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+    bp2 = nt.nodes.new("ShaderNodeBump"); bp2.location = (450, -450); bp2.inputs["Strength"].default_value = params["bump_med"]
+    bp2.inputs["Distance"].default_value = 0.004
+    nt.links.new(gm.outputs[0], bp2.inputs["Height"]); nt.links.new(bp.outputs["Normal"], bp2.inputs["Normal"])
+    nt.links.new(bp2.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
     for sock, val in fam.get("principled", {}).items():              # the class's fixed lobes: metallic, transmission, Oren-Nayar
         bsdf.inputs[sock].default_value = val

@@ -159,6 +159,7 @@ def main():
     photo = Image.open(a.photo).convert("RGB")
     W, H = photo.size
     mat_render.gpu_setup(bpy, sc, samples=a.samples)
+    sc.cycles.device = "CPU"; sc.render.threads_mode = "FIXED"; sc.render.threads = 8   # the GPU is Chintak's (compute law): 8 of 16 threads
     sc.render.use_compositing = False                             # the file's compositor writes the lane's id pass (alpha),
     sc.render.use_sequencer = False                                # not the beauty: judge renders bypass it
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
@@ -461,7 +462,19 @@ def main():
     bg = next((n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg is not None:
         g = np.array(wb) / max(max(wb), 1e-6)
-        bg.inputs["Color"].default_value = (float(g[0]), float(g[1]), float(g[2]), 1.0)
+        col = bg.inputs["Color"]
+        src = None
+        for l in list(col.links):                                          # the sky's link would override a default value: carry the
+            src = l.from_socket                                             # balance as a multiply node in the link itself
+            sc.world.node_tree.links.remove(l)
+        if src is None:
+            col.default_value = (float(g[0]), float(g[1]), float(g[2]), 1.0)
+        else:
+            mul = sc.world.node_tree.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
+            mul.inputs[0].default_value = 1.0
+            sc.world.node_tree.links.new(src, [i for i in mul.inputs if i.identifier == "A_Color"][0])
+            [i for i in mul.inputs if i.identifier == "B_Color"][0].default_value = (float(g[0]), float(g[1]), float(g[2]), 1.0)
+            sc.world.node_tree.links.new([o for o in mul.outputs if o.type == "RGBA"][0], col)
     profiles = {"families": {f: {k: round(v, 4) for k, v in p.items()} for f, p in params.items()},
                 "colours": {o: [round(c[0], 4), round(c[1], 4), round(c[2], 4)] for o, c in colour_of.items()},
                 "family_of": {o.name: family_of(o) for o in meshes}, "total": round(tot, 3), "ev": round(ev, 2), "wb": [round(v, 3) for v in wb],

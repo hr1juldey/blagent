@@ -11,16 +11,16 @@ from PIL import Image
 # order; the first one not pinned at its limit, in the direction the error asks for, moves. That is the built Jacobian.
 BANDS = {
     "lum_p50": (0.08, [("value", +1)]),             # exposure is fixed first from the whole crop; after that, the colour's value
-    "lum_p5": (0.05, [("grime", -1), ("gloss_loss", -1)]),   # darker grime and a duller surface lower the dark percentile
+    "lum_p5": (0.05, [("grime", -1), ("gloss_loss", -1), ("halo", +1), ("grunge_med", +1)]),   # darker grime, the halo and a duller surface lower the dark percentile
     "lum_p95": (0.05, [("gloss_loss", -1), ("roughness_base", -1), ("fade", +1)]),   # rougher surface, dimmer highlights
-    "mean_sat": (0.05, [("fade", -1), ("value", -1), ("sat", +1), ("roughness_base", -1)]),   # chalk desaturates; the base saturation is the reserve; a rougher metal averages the sky it reflects
+    "mean_sat": (0.05, [("fade", -1), ("value", -1), ("sat", +1), ("roughness_base", -1)]),   # chalk desaturates; the base saturation is the reserve; a rougher metal
     "mean_hue": (0.02, [("hue", +1)]),          # the circular hue distance, in turns; the hue slider owns it
-    "hi_frac": (0.005, [("gloss_loss", -1), ("roughness_base", -1), ("value", -1)]),         # the fraction above 0.95 shrinks as gloss and value go
-    "lo_frac": (0.01, [("grime", +1), ("value", -1)]),              # the fraction below 0.05 grows with grime
-    "band_2": (1.0, [("weight_mm", +1)]),            # texture energy at 2 px (millimetre band), compared as a ratio
-    "band_16": (1.0, [("weight_cm", +1)]),           # 16 px (centimetre band)
-    "band_128": (1.0, [("weight_m", +1)]),           # 128 px (metre band)
-    "spec_frac": (0.03, [("roughness_base", +1), ("gloss_loss", +1)]),   # the highlight's area: white, desaturated, above the
+    "hi_frac": (0.005, [("gloss_loss", -1), ("roughness_base", -1), ("value", -1), ("edge_wear", +1), ("wear_lighten", -1)]),   # the chips add bright pixels
+    "lo_frac": (0.01, [("grime", +1), ("value", -1), ("grunge_med", +1), ("grunge_large", +1)]),   # the fraction below 0.05 grows with grime
+    "band_2": (1.0, [("weight_mm", +1), ("bump_mm", +1), ("grunge_fine", +1)]),   # texture energy at 2 px (millimetre band), compared as a ratio
+    "band_16": (1.0, [("weight_cm", +1), ("grunge_med", +1), ("bump_med", +1)]),   # 16 px (centimetre band)
+    "band_128": (1.0, [("weight_m", +1), ("grunge_large", +1), ("var_amount", +1)]),   # 128 px (metre band)
+    "spec_frac": (0.03, [("roughness_base", +1), ("gloss_loss", +1), ("edge_wear", +1)]),   # the highlight's area: white, desaturated, above the
     # median. A dielectric's specular is white, so this is the lobe seen directly: rougher (alpha = r^2 up) spreads it.
     # Read with lum_p95 (the lobe's peak, down as alpha rises): if they disagree the key's size is wrong, not the material.
 }
