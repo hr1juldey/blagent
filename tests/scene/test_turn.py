@@ -119,7 +119,7 @@ def test_cli_agent_and_publish_namespaces(tmp_path, monkeypatch):
     monkeypatch.setattr(turn, "LOG_FILE", str(tmp_path / "log.jsonl"))
     monkeypatch.setattr(turn, "alive", lambda port=9877: True)
     monkeypatch.setattr(scene, "alive", lambda port=9877: True)
-    monkeypatch.setattr(turn, "wait_quiet", lambda rt, port, wait, quiet=1.5, poll=0.5, sleep=None: (quiet(), 0.0))
+    monkeypatch.setattr(turn, "wait_quiet", lambda *a, **k: (quiet(), 0.0))
     sent = []
 
     def fake_rt(code, port=9877, timeout=200.0):
