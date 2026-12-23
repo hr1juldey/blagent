@@ -75,3 +75,34 @@ def test_hill_climb_kernel_touches_one_to_three_sliders_and_stays_inside_the_ran
     cands = mm.candidates_hill(params, ranges, n=50, seed=3)
     assert len(cands) == 50 and all(1 <= sum(c[k] != params[k] for k in params) <= 3 for c in cands)
     assert all(ranges[k][0] <= c[k] <= ranges[k][1] for c in cands for k in params)
+
+
+def test_roughness_steps_in_alpha_so_the_lobe_moves_by_the_same_angle_at_both_ends():
+    ranges = {"roughness_base": (0.0, 1.0)}
+    _, new_lo, _ = mm.step({"spec_frac": -2.0, **{k: 0.0 for k in mm.BANDS if k != "spec_frac"}}, {"roughness_base": 0.2}, ranges)
+    _, new_hi, _ = mm.step({"spec_frac": -2.0, **{k: 0.0 for k in mm.BANDS if k != "spec_frac"}}, {"roughness_base": 0.8}, ranges)
+    assert abs((new_lo ** 2 - 0.04) - (new_hi ** 2 - 0.64)) < 1e-9          # the same change in alpha = the same lobe angle
+    assert new_lo > 0.2 and new_hi > 0.8                                       # too little highlight area: rougher
+
+
+def test_spec_frac_is_the_white_highlight_above_the_median_and_grows_with_roughness():
+    a = np.zeros((60, 60, 3)); a[..., 2] = 0.7; a[..., 1] = 0.35; a[..., 0] = 0.05   # a blue body
+    small = a.copy(); small[25:32, 25:32] = (0.95, 0.95, 0.97)                 # a tight highlight
+    wide = a.copy(); wide[15:45, 15:45] = (0.9, 0.9, 0.92)                     # the same lobe, spread
+    s, w = mm.bands(img(small * 255))["spec_frac"], mm.bands(img(wide * 255))["spec_frac"]
+    assert s == pytest.approx(49 / 3600, abs=1e-6) and w == pytest.approx(900 / 3600, abs=1e-6)
+
+
+def test_neutral_rgb_is_the_photos_white_and_none_without_one():
+    a = np.zeros((50, 50, 3)); a[..., 2] = 0.7; a[..., 1] = 0.35; a[..., 0] = 0.05
+    a[:5] = (0.9, 0.93, 1.0)                                                   # a white label under a cool sky
+    assert mm.neutral_rgb(img(a * 255)) == pytest.approx((0.9, 0.93, 1.0), rel=0.005)   # uint8 pixels, so half a percent
+    assert mm.neutral_rgb(img(a[10:] * 255)) is None
+
+
+def test_sensitivity_names_the_slider_no_band_sees():
+    rngs = {"sat": (0.0, 1.0), "weight_mm": (0.0, 1.0), "dust": (0.0, 1.0)}
+    cands = [{"sat": s, "weight_mm": w, "dust": d} for s in (0.2, 0.8) for w in (0.2, 0.8) for d in (0.2, 0.8)]
+    tbs = [{"mean_sat": 0.5 * c["sat"], "band_2": 0.02 * c["weight_mm"], "band_16": 0.05, "band_128": 0.1} for c in cands]
+    coefs, blind = mm.sensitivity(cands, tbs, rngs)
+    assert blind == ["dust"] and coefs["mean_sat"]["sat"] == pytest.approx(0.5 / 0.05) and coefs["band_2"]["weight_mm"] == pytest.approx(0.02)

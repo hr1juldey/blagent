@@ -60,6 +60,10 @@ def main():
     h, s0, v0 = mat_metrics.hsv_median(pim)
     params["hue"], params["sat"], params["value"] = h, float(np.clip(s0, 0, 1)), float(np.clip(v0, 0.3, 1.5))
     print("COLOUR", "hue %.3f sat %.2f value %.2f (measured from the photo crop)" % (h, params["sat"], params["value"]))
+    # the light's colour is identifiable only from a known white: the crop's bright unsaturated pixels (the label,
+    # white paint, or the dielectric's own specular). The key carries it, so the albedo's hue is the drum's hue.
+    key_rgb = mat_metrics.neutral_rgb(pim)
+    print("KEY COLOUR", "measured from the crop's white: %.3f %.3f %.3f" % key_rgb if key_rgb else "KEY COLOUR assumed neutral (no white in the crop)")
     mat_groups.apply_to_object(bpy, obj, a.family, params, mat_name="MR_TUNE_" + obj.name)
     log = open(os.path.join(a.out, "tune.jsonl"), "a")
     shots = []
@@ -88,6 +92,8 @@ def main():
         mat_groups.apply_to_object(bpy, obj, a.family, neutral, mat_name="MR_TUNE_" + obj.name)
         judge = mat_render.judge_scene(bpy, obj)
         light = judge[1]
+        if key_rgb:
+            mat_render.set_rig(judge[0], light, color=key_rgb)      # the photo's white on the key, before anything is judged
         best_rig = None
         for size in (0.5, 1.5, 4.0):
             for amb in (0.05, 0.15, 0.4):
@@ -161,12 +167,17 @@ def main():
             wall_path = os.path.join(a.out, "wall_%02d.png" % it)
             wp, cols, rows, tpx = mat_render.render_wall(bpy, a.family, cands, wall_path, samples=max(8, a.samples // 2))
             scored = []
+            tbs = []
             cm_per_px = 45.0 / pw                                     # the photo's scale: 110 px for a 45 cm drum
             tw = max(16, int(round(20.0 / cm_per_px)))                # a 20 cm tile at the photo's pixels per cm
             for i, tile in enumerate(mat_render.tiles(wp, cols, rows, tpx)[:len(cands)]):
                 tb = mat_metrics.bands(tile.resize((tw, tw), Image.LANCZOS))
+                tbs.append(tb)
                 scored.append((mat_metrics.total(mat_metrics.errors(pb, tb), mat_metrics.WALL_BANDS), i))
             scored.sort()
+            coefs, blind = mat_metrics.sensitivity(cands, tbs, rngs)
+            json.dump({"coefs": coefs, "blind": blind, "at_iter": it}, open(os.path.join(a.out, "sensitivity.json"), "w"), indent=1)
+            print("SENS", it, "blind (no band sees them across their range):", blind)
             print("WALL", it, "best", round(scored[0][0], 3), "of", len(scored))
             params = dict(cands[scored[0][1]])
             mat_groups.apply_to_object(bpy, obj, a.family, params, mat_name="MR_TUNE_" + obj.name)
@@ -177,7 +188,12 @@ def main():
             break
         params[slider] = new
         mat_groups.apply_to_object(bpy, obj, a.family, params, mat_name="MR_TUNE_" + obj.name)
-    json.dump({"best": best[1], "total": best[0], "exposure": exposure}, open(os.path.join(a.out, "best.json"), "w"), indent=1)
+    json.dump({"best": best[1], "total": best[0], "exposure": exposure, "key_color": key_rgb,
+               "errors": {k: round(v, 3) for k, v in best[2].items()}}, open(os.path.join(a.out, "best.json"), "w"), indent=1)
+    be = best[2] if best else {}
+    conflict = bool(be) and abs(be["lum_p95"]) > 1 and abs(be["spec_frac"]) > 1 and (be["lum_p95"] > 0) != (be["spec_frac"] < 0)
+    print("ROUGH READ", "peak p95 %+.2f  area spec_frac %+.2f  ->  %s" % (be.get("lum_p95", 0), be.get("spec_frac", 0),
+          "CONFLICT: the key's size is wrong, not the material" if conflict else "consistent"))
     # the sheet: photo first, then every shot
     sheet = Image.new("RGB", (pw * (1 + len(shots)), pim.height), (20, 20, 20))
     sheet.paste(pim, (0, 0))

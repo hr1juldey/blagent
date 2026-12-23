@@ -197,6 +197,40 @@ The owner: it can look the same under this light and not under another. Checks t
 
 ## 9. Sources (read 24 Dec 2026)
 
+Two more Extra 3d videos, read in full as transcripts on 24 Dec (the owner's "photorealism check"):
+
+- "Photorealistic Textures In Blender" (20:45): (1) object coordinates plus box projection for every map (5:40 to
+  6:15); (2) repetition broken for random materials by a Voronoi driving the texture's rotation (8:30), for patterned
+  ones by colour variation: a 4D noise through a ColorRamp, mixed SCREEN (a lighter copy, 9:35), then broken with
+  COLOR BURN against the base colour so the variation follows the pattern (10:05); (3) moss and plaster grow where
+  the surface is deep: the HEIGHT map through a strong ColorRamp is the factor that gates a noise mask (11:38 to
+  12:39); (4) a gradient mask placed by an EMPTY through a mapping node, scaled to sharpen its edge (13:11 to 14:07),
+  its seam broken by color burn with noise (15:34) or with the height map (15:13); (5) two materials' displacement
+  blended by mix colour with the shader's own mask, because mix shader does not blend displacement (14:27 to 14:59);
+  (6) vertex paint masks read back through an Attribute node, geometry based, no UVs (16:05); (7) a Hue/Saturation
+  node driven by a mask, color burn at 1.0 for light grunge, 0.1 for dark (17:15); (8) decals: alpha CLIP, object
+  coordinates with an empty at location 0.5, the decal's alpha broken by the height map through a ColorRamp for
+  corrosion (17:54 to 18:56); micro particles without clip or empty (19:03).
+- "10+ Blender Tricks That Made Me Pro" (7:58): (1) micro detail: a high-scale noise through a ColorRamp into a Bump
+  node chained AFTER the normal map's output, or a second normal map mixed OVERLAY at factor 1 before the normal
+  node (0:17 to 1:15); (2) glass made fast with a Transparent BSDF on the shadow ray, caustic cores from Geometry
+  normal dot incoming (1:45 to 2:54); (3) thin materials (paper, leaves, cloth) never block light fully: a
+  Translucent BSDF with the base colour, added with an Add Shader, strength by a mix colour toward black (3:08); (4)
+  a dirt mask's noise at ROUGHNESS 0.9, "it makes it look so detailed" (3:41); (5) gradient seams and bottom-of-car
+  dirt: color burn with noise (4:15); (6) up-facing masks from Geometry normal Z, color burn with noise, a sharp
+  ColorRamp, bump from the same mask on both shaders (4:41); (7) blend two textures by the base height map with the
+  gradient, color burn (5:36); (8) the three ways against repetition (5:56); (9) plane lights: Geometry Backfacing
+  into a mix shader so the back does not light (6:57); (10) Light Path Is Camera Ray for camera-only materials (7:25).
+
+**Judge (what changes in our node groups, v2):** every mask (grime, fade, streaks, the where-rules) is broken by
+COLOR BURN against the material's own relief field (our mm noise stands in for the height map), so wear follows
+the surface instead of floating over it; the grime masks' noise at roughness 0.9; cloth and paper get the
+Translucent BSDF (a `translucency` slider in the cloth family); a second, finer bump (half a millimetre noise
+through a ramp) chained after the first into the Bump node's Normal input, one `bump_micro` slider in every family;
+tiles and bricks get per-cell colour variation from a Voronoi cell colour into Hue/Saturation; the one label decal
+uses alpha CLIP and object coordinates, its alpha broken by the relief (corrosion). The gradient-by-empty trick is
+our where-rules placed by object Z (bottom 30 cm, the 0.9 to 1.2 m touch band), seam broken the same way.
+
 - [W] Rendering equation, Wikipedia (the Kajiya/Immel 1986 statement): https://en.wikipedia.org/wiki/Rendering_equation
 - [W07] Walter, Marschner, Li, Torrance, Microfacet Models for Refraction through Rough Surfaces, EGSR 2007
   (GGX; the microsurface BSDF integral eq. 8; the Smith G1 derivation, Appendix A):

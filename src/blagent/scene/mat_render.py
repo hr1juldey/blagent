@@ -68,9 +68,10 @@ def judge_scene(bpy, obj=None):
     return sc, light, cam
 
 
-def set_rig(sc, light, size=None, ambient=None, energy=None):
-    """The judge rig's three knobs: the key's size (softness), the world ambient, the key's power. Calibrated once
-    on a neutral drum against the photo, then frozen for every material."""
+def set_rig(sc, light, size=None, ambient=None, energy=None, color=None):
+    """The judge rig's four knobs: the key's size (softness), the world ambient, the key's power, the key's colour (the
+    photo's measured white, so a neutral albedo renders as the photo's neutral). Calibrated once on a neutral drum
+    against the photo, then frozen for every material."""
     if size is not None:
         light.data.size = float(size)
     if ambient is not None:
@@ -79,6 +80,8 @@ def set_rig(sc, light, size=None, ambient=None, energy=None):
             bg.inputs["Strength"].default_value = float(ambient)
     if energy is not None:
         light.data.energy = float(energy)
+    if color is not None:
+        light.data.color = tuple(float(c) for c in color[:3])
 
 
 def _aim(d):

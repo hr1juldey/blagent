@@ -8,8 +8,11 @@ import colorsys
 
 # The profile: families, their sliders (name -> [lo, hi, start]) and the node groups each one uses.
 FAMILIES = {
+    # one family per material CLASS (docs/research/MATERIAL_PHYSICS_2026-12-24.md, section 5): the class fixes the
+    # lobes (principled overrides below), the loop fits the sliders. `rough_scale` multiplies the roughness story
+    # where the class's lobe lives elsewhere (tile glossier, glass much glossier, concrete rougher).
     "plastic_drum": {
-        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"],
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "dielectric plastic",
         "params": {
             "hue": [0.0, 1.0, 0.60], "sat": [0.0, 1.0, 0.85], "value": [0.3, 1.5, 1.0],   # base colour inside the photo's range
             "weight_m": [0.0, 1.0, 0.3], "weight_cm": [0.0, 1.0, 0.3], "weight_mm": [0.0, 1.0, 0.3],
@@ -18,7 +21,104 @@ FAMILIES = {
             "bump_mm": [0.0, 0.3, 0.05], "seed": [0.0, 1000.0, 7.0],
         },
     },
+    "metal": {
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "conductor (brushed steel, zinc, iron)",
+        "principled": {"Metallic": 1.0},                                            # F_0 is the measured colour itself
+        "params": {
+            "hue": [0.0, 1.0, 0.58], "sat": [0.0, 0.3, 0.05], "value": [0.3, 0.95, 0.56],   # zinc 0.56 to 0.68, steel grey
+            "weight_m": [0.0, 1.0, 0.3], "weight_cm": [0.0, 1.0, 0.3], "weight_mm": [0.0, 1.0, 0.3],
+            "roughness_base": [0.15, 0.8, 0.4], "gloss_loss": [0.0, 0.6, 0.15],
+            "grime": [0.0, 1.0, 0.2], "fade": [0.0, 1.0, 0.05], "dust": [0.0, 1.0, 0.1],
+            "bump_mm": [0.0, 0.3, 0.05], "seed": [0.0, 1000.0, 11.0],
+        },
+    },
+    "rubber": {
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "dielectric, dark, no highlight",
+        "params": {
+            "hue": [0.0, 1.0, 0.08], "sat": [0.0, 1.0, 0.3], "value": [0.05, 0.5, 0.15],
+            "weight_m": [0.0, 1.0, 0.3], "weight_cm": [0.0, 1.0, 0.3], "weight_mm": [0.0, 1.0, 0.3],
+            "roughness_base": [0.5, 0.98, 0.8], "gloss_loss": [0.0, 0.5, 0.1],
+            "grime": [0.0, 1.0, 0.2], "fade": [0.0, 1.0, 0.05], "dust": [0.0, 1.0, 0.1],
+            "bump_mm": [0.0, 0.3, 0.05], "seed": [0.0, 1000.0, 13.0],
+        },
+    },
+    "cloth": {
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "dielectric with a fuzz (sheen) layer",
+        "params": {
+            "hue": [0.0, 1.0, 0.08], "sat": [0.0, 1.0, 0.4], "value": [0.2, 1.2, 0.6],
+            "weight_m": [0.0, 1.0, 0.3], "weight_cm": [0.0, 1.0, 0.3], "weight_mm": [0.0, 1.0, 0.3],
+            "roughness_base": [0.5, 0.98, 0.8], "gloss_loss": [0.0, 0.5, 0.0],
+            "grime": [0.0, 1.0, 0.2], "fade": [0.0, 1.0, 0.1], "dust": [0.0, 1.0, 0.05],
+            "sheen": [0.0, 1.0, 0.5],                                   # the fuzz layer's weight, constant, not dust
+            "bump_mm": [0.0, 0.3, 0.05], "seed": [0.0, 1000.0, 17.0],
+        },
+    },
+    "wood": {
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "dielectric, grain along one axis",
+        "params": {
+            "hue": [0.0, 1.0, 0.08], "sat": [0.0, 1.0, 0.4], "value": [0.2, 1.0, 0.5],
+            "weight_m": [0.0, 1.0, 0.2], "weight_cm": [0.0, 1.0, 0.4], "weight_mm": [0.0, 1.0, 0.3],
+            "roughness_base": [0.2, 0.9, 0.5], "gloss_loss": [0.0, 0.6, 0.1],
+            "grime": [0.0, 1.0, 0.2], "fade": [0.0, 1.0, 0.1], "dust": [0.0, 1.0, 0.1],
+            "bump_mm": [0.0, 0.3, 0.08], "seed": [0.0, 1000.0, 19.0],
+        },
+    },
+    "concrete": {
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "dielectric, Oren-Nayar, nearly no highlight",
+        "principled": {"Diffuse Roughness": 0.4},
+        "params": {
+            "hue": [0.0, 1.0, 0.08], "sat": [0.0, 0.6, 0.1], "value": [0.2, 0.9, 0.4],
+            "weight_m": [0.0, 1.0, 0.5], "weight_cm": [0.0, 1.0, 0.5], "weight_mm": [0.0, 1.0, 0.5],
+            "roughness_base": [0.6, 1.0, 0.85], "gloss_loss": [0.0, 0.4, 0.05],
+            "grime": [0.0, 1.0, 0.3], "fade": [0.0, 1.0, 0.1], "dust": [0.0, 1.0, 0.1],
+            "bump_mm": [0.0, 0.3, 0.15], "seed": [0.0, 1000.0, 23.0],
+        },
+    },
+    "tile": {
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "dielectric, glazed: a tight white highlight",
+        "params": {
+            "hue": [0.0, 1.0, 0.12], "sat": [0.0, 1.0, 0.3], "value": [0.3, 1.2, 0.7],
+            "weight_m": [0.0, 1.0, 0.2], "weight_cm": [0.0, 1.0, 0.2], "weight_mm": [0.0, 1.0, 0.2],
+            "roughness_base": [0.03, 0.6, 0.2], "gloss_loss": [0.0, 0.5, 0.1],
+            "grime": [0.0, 1.0, 0.3], "fade": [0.0, 1.0, 0.05], "dust": [0.0, 1.0, 0.1],
+            "bump_mm": [0.0, 0.3, 0.02], "seed": [0.0, 1000.0, 29.0],
+        },
+    },
+    "glass": {
+        "groups": ["MR_MultiScaleBreakup", "MR_RoughnessStory"], "class": "dielectric with transmission (jars, bottles, bulbs)",
+        "principled": {"Transmission Weight": 1.0, "IOR": 1.45}, "rough_scale": 0.3,
+        "params": {
+            "hue": [0.0, 1.0, 0.1], "sat": [0.0, 1.0, 0.1], "value": [0.5, 1.5, 1.0],   # the tint of the glass
+            "weight_m": [0.0, 1.0, 0.2], "weight_cm": [0.0, 1.0, 0.3], "weight_mm": [0.0, 1.0, 0.2],
+            "roughness_base": [0.03, 0.6, 0.15], "gloss_loss": [0.0, 0.5, 0.1],      # fingerprints and oils in roughness only
+            "grime": [0.0, 1.0, 0.2], "fade": [0.0, 1.0, 0.0], "dust": [0.0, 1.0, 0.1],
+            "bump_mm": [0.0, 0.3, 0.0], "seed": [0.0, 1000.0, 31.0],
+        },
+    },
 }
+
+
+def family_of_material(name: str) -> str:
+    """The class of one of the pipeline's material names (`plastic #hex`, `brushed_steel #hex`, `oak`, `fabric`,
+    `Plastic Translucent Blue`, `rag_...`, and the `metallic=`/`opacity=`/`roughness=` modifiers)."""
+    n = (name or "").lower()
+    if "brushed_steel" in n or "metallic=" in n:
+        return "metal"
+    if "opacity=" in n or "glass" in n:
+        return "glass"
+    if "rubber" in n:
+        return "rubber"
+    if n.startswith("fabric") or n.startswith("rag"):
+        return "cloth"
+    if "oak" in n or "wood" in n:
+        return "wood"
+    if "concrete" in n or "rubble" in n or "cement" in n or "plaster" in n:
+        return "concrete"
+    if "roughness=" in n or "tile" in n:
+        return "tile"
+    if n.startswith("glossy_plastic"):
+        return "tile"                                                    # lacquered plastic: the tight-lobe class
+    return "plastic_drum"
 
 
 def ranges(family):
@@ -179,7 +279,14 @@ def build_material(bpy, name, family, params, existing=None):
     nt.links.new(du2.outputs[0], c4f)
     nt.links.new(c4o, bsdf.inputs["Base Color"])
     sh = nt.nodes.new("ShaderNodeMath"); sh.operation = "MULTIPLY"; sh.inputs[1].default_value = 0.4
-    nt.links.new(du2.outputs[0], sh.inputs[0]); nt.links.new(sh.outputs[0], bsdf.inputs["Sheen Weight"])
+    nt.links.new(du2.outputs[0], sh.inputs[0])
+    if "sheen" in params:                                               # the cloth class: the fuzz layer is a slider, not dust
+        sh.inputs[1].default_value = 1.0
+        for l in list(nt.links):
+            if l.to_node == sh and l.to_socket == sh.inputs[0]:
+                nt.links.remove(l)
+        sh.inputs[0].default_value = params["sheen"]
+    nt.links.new(sh.outputs[0], bsdf.inputs["Sheen Weight"])
     # roughness: the one story
     rs = nt.nodes.new("ShaderNodeGroup"); rs.node_tree = bpy.data.node_groups["MR_RoughnessStory"]; rs.location = (300, -200)
     rs.inputs["Base"].default_value = params["roughness_base"]; rs.inputs["Gloss_loss"].default_value = params["gloss_loss"]
@@ -187,13 +294,20 @@ def build_material(bpy, name, family, params, existing=None):
     gr = nt.nodes.new("ShaderNodeMath"); gr.operation = "MULTIPLY"; gr.inputs[1].default_value = 0.8
     nt.links.new(f3.outputs[0], gr.inputs[0]); nt.links.new(gr.outputs[0], rs.inputs["Dirt"])
     nt.links.new(ms.outputs["Fac_cm"], rs.inputs["Wear"])
-    nt.links.new(rs.outputs["Roughness"], bsdf.inputs["Roughness"])
+    fam = FAMILIES[family]
+    if fam.get("rough_scale", 1.0) != 1.0:                             # the class's lobe lives elsewhere: scale the story
+        sc = nt.nodes.new("ShaderNodeMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = fam["rough_scale"]
+        nt.links.new(rs.outputs["Roughness"], sc.inputs[0]); nt.links.new(sc.outputs[0], bsdf.inputs["Roughness"])
+    else:
+        nt.links.new(rs.outputs["Roughness"], bsdf.inputs["Roughness"])
     # micro bump from the mm field only
     bp = nt.nodes.new("ShaderNodeBump"); bp.location = (300, -450); bp.inputs["Strength"].default_value = params["bump_mm"]
     bp.inputs["Distance"].default_value = 0.001
     nt.links.new(ms.outputs["Fac_mm"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
+    for sock, val in fam.get("principled", {}).items():              # the class's fixed lobes: metallic, transmission, Oren-Nayar
+        bsdf.inputs[sock].default_value = val
     return mat
 
 

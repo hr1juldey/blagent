@@ -20,7 +20,11 @@ BANDS = {
     "band_2": (1.0, [("weight_mm", +1)]),            # texture energy at 2 px (millimetre band), compared as a ratio
     "band_16": (1.0, [("weight_cm", +1)]),           # 16 px (centimetre band)
     "band_128": (1.0, [("weight_m", +1)]),           # 128 px (metre band)
+    "spec_frac": (0.03, [("roughness_base", +1), ("gloss_loss", +1)]),   # the highlight's area: white, desaturated, above the
+    # median. A dielectric's specular is white, so this is the lobe seen directly: rougher (alpha = r^2 up) spreads it.
+    # Read with lum_p95 (the lobe's peak, down as alpha rises): if they disagree the key's size is wrong, not the material.
 }
+ALPHA_SLIDERS = ("roughness_base", "roughness", "coat_roughness")   # stepped in GGX alpha (r squared), where the lobe is linear
 LUM = lambda a: 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
 
 
@@ -63,11 +67,14 @@ def bands(img) -> dict:
     a = np.asarray(img.convert("RGB")).astype(float) / 255.0
     lum = LUM(a)
     p5, p50, p95 = np.percentile(lum, [5, 50, 95])
+    sat = _sat(a)
+    spec = (sat < 0.5 * float(np.median(sat))) * (lum > p50)        # the highlight: paler than half the crop's typical saturation
     return {
         "lum_p5": float(p5), "lum_p50": float(p50), "lum_p95": float(p95),
-        "mean_sat": float(_sat(a).mean()), "mean_hue": mean_hue(a),
+        "mean_sat": float(sat.mean()), "mean_hue": mean_hue(a),
         "hi_frac": float((lum > 0.95).mean()), "lo_frac": float((lum < 0.05).mean()),
         "band_2": _band_std(lum, 1), "band_16": _band_std(lum, 8), "band_128": _band_std(lum, 64),
+        "spec_frac": float(spec.mean()),
     }
 
 
@@ -76,6 +83,8 @@ def errors(photo: dict, render: dict) -> dict:
     log ratios (a doubling of energy is one unit), so a 2x error is +-1, matching their threshold of 2x."""
     out = {}
     for k, (thr, _sliders) in BANDS.items():
+        if k not in photo or k not in render:                   # records written before a band existed stay readable
+            continue
         if k.startswith("band_"):
             out[k] = float(np.log2(max(render[k], 1e-6) / max(photo[k], 1e-6)))
         elif k == "mean_hue":
@@ -102,11 +111,52 @@ def step(err: dict, params: dict, ranges: dict, gain=0.5, min_move=0.05) -> tupl
         if slider not in params:
             continue
         lo, hi = ranges[slider]
-        mag = float(np.clip(gain * abs(e), min_move, 0.3)) * (hi - lo)     # never more than 30 percent of a range in one step
-        new = float(np.clip(params[slider] - np.sign(e) * sign * mag, lo, hi))
+        mag = float(np.clip(gain * abs(e), min_move, 0.3))         # never more than 30 percent of a range in one step
+        if slider in ALPHA_SLIDERS:                                 # the lobe is linear in alpha = r^2, so step there
+            alpha = float(np.clip(params[slider], lo, hi)) ** 2
+            new = float(np.sqrt(np.clip(alpha - np.sign(e) * sign * mag * (hi * hi - lo * lo), lo * lo, hi * hi)))
+        else:
+            new = float(np.clip(params[slider] - np.sign(e) * sign * mag * (hi - lo), lo, hi))
         if abs(new - params[slider]) > 1e-9:
             return slider, new, band
     return None, params, band
+
+
+def neutral_rgb(img, max_sat=0.15, min_lum=0.6, min_pixels=30):
+    """The photo's white: the median RGB of the crop's bright, nearly unsaturated pixels (a white label, white paint,
+    or a dielectric's specular, which is the light's own colour). Normalised so its brightest channel is 1: this is
+    the illuminant times the camera's white balance, the colour the judge's key must carry. None when the crop has
+    no such pixels (then the key stays neutral and the profile says the light colour was assumed)."""
+    a = np.asarray(img.convert("RGB")).astype(float) / 255.0
+    sat, lum = _sat(a), LUM(a)
+    m = (sat < max_sat) * (lum > min_lum)
+    if m.sum() < min_pixels:
+        return None
+    med = np.median(a[m], axis=0)
+    return tuple(float(v) for v in med / max(med.max(), 1e-6))
+
+
+def sensitivity(cands, tile_bands, ranges, blind_below=0.5):
+    """Which sliders can the bands see? A least-squares line per band over the wall's candidates: the band as a
+    function of each slider's offset from the candidates' centre, in units of its full range. Returned per band in
+    threshold units (a coefficient of 1 = moving the slider across its whole range moves the band by one threshold).
+    `blind` lists the sliders no band moves by more than blind_below thresholds across their range: not identifiable
+    under this crop and this rig, they stay at the class prior and the profile says so."""
+    keys = [k for k in cands[0] if k in ranges]
+    X = np.array([[c[k] for k in keys] for c in cands], dtype=float)
+    centre = X.mean(0)
+    span = np.array([ranges[k][1] - ranges[k][0] for k in keys])
+    Xn = (X - centre) / np.where(span > 0, span, 1.0)
+    Y = np.array([[tb[b] for b in tile_bands[0]] for tb in tile_bands], dtype=float)
+    Xa = np.hstack([np.ones((len(Xn), 1)), Xn])
+    coef, *_ = np.linalg.lstsq(Xa, Y, rcond=None)
+    out = {}
+    for j, b in enumerate(tile_bands[0]):
+        thr = BANDS[b][0] if not b.startswith("band_") else 1.0
+        out[b] = {k: float(coef[i + 1, j] / thr) for i, k in enumerate(keys)}
+    reach = {k: max(abs(out[b][k]) for b in out) for k in keys}
+    blind = sorted(k for k in keys if reach[k] < blind_below)
+    return out, blind
 
 
 WALL_BANDS = ("mean_sat", "band_2", "band_16", "band_128")   # the bands a flat tile can judge: colour and texture, not light
