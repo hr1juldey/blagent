@@ -344,16 +344,20 @@ def build_material(bpy, name, family, params, existing=None):
     c1, c1f, c1a, c1b, c1o = _mix(nt, (-600, 200))
     c1a.default_value = dark; c1b.default_value = light
     nt.links.new(ms.outputs["Fac_m"], c1f)
-    # v2 layer 1: large-scale colour variation, toward the desaturated self (the videos' step 4)
+    # v2 layer 1: large-scale colour variation, toward the desaturated, darker self (the videos' step 4). Desaturation
+    # by luminance (RGB to BW), not the HSV node: the numpy twin of the graph (mat_net) backpropagates through this.
     nv = _noise(nt, (-1300, 500), params["var_scale"], 2.0, 0.5, obj, wsock)
     rv = _ramp(nt, (-1100, 500), 0.4, 0.6)
     nt.links.new(nv.outputs[0], rv.inputs["Factor"])
     fv = _math(nt, (-900, 500), "MULTIPLY", rv.outputs["Color"], bv=params["var_amount"])
-    hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.location = (-1100, 350)
-    hs.inputs["Saturation"].default_value = 0.5; hs.inputs["Value"].default_value = 0.85
-    nt.links.new(c1o, hs.inputs["Color"])
+    bw = nt.nodes.new("ShaderNodeRGBToBW"); bw.location = (-1100, 350)
+    nt.links.new(c1o, bw.inputs["Color"])
+    dsat, dsatf, dsata, dsatb, dsato = _mix(nt, (-900, 350)); dsat.inputs[0].default_value = 0.5
+    nt.links.new(c1o, dsata); nt.links.new(bw.outputs["Val"], dsatb)
+    dark85, dark85f, dark85a, dark85b, dark85o = _mix(nt, (-750, 350)); dark85.blend_type = "MULTIPLY"; dark85.inputs[0].default_value = 1.0
+    nt.links.new(dsato, dark85a); dark85b.default_value = (0.85, 0.85, 0.85, 1)
     cv, cvf, cva, cvb, cvo = _mix(nt, (-700, 200))
-    nt.links.new(c1o, cva); nt.links.new(hs.outputs["Color"], cvb); nt.links.new(fv.outputs[0], cvf)
+    nt.links.new(c1o, cva); nt.links.new(dark85o, cvb); nt.links.new(fv.outputs[0], cvf)
     # chalk: the cm field chalks (fade)
     chalky = tuple(0.6 * c + 0.4 * 0.75 for c in base) + (1,)
     c2, c2f, c2a, c2b, c2o = _mix(nt, (-500, 200))

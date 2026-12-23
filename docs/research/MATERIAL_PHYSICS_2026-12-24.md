@@ -277,3 +277,60 @@ our where-rules placed by object Z (bottom 30 cm, the 0.9 to 1.2 m touch band), 
   distribution SHD_GLOSSY_MULTI_GGX; 702-735 the layer stack), intern/cycles/kernel/closure/bsdf_sheen.h (LTC lobe).
 - Not read: Heitz 2016, Multiple-Scattering Microfacet BSDFs with the Smith Model (the HAL copy did not answer);
   the manual's statement on Multiscatter GGX and the kernel's closure id are what this doc relies on for it.
+
+## 10. The fit as a network: sliders in, BSDF out, the reference as the only teacher (25 Dec 2026)
+
+The owner's framing: "a neural network like system, but the principal BSDF is the output layer; how you backtrack and
+add activation functions, gradients, mathematics, that is up to us." The band loop of section 8 was a local search:
+one slider per family per render, against band errors, started from the scene's own material names. It cannot
+converge, and the owner said so. What replaces it:
+
+**The forward model.** The slider vector theta (per family about thirty procedural sliders, per object its three colour
+values, plus the light) is the input layer. The node graph is the hidden layers: the noise fields are fixed random
+features of position, the ramps are piecewise-linear activations, the mixes are gated sums, the bevel and the AO are
+geometry-derived fixed features. The output layer is the BSDF's parameter maps per surface point: the base colour
+A(x) and the roughness R(x). The renderer is a fixed operator on (A, R).
+
+**The renderer's Jacobian, approximately.** I = A . D + S(R): the diffuse colour times the shading plus the specular
+residual (Li et al. 2015, the intrinsic decomposition; Cycles' passes give A as Diffuse Color plus Glossy Color and
+D as Diffuse Direct plus Diffuse Indirect exactly). So dI/dA = D per pixel, for free, from the same render's passes.
+dS/dR has no closed form: a finite difference on the roughness, one extra render in a random direction of the
+roughness sliders (the SPSA estimate, Spall 1992), or in the full version the adjoint.
+
+**Backprop through the layers.** The fields are read from Blender itself (feature renders: each material emits its
+fields as colours, three renders of one sample), so the numpy twin of the graph never has to reproduce Blender's
+noise. The twin evaluates A(theta) and R(theta) per pixel of each object and, by forward mode (dual numbers), every
+dA/dtheta_k and dR/dtheta_k. The chain rule gives dL/dtheta = sum over pixels of dL/dI . (D . dA/dtheta + dS/dR .
+dR/dtheta).
+
+**The loss, on the reference only.** Nothing from the scene's earlier renders enters it: families come from the
+region and object names, theta starts at the class priors, colours from the photo's regions. Per region (the photo's
+SAM mask against the render's object mask), because the geometry is similar and not identical, the loss is on
+statistics, not pixels:
+- colour: the mean in CIELAB and the Sliced Wasserstein distance between the pixel colours' one-dimensional
+  projections (Heitz et al. 2021: the full distribution, where a Gram or a mean captures only its major directions);
+- luminance: the quantiles p5 to p95 matched by the same distance (tonal spread without pixel alignment);
+- texture: a steerable filter bank, five scales by four orientations on luminance and two on chroma, each band's
+  response distribution matched by the Sliced Wasserstein distance (GramStatTexNet 2026 shows pyramid-filter
+  statistics reach VGG-Gram quality with thirty times fewer statistics; no network is downloaded);
+- the frame: the left-right asymmetry and the clipped fraction, the light's terms.
+
+**The optimizer.** Adam on the normalised sliders, clipped to their ranges after every step, on noisy low-sample
+renders with the denoiser: the Mitsuba 3 recipe (Vicini, Speierer and Jakob 2021, Path Replay Backpropagation; the
+tutorial's loop is render at 4 spp, loss, backward, Adam, clip). The full method, exact adjoint gradients through
+Mitsuba 3 on Dr.Jit (Jakob et al. 2022), is the proper lane once the scene is ported; it is too expensive tonight
+and the approximation above keeps Cycles as the renderer.
+
+**Why the inverse problem is solvable at all here.** MaterialGAN (Guo et al. 2020) and the rendering-aware losses of
+Deschaintre et al. 2018 fit reflectance by rendering under the known light and comparing to the photo, with a prior
+that makes the under-determined fit land on plausible materials. Here the prior is the procedural stack itself:
+thirty physically named sliders per class, ranges from section 5, the class's fixed lobes. The fit lands where the
+class allows.
+
+Sources read 25 Dec 2026: Nimier-David et al. 2020 (Radiative Backpropagation); Vicini, Speierer, Jakob 2021 (Path
+Replay Backpropagation, Mitsuba 3 default); Mitsuba 3 docs, Gradient-based optimization; Guo et al. 2020
+(MaterialGAN, arXiv 2010.00114); Deschaintre et al. 2018 (Single-Image SVBRDF Capture with a Rendering-Aware Deep
+Network, arXiv 1810.09718); Gatys et al. 2015/2016 (texture statistics); Heitz, Haines, Vinker et al. 2021 (A Sliced
+Wasserstein Loss for Neural Texture Synthesis, CVPR); GramStatTexNet 2026 (arXiv 2611.23755); Li et al. 2015
+(intrinsic layers: I = A . D + S); Spall 1992 (SPSA); the Cycles light passes (Diffuse Color, Glossy Color, Diffuse
+Direct, Diffuse Indirect).
