@@ -61,10 +61,13 @@ def with_exposure(img_lin_srgb: Image.Image, ev: float) -> Image.Image:
     return Image.fromarray(np.asarray(linear_to_srgb(lin) * 255 + 0.5, dtype=np.uint8))
 
 
-CONTEXT_BANDS = ("lum_p50", "mean_sat", "mean_hue", "band_2", "band_16", "band_128", "spec_frac")
-# judged in context: the object's brightness, colour and texture and its highlight's area. Not judged here: lum_p5,
-# lum_p95, hi_frac, lo_frac, the shadow structure, which the sky rig and the (semantically similar, not identical)
-# geometry own; a material must not be bent to imitate a shadow the room does not cast (owner, 24 Dec 2026).
+CONTEXT_BANDS = ("lum_p50", "mean_sat", "mean_hue", "band_2", "band_16", "band_128")
+# judged in context: the object's brightness, colour and texture. Not judged here: lum_p5, lum_p95, hi_frac, lo_frac,
+# the shadow structure, which the sky rig and the (semantically similar, not identical) geometry own; and spec_frac,
+# the highlight's area, which under a sky-lit room has no sharp lobe to measure (roughness stays at the class prior
+# here and is identified by the key-rig loop on the objects where it matters). A material must not be bent to
+# imitate a shadow the room does not cast (owner, 24 Dec 2026).
+WHITE_REGIONS = ("white bucket", "white basin")                  # the photo's known neutrals: the white balance reference
 
 
 def masked_bands(img: Image.Image, mask: np.ndarray) -> dict:
@@ -94,7 +97,7 @@ def masked_bands(img: Image.Image, mask: np.ndarray) -> dict:
     }
 
 
-def set_sky(sc, elevation=50.0, rotation=225.0, sun_intensity=1.0, sun_size=0.545, strength=0.05, dust=2.0, air=1.0):
+def set_sky(sc, elevation=50.0, rotation=225.0, sun_intensity=1.0, sun_size=0.545, strength=0.05, dust=2.0, air=1.0, disc=True):
     w = sc.world or None
     if w is None:
         return None
@@ -129,7 +132,7 @@ def set_sky(sc, elevation=50.0, rotation=225.0, sun_intensity=1.0, sun_size=0.54
         if hasattr(sky, prop):
             setattr(sky, prop, val)
     if hasattr(sky, "sun_disc"):
-        sky.sun_disc = True
+        sky.sun_disc = bool(disc)
     bg.inputs["Strength"].default_value = strength
     return sky
 
@@ -276,6 +279,25 @@ def main():
         lr, lph = float(np.median(mat_metrics.LUM(lin))), float(np.median(mat_metrics.LUM(a_p)))
         return float(np.clip(math.log2(max(lph, 1e-4) / max(lr, 1e-4)), -12, 12))
 
+    pa_lin = srgb_to_linear(np.asarray(photo).astype(float) / 255.0)
+
+    def white_balance(lin):
+        """The camera's white balance, which the sky does not know: per channel, the photo's whites over the render's
+        whites (the two white objects), applied in linear. Without it every white in shade renders blue, and the
+        hue slider is asked to repaint the albedo to compensate for the light (section 4.2 of the physics doc)."""
+        num = np.zeros(3); den = np.zeros(3); wsum = 0.0
+        for r in regions:
+            if r["name"] not in WHITE_REGIONS:
+                continue
+            w = float(pb_all[r["name"]]["px"])
+            num += w * np.median(pa_lin[r["pmask"]], axis=0)
+            den += w * np.median(lin[idx_arr == r["rmask_idx"]], axis=0)
+            wsum += w
+        if wsum == 0:
+            return lin, (1.0, 1.0, 1.0)
+        gain = np.clip(num / np.maximum(den, 1e-6), 0.2, 5.0)
+        return lin * gain[None, None, :], tuple(float(g) for g in gain)
+
     def region_bands(img):
         out = {}
         for r in regions:
@@ -284,27 +306,32 @@ def main():
 
     if a.calibrate and neutral:
         best = None
-        for el in (4.0, 30.0, 55.0):                                   # the file's 4 degree sunset orange up to a winter noon
-            for rot in (135.0, 225.0, 315.0):
-                set_sky(sc, elevation=el, rotation=rot, sun_intensity=1.0, strength=1.0)   # the physical sky at strength 1
-                lin, _ = render_frame("sky_%d_%d" % (el, rot))
-                ev = solve_exposure(lin)
-                img = to_img(lin, ev)
-                rb = region_bands(img)
-                a_r = np.asarray(img).astype(float).mean(2)
-                lr = (a_r[idx_arr == lp[0]["rmask_idx"]].mean() - a_r[idx_arr == rp[0]["rmask_idx"]].mean()) / 255.0 if lp and rp else 0.0
-                score = sum(abs(rb[n]["lum_p5"] - pb_all[n]["lum_p5"]) / 0.05 + abs(rb[n]["lum_p95"] - pb_all[n]["lum_p95"]) / 0.05
-                            + abs(rb[n]["mean_sat"] - pb_all[n]["mean_sat"]) / 0.05 for n in NEUTRAL_REGIONS if n in rb) / max(len(neutral), 1)
-                score += abs(lr - photo_lr) / 0.05                          # which side of the room is brighter
-                print("SKY", "elev %d rot %d" % (el, rot), "ev %.2f" % ev, "left-right %+.3f (photo %+.3f)" % (lr, photo_lr), "walls sat %.2f (photo %.2f)" % (rb["left wall"]["mean_sat"], pb_all["left wall"]["mean_sat"]), "score %.2f" % score)
-                if best is None or score < best[0]:
-                    best = (score, el, rot)
-        _, el, rot = best
-        print("SKY CHOSEN elevation %d rotation %d score %.2f" % (el, rot, best[0]))
-        set_sky(sc, elevation=el, rotation=rot, sun_intensity=1.0, strength=1.0)
+        for disc in (True, False):                                     # the photo's daylight is diffuse: a sun disc that paints
+            for el in ((4.0, 30.0, 55.0) if disc else (30.0,)):        # stripes the photo has not got must lose
+                for rot in (135.0, 225.0, 315.0):
+                    set_sky(sc, elevation=el, rotation=rot, sun_intensity=1.0, strength=1.0, disc=disc)   # the physical sky
+                    lin, _ = render_frame("sky_%d_%d_%d" % (disc, el, rot))
+                    lin, wb = white_balance(lin)
+                    ev = solve_exposure(lin)
+                    img = to_img(lin, ev)
+                    rb = region_bands(img)
+                    a_r = np.asarray(img).astype(float).mean(2)
+                    lr = (a_r[idx_arr == lp[0]["rmask_idx"]].mean() - a_r[idx_arr == rp[0]["rmask_idx"]].mean()) / 255.0 if lp and rp else 0.0
+                    score = sum(abs(rb[n]["lum_p5"] - pb_all[n]["lum_p5"]) / 0.05 + abs(rb[n]["lum_p95"] - pb_all[n]["lum_p95"]) / 0.05
+                                + abs(rb[n]["mean_sat"] - pb_all[n]["mean_sat"]) / 0.05 + abs(rb[n]["hi_frac"] - pb_all[n]["hi_frac"]) / 0.01
+                                for n in NEUTRAL_REGIONS if n in rb) / max(len(neutral), 1)
+                    score += abs(lr - photo_lr) / 0.05                          # which side of the room is brighter
+                    print("SKY", "disc %d elev %d rot %d" % (disc, el, rot), "ev %.2f" % ev, "wb %.2f %.2f %.2f" % wb, "left-right %+.3f (photo %+.3f)" % (lr, photo_lr),
+                          "walls sat %.2f (photo %.2f)" % (rb["left wall"]["mean_sat"], pb_all["left wall"]["mean_sat"]), "clipped %.3f" % rb["floor"]["hi_frac"], "score %.2f" % score)
+                    if best is None or score < best[0]:
+                        best = (score, el, rot, disc)
+        _, el, rot, disc = best
+        print("SKY CHOSEN disc %d elevation %d rotation %d score %.2f" % (disc, el, rot, best[0]))
+        set_sky(sc, elevation=el, rotation=rot, sun_intensity=1.0, strength=1.0, disc=disc)
     else:
         el, rot, sun, st = (float(v) for v in a.sky.split(","))
-        set_sky(sc, elevation=el, rotation=rot, sun_intensity=sun, strength=st)
+        disc = True
+        set_sky(sc, elevation=el, rotation=rot, sun_intensity=sun, strength=st, disc=disc)
     sun = 1.0
 
     # ---- 4. families and colours: one profile per class, one measured colour per object ------------------
@@ -347,15 +374,19 @@ def main():
     history = []
     for it in range(a.iters + 1):
         lin, sec = render_frame()
+        lin, wb = white_balance(lin)
         ev = solve_exposure(lin)
         img = to_img(lin, ev)
         img.save(os.path.join(a.out, "it_%02d.png" % it))
+        clipped = {r["name"]: float((np.asarray(img).max(2)[idx_arr == r["rmask_idx"]] >= 250).mean()) for r in regions}
         rb = region_bands(img)
         fam_err = {}
+        sunlit = []
         for f in fam_objs:
-            rs = [r for r in regions if family_of(r["obj"]) == f]
-            if not rs:
-                continue
+            rs = [r for r in regions if family_of(r["obj"]) == f and clipped[r["name"]] <= 0.5]   # a region the render's sun
+            if not rs:                                                              # fills while the photo has it in shade is
+                continue                                                            # the light's difference, not the material's
+            sunlit += [r["name"] for r in regions if family_of(r["obj"]) == f and clipped[r["name"]] > 0.5]
             errs = []
             for r in rs:                                                  # hue of a near-neutral is noise: weigh it by the saturation
                 e = mat_metrics.errors(pb_all[r["name"]], rb[r["name"]])
@@ -365,7 +396,7 @@ def main():
             wts = np.array([pb_all[r["name"]]["px"] for r in rs], float); wts /= wts.sum()
             fam_err[f] = {k: float(sum(w * e.get(k, 0.0) for w, e in zip(wts, errs))) for k in CONTEXT_BANDS if all(k in e for e in errs)}
         tot = sum(mat_metrics.total(e, CONTEXT_BANDS) for e in fam_err.values())
-        rec = {"iter": it, "seconds": round(sec, 2), "ev": round(ev, 2), "total": round(tot, 3),
+        rec = {"iter": it, "seconds": round(sec, 2), "ev": round(ev, 2), "wb": [round(v, 3) for v in wb], "total": round(tot, 3), "sunlit_excluded": sunlit,
                "families": {f: {"total": round(mat_metrics.total(e, CONTEXT_BANDS), 3), "worst": list(mat_metrics.worst(e)), "errors": {k: round(v, 2) for k, v in e.items()},
                                 "params": {k: round(v, 3) for k, v in params[f].items()}} for f, e in fam_err.items()},
                "regions": {r["name"]: {"photo": {k: round(v, 3) for k, v in pb_all[r["name"]].items()}, "render": {k: round(v, 3) for k, v in rb[r["name"]].items()},
@@ -391,7 +422,7 @@ def main():
             slider, new, band = mat_metrics.step(e, params[f], rngs[f], gain=gain[f])
             if slider is None:
                 continue
-            rs = [r for r in regions if family_of(r["obj"]) == f]
+            rs = [r for r in regions if family_of(r["obj"]) == f and clipped[r["name"]] <= 0.5]
             if slider in ("hue", "sat", "value") and rs:                # colour is per object: move the worst region's own colour
                 worst_r = max(rs, key=lambda r: abs(mat_metrics.errors(pb_all[r["name"]], rb[r["name"]]).get(band, 0.0)))
                 h, s, v = colour_of[worst_r["obj"].name]
@@ -404,6 +435,8 @@ def main():
                 nv = float(np.clip(cur - np.sign(e[band]) * sign * mag, lo, hi))
                 colour_of[worst_r["obj"].name] = {"hue": (nv, s, v), "sat": (h, nv, v), "value": (h, s, nv)}[slider]
                 print("  MOVE", f, worst_r["name"], slider, "%.3f -> %.3f" % (cur, nv), "for", band)
+                if abs(nv - cur) < 1e-6:
+                    continue                                                            # pinned: nothing moved, nothing to re-render
             else:
                 print("  MOVE", f, slider, "%.3f -> %.3f" % (params[f][slider], new), "for", band)
                 params[f][slider] = new
@@ -419,12 +452,20 @@ def main():
     colour_of = dict(best_colour)
     apply_all()
     lin, sec = render_frame("final")
+    lin, wb = white_balance(lin)
     ev = solve_exposure(lin)
     to_img(lin, ev).save(os.path.join(a.out, "final_exposed.png"))
+    # the white balance lives in the file too: the sky's Background colour carries it (it multiplies the sky), so the
+    # owner's render shows the same neutrals the judge measured; the exposure is the view setting
+    bg = next((n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"), None)
+    if bg is not None:
+        g = np.array(wb) / max(max(wb), 1e-6)
+        bg.inputs["Color"].default_value = (float(g[0]), float(g[1]), float(g[2]), 1.0)
     profiles = {"families": {f: {k: round(v, 4) for k, v in p.items()} for f, p in params.items()},
                 "colours": {o: [round(c[0], 4), round(c[1], 4), round(c[2], 4)] for o, c in colour_of.items()},
-                "family_of": {o.name: family_of(o) for o in meshes}, "total": round(tot, 3), "ev": round(ev, 2),
-                "regions": rec["regions"], "sky": {"elevation": el, "rotation": rot, "sun_intensity": sun, "strength": 1.0}}
+                "family_of": {o.name: family_of(o) for o in meshes}, "total": round(tot, 3), "ev": round(ev, 2), "wb": [round(v, 3) for v in wb],
+                "sunlit_excluded": rec.get("sunlit_excluded", []),
+                "regions": rec["regions"], "sky": {"elevation": el, "rotation": rot, "sun_intensity": sun, "strength": 1.0, "sun_disc": disc}}
     json.dump(profiles, open(os.path.join(a.out, "profiles.json"), "w"), indent=1)
     for o in hidden:
         o.hide_render = False

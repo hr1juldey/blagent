@@ -222,7 +222,7 @@ field, the overlay/darken/lighten order). The product lighting scheme does not a
 the sky, except one thing: if the sky's sun enters the doorway harder than the photo's light, a soft gradient
 emission plane in the doorway, hidden from camera, stands in for the sky through the opening.
 
-## 10. Sources (read 24 Dec 2026)
+## 9b. Two more Extra 3d videos (read 24 Dec 2026)
 
 Two more Extra 3d videos, read in full as transcripts on 24 Dec (the owner's "photorealism check"):
 
