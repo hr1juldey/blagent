@@ -304,6 +304,34 @@ def twin(p, h, s, v, Fd):
 
 
 # ---------------------------------------------------------------- Blender harness
+def attach_projected(o, png):
+    """Mix the object's projected albedo image (UV map ProjUV, from scripts/albedo_project.py) over the family's
+    colour chain: covered faces (attribute covered = 1) show the image, the others keep the chain. Idempotent."""
+    mat = o.active_material
+    if mat is None or not mat.use_nodes:
+        return
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return
+    for n in [n for n in nt.nodes if n.name.startswith("PROJ_")]:
+        nt.nodes.remove(n)
+    src = bsdf.inputs["Base Color"].links[0].from_socket if bsdf.inputs["Base Color"].links else None
+    cov = nt.nodes.new("ShaderNodeAttribute"); cov.attribute_name = "covered"; cov.name = "PROJ_COV"
+    uvn = nt.nodes.new("ShaderNodeUVMap"); uvn.uv_map = "ProjUV"; uvn.name = "PROJ_UV"
+    img = nt.nodes.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(png, check_existing=True); img.image.colorspace_settings.name = "sRGB"; img.name = "PROJ_IMG"; img.extension = "EXTEND"
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.name = "PROJ_MIX"
+    col_in = [s for s in mix.inputs if s.type == "RGBA"]; col_out = [s for s in mix.outputs if s.type == "RGBA"]
+    nt.links.new(uvn.outputs["UV"], img.inputs["Vector"])
+    nt.links.new(img.outputs["Color"], col_in[1])
+    nt.links.new(cov.outputs["Fac"], mix.inputs[0])
+    if src is not None:
+        nt.links.new(src, col_in[0])
+    for l in list(bsdf.inputs["Base Color"].links):
+        nt.links.remove(l)
+    nt.links.new(col_out[0], bsdf.inputs["Base Color"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True); ap.add_argument("--blend", required=True, help="the file to write the fitted scene to")
@@ -318,6 +346,7 @@ def main():
     ap.add_argument("--worker", default="", help=argparse.SUPPRESS)                                 # a worker's spool dir
     ap.add_argument("--leader-pid", type=int, default=0, help=argparse.SUPPRESS)                      # a worker exits when its leader is gone
     ap.add_argument("--wb-identity", action="store_true", help="no camera white balance: the gains are 1,1,1 (25 Dec 2026: the reference is a professional's render, not a phone photo; its colour cast is the light's, and the light is fitted, the camera is not)")
+    ap.add_argument("--projected", default="", help="a directory of <object>.png albedo crops (scripts/albedo_project.py): each object's projected texture over its colour chain")
     ap.add_argument("--warmup", type=int, default=8)                                                   # steps of linear lr ramp after a (re)start
     ap.add_argument("--stage", type=int, default=0)                                                    # 0 colours, 1 + the cosine colour layer, 2 + the roughness texture (the watcher advances it
     ap.add_argument("--freeze-wb", action="store_true", help="the camera stays put with the light (25 Dec 2026): white balance and exposure are solved ONCE on the first frame and held; no gains or exposure response in the gradients")   # when a stage saturates
@@ -592,6 +621,8 @@ def main():
                        "r0": tv("s", "r0", default=float(p["roughness_base"])), "g": tv("s", "g", default=0.3), "kap": tv("s", "kap", default=0.0),
                        "sigma": tv("s", "sigma", default=0.0), "lam": tv("s", "lam", default=0.0)}
             mat_groups.apply_to_object(bpy, o, f, p, mat_name="MR_%s_%s" % (f, o.name), tex=tex)
+            if a.projected and os.path.exists(os.path.join(a.projected, o.name + ".png")):   # the model's albedo as the surface's texture (25 Dec 2026: the general road)
+                attach_projected(o, os.path.join(a.projected, o.name + ".png"))
         set_sky(sc, elevation=light_p["elevation"], rotation=light_p["rotation"], sun_intensity=1.0, strength=light_p["strength"], disc=True)
         if bulb is not None:
             if "kelvin" in light_p: bulb_tint[...] = blackbody_rgb(light_p["kelvin"])
