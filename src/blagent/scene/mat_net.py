@@ -49,7 +49,20 @@ ANALYTIC = ("weight_m", "weight_cm", "fade", "var_amount", "grime", "grunge_fine
             "dust", "halo", "edge_wear", "wear_lighten", "scratches")                 # the colour chain, exact in the twin
 SPSA = ("var_scale", "scale_fine", "scale_med", "scale_large", "edge_width", "dust_distance", "scratch_scale",
         "bump_mm", "bump_med", "weight_mm", "gloss_loss", "roughness_base")           # fields and roughness: finite differences
-LIGHT = {"elevation": (4.0, 60.0, 35.0), "rotation": (0.0, 360.0, 315.0), "strength": (0.3, 3.0, 1.0), "bulb": (0.0, 200.0, 25.0)}
+LIGHT = {"elevation": (4.0, 60.0, 35.0), "rotation": (0.0, 360.0, 315.0), "strength": (0.3, 3.0, 1.0), "bulb": (0.0, 200.0, 25.0), "kelvin": (1800.0, 6500.0, 3200.0)}
+
+
+def blackbody_rgb(kelvin):
+    """A blackbody's linear RGB at kelvin, normalised to unit luminance (Tanner Helland's fit, then the sRGB curve
+    undone). The bulb's colour is the artist's warm cast (25 Dec 2026: the reference is a professional's render, not a
+    phone photo; there is no camera white balance to undo, the cast IS the light)."""
+    t = float(np.clip(kelvin, 1000.0, 40000.0)) / 100.0
+    if t <= 66: r = 255.0; g = 99.4708025861 * math.log(t) - 161.1195681661
+    else: r = 329.698727446 * ((t - 60) ** -0.1332047592); g = 288.1221695283 * ((t - 60) ** -0.0755148492)
+    b = 255.0 if t >= 66 else (0.0 if t <= 19 else 138.5177312231 * math.log(t - 10) - 305.0447927307)
+    srgb = np.clip(np.array([r, g, b]) / 255.0, 0.0, 1.0)
+    lin = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
+    return lin / max(float(lin @ LUMW), 1e-6)
 LUMW = np.array([0.2126, 0.7152, 0.0722])
 Q, K = 24, 96                                                                         # 24 quantile blocks of 96 samples
 DOGS, DERIV = (1.0, 2.0, 4.0, 8.0, 16.0), (1.5, 3.0, 6.0, 12.0)
@@ -304,6 +317,7 @@ def main():
     ap.add_argument("--workers", type=int, default=0, help="headless Blender workers evaluating SPSA directions in parallel")
     ap.add_argument("--worker", default="", help=argparse.SUPPRESS)                                 # a worker's spool dir
     ap.add_argument("--leader-pid", type=int, default=0, help=argparse.SUPPRESS)                      # a worker exits when its leader is gone
+    ap.add_argument("--wb-identity", action="store_true", help="no camera white balance: the gains are 1,1,1 (25 Dec 2026: the reference is a professional's render, not a phone photo; its colour cast is the light's, and the light is fitted, the camera is not)")
     ap.add_argument("--warmup", type=int, default=8)                                                   # steps of linear lr ramp after a (re)start
     ap.add_argument("--stage", type=int, default=0)                                                    # 0 colours, 1 + the cosine colour layer, 2 + the roughness texture (the watcher advances it
     ap.add_argument("--freeze-wb", action="store_true", help="the camera stays put with the light (25 Dec 2026): white balance and exposure are solved ONCE on the first frame and held; no gains or exposure response in the gradients")   # when a stage saturates
@@ -580,6 +594,7 @@ def main():
             mat_groups.apply_to_object(bpy, o, f, p, mat_name="MR_%s_%s" % (f, o.name), tex=tex)
         set_sky(sc, elevation=light_p["elevation"], rotation=light_p["rotation"], sun_intensity=1.0, strength=light_p["strength"], disc=True)
         if bulb is not None:
+            if "kelvin" in light_p: bulb_tint[...] = blackbody_rgb(light_p["kelvin"])
             bulb.data.energy = light_p["bulb"]; bulb.data.color = tuple(float(c) for c in bulb_tint)
 
     bulb_part = [None]                                                # the bulb's own frame: the white balance anchors on the sky-lit whites
@@ -636,13 +651,14 @@ def main():
     def loss_of(lin, want_grad):
         """The reference loss on a rendered frame (scene linear): white balance and exposure solved, the display
         image's bands against the photo's. Returns loss, per region, dL/d(linear frame), ev, wb."""
-        if a.freeze_wb and FROZEN["wb"] is not None:
+        if a.freeze_wb and FROZEN["wb"] is not None and FROZEN["ev"] is not None:
             wb = FROZEN["wb"]; ev = FROZEN["ev"]
         else:
-            _, wb = white_balance(lin); ev = exposure(lin * wb[None, None, :])
+            wb = np.ones(3) if a.wb_identity else white_balance(lin)[1]          # --wb-identity: no camera correction (the reference is a render; its cast is the light's)
+            ev = exposure(lin * wb[None, None, :])
             if a.freeze_wb:
                 FROZEN["wb"] = wb; FROZEN["ev"] = ev
-                print("CAMERA frozen: wb %s ev %.4f (solved once on the first frame; held for the run)" % (np.round(wb, 4).tolist(), ev), flush=True)
+                print("CAMERA frozen: wb %s ev %.4f (%s)" % (np.round(wb, 4).tolist(), ev, "identity, no white balance; exposure solved once on the first frame" if a.wb_identity else "solved once on the first frame; held for the run"), flush=True)
         if net is not None:
             L, per, disp, glin, val = net.loss(lin, wb, ev, want_grad)
             return L, per, glin, ev, wb, disp, val
@@ -988,6 +1004,11 @@ def main():
             t_direct, t_wb, t_ev = float(np.sum(glin * bulb_part[0])), float(np.sum(dL_dg * sh_c)), dL_dev * sh_ev
             grad[("l", "bulb")] = (t_direct - t_wb - t_ev) / max(light_p["bulb"], 1e-3)
             gl_terms["bulb"] = [round(t_direct, 3), round(t_wb, 3), round(t_ev, 3), [round(float(x), 3) for x in sh_c], round(sh_ev, 3)]
+            if "kelvin" in light_p:                                              # the bulb's colour: its frame scales per channel with the tint, so the chain rule is exact
+                tint_ = np.array(bulb_tint, float); dk_ = 10.0
+                dtint_ = (blackbody_rgb(light_p["kelvin"] + dk_) - blackbody_rgb(light_p["kelvin"] - dk_)) / (2 * dk_)
+                grad[("l", "kelvin")] = float(np.sum(glin * bulb_part[0] / np.maximum(tint_, 1e-6) * dtint_))
+                gl_terms["kelvin"] = round(grad[("l", "kelvin")], 3)
         if sky_part is not None:
             sh_c, sh_ev = wb_response(sky_part, is_sky=True)
             t_direct, t_wb, t_ev = float(np.sum(glin * sky_part)), float(np.sum(dL_dg * sh_c)), dL_dev * sh_ev
