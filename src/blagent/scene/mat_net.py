@@ -720,8 +720,8 @@ def main():
                 theta[k] = x_
         print("RESUMED from", a.resume, "loss", json.load(open(a.resume))["loss"])
     for n_, hsv in PIN.items():                                                 # the colour script's pins: the start state, whatever the resume held
-        for k, val in zip(("hue", "sat", "value"), hsv):
-            if val is not None and ("c", n_, k) in theta: theta[("c", n_, k)] = float(np.clip(val, 0.0, 1.0))
+        for k, pval in zip(("hue", "sat", "value"), hsv):
+            if pval is not None and ("c", n_, k) in theta: theta[("c", n_, k)] = float(np.clip(pval, 0.0, 1.0))
     if a.tex_probe:                                                     # the layer's twin check needs the layer visible: random coefficients at step 0
         rng_p = np.random.default_rng(7)
         for k in list(theta):
@@ -1039,19 +1039,19 @@ def main():
             # object. Adam then polishes the distribution shape; the colours no longer spend thirty steps finding their means.
             g_x = np.array(wb, float) * (2.0 ** ev); solved = {}
             for rr in regions:
-                n_ = rr["obj"].name
+                oname = rr["obj"].name
                 msub = idx_arr == rr["ridx"]; ysub, xsub = np.nonzero(msub)
-                if n_ in PIN or len(ysub) < 16 or fam_of[n_] in ("metal", "glass"): continue   # a metal's look is its reflection and glass its transmission: no diffuse mean to match (dry run 25 Dec: roof 5 -> 12, jars 13 -> 23)
-                fobj = fam_of[n_]; pfam = params[fobj]
-                Fd = {kk: arr[ysub, xsub] for kk, arr in feats.items()}
-                Ac0 = P_["GlossCol"] if fobj == "metal" else P_["DiffCol"]; Dm = P_["GlossDir"] if fobj == "metal" else Dmap_all
-                S_ = lin[ysub, xsub] - Ac0[ysub, xsub] * Dm[ysub, xsub]
+                if oname in PIN or len(ysub) < 16 or fam_of[oname] in ("metal", "glass"): continue   # a metal's look is its reflection and glass its transmission: no diffuse mean to match (dry run 25 Dec: roof 5 -> 12, jars 13 -> 23)
+                fobj = fam_of[oname]; pfam = params[fobj]
+                Fdf = {kk: arr[ysub, xsub] for kk, arr in feats.items()}
+                Ac0 = P_["GlossCol"] if fobj == "metal" else P_["DiffCol"]; Df = P_["GlossDir"] if fobj == "metal" else Dmap_all
+                S_ = lin[ysub, xsub] - Ac0[ysub, xsub] * Df[ysub, xsub]
                 def term(h, s, v):
-                    d = (((twin(pfam, h, s, v, Fd).v * Dm[ysub, xsub] + S_) * g_x[None, :]).mean(0) - rr["p_mean"]) / rr["p_mscale"]
+                    d = (((twin(pfam, h, s, v, Fdf).v * Df[ysub, xsub] + S_) * g_x[None, :]).mean(0) - rr["p_mean"]) / rr["p_mscale"]
                     return float((d * d).sum())
-                h0, s0, v0 = [theta[("c", n_, k)] for k in ("hue", "sat", "value")]; vlo, vhi = rng_of(("c", n_, "value")); term0 = term(h0, s0, v0)
+                h0, s0, v0 = [theta[("c", oname, ck)] for ck in ("hue", "sat", "value")]; vlo, vhi = rng_of(("c", oname, "value")); term0 = term(h0, s0, v0)
                 bsol = (term0, h0, s0, v0)
-                for _ in range(3):
+                for rnd in range(3):
                     improved = False
                     for k_i, tries in ((0, (-0.08, -0.03, 0.03, 0.08)), (1, (-0.3, -0.12, 0.12, 0.3)), (2, (0.6, 0.8, 1.25, 1.6))):
                         for d_ in tries:
@@ -1063,9 +1063,9 @@ def main():
                             if t_ < bsol[0] - 1e-9: bsol = (t_, cand[0], cand[1], cand[2]); improved = True
                     if not improved: break
                 if bsol[0] < term0 - 1e-6:
-                    for k, cv in zip(("hue", "sat", "value"), bsol[1:]):
-                        ckey = ("c", n_, k); theta[ckey] = float(cv); grad[ckey] = 0.0; m_ad[ckey] = 0.0; v_ad[ckey] = 0.0
-                    solved[n_] = (round(term0, 2), round(bsol[0], 2), [round(x, 3) for x in bsol[1:]])
+                    for ck, cv in zip(("hue", "sat", "value"), bsol[1:]):
+                        ckey = ("c", oname, ck); theta[ckey] = float(cv); grad[ckey] = 0.0; m_ad[ckey] = 0.0; v_ad[ckey] = 0.0
+                    solved[oname] = (round(term0, 2), round(bsol[0], 2), [round(x, 3) for x in bsol[1:]])
             if solved:
                 write_back(theta); apply_all()
                 print("INIT MEANS: %d objects, mean term before -> after, hsv: %s" % (len(solved), solved), flush=True)
