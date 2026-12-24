@@ -1,0 +1,949 @@
+"""mat_net: the fit as a network (docs/research/MATERIAL_PHYSICS_2026-12-24.md, section 10).
+
+The slider vector is the input layer, the node graph the hidden layers (noise fields are fixed random features, ramps
+are piecewise-linear activations with their knots, mixes are gated sums), the BSDF maps A(x) and R(x) the output
+layer, the renderer a fixed operator. The loss is on the reference photo only. Runs inside Blender (bpy in the
+sketch-bpy venv), on the CPU: the GPU is Chintak's.
+
+Per iteration: write theta into the sockets, render with Cycles' light passes, read the graph's fields back from four
+feature renders, backprop through the numpy twin (forward mode), take the renderer's Jacobian from the passes
+(I = A . D + S, so dI/dA = D), finite-difference the rest (roughness, field scales, the light) by SPSA, Adam, clip.
+"""
+from __future__ import annotations
+
+import argparse
+import colorsys
+import json
+import math
+import os
+import time
+
+import numpy as np
+import OpenEXR
+from PIL import Image
+from scipy.ndimage import gaussian_filter
+
+import bpy
+from blagent.scene import mat_groups, mat_metrics, mat_render
+from blagent.scene.mat_scene_tune import REGION_OBJECT, WHITE_REGIONS, linear_to_srgb, set_sky, srgb_to_linear
+try:
+    import torch
+    from blagent.scene import mat_net_torch as mnt
+except ImportError:                                                               # the card's half is optional
+    torch = None
+
+# The class comes from the object's name, never from a material name (owner, 25 Dec 2026: the fit starts from the
+# reference, not from the earlier casual material authoring). First match wins.
+NAME_RULES = [
+    ("roof_sheet", "metal"), ("ibeam", "metal"), ("cleat", "metal"), ("room_beam", "metal"), ("pipes_run", "metal"), ("_bail", "metal"),
+    ("socket", "metal"), ("coil", "metal"), ("_lid", "metal"),
+    ("bottle_", "glass"), ("jar_tall_body", "glass"), ("jar_wide_body", "glass"), ("bulb_bulb", "glass"),
+    ("broom_band", "rubber"), ("hose_hose", "rubber"), ("hose_nozzle_collar", "rubber"),
+    ("broom_bristles", "cloth"), ("RAG_", "cloth"), ("papers_stack", "cloth"),
+    ("clip_half", "wood"), ("door_frame", "wood"), ("lower_door", "wood"), ("yellow_door", "wood"), ("niche_frame", "wood"),
+    ("rack", "wood"), ("shelf", "wood"), ("slat", "wood"), ("window_frame", "wood"), ("stool_top", "wood"), ("table_top", "wood"), ("broom_handle", "wood"),
+    ("niche_tiles", "tile"), ("tile_", "tile"),
+    ("bricks_", "concrete"), ("rubble_", "concrete"), ("room_", "concrete"),
+]
+ANALYTIC = ("weight_m", "weight_cm", "fade", "var_amount", "grime", "grunge_fine", "grunge_med", "grunge_large",
+            "dust", "halo", "edge_wear", "wear_lighten", "scratches")                 # the colour chain, exact in the twin
+SPSA = ("var_scale", "scale_fine", "scale_med", "scale_large", "edge_width", "dust_distance", "scratch_scale",
+        "bump_mm", "bump_med", "weight_mm", "gloss_loss", "roughness_base")           # fields and roughness: finite differences
+LIGHT = {"elevation": (4.0, 60.0, 35.0), "rotation": (0.0, 360.0, 315.0), "strength": (0.3, 3.0, 1.0), "bulb": (0.0, 200.0, 25.0)}
+LUMW = np.array([0.2126, 0.7152, 0.0722])
+Q, K = 24, 96                                                                         # 24 quantile blocks of 96 samples
+DOGS, DERIV = (1.0, 2.0, 4.0, 8.0, 16.0), (1.5, 3.0, 6.0, 12.0)
+CHUNK = 16000                                                                         # pixels per twin pass (memory)
+
+
+def family_of_name(name):
+    for key, fam in NAME_RULES:
+        if key in name:
+            return fam
+    return "plastic_drum"
+
+
+def diffuse_twin(mat, name):
+    """A copy of the material whose Principled is swapped for a pure Diffuse BSDF fed by the same colour chain:
+    its render divided by its Diffuse Color pass is the diffuse light D per pixel (direct and indirect, the room's
+    real colour bleeding included). Links must stay inside one node tree, so the material is copied, not rebuilt."""
+    old = bpy.data.materials.get(name)
+    if old is not None:
+        bpy.data.materials.remove(old)
+    tw = mat.copy(); tw.name = name; nt = tw.node_tree
+    bs = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bs is not None:
+        src = bs.inputs["Base Color"].links[0].from_socket if bs.inputs["Base Color"].links else None
+        col = tuple(bs.inputs["Base Color"].default_value)
+        out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None) or next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+        for l in list(out.inputs["Surface"].links):
+            nt.links.remove(l)
+        nt.nodes.remove(bs)
+        dif = nt.nodes.new("ShaderNodeBsdfDiffuse"); dif.inputs["Roughness"].default_value = 0.0
+        if src is not None:
+            nt.links.new(src, dif.inputs["Color"])
+        else:
+            dif.inputs["Color"].default_value = col
+        nt.links.new(dif.outputs[0], out.inputs["Surface"])
+    return tw
+
+
+# ---------------------------------------------------------------- the loss: distributions, not pixels
+def bands_of(disp):
+    """Linear features of a display image: the three channels, luminance, centre-surround at five scales, four
+    orientations of the derivative at four scales (GramStatTexNet 2026: pyramid statistics, no network)."""
+    L = disp @ LUMW
+    out = {"R": disp[..., 0], "G": disp[..., 1], "B": disp[..., 2], "L": L}
+    for s in DOGS:
+        out["dog%g" % s] = gaussian_filter(L, s, mode="wrap") - gaussian_filter(L, 2 * s, mode="wrap")
+    for s in DERIV:
+        gx = gaussian_filter(L, s, order=(0, 1), mode="wrap"); gy = gaussian_filter(L, s, order=(1, 0), mode="wrap")
+        out["dx%g" % s], out["dy%g" % s] = gx, gy
+        out["d45_%g" % s], out["d135_%g" % s] = (gx + gy) / math.sqrt(2), (gx - gy) / math.sqrt(2)
+    return out
+
+
+def _G(w, s, order=(0, 0)):
+    return gaussian_filter(w, s, order=order, mode="wrap")
+
+
+def adjoint(name, w):
+    """d(band)/d(display image) transposed: the same filters, mirrored (wrap boundaries: an exact adjoint)."""
+    if name in ("R", "G", "B"):
+        g = np.zeros(w.shape + (3,)); g[..., "RGB".index(name)] = w; return g
+    if name == "L":
+        return w[..., None] * LUMW
+    if name.startswith("dog"):
+        s = float(name[3:]); return (_G(w, s) - _G(w, 2 * s))[..., None] * LUMW
+    kind = "dx" if name.startswith("dx") else "dy" if name.startswith("dy") else "d45_" if name.startswith("d45") else "d135_"
+    s = float(name[len(kind):])
+    gx, gy = _G(w, s, (0, 1)), _G(w, s, (1, 0))
+    a = {"dx": -gx, "dy": -gy, "d45_": -(gx + gy) / math.sqrt(2), "d135_": -(gx - gy) / math.sqrt(2)}[kind]
+    return a[..., None] * LUMW
+
+
+def sw_blocks(rv, q_ref, scale):
+    """The sliced Wasserstein distance in one slice: the sorted samples' block means against the reference's (Heitz
+    et al. 2021, the slices here being the bands). Returns the loss and the per-sample weight, in rv's own order."""
+    n = Q * K
+    idx = np.argsort(rv)
+    q = rv[idx].reshape(Q, K).mean(1)
+    diff = q - q_ref
+    w = np.empty(n); w[idx] = np.repeat(2 * diff / (Q * K * scale ** 2), K)
+    return float(np.mean(diff ** 2) / scale ** 2), w
+
+
+# ---------------------------------------------------------------- the twin: forward mode through the layers
+def _red(g, shape):
+    g = np.asarray(g, float)
+    while g.ndim > len(shape):
+        g = g.sum(0)
+    for i, s in enumerate(shape):
+        if s == 1 and g.shape[i] != 1:
+            g = g.sum(i, keepdims=True)
+    return g
+
+
+class D:
+    """A value and its partials: dict name -> array of the value's shape."""
+    def __init__(self, v, d=None):
+        self.v = np.asarray(v, float); self.d = d or {}
+
+
+def const(v):
+    return D(v)
+
+
+def _bc(x, shape):
+    return np.broadcast_to(x, shape)
+
+
+def dadd(a, b):
+    shape = np.broadcast_shapes(a.v.shape, b.v.shape); d = {}
+    for k in set(a.d) | set(b.d):
+        g = 0.0
+        if k in a.d: g = g + _bc(a.d[k], shape)
+        if k in b.d: g = g + _bc(b.d[k], shape)
+        d[k] = g
+    return D(a.v + b.v, d)
+
+
+def dneg(a):
+    return D(-a.v, {k: -v for k, v in a.d.items()})
+
+
+def dsub(a, b):
+    return dadd(a, dneg(b))
+
+
+def dmul(a, b):
+    shape = np.broadcast_shapes(a.v.shape, b.v.shape); d = {}
+    for k in set(a.d) | set(b.d):
+        g = 0.0
+        if k in a.d: g = g + _bc(a.d[k] * b.v, shape)
+        if k in b.d: g = g + _bc(b.d[k] * a.v, shape)
+        d[k] = g
+    return D(a.v * b.v, d)
+
+
+def dlerp(a, b, f):
+    """a * (1 - f) + b * f, f clamped to [0, 1] as the Mix node clamps it."""
+    shape = np.broadcast_shapes(a.v.shape, b.v.shape, f.v.shape)
+    fc = D(np.clip(f.v, 0, 1), {k: _bc(v * ((f.v > 0) & (f.v < 1)), shape) for k, v in f.d.items()})
+    return dadd(dmul(a, dsub(const(np.ones(shape)), fc)), dmul(b, fc))
+
+
+def _dminmax(a, b, is_min):
+    shape = np.broadcast_shapes(a.v.shape, b.v.shape)
+    m = _bc(a.v <= b.v, shape) if is_min else _bc(a.v >= b.v, shape)
+    d = {}
+    for k in set(a.d) | set(b.d):
+        g = 0.0
+        if k in a.d: g = g + _bc(a.d[k] * m, shape)
+        if k in b.d: g = g + _bc(b.d[k] * ~m, shape)
+        d[k] = g
+    return D(np.minimum(a.v, b.v) if is_min else np.maximum(a.v, b.v), d)
+
+
+def dmin(a, b):
+    return _dminmax(a, b, True)
+
+
+def dmax(a, b):
+    return _dminmax(a, b, False)
+
+
+def doverlay(a, b):
+    """Blender's OVERLAY per channel: 2ab below 0.5, 1 - 2(1-a)(1-b) above."""
+    shape = np.broadcast_shapes(a.v.shape, b.v.shape)
+    lo = _bc(a.v < 0.5, shape)
+    v = np.where(lo, 2 * a.v * b.v, 1 - 2 * (1 - a.v) * (1 - b.v))
+    da = np.where(lo, 2 * b.v, 2 * (1 - b.v)); db = np.where(lo, 2 * a.v, 2 * (1 - a.v))
+    d = {}
+    for k in set(a.d) | set(b.d):
+        g = 0.0
+        if k in a.d: g = g + _bc(a.d[k] * da, shape)
+        if k in b.d: g = g + _bc(b.d[k] * db, shape)
+        d[k] = g
+    return D(v, d)
+
+
+def ramp(x, p0, p1):
+    return np.clip((x - p0) / (p1 - p0), 0.0, 1.0)
+
+
+def ramp3(x, stops):
+    """A colour ramp with stops [(pos, colour)]: constant outside, linear between."""
+    v = np.zeros(x.shape + (3,))
+    xs = np.clip(x, stops[0][0], stops[-1][0])
+    for (pa, ca), (pb, cb) in zip(stops[:-1], stops[1:]):
+        t = np.clip((xs - pa) / (pb - pa), 0, 1)[..., None]
+        v = np.where(((xs >= pa) & (xs <= pb))[..., None], np.array(ca) * (1 - t) + np.array(cb) * t, v)
+    v = np.where((x < stops[0][0])[..., None], np.array(stops[0][1]), v)
+    return np.where((x > stops[-1][0])[..., None], np.array(stops[-1][1]), v)
+
+
+def twin(p, h, s, v, Fd):
+    """The v2 colour chain in numpy on the fields Fd (dict name -> (P,) arrays read back from Blender), with
+    forward-mode partials w.r.t. the analytic sliders and the object's own hue, sat and value."""
+    P = Fd["nm"].shape[0]
+    one = np.ones((P, 1))
+    eps = 1e-4
+    vv = min(max(v, 0.0), 1.0)                                                   # the material clips v (mat_groups._rgb): so does the twin
+    base = np.array(colorsys.hsv_to_rgb(h % 1.0, s, vv))
+
+    def hsv_at(hh, ss, vv_):
+        return np.array(colorsys.hsv_to_rgb(hh % 1.0, float(np.clip(ss, 0, 1)), float(np.clip(vv_, 0, 1))))
+    dbase = {"hue": (hsv_at(h + eps, s, v) - hsv_at(h - eps, s, v)) / (2 * eps),
+             "sat": (hsv_at(h, s + eps, v) - hsv_at(h, s - eps, v)) / (2 * eps) if 0 < s < 1 else np.zeros(3),
+             "value": (hsv_at(h, s, v + eps) - hsv_at(h, s, v - eps)) / (2 * eps)}
+    B = D(np.broadcast_to(base, (P, 3)).copy(), {k: np.broadcast_to(g, (P, 3)).astype(float) for k, g in dbase.items()})
+
+    def S(name):
+        return D(one * p[name], {name: one * 1.0})                                  # a family slider with its unit partial
+    dark = dmul(B, const(0.72)); light = dmin(dmul(B, const(1.12)), const(1.0))
+    facm_raw = dmul(const(Fd["nm"][:, None]), S("weight_m"))
+    c1 = dlerp(dark, light, facm_raw)
+    fv = dmul(const(ramp(Fd["nv"], 0.4, 0.6)[:, None]), S("var_amount"))
+    lum = np.sum(c1.v * LUMW, 1, keepdims=True)
+    dlum = {k: np.sum(g * LUMW, 1, keepdims=True) for k, g in c1.d.items()}
+    cv = dlerp(c1, dmul(dlerp(c1, D(lum, dlum), const(0.5)), const(0.85)), fv)
+    facc_raw = dmul(const(Fd["nc"][:, None]), S("weight_cm"))
+    c2 = dlerp(cv, dadd(dmul(B, const(0.6)), const(0.3)), dmul(facc_raw, S("fade")))
+    rf, rm, rl = (ramp(Fd[k], a_, b_)[:, None] for k, a_, b_ in (("ngf", 0.45, 0.75), ("ngm", 0.45, 0.75), ("ngl", 0.4, 0.7)))
+    g_ = p["grime"]; grime_col = np.array([0.25 + 0.45 * (1 - g_), 0.22 + 0.42 * (1 - g_), 0.19 + 0.40 * (1 - g_)])
+    grunge = dmin(dadd(dadd(dmul(const(rf), S("grunge_fine")), dmul(const(rm), S("grunge_med"))), dmul(const(rl), S("grunge_large"))), const(1.0))
+    cg = dlerp(c2, dmul(c2, const(grime_col)), grunge)
+    nz = np.maximum(Fd["nz"], 0)[:, None]
+    c4 = dlerp(cg, const((0.5, 0.48, 0.45)), dmul(dmul(const(nz), facm_raw), S("dust")))
+    invao = (1.0 - Fd["ao"])[:, None]
+    cd = dlerp(c4, doverlay(c4, const(ramp3(1 - Fd["ao"], [(0.25, (0.55, 0.42, 0.30)), (0.6, (0.45, 0.50, 0.62)), (0.7, (1.0, 1.0, 1.0))]))),
+               dmul(const(invao), S("dust")))
+    aor = ramp(Fd["ao"], 0.5, 0.9)
+    wear = dmul(const((Fd["em"] * aor)[:, None]), S("edge_wear"))
+    halo = dmul(const((Fd["hm"] * aor)[:, None]), S("halo"))
+    ch = dlerp(cd, dmin(cd, const((0.12, 0.08, 0.06))), halo)
+    wl = dmin(dadd(dmul(B, dadd(const(1.0), S("wear_lighten"))), dmul(const(0.05), S("wear_lighten"))), const(1.0))
+    cw = dlerp(ch, dmax(ch, wl), wear)
+    scr = dmul(const((ramp(Fd["ns"], 0.47, 0.53) * ramp(Fd["nc"] * p["weight_cm"], 0.4, 0.6))[:, None]), S("scratches"))
+    scol = dmin(dadd(dmul(B, const(1.5)), const(0.1)), const(1.0))
+    return dlerp(cw, dmax(cw, scol), scr)
+
+
+# ---------------------------------------------------------------- Blender harness
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base", required=True); ap.add_argument("--blend", required=True, help="the file to write the fitted scene to")
+    ap.add_argument("--photo", required=True); ap.add_argument("--masks", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--camera", default="Camera.001"); ap.add_argument("--iters", type=int, default=60)
+    ap.add_argument("--samples", type=int, default=32); ap.add_argument("--spsa-samples", type=int, default=16)
+    ap.add_argument("--lr", type=float, default=0.02); ap.add_argument("--c", type=float, default=0.03, help="SPSA perturbation, normalised units")
+    ap.add_argument("--no-spsa", action="store_true"); ap.add_argument("--no-torch", action="store_true")
+    ap.add_argument("--freeze-light", action="store_true", help="the light is close enough (owner, 25 Dec 2026): no light gradients, no sun probes, no bulb-tint chase; only the materials move")
+    ap.add_argument("--resume", default="", help="best_theta.json from an earlier run: continue from it")
+    ap.add_argument("--workers", type=int, default=0, help="headless Blender workers evaluating SPSA directions in parallel")
+    ap.add_argument("--worker", default="", help=argparse.SUPPRESS)                                 # a worker's spool dir
+    ap.add_argument("--leader-pid", type=int, default=0, help=argparse.SUPPRESS)                      # a worker exits when its leader is gone
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    bpy.ops.wm.open_mainfile(filepath=a.base)
+    sc = bpy.context.scene
+    sc.camera = bpy.data.objects[a.camera]
+    mat_render.gpu_setup(bpy, sc, samples=a.samples)
+    sc.cycles.device = "GPU"; sc.render.threads_mode = "FIXED"; sc.render.threads = 8   # the card is free (25 Dec 2026)
+    sc.cycles.seed = 11; sc.cycles.use_animated_seed = False                            # common random numbers: the SPSA pair shares its noise
+    sc.render.use_persistent_data = True                                              # the geometry stays on the card between renders
+    sc.cycles.use_denoising = True
+    sc.render.use_sequencer = False; sc.render.film_transparent = False
+    sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"; sc.view_settings.exposure = 0.0
+    photo = Image.open(a.photo).convert("RGB"); W, H = photo.size
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+    sc.frame_set(1)
+    sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_depth = "16"; sc.render.image_settings.color_mode = "RGB"
+    meshes = [o for o in sc.objects if o.type == "MESH" and o.data is not None]
+    for o in meshes:                                                # collision shells never render in the judge
+        if o.name.startswith("SHELL_") or any(c.name == "Collision" for c in o.users_collection):
+            o.hide_render = True
+    meshes = [o for o in meshes if not o.hide_render]
+    idx = {o.name: i + 1 for i, o in enumerate(meshes)}
+    bulb = next((o for o in sc.objects if o.type == "LIGHT" and o.data.type == "POINT" and o.name == "Point"), None)
+    light_p = {k: v[2] for k, v in LIGHT.items()}
+    bulb_tint = np.ones(3)                                       # the bulb's colour, learned from the white balance the whites demand
+
+    def load_linear(path):
+        im = bpy.data.images.load(path, check_existing=False)
+        arr = np.array(im.pixels[:], dtype=np.float32).reshape(im.size[1], im.size[0], 4)[::-1, :, :3]
+        bpy.data.images.remove(im)
+        return np.clip(arr, 0.0, None).astype(float)
+
+    def render_exr(tag, samples):
+        sc.cycles.samples = samples
+        path = os.path.join(a.out, tag + ".exr"); sc.render.filepath = path
+        t = time.time(); bpy.ops.render.render(write_still=True)
+        return load_linear(path), time.time() - t
+
+    # ---- passes through the compositor: albedo maps for the renderer's Jacobian (I = A . D + S). Blender 5 exposes
+    # no indirect pass, so the shading D comes from a second render whose materials close into a pure Diffuse BSDF
+    # with the same colour chain: Combined / Diffuse Color there is the diffuse light, real colour bleeding included.
+    vl = sc.view_layers[0]
+    PASS_UI = {"DiffCol": "Diffuse Color", "GlossCol": "Glossy Color", "GlossDir": "Glossy Direct", "Image": "Image"}
+    if a.worker:                                                                      # a worker renders bare frames only
+        pass_file = read_passes = None; PASS = ()
+        sc.render.use_compositing = False
+    else:
+      for pnm in ("diffuse_color", "glossy_color", "glossy_direct"):
+        setattr(vl, "use_pass_" + pnm, True)
+      PASS = tuple(PASS_UI)
+      if hasattr(sc, "compositing_node_group"):                                  # Blender 5: the compositor is a node group
+        nt = bpy.data.node_groups.new("MRNET_COMP", "CompositorNodeTree"); sc.compositing_node_group = nt
+      else:
+        sc.use_nodes = True; nt = sc.node_tree; nt.nodes.clear()
+      rl = nt.nodes.new("CompositorNodeRLayers"); fo = nt.nodes.new("CompositorNodeOutputFile")
+      pass_dir = os.path.join(a.out, "passes"); os.makedirs(pass_dir, exist_ok=True)
+      if hasattr(fo, "base_path"):                                               # 4.x
+        fo.base_path = pass_dir
+        while len(fo.file_slots) < len(PASS):
+            fo.file_slots.new("x")
+        for i, n in enumerate(PASS):
+            fo.file_slots[i].path = n; nt.links.new(rl.outputs[PASS_UI[n]], fo.inputs[i])
+        fo.file_format = "OPEN_EXR"; fo.format.color_depth = "16"; fo.format.color_mode = "RGB"
+      else:                                                                      # 5.x: one file per item, each with its own format
+        fo.directory = pass_dir + "/"; fo.file_name = "p"
+        for n in PASS:
+            item = fo.file_output_items.new("RGBA", name=n); item.save_as_render = False
+            item.override_node_format = True; item.format.file_format = "OPEN_EXR"; item.format.color_depth = "16"; item.format.color_mode = "RGB"
+            nt.links.new(rl.outputs[PASS_UI[n]], [i for i in fo.inputs if i.name == n][0])
+      if hasattr(bpy.types, "CompositorNodeComposite"):
+        comp = nt.nodes.new("CompositorNodeComposite"); nt.links.new(rl.outputs["Image"], comp.inputs["Image"])
+      else:
+        nt.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+        gout = nt.nodes.new("NodeGroupOutput"); nt.links.new(rl.outputs["Image"], gout.inputs[0])
+      sc.render.use_compositing = True
+
+      def pass_file(name):
+        cands = sorted((os.path.join(pass_dir, f) for f in os.listdir(pass_dir) if f.endswith(".exr")), key=os.path.getmtime)
+        return cands[-1]
+
+      _pass_cache = {}
+      orient_checked = []
+
+      def read_passes():
+        """Blender 5 writes the File Output node as one multilayer EXR, one part per item, which Blender's own image
+        loader reads as empty; OpenEXR reads it. Returns name -> (H, W, 3) in the render's row order (bottom row first,
+        as bpy.pixels), the orientation checked once against the Combined frame. Waits for every part: the compositor
+        flushes the file a moment after the render call returns."""
+        out = {}; path = None
+        for attempt in range(40):
+            path = pass_file("")
+            try:
+                f = OpenEXR.File(path); out = {}
+                for part in f.parts:
+                    for name, ch in part.channels.items():
+                        out[name] = np.array(ch.pixels[..., :3], dtype=float)
+                if all(k in out for k in PASS):
+                    break
+            except Exception as e:                                     # a half-written file
+                out = {}
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("pass file %s never carried %s (has %s)" % (path, PASS, list(out)))
+        if out and not orient_checked:
+            ref = load_linear(os.path.join(a.out, "frame.exr"))
+            a0 = float(np.abs(out["Image"] - ref).mean()); a1 = float(np.abs(out["Image"][::-1] - ref).mean())
+            orient_checked.append(a1 < a0)
+            print("PASS orientation: flip =", orient_checked[0])
+        flip = orient_checked[0] if orient_checked else True
+        return {k: (v[::-1] if flip else v) for k, v in out.items()}
+
+    lights_hidden = [(o, o.hide_render) for o in sc.objects if o.type == "LIGHT"]
+    wnodes = [(n, n.inputs["Strength"].default_value) for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"] if sc.world and sc.world.use_nodes else []
+
+    def with_lights_off(fn):
+        for o, _ in lights_hidden: o.hide_render = True
+        for n, _ in wnodes: n.inputs["Strength"].default_value = 0.0
+        sc.render.use_compositing = False
+        try:
+            return fn()
+        finally:
+            for o, hr in lights_hidden: o.hide_render = hr
+            for n, v_ in wnodes: n.inputs["Strength"].default_value = v_
+            sc.render.use_compositing = True
+
+    def swap_materials(mats_of):
+        saved = [(o, [s.material for s in o.material_slots]) for o in meshes]
+        for o in meshes:
+            for s in o.material_slots:
+                s.material = mats_of(o)
+        return saved
+
+    def restore(saved):
+        for o, mats in saved:
+            for s, m in zip(o.material_slots, mats): s.material = m
+
+    # ---- index render (once)
+    def idx_mat(o):
+        m = bpy.data.materials.new("IDX_%d" % idx[o.name]); m.use_nodes = True; nt2 = m.node_tree
+        for n in list(nt2.nodes): nt2.nodes.remove(n)
+        em = nt2.nodes.new("ShaderNodeEmission"); outn = nt2.nodes.new("ShaderNodeOutputMaterial")
+        v_ = idx[o.name] / 255.0; em.inputs["Color"].default_value = (v_, v_, v_, 1.0); nt2.links.new(em.outputs[0], outn.inputs[0])
+        return m
+    saved = swap_materials(idx_mat)
+    sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB"
+    sc.cycles.samples = 1; sc.render.filepath = os.path.join(a.out, "index.png")
+    with_lights_off(lambda: bpy.ops.render.render(write_still=True))
+    restore(saved)
+    sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_depth = "16"; sc.render.image_settings.color_mode = "RGB"
+    idimg = np.asarray(Image.open(os.path.join(a.out, "index.png")).convert("RGB")).astype(float) / 255.0
+    idx_arr = np.rint(srgb_to_linear(idimg[..., 0]) * 255.0).astype(int)
+    pix_of = {o.name: np.argwhere(idx_arr == idx[o.name]) for o in meshes}   # fixed geometry: computed once
+
+    # ---- regions, families, theta (from the reference and the class priors only)
+    pa = np.asarray(photo); pa_lin = srgb_to_linear(pa.astype(float) / 255.0)
+    regions = []
+    for rname, prefix in REGION_OBJECT.items():
+        mp = os.path.join(a.masks, rname.replace(" ", "_") + ".png")
+        cands = [o for o in meshes if o.name.startswith(prefix)]
+        if not os.path.exists(mp) or not cands:
+            continue
+        ob = max(cands, key=lambda o: int((idx_arr == idx[o.name]).sum()))
+        m = np.asarray(Image.open(mp).convert("L")) > 127
+        if m.shape != (H, W):
+            m = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize((W, H), Image.NEAREST)) > 127
+        if m.sum() < 40 or int((idx_arr == idx[ob.name]).sum()) < 40:
+            continue
+        regions.append({"name": rname, "obj": ob, "pmask": m, "ridx": idx[ob.name]})
+    fam_of = {o.name: family_of_name(o.name) for o in meshes}
+    colour_of = {}
+    for o in meshes:                                               # first the objects the photo shows directly
+        r = next((r for r in regions if r["obj"] == o), None)
+        if r is not None:
+            h, s, v = mat_metrics.hsv_median(Image.fromarray(pa[r["pmask"]][None, :]))
+            colour_of[o.name] = [float(h), float(s), float(v)]
+    for o in meshes:                                               # then the rest: the class's measured colour
+        if o.name in colour_of:
+            continue
+        rs = [q for q in regions if fam_of[q["obj"].name] == fam_of[o.name] and q["obj"].name in colour_of]
+        if rs:
+            hs = np.array([colour_of[q["obj"].name] for q in rs]); ws = np.array([q["pmask"].sum() for q in rs], float); ws /= ws.sum()
+            h = float(np.angle(np.mean(ws * np.exp(2j * np.pi * hs[:, 0]))) / (2 * np.pi)) % 1.0; s = float(ws @ hs[:, 1]); v = float(ws @ hs[:, 2])
+        else:
+            h, s, v = 0.0, 0.0, 0.5
+        colour_of[o.name] = [h, s, v]
+    fams = sorted(set(fam_of.values()))
+    params = {f: mat_groups.start(f) for f in fams}
+    rngs = {f: mat_groups.ranges(f) for f in fams}
+    print("REGIONS", [(r["name"], r["obj"].name, fam_of[r["obj"].name]) for r in regions])
+    print("FAMILIES", {f: sum(1 for o in meshes if fam_of[o.name] == f) for f in fams})
+
+    def apply_all():
+        for o in meshes:
+            f = fam_of[o.name]; p = dict(params[f]); h, s, v = colour_of[o.name]
+            lo, hi = rngs[f]["value"]; p["hue"], p["sat"], p["value"] = h, float(np.clip(s, 0, 1)), float(np.clip(v, lo, hi))
+            mat_groups.apply_to_object(bpy, o, f, p, mat_name="MR_%s_%s" % (f, o.name))
+        set_sky(sc, elevation=light_p["elevation"], rotation=light_p["rotation"], sun_intensity=1.0, strength=light_p["strength"], disc=True)
+        if bulb is not None:
+            bulb.data.energy = light_p["bulb"]; bulb.data.color = tuple(float(c) for c in bulb_tint)
+
+    bulb_part = [None]                                                # the bulb's own frame: the white balance anchors on the sky-lit whites
+    def white_balance(lin):
+        """The camera's white balance: per channel the photo's whites over the render's. The bulb's warmth is not the
+        camera's: a white the bulb lights is weighted down by its bulb share, else a brighter bulb drags the global gain
+        and the sky-lit objects go blue (25 Dec 2026, the step-19 walk)."""
+        num = np.zeros(3); den = np.zeros(3); wsum = 0.0
+        for r in regions:
+            if r["name"] not in WHITE_REGIONS: continue
+            m = idx_arr == r["ridx"]
+            w = float(r["pmask"].sum())
+            if bulb_part[0] is not None:
+                share = float(bulb_part[0][m].mean()) / max(float(lin[m].mean()), 1e-6)
+                w *= math.exp(-6.0 * share)
+            num += w * np.median(pa_lin[r["pmask"]], axis=0); den += w * np.median(lin[m], axis=0); wsum += w
+        if wsum == 0: return lin, np.ones(3)
+        gain = np.clip(num / np.maximum(den, 1e-6), 0.2, 5.0)
+        return lin * gain[None, None, :], gain
+
+    def exposure(lin):
+        lr, lph = float(np.median(lin @ LUMW)), float(np.median(pa_lin @ LUMW))
+        return float(np.clip(math.log2(max(lph, 1e-4) / max(lr, 1e-4)), -12, 12))
+
+    # ---- reference descriptors
+    rng = np.random.default_rng(7)
+    pb = bands_of(pa.astype(float) / 255.0)
+    for r in regions:
+        pix = np.argwhere(r["pmask"]); sel = rng.choice(len(pix), Q * K, replace=len(pix) < Q * K); pix = pix[sel]
+        r["p_q"] = {b: np.sort(pb[b][pix[:, 0], pix[:, 1]]).reshape(Q, K).mean(1) for b in pb}
+        r["p_scale"] = {b: float(np.std(pb[b][r["pmask"]]) + (0.02 if b in ("R", "G", "B", "L") else 0.01)) for b in pb}
+        r["p_mean"] = pa_lin[r["pmask"]].mean(0); r["p_mscale"] = pa_lin[r["pmask"]].std(0) + 0.02
+        r["w"] = math.sqrt(float(r["pmask"].sum()))
+    wsum = sum(r["w"] for r in regions)
+    for r in regions: r["w"] /= wsum
+    r_pix = {}
+    r_pix_val = {}
+    for r in regions:
+        pix = pix_of[r["obj"].name]
+        if len(pix):
+            sel = np.random.default_rng(len(pix)).choice(len(pix), Q * K, replace=len(pix) < 2 * Q * K); r_pix[r["name"]] = pix[sel]
+            sel2 = np.random.default_rng(len(pix) + 1).choice(len(pix), Q * K, replace=len(pix) < 2 * Q * K); r_pix_val[r["name"]] = pix[sel2]   # held out
+    net = None
+    if torch is not None and not a.no_torch:
+        dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        nr = [{"name": r["name"], "ys": r_pix[r["name"]][:, 0], "xs": r_pix[r["name"]][:, 1],
+               "ys_val": r_pix_val[r["name"]][:, 0], "xs_val": r_pix_val[r["name"]][:, 1], "p_q": r["p_q"], "p_scale": r["p_scale"],
+               "p_mean": r["p_mean"], "p_mscale": r["p_mscale"], "w": r["w"]} for r in regions if r["name"] in r_pix]
+        net = mnt.Net(dev, nr)
+        metal_ids = torch.as_tensor([idx[o.name] for o in meshes if fam_of[o.name] == "metal"], device=dev)
+        idx_t = torch.as_tensor(idx_arr, device=dev)
+        print("TORCH on", dev)
+
+    def loss_of(lin, want_grad):
+        """The reference loss on a rendered frame (scene linear): white balance and exposure solved, the display
+        image's bands against the photo's. Returns loss, per region, dL/d(linear frame), ev, wb."""
+        if net is not None:
+            _, wb = white_balance(lin); ev = exposure(lin * wb[None, None, :])
+            L, per, disp, glin, val = net.loss(lin, wb, ev, want_grad)
+            return L, per, glin, ev, wb, disp, val
+        lin_wb, wb = white_balance(lin); ev = exposure(lin_wb)
+        x = lin_wb * (2.0 ** ev)
+        disp = np.clip(linear_to_srgb(np.clip(x, 0, None)), 0, 1)
+        rb = bands_of(disp)
+        total = 0.0; per = {}
+        gdisp = np.zeros_like(disp) if want_grad else None
+        glin_mean = np.zeros_like(disp) if want_grad else None
+        for r in regions:
+            if r["name"] not in r_pix: continue
+            pix = r_pix[r["name"]]; ys, xs = pix[:, 0], pix[:, 1]
+            L_r = 0.0
+            for b in rb:
+                l, wgt = sw_blocks(rb[b][ys, xs], r["p_q"][b], r["p_scale"][b]); L_r += l
+                if want_grad:
+                    m = np.zeros(disp.shape[:2]); m[ys, xs] = wgt; gdisp += adjoint(b, m)
+            dmean = x[ys, xs].mean(0) - r["p_mean"]
+            L_r += float(np.sum((dmean / r["p_mscale"]) ** 2))
+            if want_grad:
+                glin_mean[ys, xs] = (2 * dmean / r["p_mscale"] ** 2 / len(ys))[None, :] * (wb * 2.0 ** ev)[None, :]
+            per[r["name"]] = L_r; total += r["w"] * L_r
+        glin = None
+        if want_grad:
+            dsrgb = np.where(x <= 0.0031308, 12.92, 0.4397 * np.maximum(x, 1e-6) ** (-0.5833))
+            glin = gdisp * dsrgb * (wb * 2.0 ** ev)[None, None, :] + glin_mean
+        return total, per, glin, ev, wb, disp, float("nan")
+
+    # ---- theta: family sliders, per-object colours, the light; Adam in normalised units
+    def flat():
+        th = {}
+        for f in fams:
+            for k in params[f]: th[("f", f, k)] = params[f][k]
+        for o in meshes:
+            for i, k in enumerate(("hue", "sat", "value")): th[("c", o.name, k)] = colour_of[o.name][i]
+        for k in light_p: th[("l", k)] = light_p[k]
+        return th
+
+    def rng_of(key):
+        if key[0] == "f": return rngs[key[1]][key[2]]
+        if key[0] == "c": return (rngs[fam_of[key[1]]]["value"] if key[2] == "value" else (0.0, 1.0))
+        return LIGHT[key[1]][:2]
+
+    def write_back(th):
+        for f in fams:
+            for k in params[f]: params[f][k] = th[("f", f, k)]
+        for o in meshes:
+            colour_of[o.name] = [th[("c", o.name, k)] for k in ("hue", "sat", "value")]
+        for k in light_p: light_p[k] = th[("l", k)]
+
+    theta = flat(); m_ad = {k: 0.0 for k in theta}; v_ad = {k: 0.0 for k in theta}
+    if a.resume:
+        saved = json.load(open(a.resume))["theta"]
+        for k in list(theta):
+            key = "|".join(k)
+            if key in saved:
+                lo, hi = rng_of(k); x_ = lo + float(np.clip((saved[key] - lo) / (hi - lo), 0, 1)) * (hi - lo)
+                if x_ >= hi - 1e-9 and k[0] == "c":                              # a colour slider saved on its bound sits in a one-sided-gradient corner: step inside
+                    x_ = lo + 0.97 * (hi - lo)
+                theta[k] = x_
+        print("RESUMED from", a.resume, "loss", json.load(open(a.resume))["loss"])
+    if a.worker:
+        sc.render.threads = 1                                                     # six workers share the leader's eight cores
+        spool = a.worker; os.makedirs(spool, exist_ok=True)
+        log = None
+        open(os.path.join(spool, "ready_%d" % os.getpid()), "w").close()
+        print("WORKER ready", os.getpid(), spool, flush=True)
+        polls = 0
+        while True:
+            polls += 1
+            if a.leader_pid and polls % 40 == 0:                                 # an orphaned worker holds its CUDA context for nothing (25 Dec 2026: VRAM full, GPU idle)
+                try:
+                    os.kill(a.leader_pid, 0)
+                except OSError:
+                    print("WORKER exit: leader %d gone" % a.leader_pid, flush=True); break
+            reqs = sorted(f for f in os.listdir(spool) if f.startswith("req_") and f.endswith(".json") and not os.path.exists(os.path.join(spool, f[:-5] + ".done")))
+            if not reqs:
+                time.sleep(0.05); continue
+            f = reqs[0]
+            try:
+                req = json.load(open(os.path.join(spool, f)))
+            except json.JSONDecodeError:                                         # a request still being written
+                time.sleep(0.05); continue
+            th = dict(theta)
+            for k in list(th):
+                key = "|".join(k)
+                if key in req["theta"]:
+                    th[k] = req["theta"][key]
+            write_back(th); bulb_tint[...] = np.array(req.get("bulb_tint", [1.0, 1.0, 1.0])); apply_all()
+            sc.cycles.samples = int(req.get("samples", a.spsa_samples))
+            sc.render.filepath = os.path.join(spool, "resp_%s.exr" % req["id"])
+            bpy.ops.render.render(write_still=True)
+            H, W = sc.render.resolution_y, sc.render.resolution_x
+            for _ in range(50):                                                  # Blender flushes the file a moment after the call returns
+                try:
+                    if load_linear(sc.render.filepath).shape[:2] == (H, W):
+                        break
+                except Exception:
+                    pass
+                time.sleep(0.2)
+            open(os.path.join(spool, f[:-5] + ".done"), "w").close()
+    if a.workers > 0:
+        # ---- the leader spawns the workers and waits until each has its scene on the card
+        spool = os.path.join(a.out, "spool"); os.makedirs(spool, exist_ok=True)
+        for f in os.listdir(spool): os.remove(os.path.join(spool, f))
+        import subprocess, sys as _sys
+        worker_procs = []
+        for w in range(a.workers):
+            cmd = [_sys.executable, os.path.abspath(__file__), "--base", a.base, "--blend", os.path.join(a.out, "unused.blend"), "--photo", a.photo, "--masks", a.masks,
+                   "--out", os.path.join(a.out, "worker%d" % w), "--camera", a.camera, "--samples", str(a.spsa_samples), "--no-torch", "--worker", spool, "--leader-pid", str(os.getpid())]
+            worker_procs.append(subprocess.Popen(cmd, env=dict(os.environ, PYTHONPATH=os.environ.get("PYTHONPATH", "")), stdout=open(os.path.join(a.out, "worker%d.log" % w), "w"), stderr=subprocess.STDOUT))
+        t_w = time.time()
+        while len([f for f in os.listdir(spool) if f.startswith("ready_")]) < a.workers and time.time() - t_w < 600:
+            time.sleep(0.5)
+        print("WORKERS ready:", len([f for f in os.listdir(spool) if f.startswith("ready_")]), "of", a.workers, "in %.0fs" % (time.time() - t_w), flush=True)
+
+    def worker_render(rid, th, samples):
+        """Ask the spool for one frame of theta th; returns the scene-linear frame."""
+        json.dump({"id": rid, "theta": {"|".join(k): v for k, v in th.items()}, "bulb_tint": [float(x) for x in bulb_tint], "samples": samples},
+                  open(os.path.join(spool, "req_%s.json" % rid), "w"))
+        while not os.path.exists(os.path.join(spool, "req_%s.done" % rid)):
+            time.sleep(0.05)
+        return load_linear(os.path.join(spool, "resp_%s.exr" % rid))
+    spsa_keys = [("f", f, k) for f in fams for k in SPSA if k in params[f]] + ([] if a.freeze_light else [("l", k) for k in ("elevation", "rotation")])   # the finite-difference set
+    log = open(os.path.join(a.out, "net_fit.jsonl"), "a")
+
+    def feature_fields():
+        """Four one-sample renders in which every material emits three of its raw fields (Blender's own noise,
+        AO and bevel per pixel)."""
+        feats = {}
+        for ci, chans in enumerate(mat_groups.FEATURE_CHANNELS):
+            def mk(o, ci=ci, chans=chans):
+                return mat_groups.feature_material(bpy, "FEAT%d_%s" % (ci, o.name), fam_of[o.name], dict(params[fam_of[o.name]]), chans)
+            saved = swap_materials(mk)
+            try:
+                arr, _ = with_lights_off(lambda: render_exr("feat%d" % ci, 1))
+            finally:
+                restore(saved)
+            for k, c in zip(chans, range(3)): feats[k] = arr[..., c]
+        return feats
+
+    best = (None, None); best_it = 0
+    t_all = time.time()
+    for it in range(a.iters + 1):
+        t0 = time.time()
+        write_back(theta); t_a = time.time(); apply_all(); t_apply = time.time() - t_a
+        lr_t = a.lr * (0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * min(it, a.iters) / max(a.iters, 1))))   # cosine, floor lr/20
+        spsa_ids = []
+        if a.workers > 0 and not a.no_spsa and spsa_keys:                           # the probes go out first; they render while the leader works
+            rng_d = np.random.default_rng(1000 + it)
+            deltas = [{k: float(rng_d.choice([-1.0, 1.0])) for k in spsa_keys} for _ in range(a.workers)]
+            for di, delta in enumerate(deltas):
+                for sign, tag in ((+1, "p"), (-1, "m")):
+                    rid = "%05d_%d_%s" % (it, di, tag); spsa_ids.append((di, sign, rid))
+                    th = dict(theta)
+                    for k in spsa_keys:
+                        lo, hi = rng_of(k); width = hi - lo
+                        th[k] = lo + float(np.clip((th[k] - lo) / width + sign * a.c * delta[k], 0, 1)) * width
+                    json.dump({"id": rid, "theta": {"|".join(k): v for k, v in th.items()}, "bulb_tint": [float(x) for x in bulb_tint], "samples": a.spsa_samples},
+                              open(os.path.join(spool, "req_%s.tmp" % rid), "w"))
+                    os.replace(os.path.join(spool, "req_%s.tmp" % rid), os.path.join(spool, "req_%s.json" % rid))   # atomic: a worker never reads a half-written request
+        lin, sec = render_exr("frame", a.samples)
+        # light-only renders first: the bulb's frame anchors the white balance and gives the two exact gradients
+        bulb_part[0] = None; sky_part = None
+        if a.freeze_light:
+            pass                                                              # the light stays where the checkpoint put it
+        elif bulb is not None and light_p["bulb"] > 1e-3:
+            for n, _ in wnodes: n.inputs["Strength"].default_value = 0.0
+            try:
+                bulb_part[0], _ = render_exr("bulb_only", 4)                       # a smooth field: four samples suffice
+            finally:
+                for n, v_ in wnodes: n.inputs["Strength"].default_value = v_
+        if bulb is not None and light_p["strength"] > 1e-3:
+            hr = bulb.hide_render; bulb.hide_render = True
+            try:
+                sky_part, _ = render_exr("sky_only", 4)
+            finally:
+                bulb.hide_render = hr
+        L, per, glin, ev, wb, disp, val = loss_of(lin, True)
+        want = np.clip(wb / max(float(wb.max()), 1e-6), 0.05, 1.0)          # the bulb learns the warmth the whites ask for
+        if a.freeze_light:
+            if it == 0: bulb_tint = want                                       # held at the warmth the checkpoint's whites ask for; nothing removed, only frozen
+        else:
+            bulb_tint = 0.5 * bulb_tint + 0.5 * want
+        Image.fromarray((disp * 255 + 0.5).astype(np.uint8)).save(os.path.join(a.out, "it_%02d.png" % it))
+        P_ = read_passes()
+        # the diffuse-light render: every material's colour chain closed into a pure Diffuse BSDF
+        saved = swap_materials(lambda o: diffuse_twin(bpy.data.materials["MR_%s_%s" % (fam_of[o.name], o.name)], "DT_%s" % o.name))
+        try:
+            lin_d, sec_d = render_exr("diffonly", 8)                                # a smooth field: eight samples suffice
+        finally:
+            restore(saved)
+        Pd = read_passes()
+        Acol = Pd["DiffCol"]
+        Dmap_all = np.where(Acol > 2e-3, lin_d / np.maximum(Acol, 1e-6), 0.0)
+        t1 = time.time(); feats = feature_fields(); t_feat = time.time() - t1
+        grad = {}; twin_err = []
+        if net is not None:
+            # one graph for every object: the family sliders and the per-object colours are leaves, autograd does the rest
+            leaves_f = {f: {k: torch.tensor(float(params[f][k]), dtype=torch.float64, device=net.dev, requires_grad=True) for k in ANALYTIC if k in params[f]} for f in fams}
+            leaves_c = {o.name: [torch.tensor(float(colour_of[o.name][i]), dtype=torch.float64, device=net.dev, requires_grad=True) for i in range(3)] for o in meshes}
+            feats_t = {k: torch.as_tensor(v, dtype=torch.float64, device=net.dev) for k, v in feats.items()}
+            is_metal = torch.isin(idx_t, metal_ids)[..., None]
+            D_t = torch.where(is_metal, torch.as_tensor(P_["GlossDir"], device=net.dev), torch.as_tensor(Dmap_all, device=net.dev))
+            glin_t = torch.as_tensor(glin, dtype=torch.float64, device=net.dev)
+            objs = []
+            for o in meshes:
+                pix = pix_of[o.name]
+                if len(pix) < 16: continue
+                fam = fam_of[o.name]; h, s, v = leaves_c[o.name]
+                objs.append((o.name, fam, leaves_f[fam], h, s, v, torch.as_tensor(pix[:, 0], device=net.dev), torch.as_tensor(pix[:, 1], device=net.dev), fam == "metal"))
+            t2 = time.time(); grad, A_out = net.twin_grad(objs, glin_t, D_t, feats_t, ANALYTIC); t_twin = time.time() - t2
+            if it == 0:
+                for name in ("room_floor", "blue_drum.003", "room_right_wall", "white_bucket.003"):
+                    if name in A_out:
+                        pix = pix_of[name]; ys, xs = pix[:, 0], pix[:, 1]
+                        fam = fam_of[name]; Ac = P_["GlossCol"] if fam == "metal" else P_["DiffCol"]
+                        twin_err.append((name, round(float(np.abs(Ac[ys, xs] - A_out[name].detach().cpu().numpy()).mean()), 4)))
+        else:
+          t_twin = 0.0
+          for o in meshes:
+            pix = pix_of[o.name]
+            if len(pix) < 16: continue
+            fam = fam_of[o.name]; p = params[fam]; h, s, v = colour_of[o.name]
+            Dm = P_["GlossDir"] if fam == "metal" else Dmap_all
+            Ac = P_["GlossCol"] if fam == "metal" else P_["DiffCol"]
+            for c0 in range(0, len(pix), CHUNK):
+                sub = pix[c0:c0 + CHUNK]; ys, xs = sub[:, 0], sub[:, 1]
+                Fd = {k: arr[ys, xs] for k, arr in feats.items()}
+                A = twin(p, h, s, v, Fd)
+                G = glin[ys, xs] * Dm[ys, xs]                                   # dL/dA per pixel
+                for k, dA in A.d.items():
+                    key = ("f", fam, k) if k not in ("hue", "sat", "value") else ("c", o.name, k)
+                    grad[key] = grad.get(key, 0.0) + float(np.sum(G * dA))
+                if it == 0 and c0 == 0 and o.name in ("room_floor", "blue_drum.003", "room_right_wall", "white_bucket.003"):
+                    twin_err.append((o.name, round(float(np.abs(Ac[ys, xs] - A.v).mean()), 4)))
+        # SPSA on the fields, roughness, sun height and direction; the two linear light parameters (bulb energy, sky
+        # strength) get exact gradients from the light-only renders above: I = sky_part * strength + bulb_part * energy.
+        # The white balance is re-solved on every render, so a light change also moves the gains: the true gradient carries
+        # that response, dL/dg_c = sum(dL/dlin_c * lin_c) and dg_c/dlight = -g_c * (light's share of the whites). Without
+        # it the optimizer slides along bulb-up, gains-down (the 25 Dec walk: drum worse, basin better, loss up).
+        dL_dg = np.sum(glin * lin, axis=(0, 1)) if glin is not None else np.zeros(3)   # dL/dg_c = sum(dL/dlin_wb_c . lin_c), dL/dlin_wb = glin / g
+        dL_dev = float(np.sum(glin * lin)) if glin is not None else 0.0   # dL/dev = ln2 . sum(glin . lin) and dev/dE = -sh_ev/(E . ln2): the ln2 cancels, and glin already carries the wb gains (24 Dec 2026 alarm: the old ln2 . sum(glin . lin . wb) double-counted the gains and priced the linear share by ln2, making the light's ev response ~3x too strong and red-weighted, so light and gains slid together and the held-out loss rose)
+        def wb_response(part, is_sky=False):
+            """A light's change after the adaptations re-solve. sh_c: the light's share of the whites per channel (the gains
+            move by minus that); the sky's share is one minus the bulb's, since the bulb-only render keeps the geometry
+            while a sky-only render removes the bulb's occlusion and overstates it. sh_ev: the light's share of the
+            white-balanced frame's median AFTER the gains moved (a global light change is absorbed by the gains and
+            leaves the exposure nothing to do: measuring it on the raw frame double-counted it, 25 Dec 2026)."""
+            num = np.zeros(3); den = np.zeros(3)
+            for r in regions:
+                if r["name"] not in WHITE_REGIONS: continue
+                m = idx_arr == r["ridx"]; w = float(r["pmask"].sum())
+                num += w * np.median(part[m], axis=0); den += w * np.median(lin[m], axis=0)
+            sh_c = num / np.maximum(den, 1e-6)
+            if is_sky and bulb_part[0] is not None:
+                nb = np.zeros(3); db = np.zeros(3)
+                for r in regions:
+                    if r["name"] not in WHITE_REGIONS: continue
+                    m = idx_arr == r["ridx"]; w = float(r["pmask"].sum())
+                    nb += w * np.median(bulb_part[0][m], axis=0); db += w * np.median(lin[m], axis=0)
+                sh_c = np.clip(1.0 - nb / np.maximum(db, 1e-6), 0.0, 1.0)
+            comp = (part - lin * sh_c[None, None, :]) * wb[None, None, :]
+            ref = (lin * wb[None, None, :])
+            return sh_c, float(np.median(comp[..., 1])) / max(float(np.median(ref[..., 1])), 1e-6)
+        gl_terms = {}                                                            # the light gradients' three terms, logged for attribution
+        if bulb_part[0] is not None:
+            sh_c, sh_ev = wb_response(bulb_part[0])
+            t_direct, t_wb, t_ev = float(np.sum(glin * bulb_part[0])), float(np.sum(dL_dg * sh_c)), dL_dev * sh_ev
+            grad[("l", "bulb")] = (t_direct - t_wb - t_ev) / max(light_p["bulb"], 1e-3)
+            gl_terms["bulb"] = [round(t_direct, 3), round(t_wb, 3), round(t_ev, 3), [round(float(x), 3) for x in sh_c], round(sh_ev, 3)]
+        if sky_part is not None:
+            sh_c, sh_ev = wb_response(sky_part, is_sky=True)
+            t_direct, t_wb, t_ev = float(np.sum(glin * sky_part)), float(np.sum(dL_dg * sh_c)), dL_dev * sh_ev
+            grad[("l", "strength")] = (t_direct - t_wb - t_ev) / max(light_p["strength"], 1e-3)
+            gl_terms["strength"] = [round(t_direct, 3), round(t_wb, 3), round(t_ev, 3), [round(float(x), 3) for x in sh_c], round(sh_ev, 3)]
+        Lp = Lm = None
+        if not a.no_spsa and spsa_keys:
+            rng_d = np.random.default_rng(1000 + it)
+            th0 = dict(theta)
+            deltas = [{k: float(rng_d.choice([-1.0, 1.0])) for k in spsa_keys} for _ in range(max(a.workers, 1))]
+            acc = {k: 0.0 for k in spsa_keys}
+
+            def perturbed(delta, sign):
+                th = dict(th0)
+                for k in spsa_keys:
+                    lo, hi = rng_of(k); width = hi - lo
+                    th[k] = lo + float(np.clip((th[k] - lo) / width + sign * a.c * delta[k], 0, 1)) * width
+                return th
+            if a.workers > 0:
+                # the frames were requested at the top of the iteration and rendered while the leader did its own
+                losses = {}
+                for di, sign, rid in spsa_ids:
+                    while not os.path.exists(os.path.join(spool, "req_%s.done" % rid)):
+                        time.sleep(0.05)
+                    frame = None
+                    for _ in range(50):                                          # the worker marks done once the file reads whole
+                        try:
+                            frame = load_linear(os.path.join(spool, "resp_%s.exr" % rid))
+                            if frame.shape[0] > 0: break
+                        except Exception:
+                            pass
+                        time.sleep(0.2)
+                    losses[(di, sign)] = loss_of(frame, False)[0]
+                    for f in ("req_%s.json" % rid, "req_%s.done" % rid, "resp_%s.exr" % rid):
+                        os.remove(os.path.join(spool, f))
+                for di, delta in enumerate(deltas):
+                    dL = losses[(di, +1)] - losses[(di, -1)]
+                    for k in spsa_keys:
+                        lo, hi = rng_of(k); acc[k] += dL / (2 * a.c) * delta[k] / (hi - lo)
+                Lp, Lm = losses[(0, +1)], losses[(0, -1)]
+            else:
+                def spsa_loss(sign):
+                    write_back(perturbed(deltas[0], sign)); apply_all()
+                    return loss_of(render_exr("spsa", a.spsa_samples)[0], False)[0]
+                Lp, Lm = spsa_loss(+1), spsa_loss(-1)
+                dL = Lp - Lm
+                for k in spsa_keys:
+                    lo, hi = rng_of(k); acc[k] += dL / (2 * a.c) * deltas[0][k] / (hi - lo)
+                write_back(th0); apply_all()
+            for k in spsa_keys:
+                grad[k] = acc[k] / len(deltas)
+        theta_eval = dict(theta)                                                # the state that produced this step's val (saved, not the post-step one)
+        for k in theta:                                                       # Adam, normalised units, clipped
+            if k[0] == "f" and k[2] == "seed": continue
+            if k == ("l", "bulb") and k not in grad: continue                 # no bulb gradient this step (bulb <= 1e-3): no momentum step either, a dead light must not be walked further
+            lo, hi = rng_of(k); g_n = grad.get(k, 0.0) * (hi - lo)
+            if not np.isfinite(g_n): continue
+            m_ad[k] = 0.9 * m_ad[k] + 0.1 * g_n; v_ad[k] = 0.999 * v_ad[k] + 0.001 * g_n * g_n
+            mh = m_ad[k] / (1 - 0.9 ** (it + 1)); vh = v_ad[k] / (1 - 0.999 ** (it + 1))
+            step = lr_t * mh / (math.sqrt(vh) + 1e-8)
+            if k in spsa_keys:                                               # a noisy estimate earns half a step
+                step *= 0.5
+            if k in (("l", "bulb"), ("l", "strength")) and k not in spsa_keys:
+                # a linear light intensity's own scale is its VALUE, not its range (24 Dec 2026 alarm: bulb 0.84 at
+                # 0.0042 of its [0, 200] range was floored at 0 in one lr-0.008 Adam step, and below 1e-3 its gradient
+                # vanishes). The loss is ~linear in light energy, so a light moves at most 12% of itself a step,
+                # 0.01 absolute: small lights are never teleported and a dark one can still be relit.
+                rel = 0.12 * max(theta[k] - lo, 0.0) + 0.01
+                step = float(np.clip(step, -rel / (hi - lo), rel / (hi - lo)))
+            theta[k] = lo + float(np.clip((theta[k] - lo) / (hi - lo) - step, 0, 1)) * (hi - lo)
+        rec = {"iter": it, "loss": round(L, 4), "per": {k: round(v_, 3) for k, v_ in per.items()}, "ev": round(ev, 2), "wb": [round(float(x), 3) for x in wb],
+               "seconds": round(time.time() - t0, 1), "render_s": round(sec + sec_d, 1), "features_s": round(t_feat, 1), "twin_s": round(t_twin, 2), "apply_s": round(t_apply, 1),
+               "lr": round(lr_t, 5), "val": round(val, 4), "light": {k: round(v_, 2) for k, v_ in light_p.items()}, "spsa": None if Lp is None else round(Lp - Lm, 4)}
+        if twin_err: rec["twin_check"] = twin_err
+        if gl_terms: rec["glight"] = gl_terms
+        log.write(json.dumps(rec) + "\n"); log.flush()
+        print("ITER", it, "loss %.4f" % L, "val %.4f" % val, "per", rec["per"], "ev %.2f" % ev, "wb", rec["wb"], "%.0fs (render %.0f, fields %.0f, apply %.0f) lr %.4f" % (rec["seconds"], rec["render_s"], rec["features_s"], rec["apply_s"], lr_t),
+              ("twin check %s" % twin_err) if twin_err else "", ("spsa dL %+.4f" % (Lp - Lm)) if Lp is not None else "")
+        if best[0] is None or val < best[0] * (1 - 1e-4):                   # the held-out loss picks the state
+            best = (val, dict(theta_eval)); best_it = it
+            json.dump({"iter": it, "loss": L, "val": val, "theta": {"|".join(k): v for k, v in theta_eval.items()}},
+                      open(os.path.join(a.out, "best_theta.json"), "w"), indent=0, default=float)
+        if it - best_it >= 40 and it >= 60:                                     # no held-out gain in 40 steps: the photo's information is spent
+            print("EARLY STOP at", it, "best val", best[0], "at", best_it); break
+    # ---- the end: the best theta into the file, the white balance carried in the sky's link
+    theta = best[1]; write_back(theta); apply_all()
+    bulb_tint = np.clip(bulb_tint / max(float(bulb_tint.max()), 1e-6), 0.05, 1.0)
+    if bulb is not None:
+        bulb.data.color = tuple(float(c) for c in bulb_tint)
+    lin, _ = render_exr("final", max(a.samples, 64))
+    L, per, _, ev, wb, disp, _ = loss_of(lin, False)
+    Image.fromarray((disp * 255 + 0.5).astype(np.uint8)).save(os.path.join(a.out, "final_exposed.png"))
+    sc.view_settings.exposure = ev
+    bg = next((n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND"), None)
+    if bg is not None:
+        col = bg.inputs["Color"]; src = None
+        for l in list(col.links): src = l.from_socket; sc.world.node_tree.links.remove(l)
+        g_ = np.array(wb) / max(max(wb), 1e-6)
+        if src is None:
+            col.default_value = (float(g_[0]), float(g_[1]), float(g_[2]), 1.0)
+        else:
+            mul = sc.world.node_tree.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs[0].default_value = 1.0
+            sc.world.node_tree.links.new(src, [i for i in mul.inputs if i.identifier == "A_Color"][0])
+            [i for i in mul.inputs if i.identifier == "B_Color"][0].default_value = (float(g_[0]), float(g_[1]), float(g_[2]), 1.0)
+            sc.world.node_tree.links.new([o for o in mul.outputs if o.type == "RGBA"][0], col)
+    sc.render.use_compositing = False
+    for pnm in ("diffuse_color", "glossy_color", "glossy_direct"):
+        setattr(vl, "use_pass_" + pnm, False)
+    json.dump({"best_val": best[0], "families": params, "colours": colour_of, "family_of": fam_of, "light": light_p, "ev": ev, "wb": list(wb)},
+              open(os.path.join(a.out, "profiles.json"), "w"), indent=1, default=float)
+    bpy.ops.wm.save_as_mainfile(filepath=a.blend)
+    print("DONE best loss %.4f in %.0fs" % (best[0], time.time() - t_all), a.blend)
+
+
+if __name__ == "__main__":
+    main()
