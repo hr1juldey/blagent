@@ -305,11 +305,15 @@ def main():
     ap.add_argument("--worker", default="", help=argparse.SUPPRESS)                                 # a worker's spool dir
     ap.add_argument("--leader-pid", type=int, default=0, help=argparse.SUPPRESS)                      # a worker exits when its leader is gone
     ap.add_argument("--warmup", type=int, default=8)                                                   # steps of linear lr ramp after a (re)start
-    ap.add_argument("--stage", type=int, default=0)                                                    # 0 colours, 1 + the cosine colour layer, 2 + the roughness texture (the watcher advances it when a stage saturates)
+    ap.add_argument("--stage", type=int, default=0)                                                    # 0 colours, 1 + the cosine colour layer, 2 + the roughness texture (the watcher advances it
+    ap.add_argument("--freeze-wb", action="store_true", help="the camera stays put with the light (25 Dec 2026): white balance and exposure are solved ONCE on the first frame and held; no gains or exposure response in the gradients")   # when a stage saturates
+    ap.add_argument("--colour-script", default="", help="per-scene colour_script.json (default: beside the masks): grey-card objects pinned neutral, and pins for objects without a photo region")
+    ap.add_argument("--no-init-means", action="store_true", help="skip the step-0 mean-colour solve (each measured object's hsv set so its region mean matches the photo's, through the twin and the passes)")
     ap.add_argument("--tex-min-pix", type=int, default=400)                                            # an object gets the layer when the camera shows it on this many pixels
     ap.add_argument("--tex-probe", action="store_true")                                                # a test: random layer coefficients at step 0 so the twin check sees the layer
     ap.add_argument("--tex-probe-keep", action="store_true")                                            # the probe leaves sigma, kap and r0 at their starts (isolates the field from its render paths)
     a = ap.parse_args()
+    FROZEN = {"wb": None, "ev": None}                                                              # --freeze-wb: the camera's one solution, held
     os.makedirs(a.out, exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=a.base)
     sc = bpy.context.scene
@@ -511,8 +515,40 @@ def main():
             tex_objs[o.name] = {"K": Kt, "box": [(float(bb.min(0)[ax]), float(bb.max(0)[ax])) for ax in axes], "axes": axes,
                                 "atoms": [(k, l) for k in range(Kt + 1) for l in range(Kt + 1)]}
     measured = {r["obj"].name for r in regions}
-    fam_col0 = {f: (float(mat_groups.start(f)["hue"]), float(mat_groups.start(f)["sat"])) for f in fams}   # the family's measured colour, for the objects the photo does not show
+    fam_col0 = {f: (float(mat_groups.start(f)["hue"]), float(mat_groups.start(f)["sat"])) for f in fams}   # the family's measured colour, for the objects t
+    # ---- the colour script (owner, 25 Dec 2026: "inject those colours properly", and it must scale to the next image).
+    # A per-scene file beside the masks. grey_card: the known neutrals, pinned (the white balance's anchor; with them fixed
+    # the gains depend on the light alone, so no albedo chases them: the 25 Dec slide and the green compensations).
+    # pins: objects without a photo region, each an explicit hsv albedo or a photo_box (fractions of the photo; albedo =
+    # box median / the photo's grey-card white x value / shade). Pinned keys get a two-billionths range: frozen.
+    PIN = {}
+    cs_path = a.colour_script or os.path.join(os.path.abspath(a.masks).rstrip("/"), "colour_script.json")
+    if os.path.exists(cs_path):
+        cs = json.load(open(cs_path)); gc = cs.get("grey_card", {}); gv = float(gc.get("value", 0.85))
+        for n_ in gc.get("objects", []): PIN[n_] = tuple(float(x) for x in gc.get("hsv", [0.5, 0.0, gv]))[:2] + (gv,)
+        if gc.get("objects"):                                                 # the white balance anchors on the grey card alone (one fixed neutral is enough and leaves no
+            WHITE_REGIONS = tuple(r["name"] for r in regions if r["obj"].name in gc["objects"])   # albedo-gain degeneracy); the other whites keep a neutral saturation, value free
+        pins = cs.get("pins", {})
+        if any("photo_box" in v for v in pins.values()):
+            wmask = np.zeros(pa_lin.shape[:2], bool)
+            for r in regions:
+                if r["name"] in WHITE_REGIONS: wmask |= r["pmask"]
+            white_lin = np.median(pa_lin[wmask], axis=0) if wmask.any() else np.ones(3); H_p, W_p = pa_lin.shape[:2]
+        for n_, spec in pins.items():
+            if "hsv" in spec:                                                  # a null component stays free (the basin: neutral saturation, its brightness is the fit's)
+                PIN[n_] = tuple((None if x is None else float(np.clip(x, 0.0, 1.0))) for x in spec["hsv"]); continue
+            fx0, fy0, fx1, fy1 = spec["photo_box"]
+            box = pa_lin[int(fy0 * H_p):int(fy1 * H_p) + 1, int(fx0 * W_p):int(fx1 * W_p) + 1].reshape(-1, 3)
+            alb = np.clip(np.median(box, axis=0) / np.maximum(white_lin, 1e-6) * float(spec.get("value", 0.85)) / float(spec.get("shade", 1.0)), 0.005, 1.0)
+            PIN[n_] = tuple(float(x) for x in colorsys.rgb_to_hsv(*alb))
+        names = {o.name for o in meshes}
+        PIN = {n_: v for n_, v in PIN.items() if n_ in names}
+        print("COLOUR SCRIPT %s: grey card %s, %d pins" % (cs_path, [n_ for n_ in gc.get("objects", [])], len(PIN)), flush=True)
     print("TEXTURE LAYER stage", a.stage, "objects", len(tex_objs), "of", len(meshes), "atoms", sorted({len(t["atoms"]) for t in tex_objs.values()}), flush=True)
+    with open(os.path.join(a.out, "runs.jsonl"), "a") as f_:                        # the experiment log the live page reads: one record per (re)launch
+        f_.write(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "pid": os.getpid(), "stage": a.stage, "freeze_light": a.freeze_light, "freeze_wb": a.freeze_wb,
+                             "colour_script": cs_path if PIN else None, "pins": len(PIN), "init_means": not a.no_init_means, "resume": a.resume, "workers": a.workers,
+                             "lr": a.lr, "samples": a.samples, "iters": a.iters}) + "\n")
     params = {f: mat_groups.start(f) for f in fams}
     rngs = {f: mat_groups.ranges(f) for f in fams}
     print("REGIONS", [(r["name"], r["obj"].name, fam_of[r["obj"].name]) for r in regions])
@@ -592,12 +628,17 @@ def main():
     def loss_of(lin, want_grad):
         """The reference loss on a rendered frame (scene linear): white balance and exposure solved, the display
         image's bands against the photo's. Returns loss, per region, dL/d(linear frame), ev, wb."""
-        if net is not None:
+        if a.freeze_wb and FROZEN["wb"] is not None:
+            wb = FROZEN["wb"]; ev = FROZEN["ev"]
+        else:
             _, wb = white_balance(lin); ev = exposure(lin * wb[None, None, :])
+            if a.freeze_wb:
+                FROZEN["wb"] = wb; FROZEN["ev"] = ev
+                print("CAMERA frozen: wb %s ev %.4f (solved once on the first frame; held for the run)" % (np.round(wb, 4).tolist(), ev), flush=True)
+        if net is not None:
             L, per, disp, glin, val = net.loss(lin, wb, ev, want_grad)
             return L, per, glin, ev, wb, disp, val
-        lin_wb, wb = white_balance(lin); ev = exposure(lin_wb)
-        x = lin_wb * (2.0 ** ev)
+        lin_wb = lin * wb[None, None, :]; x = lin_wb * (2.0 ** ev)
         disp = np.clip(linear_to_srgb(np.clip(x, 0, None)), 0, 1)
         rb = bands_of(disp)
         total = 0.0; per = {}
@@ -649,6 +690,9 @@ def main():
             if key[2] == "t": return (-0.5, 0.5)
             return {"r0": (0.05, 1.0), "g": (0.0, 1.0), "kap": (0.0, 0.6), "sigma": (0.0, 1.0), "lam": (0.0, 1.0)}[key[3]]
         if key[0] == "c":
+            if key[1] in PIN:                                                   # pinned by the colour script: frozen (Adam's clip holds it); a None component is free
+                val = PIN[key[1]][("hue", "sat", "value").index(key[2])]
+                if val is not None: return (max(0.0, val - 1e-9), min(1.0, val + 1e-9))
             if key[2] == "value": return rngs[fam_of[key[1]]]["value"]
             if key[1] not in measured:                                  # no photo region of its own (25 Dec 10:05, the owner: "why are the beams and
                 fh, fs = fam_col0[fam_of[key[1]]]                       # the bristles red?"): a grey init has no hue gradient, so the hue sat at 0 (red)
@@ -675,6 +719,9 @@ def main():
                     x_ = lo + 0.97 * (hi - lo)
                 theta[k] = x_
         print("RESUMED from", a.resume, "loss", json.load(open(a.resume))["loss"])
+    for n_, hsv in PIN.items():                                                 # the colour script's pins: the start state, whatever the resume held
+        for k, val in zip(("hue", "sat", "value"), hsv):
+            if val is not None and ("c", n_, k) in theta: theta[("c", n_, k)] = float(np.clip(val, 0.0, 1.0))
     if a.tex_probe:                                                     # the layer's twin check needs the layer visible: random coefficients at step 0
         rng_p = np.random.default_rng(7)
         for k in list(theta):
@@ -692,6 +739,7 @@ def main():
             if a.leader_pid and polls % 40 == 0:                                 # an orphaned worker holds its CUDA context for nothing (25 Dec 2026: VRAM full, GPU idle)
                 try:
                     os.kill(a.leader_pid, 0)
+                    if open("/proc/%d/stat" % a.leader_pid).read().split(")")[-1].split()[0] == "Z": raise OSError("leader is a zombie")
                 except OSError:
                     print("WORKER exit: leader %d gone" % a.leader_pid, flush=True); break
             reqs = sorted(f for f in os.listdir(spool) if f.startswith("req_") and f.endswith(".json") and not os.path.exists(os.path.join(spool, f[:-5] + ".done")))
@@ -708,6 +756,8 @@ def main():
                 if key in req["theta"]:
                     th[k] = req["theta"][key]
             write_back(th); bulb_tint[...] = np.array(req.get("bulb_tint", [1.0, 1.0, 1.0])); apply_all()
+            if req.get("wb") is not None:                                             # the leader froze the camera (25 Dec 2026): every probe is judged under the same gains and exposure
+                FROZEN["wb"] = np.array(req["wb"], float); FROZEN["ev"] = float(req["ev"])
             sc.cycles.samples = int(req.get("samples", a.spsa_samples))
             sc.render.filepath = os.path.join(spool, "resp_%s.exr" % req["id"])
             bpy.ops.render.render(write_still=True)
@@ -737,7 +787,8 @@ def main():
 
     def worker_render(rid, th, samples):
         """Ask the spool for one frame of theta th; returns the scene-linear frame."""
-        json.dump({"id": rid, "theta": {"|".join(k): v for k, v in th.items()}, "bulb_tint": [float(x) for x in bulb_tint], "samples": samples},
+        json.dump({"id": rid, "theta": {"|".join(k): v for k, v in th.items()}, "bulb_tint": [float(x) for x in bulb_tint], "samples": samples,
+                   "wb": None if FROZEN["wb"] is None else [float(x) for x in FROZEN["wb"]], "ev": None if FROZEN["ev"] is None else float(FROZEN["ev"])},
                   open(os.path.join(spool, "req_%s.json" % rid), "w"))
         while not os.path.exists(os.path.join(spool, "req_%s.done" % rid)):
             time.sleep(0.05)
@@ -781,7 +832,8 @@ def main():
                     for k in spsa_keys:
                         lo, hi = rng_of(k); width = hi - lo
                         th[k] = lo + float(np.clip((th[k] - lo) / width + sign * a.c * delta[k], 0, 1)) * width
-                    json.dump({"id": rid, "theta": {"|".join(k): v for k, v in th.items()}, "bulb_tint": [float(x) for x in bulb_tint], "samples": a.spsa_samples},
+                    json.dump({"id": rid, "theta": {"|".join(k): v for k, v in th.items()}, "bulb_tint": [float(x) for x in bulb_tint], "samples": a.spsa_samples,
+                               "wb": None if FROZEN["wb"] is None else [float(x) for x in FROZEN["wb"]], "ev": None if FROZEN["ev"] is None else float(FROZEN["ev"])},
                               open(os.path.join(spool, "req_%s.tmp" % rid), "w"))
                     os.replace(os.path.join(spool, "req_%s.tmp" % rid), os.path.join(spool, "req_%s.json" % rid))   # atomic: a worker never reads a half-written request
         lin, sec = render_exr("frame", a.samples)
@@ -867,7 +919,7 @@ def main():
             dL_dev_m = float(np.sum(glin * lin))                                      # same number the light terms use (mat_net.py:814)
             lr_ev = float(np.median((lin * wb[None, None, :]) @ LUMW))                 # the anchor exposure() re-solves on
             m_c = np.array([float(np.median(lin[..., c])) for c in range(3)])          # d(anchor)/d(gain_c) surrogate
-            resp = (np.sum(glin * lin, axis=(0, 1)), wm, wmed, dL_dev_m, lr_ev, m_c)
+            resp = None if a.freeze_wb else (np.sum(glin * lin, axis=(0, 1)), wm, wmed, dL_dev_m, lr_ev, m_c)   # frozen camera: no gains or exposure to respond to
             t2 = time.time(); grad, A_out = net.twin_grad(objs, glin_t, D_t, feats_t, ANALYTIC, resp=resp, tex_of=tex_of_torch); t_twin = time.time() - t2
             if it == 0:
                 for name in ("room_floor", "blue_drum.003", "room_right_wall", "white_bucket.003"):
@@ -980,6 +1032,43 @@ def main():
             for k in spsa_keys:
                 grad[k] = acc[k] / len(deltas)
         theta_eval = dict(theta)                                                # the state that produced this step's val (saved, not the post-step one)
+        if it == 0 and not a.no_init_means and not a.worker:
+            # ---- the mean-colour solve (owner, 25 Dec 2026: convergence must be faster now that the mechanism is known).
+            # Each measured object's hue, sat and value set so its region's mean matches the photo's, through the twin and
+            # the renderer's own passes (I = A.D + S, no new render): a coordinate descent of about thirty twin calls an
+            # object. Adam then polishes the distribution shape; the colours no longer spend thirty steps finding their means.
+            g_x = wb * (2.0 ** ev); solved = {}
+            for r in regions:
+                n_ = r["obj"].name
+                m = idx_arr == r["ridx"]; ys, xs = np.nonzero(m)
+                if n_ in PIN or len(ys) < 16 or fam_of[n_] in ("metal", "glass"): continue   # a metal's look is its reflection and glass its transmission: no diffuse mean to match (dry run 25 Dec: roof 5 -> 12, jars 13 -> 23)
+                fam = fam_of[n_]; p = params[fam]
+                Fd = {k: arr[ys, xs] for k, arr in feats.items()}
+                Ac0 = P_["GlossCol"] if fam == "metal" else P_["DiffCol"]; Dm = P_["GlossDir"] if fam == "metal" else Dmap_all
+                S_ = lin[ys, xs] - Ac0[ys, xs] * Dm[ys, xs]
+                def term(h, s, v):
+                    d = (((twin(p, h, s, v, Fd).v * Dm[ys, xs] + S_) * g_x[None, :]).mean(0) - r["p_mean"]) / r["p_mscale"]
+                    return float((d * d).sum())
+                h0, s0, v0 = [theta[("c", n_, k)] for k in ("hue", "sat", "value")]; vlo, vhi = rng_of(("c", n_, "value")); t0 = term(h0, s0, v0)
+                bsol = (t0, h0, s0, v0)
+                for _ in range(3):
+                    improved = False
+                    for k_i, tries in ((0, (-0.08, -0.03, 0.03, 0.08)), (1, (-0.3, -0.12, 0.12, 0.3)), (2, (0.6, 0.8, 1.25, 1.6))):
+                        for d_ in tries:
+                            cand = list(bsol[1:])
+                            if k_i == 0: cand[0] = (cand[0] + d_) % 1.0
+                            elif k_i == 1: cand[1] = float(np.clip(cand[1] + d_, 0.0, 1.0))
+                            else: cand[2] = float(np.clip(cand[2] * d_, vlo, vhi))
+                            t_ = term(*cand)
+                            if t_ < bsol[0] - 1e-9: bsol = (t_, cand[0], cand[1], cand[2]); improved = True
+                    if not improved: break
+                if bsol[0] < t0 - 1e-6:
+                    for k, val in zip(("hue", "sat", "value"), bsol[1:]):
+                        key = ("c", n_, k); theta[key] = float(val); grad[key] = 0.0; m_ad[key] = 0.0; v_ad[key] = 0.0
+                    solved[n_] = (round(t0, 2), round(bsol[0], 2), [round(x, 3) for x in bsol[1:]])
+            if solved:
+                write_back(theta); apply_all()
+                print("INIT MEANS: %d objects, mean term before -> after, hsv: %s" % (len(solved), solved), flush=True)
         for k in theta:                                                       # Adam, normalised units, clipped
             if k[0] == "f" and k[2] == "seed": continue
             if k in (("l", "bulb"), ("l", "strength")) and k not in grad: continue   # no light gradient this step (frozen light, or the light is off its >1e-3 guard): no momentum step either, a frozen or dead light must not be walked further
