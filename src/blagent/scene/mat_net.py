@@ -1096,7 +1096,7 @@ def main():
                 step = float(np.clip(step, -rel / (hi - lo), rel / (hi - lo)))
             theta[k] = lo + float(np.clip((theta[k] - lo) / (hi - lo) - step, 0, 1)) * (hi - lo)
         rec = {"iter": it, "loss": round(L, 4), "per": {k: round(v_, 3) for k, v_ in per.items()}, "ev": round(ev, 2), "wb": [round(float(x), 3) for x in wb],
-               "seconds": round(time.time() - t0, 1), "render_s": round(sec + sec_d, 1), "features_s": round(t_feat, 1), "twin_s": round(t_twin, 2), "apply_s": round(t_apply, 1),
+               "t": round(time.time(), 1), "seconds": round(time.time() - t0, 1), "render_s": round(sec + sec_d, 1), "features_s": round(t_feat, 1), "twin_s": round(t_twin, 2), "apply_s": round(t_apply, 1),
                "lr": round(lr_t, 5), "val": round(val, 4), "light": {k: round(v_, 2) for k, v_ in light_p.items()}, "spsa": None if Lp is None else round(Lp - Lm, 4)}
         if twin_err: rec["twin_check"] = twin_err
         if gl_terms: rec["glight"] = gl_terms
