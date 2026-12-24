@@ -525,25 +525,33 @@ def main():
     cs_path = a.colour_script or os.path.join(os.path.abspath(a.masks).rstrip("/"), "colour_script.json")
     if os.path.exists(cs_path):
         cs = json.load(open(cs_path)); gc = cs.get("grey_card", {}); gv = float(gc.get("value", 0.85))
-        for n_ in gc.get("objects", []): PIN[n_] = tuple(float(x) for x in gc.get("hsv", [0.5, 0.0, gv]))[:2] + (gv,)
+        for pn in gc.get("objects", []): PIN[pn] = tuple(float(x) for x in gc.get("hsv", [0.5, 0.0, gv]))[:2] + (gv,)
         if gc.get("objects"):                                                 # the white balance anchors on the grey card alone (one fixed neutral is enough and leaves no
-            WHITE_REGIONS = tuple(r["name"] for r in regions if r["obj"].name in gc["objects"])   # albedo-gain degeneracy); the other whites keep a neutral saturation, value free
+            WHITE_REGIONS = tuple(pr["name"] for pr in regions if pr["obj"].name in gc["objects"])   # albedo-gain degeneracy); the other whites keep a neutral saturation, value free
         pins = cs.get("pins", {})
-        if any("photo_box" in v for v in pins.values()):
+        white_lin = np.ones(3)
+        if any("photo_box" in v or "region" in v for v in pins.values()):
             wmask = np.zeros(pa_lin.shape[:2], bool)
-            for r in regions:
-                if r["name"] in WHITE_REGIONS: wmask |= r["pmask"]
+            for pr in regions:
+                if pr["name"] in WHITE_REGIONS: wmask |= pr["pmask"]
             white_lin = np.median(pa_lin[wmask], axis=0) if wmask.any() else np.ones(3); H_p, W_p = pa_lin.shape[:2]
-        for n_, spec in pins.items():
+        for pn, spec in pins.items():
             if "hsv" in spec:                                                  # a null component stays free (the basin: neutral saturation, its brightness is the fit's)
-                PIN[n_] = tuple((None if x is None else float(np.clip(x, 0.0, 1.0))) for x in spec["hsv"]); continue
+                PIN[pn] = tuple((None if x is None else float(np.clip(x, 0.0, 1.0))) for x in spec["hsv"]); continue
+            if "region" in spec:                                               # a measured object's own photo region fixes its hue and saturation (25 Dec 12:30, the owner:
+                rg = next((pr for pr in regions if pr["name"] == spec["region"]), None)   # "why is the blue drum cyan?"); its brightness and texture stay the fit's
+                if rg is not None:
+                    alb_r = np.median(pa_lin[rg["pmask"]], axis=0) / np.maximum(white_lin, 1e-6) * float(spec.get("value", 0.85))
+                    hh, ss, vv = colorsys.rgb_to_hsv(*np.clip(alb_r, 0.005, 1.0))
+                    keep = spec.get("pin", ["hue", "sat"]); PIN[pn] = (hh if "hue" in keep else None, ss if "sat" in keep else None, None if "value" not in keep else vv)
+                    continue
             fx0, fy0, fx1, fy1 = spec["photo_box"]
             box = pa_lin[int(fy0 * H_p):int(fy1 * H_p) + 1, int(fx0 * W_p):int(fx1 * W_p) + 1].reshape(-1, 3)
             alb = np.clip(np.median(box, axis=0) / np.maximum(white_lin, 1e-6) * float(spec.get("value", 0.85)) / float(spec.get("shade", 1.0)), 0.005, 1.0)
-            PIN[n_] = tuple(float(x) for x in colorsys.rgb_to_hsv(*alb))
+            PIN[pn] = tuple(float(x) for x in colorsys.rgb_to_hsv(*alb))
         names = {o.name for o in meshes}
-        PIN = {n_: v for n_, v in PIN.items() if n_ in names}
-        print("COLOUR SCRIPT %s: grey card %s, %d pins" % (cs_path, [n_ for n_ in gc.get("objects", [])], len(PIN)), flush=True)
+        PIN = {pn: v for pn, v in PIN.items() if pn in names}
+        print("COLOUR SCRIPT %s: grey card %s, %d pins" % (cs_path, [pn for pn in gc.get("objects", [])], len(PIN)), flush=True)
     print("TEXTURE LAYER stage", a.stage, "objects", len(tex_objs), "of", len(meshes), "atoms", sorted({len(t["atoms"]) for t in tex_objs.values()}), flush=True)
     with open(os.path.join(a.out, "runs.jsonl"), "a") as f_:                        # the experiment log the live page reads: one record per (re)launch
         f_.write(json.dumps({"start": time.strftime("%Y-%m-%d %H:%M:%S"), "pid": os.getpid(), "stage": a.stage, "freeze_light": a.freeze_light, "freeze_wb": a.freeze_wb,
