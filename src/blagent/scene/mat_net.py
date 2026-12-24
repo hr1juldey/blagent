@@ -304,9 +304,10 @@ def twin(p, h, s, v, Fd):
 
 
 # ---------------------------------------------------------------- Blender harness
-def attach_projected(o, png):
+def attach_projected(o, png, gain=(1.0, 1.0, 1.0)):
     """Mix the object's projected albedo image (UV map ProjUV, from scripts/albedo_project.py) over the family's
-    colour chain: covered faces (attribute covered = 1) show the image, the others keep the chain. Idempotent."""
+    colour chain: covered faces (attribute covered = 1) show the image times the object's colour gain, the others keep
+    the chain. Idempotent."""
     mat = o.active_material
     if mat is None or not mat.use_nodes:
         return
@@ -320,10 +321,14 @@ def attach_projected(o, png):
     cov = nt.nodes.new("ShaderNodeAttribute"); cov.attribute_name = "covered"; cov.name = "PROJ_COV"
     uvn = nt.nodes.new("ShaderNodeUVMap"); uvn.uv_map = "ProjUV"; uvn.name = "PROJ_UV"
     img = nt.nodes.new("ShaderNodeTexImage"); img.image = bpy.data.images.load(png, check_existing=True); img.image.colorspace_settings.name = "sRGB"; img.name = "PROJ_IMG"; img.extension = "EXTEND"
+    mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.name = "PROJ_GAIN"
+    m_in = [s for s in mul.inputs if s.type == "RGBA"]; m_out = [s for s in mul.outputs if s.type == "RGBA"]
+    mul.inputs[0].default_value = 1.0; m_in[1].default_value = (float(gain[0]), float(gain[1]), float(gain[2]), 1.0)
     mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.name = "PROJ_MIX"
     col_in = [s for s in mix.inputs if s.type == "RGBA"]; col_out = [s for s in mix.outputs if s.type == "RGBA"]
     nt.links.new(uvn.outputs["UV"], img.inputs["Vector"])
-    nt.links.new(img.outputs["Color"], col_in[1])
+    nt.links.new(img.outputs["Color"], m_in[0])
+    nt.links.new(m_out[0], col_in[1])
     nt.links.new(cov.outputs["Fac"], mix.inputs[0])
     if src is not None:
         nt.links.new(src, col_in[0])
@@ -357,6 +362,7 @@ def main():
     ap.add_argument("--tex-probe-keep", action="store_true")                                            # the probe leaves sigma, kap and r0 at their starts (isolates the field from its render paths)
     a = ap.parse_args()
     FROZEN = {"wb": None, "ev": None}                                                              # --freeze-wb: the camera's one solution, held
+    PROJ_GAIN = {}                                                                                 # --projected: each textured object's colour gain (red, green, blue), solved from the photo-to-render ratio
     os.makedirs(a.out, exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=a.base)
     sc = bpy.context.scene
@@ -622,7 +628,7 @@ def main():
                        "sigma": tv("s", "sigma", default=0.0), "lam": tv("s", "lam", default=0.0)}
             mat_groups.apply_to_object(bpy, o, f, p, mat_name="MR_%s_%s" % (f, o.name), tex=tex)
             if a.projected and os.path.exists(os.path.join(a.projected, o.name + ".png")):   # the model's albedo as the surface's texture (25 Dec 2026: the general road)
-                attach_projected(o, os.path.join(a.projected, o.name + ".png"))
+                attach_projected(o, os.path.join(a.projected, o.name + ".png"), PROJ_GAIN.get(o.name, [1.0, 1.0, 1.0]))
         set_sky(sc, elevation=light_p["elevation"], rotation=light_p["rotation"], sun_intensity=1.0, strength=light_p["strength"], disc=True)
         if bulb is not None:
             if "kelvin" in light_p: bulb_tint[...] = blackbody_rgb(light_p["kelvin"])
@@ -726,6 +732,10 @@ def main():
         for o in meshes:
             for i, k in enumerate(("hue", "sat", "value")): th[("c", o.name, k)] = colour_of[o.name][i]
         for k in light_p: th[("l", k)] = light_p[k]
+        if a.projected:                                                           # the per-object colour gain over a projected texture (the model gives the pattern, the fit the colour)
+            for o in meshes:
+                if os.path.exists(os.path.join(a.projected, o.name + ".png")):
+                    for c in "rgb": th[("p", o.name, c)] = 1.0
         for name, tx in tex_objs.items():                               # the texture layer's coefficients, by stage
             if a.stage >= 1:
                 for (k, l) in tx["atoms"]:
@@ -754,6 +764,7 @@ def main():
                 if key[2] == "hue": return (fh - 0.08, fh + 0.08)       # while the saturation grew; such an object stays near its family's measured colour
                 return (0.0, min(1.0, fs + 0.25))
             return (0.0, 1.0)
+        if key[0] == "p": return (0.2, 5.0)                                                     # a projected texture's colour gain
         return LIGHT[key[1]][:2]
 
     def write_back(th):
@@ -761,6 +772,7 @@ def main():
             for k in params[f]: params[f][k] = th[("f", f, k)]
         for o in meshes:
             colour_of[o.name] = [th[("c", o.name, k)] for k in ("hue", "sat", "value")]
+            if ("p", o.name, "r") in th: PROJ_GAIN[o.name] = [th[("p", o.name, c)] for c in "rgb"]
         for k in light_p: light_p[k] = th[("l", k)]
 
     theta = flat(); m_ad = {k: 0.0 for k in theta}; v_ad = {k: 0.0 for k in theta}
@@ -1129,6 +1141,25 @@ def main():
             if solved:
                 write_back(theta); apply_all()
                 print("INIT MEANS: %d objects, mean term before -> after, hsv: %s" % (len(solved), solved), flush=True)
+        if a.projected and it % 10 == 0 and not a.worker and any(k[0] == "p" for k in theta):
+            # ---- the textured objects' colour gain: the photo's median over the region divided by the render's, per channel,
+            # a closed form like the mean solve (the model's albedo carries the pattern; the light's colour and the model's
+            # own colour errors are corrected here, 25 Dec 2026: the model called the door dark brown where the
+            # reference shows cream under warm light). Re-solved every ten steps while the light moves.
+            disp_here = lin * np.array(wb, float)[None, None, :] * (2.0 ** ev); gains = {}
+            for rg_ in regions:
+                on = rg_["obj"].name
+                if ("p", on, "r") not in theta or rg_["pmask"].sum() < 30: continue
+                ratio = np.median(pa_lin[rg_["pmask"]], axis=0) / np.maximum(np.median(disp_here[rg_["pmask"]], axis=0), 1e-5)
+                for ci, c in enumerate("rgb"):
+                    theta[("p", on, c)] = float(np.clip(theta[("p", on, c)] * np.clip(ratio[ci], 0.5, 2.0), 0.2, 5.0))
+                gains[on] = [round(theta[("p", on, c)], 2) for c in "rgb"]
+            if gains:
+                write_back(theta); apply_all()
+                print("INIT GAINS (projected textures): %s" % gains, flush=True)
+        if a.projected:                                                           # a textured object's visible faces show the image: the colour chain no longer drives them, so its
+            for k_ in list(grad):                                                  # gradient (from the twin, which does not know the image) would mislead; the gain and the light move instead
+                if k_[0] == "c" and ("p", k_[1], "r") in theta: grad[k_] = 0.0
         for k in theta:                                                       # Adam, normalised units, clipped
             if k[0] == "f" and k[2] == "seed": continue
             if k in (("l", "bulb"), ("l", "strength")) and k not in grad: continue   # no light gradient this step (frozen light, or the light is off its >1e-3 guard): no momentum step either, a frozen or dead light must not be walked further
