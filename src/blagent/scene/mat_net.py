@@ -304,6 +304,11 @@ def main():
     ap.add_argument("--workers", type=int, default=0, help="headless Blender workers evaluating SPSA directions in parallel")
     ap.add_argument("--worker", default="", help=argparse.SUPPRESS)                                 # a worker's spool dir
     ap.add_argument("--leader-pid", type=int, default=0, help=argparse.SUPPRESS)                      # a worker exits when its leader is gone
+    ap.add_argument("--warmup", type=int, default=8)                                                   # steps of linear lr ramp after a (re)start
+    ap.add_argument("--stage", type=int, default=0)                                                    # 0 colours, 1 + the cosine colour layer, 2 + the roughness texture (the watcher advances it when a stage saturates)
+    ap.add_argument("--tex-min-pix", type=int, default=400)                                            # an object gets the layer when the camera shows it on this many pixels
+    ap.add_argument("--tex-probe", action="store_true")                                                # a test: random layer coefficients at step 0 so the twin check sees the layer
+    ap.add_argument("--tex-probe-keep", action="store_true")                                            # the probe leaves sigma, kap and r0 at their starts (isolates the field from its render paths)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=a.base)
@@ -490,6 +495,24 @@ def main():
             h, s, v = 0.0, 0.0, 0.5
         colour_of[o.name] = [h, s, v]
     fams = sorted(set(fam_of.values()))
+    # the localized texture layer (25 Dec 2026, docs/design/TEXTURE_BASIS_PLAN): every object the camera sees well
+    # gets a cosine basis in its own box (the two widest axes), K by size. Theta keys: ("t", obj, "a", k, l, c) the
+    # colour coefficients (stage 1), ("t", obj, "m"/"t", k, l) the mask and roughness-field coefficients, and
+    # ("t", obj, "s", r0/g/kap/sigma) the scalars (stage 2). The twin carries the colour exactly (mat_net_torch.twin).
+    tex_objs = {}
+    if a.stage > 0:
+        for o in meshes:
+            pix = pix_of.get(o.name)
+            if o.type != "MESH" or pix is None or len(pix) < a.tex_min_pix: continue
+            bb = np.array([list(c) for c in o.bound_box])             # local space, like the Object texture coordinate
+            ext = bb.max(0) - bb.min(0); axes = tuple(int(x) for x in np.argsort(-ext)[:2])
+            if ext[list(axes)].min() < 1e-4: continue
+            Kt = 3 if ext.max() >= 1.2 else 2                             # (not K: K is the loss's block size, 96)
+            tex_objs[o.name] = {"K": Kt, "box": [(float(bb.min(0)[ax]), float(bb.max(0)[ax])) for ax in axes], "axes": axes,
+                                "atoms": [(k, l) for k in range(Kt + 1) for l in range(Kt + 1)]}
+    measured = {r["obj"].name for r in regions}
+    fam_col0 = {f: (float(mat_groups.start(f)["hue"]), float(mat_groups.start(f)["sat"])) for f in fams}   # the family's measured colour, for the objects the photo does not show
+    print("TEXTURE LAYER stage", a.stage, "objects", len(tex_objs), "of", len(meshes), "atoms", sorted({len(t["atoms"]) for t in tex_objs.values()}), flush=True)
     params = {f: mat_groups.start(f) for f in fams}
     rngs = {f: mat_groups.ranges(f) for f in fams}
     print("REGIONS", [(r["name"], r["obj"].name, fam_of[r["obj"].name]) for r in regions])
@@ -499,7 +522,18 @@ def main():
         for o in meshes:
             f = fam_of[o.name]; p = dict(params[f]); h, s, v = colour_of[o.name]
             lo, hi = rngs[f]["value"]; p["hue"], p["sat"], p["value"] = h, float(np.clip(s, 0, 1)), float(np.clip(v, lo, hi))
-            mat_groups.apply_to_object(bpy, o, f, p, mat_name="MR_%s_%s" % (f, o.name))
+            tex = None
+            if o.name in tex_objs:
+                tx = tex_objs[o.name]; n_ = o.name
+                def tv(kind, k, l=None, c=None, default=0.0):
+                    key = ("t", n_, kind, str(k)) + ((str(l),) if l is not None else ()) + ((c,) if c is not None else ())
+                    return float(theta.get(key, default))
+                tex = {"stage": a.stage, "K": tx["K"], "box": tx["box"], "axes": tx["axes"], "atoms_list": True,
+                       "a": {(k, l): tuple(tv("a", k, l, c) for c in "rgb") for (k, l) in tx["atoms"]},
+                       "m": {(k, l): tv("m", k, l) for (k, l) in tx["atoms"]}, "t": {(k, l): tv("t", k, l) for (k, l) in tx["atoms"]},
+                       "r0": tv("s", "r0", default=float(p["roughness_base"])), "g": tv("s", "g", default=0.3), "kap": tv("s", "kap", default=0.0),
+                       "sigma": tv("s", "sigma", default=0.0), "lam": tv("s", "lam", default=0.0)}
+            mat_groups.apply_to_object(bpy, o, f, p, mat_name="MR_%s_%s" % (f, o.name), tex=tex)
         set_sky(sc, elevation=light_p["elevation"], rotation=light_p["rotation"], sun_intensity=1.0, strength=light_p["strength"], disc=True)
         if bulb is not None:
             bulb.data.energy = light_p["bulb"]; bulb.data.color = tuple(float(c) for c in bulb_tint)
@@ -596,11 +630,31 @@ def main():
         for o in meshes:
             for i, k in enumerate(("hue", "sat", "value")): th[("c", o.name, k)] = colour_of[o.name][i]
         for k in light_p: th[("l", k)] = light_p[k]
+        for name, tx in tex_objs.items():                               # the texture layer's coefficients, by stage
+            if a.stage >= 1:
+                for (k, l) in tx["atoms"]:
+                    for c in "rgb": th[("t", name, "a", str(k), str(l), c)] = 0.0
+            if a.stage >= 2:
+                for (k, l) in tx["atoms"]:
+                    th[("t", name, "m", str(k), str(l))] = 0.0; th[("t", name, "t", str(k), str(l))] = 0.0
+                th[("t", name, "s", "r0")] = float(params[fam_of[name]]["roughness_base"]); th[("t", name, "s", "g")] = 0.3
+                th[("t", name, "s", "kap")] = 0.0; th[("t", name, "s", "sigma")] = 0.0; th[("t", name, "s", "lam")] = 0.0   # all three 0: stage 2 starts exactly where stage 1 ended (the story keeps the roughness, no dust, no bump, until the texture earns them)
         return th
 
     def rng_of(key):
         if key[0] == "f": return rngs[key[1]][key[2]]
-        if key[0] == "c": return (rngs[fam_of[key[1]]]["value"] if key[2] == "value" else (0.0, 1.0))
+        if key[0] == "t":                                               # the texture layer: colour coefficients a quarter of the albedo range, mask and field wider
+            if key[2] == "a": return (-0.25, 0.25)
+            if key[2] == "m": return (-1.0, 1.0)
+            if key[2] == "t": return (-0.5, 0.5)
+            return {"r0": (0.05, 1.0), "g": (0.0, 1.0), "kap": (0.0, 0.6), "sigma": (0.0, 1.0), "lam": (0.0, 1.0)}[key[3]]
+        if key[0] == "c":
+            if key[2] == "value": return rngs[fam_of[key[1]]]["value"]
+            if key[1] not in measured:                                  # no photo region of its own (25 Dec 10:05, the owner: "why are the beams and
+                fh, fs = fam_col0[fam_of[key[1]]]                       # the bristles red?"): a grey init has no hue gradient, so the hue sat at 0 (red)
+                if key[2] == "hue": return (fh - 0.08, fh + 0.08)       # while the saturation grew; such an object stays near its family's measured colour
+                return (0.0, min(1.0, fs + 0.25))
+            return (0.0, 1.0)
         return LIGHT[key[1]][:2]
 
     def write_back(th):
@@ -621,6 +675,11 @@ def main():
                     x_ = lo + 0.97 * (hi - lo)
                 theta[k] = x_
         print("RESUMED from", a.resume, "loss", json.load(open(a.resume))["loss"])
+    if a.tex_probe:                                                     # the layer's twin check needs the layer visible: random coefficients at step 0
+        rng_p = np.random.default_rng(7)
+        for k in list(theta):
+            if k[0] == "t" and not (a.tex_probe_keep and k[2] == "s" and k[3] in ("sigma", "kap", "r0")):
+                lo, hi = rng_of(k); theta[k] = float(rng_p.uniform(lo, hi) * 0.15)
     if a.worker:
         sc.render.threads = 1                                                     # six workers share the leader's eight cores
         spool = a.worker; os.makedirs(spool, exist_ok=True)
@@ -683,7 +742,8 @@ def main():
         while not os.path.exists(os.path.join(spool, "req_%s.done" % rid)):
             time.sleep(0.05)
         return load_linear(os.path.join(spool, "resp_%s.exr" % rid))
-    spsa_keys = [("f", f, k) for f in fams for k in SPSA if k in params[f]] + ([] if a.freeze_light else [("l", k) for k in ("elevation", "rotation")])   # the finite-difference set
+    spsa_keys = [("f", f, k) for f in fams for k in SPSA if k in params[f]] + ([] if a.freeze_light else [("l", k) for k in ("elevation", "rotation")]) \
+        + ([("t", n, "s", k) for n in tex_objs for k in ("sigma", "lam")] if a.stage >= 2 else [])   # the finite-difference set; the layer's bump strength and its roughness hand-over are render-only
     log = open(os.path.join(a.out, "net_fit.jsonl"), "a")
 
     def feature_fields():
@@ -692,7 +752,9 @@ def main():
         feats = {}
         for ci, chans in enumerate(mat_groups.FEATURE_CHANNELS):
             def mk(o, ci=ci, chans=chans):
-                return mat_groups.feature_material(bpy, "FEAT%d_%s" % (ci, o.name), fam_of[o.name], dict(params[fam_of[o.name]]), chans)
+                tx = tex_objs.get(o.name)
+                return mat_groups.feature_material(bpy, "FEAT%d_%s" % (ci, o.name), fam_of[o.name], dict(params[fam_of[o.name]]), chans,
+                                                   box=((tx["box"]), (tx["axes"])) if (tx is not None and ci == 4) else None)
             saved = swap_materials(mk)
             try:
                 arr, _ = with_lights_off(lambda: render_exr("feat%d" % ci, 1))
@@ -707,6 +769,7 @@ def main():
         t0 = time.time()
         write_back(theta); t_a = time.time(); apply_all(); t_apply = time.time() - t_a
         lr_t = a.lr * (0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * min(it, a.iters) / max(a.iters, 1))))   # cosine, floor lr/20
+        lr_t *= min(1.0, (it + 1) / max(a.warmup, 1))                                                   # warmup: fresh Adam moments take a full lr step in EVERY parameter at the first steps (25 Dec 2026: each resume rose 0.03 to 0.08 over its first 3 to 5 steps and tripped the slope alarm; the moments need steps to learn the gradient's scale)
         spsa_ids = []
         if a.workers > 0 and not a.no_spsa and spsa_keys:                           # the probes go out first; they render while the leader works
             rng_d = np.random.default_rng(1000 + it)
@@ -732,7 +795,12 @@ def main():
                 bulb_part[0], _ = render_exr("bulb_only", 4)                       # a smooth field: four samples suffice
             finally:
                 for n, v_ in wnodes: n.inputs["Strength"].default_value = v_
-        if bulb is not None and light_p["strength"] > 1e-3:
+        if bulb is not None and light_p["strength"] > 1e-3 and not a.freeze_light:
+            # 25 Dec 09:45 alarm: under --freeze-light the sky-only render fed the one light gradient the freeze
+            # never froze - strength marched a full Adam step every iteration (0.82 -> 0.74) on a net-zero gradient
+            # (direct about minus wb, ev small) while the gains re-solved against it and the held-out rose +0.0165
+            # a step. Frozen means NO sky render, so sky_part stays None and no strength gradient is computed (the
+            # same path the bulb takes); the light stays exactly where the checkpoint put it.
             hr = bulb.hide_render; bulb.hide_render = True
             try:
                 sky_part, _ = render_exr("sky_only", 4)
@@ -766,12 +834,41 @@ def main():
             D_t = torch.where(is_metal, torch.as_tensor(P_["GlossDir"], device=net.dev), torch.as_tensor(Dmap_all, device=net.dev))
             glin_t = torch.as_tensor(glin, dtype=torch.float64, device=net.dev)
             objs = []
+            tex_of_torch = {}
             for o in meshes:
                 pix = pix_of[o.name]
                 if len(pix) < 16: continue
                 fam = fam_of[o.name]; h, s, v = leaves_c[o.name]
                 objs.append((o.name, fam, leaves_f[fam], h, s, v, torch.as_tensor(pix[:, 0], device=net.dev), torch.as_tensor(pix[:, 1], device=net.dev), fam == "metal"))
-            t2 = time.time(); grad, A_out = net.twin_grad(objs, glin_t, D_t, feats_t, ANALYTIC); t_twin = time.time() - t2
+                if o.name in tex_objs:                                   # the layer's cosine atoms from the object-coordinate render, in the object's own box
+                    tx = tex_objs[o.name]; n_ = o.name; ats = tx["atoms"]
+                    co = np.stack([feats["ocx"][pix[:, 0], pix[:, 1]], feats["ocy"][pix[:, 0], pix[:, 1]], feats["ocz"][pix[:, 0], pix[:, 1]]], 1)
+                    uv = [co[:, 0], co[:, 1]]                             # the render already normalised the two box axes to [0, 1] (feature_material, box=)
+                    Phi = np.stack([np.cos(np.pi * k * uv[0]) * np.cos(np.pi * l * uv[1]) for (k, l) in ats], 1)
+                    def tv(kind, k, l=None, c=None, default=0.0):
+                        key = ("t", n_, kind, str(k)) + ((str(l),) if l is not None else ()) + ((c,) if c is not None else ())
+                        return float(theta.get(key, default))
+                    tex_of_torch[o.name] = {"Phi": Phi, "atoms": ats,
+                                            "a": np.array([[tv("a", k, l, c) for c in "rgb"] for (k, l) in ats]),
+                                            "m": np.array([tv("m", k, l) for (k, l) in ats]), "t": np.array([tv("t", k, l) for (k, l) in ats]),
+                                            "r0": tv("s", "r0", default=float(params[fam]["roughness_base"])), "g": tv("s", "g", default=0.3),
+                                            "kap": tv("s", "kap", default=0.0 if a.stage < 2 else 0.3)}
+            # the white objects' albedo moves the re-solved gains AND, through them, the re-solved exposure: the material
+            # gradients carry both responses (twin_grad, resp). dL_dg = dL/dg per channel; dL_dev = dL/dev / ln2; lr is
+            # the exposure's own anchor (the white-balanced frame's median luminance, what exposure() re-solves against);
+            # m_c is the per-channel frame median, the anchor's sensitivity to a channel's gain. 26 Dec 2026 alarm: with
+            # only the gains response, darkening the whites was priced by its benefit to the gain-hungry colours and
+            # never by its cost - the gains rose (R 3.94 -> 4.29, B 1.52 -> 1.86 in 4 steps), the gains lifted the
+            # white-balanced median, ev slid -0.08 -> -0.26, every gain-anchored white darkened by 2^ev and its loss
+            # climbed (white bucket +1.64, jars +0.80, basin +0.68, stool +0.51) while the colours improved: held-out
+            # +0.019 a step into R8a with the light fully frozen.
+            wm = np.isin(idx_arr, [r["ridx"] for r in regions if r["name"] in WHITE_REGIONS]).astype(float)
+            wmed = np.median(lin[wm > 0], axis=0) if wm.sum() > 0 else np.ones(3)
+            dL_dev_m = float(np.sum(glin * lin))                                      # same number the light terms use (mat_net.py:814)
+            lr_ev = float(np.median((lin * wb[None, None, :]) @ LUMW))                 # the anchor exposure() re-solves on
+            m_c = np.array([float(np.median(lin[..., c])) for c in range(3)])          # d(anchor)/d(gain_c) surrogate
+            resp = (np.sum(glin * lin, axis=(0, 1)), wm, wmed, dL_dev_m, lr_ev, m_c)
+            t2 = time.time(); grad, A_out = net.twin_grad(objs, glin_t, D_t, feats_t, ANALYTIC, resp=resp, tex_of=tex_of_torch); t_twin = time.time() - t2
             if it == 0:
                 for name in ("room_floor", "blue_drum.003", "room_right_wall", "white_bucket.003"):
                     if name in A_out:
@@ -885,7 +982,7 @@ def main():
         theta_eval = dict(theta)                                                # the state that produced this step's val (saved, not the post-step one)
         for k in theta:                                                       # Adam, normalised units, clipped
             if k[0] == "f" and k[2] == "seed": continue
-            if k == ("l", "bulb") and k not in grad: continue                 # no bulb gradient this step (bulb <= 1e-3): no momentum step either, a dead light must not be walked further
+            if k in (("l", "bulb"), ("l", "strength")) and k not in grad: continue   # no light gradient this step (frozen light, or the light is off its >1e-3 guard): no momentum step either, a frozen or dead light must not be walked further
             lo, hi = rng_of(k); g_n = grad.get(k, 0.0) * (hi - lo)
             if not np.isfinite(g_n): continue
             m_ad[k] = 0.9 * m_ad[k] + 0.1 * g_n; v_ad[k] = 0.999 * v_ad[k] + 0.001 * g_n * g_n

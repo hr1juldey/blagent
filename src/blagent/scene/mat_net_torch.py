@@ -64,6 +64,8 @@ def bands_of(disp):
 
 def sw_blocks(rv, q_ref, scale):
     idx = torch.argsort(rv)
+    if rv.numel() != Q * K:
+        raise RuntimeError("sw_blocks: a region's sample count %d is not Q*K = %d (a region lost its pixels: render or index changed?)" % (rv.numel(), Q * K))
     q = rv[idx].reshape(Q, K).mean(1)
     diff = q - q_ref
     return (diff ** 2).mean() / scale ** 2
@@ -110,10 +112,17 @@ def ramp3(x, stops):
     return torch.where((x > stops[-1][0])[..., None], torch.tensor(stops[-1][1], dtype=x.dtype, device=x.device), v)
 
 
-def twin(p, h, s, v, F):
+def twin(p, h, s, v, F, tex=None):
     """The v2 colour chain on the fields F (dict name -> (P,) tensors); p is a dict of scalar tensors (the family's
-    analytic sliders), h, s, v scalars. Mirrors mat_groups.build_material node for node."""
+    analytic sliders), h, s, v scalars. Mirrors mat_groups.build_material node for node.
+    tex = the localized texture layer (25 Dec 2026, the owner's design): dict with Phi (P, K2) cosine atoms in the
+    object's own box, a (K2, 3) colour coefficients, m (K2,) mask coefficients, t (K2,) roughness-field coefficients,
+    r0, g, kap scalars. One scalar field T = clamp(r0 + M * (g * nm + Phi @ t)) with M = ramp(Phi @ m + 0.5 nm, .4, .7)
+    drives roughness (T), bump (height T, strength sigma: a render-only path, SPSA) and colour (albedo lerped to dust
+    by kap * T). The colour is exact here: B_loc = clamp(B + Phi @ a)."""
     B = hsv_to_rgb(h.expand(F["nm"].shape[0], 1), s.expand(F["nm"].shape[0], 1), v.clamp(0.0, 1.0).expand(F["nm"].shape[0], 1))   # the material clips v (mat_groups._rgb); the drum sat at 1.5 and the twin mispriced it by half (25 Dec 2026)
+    if tex is not None:
+        B = (B + torch.matmul(tex["Phi"], tex["a"])).clamp(0.0, 1.0)
     dark = B * 0.72; light = (B * 1.12).clamp_max(1.0)
     facm_raw = F["nm"][:, None] * p["weight_m"]
     c1 = lerp(dark, light, facm_raw)
@@ -140,7 +149,18 @@ def twin(p, h, s, v, F):
     cw = lerp(ch, torch.maximum(ch, wl), wear)
     scr = (ramp(F["ns"], 0.47, 0.53) * ramp(F["nc"] * p["weight_cm"], 0.4, 0.6))[:, None] * p["scratches"]
     scol = (B * 1.5 + 0.1).clamp_max(1.0)
-    return lerp(cw, torch.maximum(cw, scol), scr)
+    A = lerp(cw, torch.maximum(cw, scol), scr)
+    if tex is None:
+        return A
+    T = tex_field(tex, F, p)
+    return lerp(A, torch.tensor((0.5, 0.48, 0.45), dtype=A.dtype, device=A.device), (tex["kap"] * T)[:, None])
+
+
+def tex_field(tex, F, p):
+    """The one scalar roughness texture of an object: T = clamp(r0 + M * (g * nm + Phi @ t)), M the localized mask."""
+    m_raw = torch.matmul(tex["Phi"], tex["m"]) + 0.5 * F["nm"] * p["weight_m"]
+    M = ramp(m_raw, 0.4, 0.7)
+    return (tex["r0"] + M * (tex["g"] * F["nm"] + torch.matmul(tex["Phi"], tex["t"]))).clamp(0.0, 1.0)
 
 
 class Net:
@@ -172,7 +192,10 @@ class Net:
             ys, xs = r["ys"], r["xs"]
             Lr = torch.zeros((), dtype=torch.float64, device=self.dev)
             for b, q in r["p_q"].items():
-                Lr = Lr + sw_blocks(rb[b][ys, xs], q, r["p_scale"][b])
+                try:
+                    Lr = Lr + sw_blocks(rb[b][ys, xs], q, r["p_scale"][b])
+                except RuntimeError as e:
+                    raise RuntimeError("%s | region %s band %s rb %s ys %s xs %s" % (e, r["name"], b, tuple(rb[b].shape), tuple(ys.shape), tuple(xs.shape)))
             dmean = x[ys, xs].mean(0) - r["p_mean"]
             Lr = Lr + ((dmean / r["p_mscale"]) ** 2).sum()
             per[r["name"]] = float(Lr); total = total + r["w"] * Lr
@@ -187,18 +210,53 @@ class Net:
             total.backward(); glin = lin.grad.detach().cpu().numpy()
         return float(total), per, disp.detach().cpu().numpy(), glin, val
 
-    def twin_grad(self, objects, glin_t, D_t, feats, ANALYTIC):
+    def twin_grad(self, objects, glin_t, D_t, feats, ANALYTIC, resp=None, tex_of=None):
         """objects: list of (key_prefix, fam, p_leaf dict, h/s/v leaves (N,1) or scalars, ys, xs tensors, use_glossy).
-        Returns {key: grad} for ('f', fam, k) and ('c', name, k)."""
+        Returns {key: grad} for ('f', fam, k) and ('c', name, k).
+        resp = (dL_dg (3,), W (H, W) white-region mask, white_med (3,) [, dL_dev (,), lr (,), m_c (3,)]):
+        the white balance is re-solved on every render from the white objects, so a white object's own albedo moves the
+        global gains; the true gradient carries that response, -sum_c dL_dg_c * mean_whites(D_c dA_c) / white_c
+        (implicit differentiation of the inner solve). Without it the optimizer over-brightens the basin, the gains
+        drop and every saturated object pays (25 Dec 2026: the drum-vs-basin trade with the light already frozen).
+        The exposure is re-solved too, on the white-balanced frame's median: the gains' own move lifts that median and
+        the re-solved ev scales every region by 2^dev, the gain-anchored whites hardest. When the extra three entries
+        are given (dL_dev = dL/dev / ln2, lr = the anchor's current value, m_c = d(anchor)/d(gain_c)), the term
+        +(dL_dev/lr) * sum_c (m_c/white_c) * dwhite_c is added on the same dwhite machinery - same dg model as the
+        gains response, priced through ev. Without it (26 Dec 2026 alarm) darkening the whites is priced by its
+        benefit to the gain-hungry colours and never by its cost: gains up, ev down, the whites pay, held-out up."""
         sur = torch.zeros((), dtype=torch.float64, device=self.dev)
         A_out = {}
+        tex_leaves = {}
+        k_ev = None
+        if resp is not None:
+            dL_dg, W, med = resp[:3]
+            dL_dg = torch.as_tensor(dL_dg, dtype=torch.float64, device=self.dev) / torch.as_tensor(med, dtype=torch.float64, device=self.dev).clamp_min(1e-6)
+            Wt = torch.as_tensor(W, dtype=torch.float64, device=self.dev); Wsum = Wt.sum().clamp_min(1.0)
+            D_full = torch.as_tensor(D_t, dtype=torch.float64, device=self.dev)
+            if len(resp) > 3:
+                dL_dev, lr, m_c = float(resp[3]), float(resp[4]), np.asarray(resp[5], float)
+                k_ev = dL_dev / max(lr, 1e-8)
+                m_over = torch.as_tensor(m_c / np.maximum(np.asarray(med, float), 1e-6), dtype=torch.float64, device=self.dev)
         for name, fam, p, h, s, v, ys, xs, glossy in objects:
             P = int(ys.shape[0])
             F = {k: t[ys, xs].double() for k, t in feats.items()}
             pt = {k: (t.double() if torch.is_tensor(t) else torch.tensor(float(t), dtype=torch.float64, device=self.dev)) for k, t in p.items()}
-            A = twin(pt, h.view(1, 1).expand(P, 1), s.view(1, 1).expand(P, 1), v.view(1, 1).expand(P, 1), F)
+            tex = None
+            if tex_of is not None and name in tex_of:
+                tex = {}
+                for k, val in tex_of[name].items():                       # leaves with gradients: Phi (no grad), a, m, t, r0, g, kap; atoms = the (k, l) order of Phi's rows
+                    t_ = torch.as_tensor(val, dtype=torch.float64, device=self.dev) if k != "atoms" else list(val)
+                    tex[k] = t_ if k in ("Phi", "atoms") else t_.clone().requires_grad_(True)
+                tex_leaves[name] = tex
+            A = twin(pt, h.view(1, 1).expand(P, 1), s.view(1, 1).expand(P, 1), v.view(1, 1).expand(P, 1), F, tex=tex)
             A_out[name] = A
             sur = sur + (torch.as_tensor(glin_t, device=self.dev)[ys, xs].double() * torch.as_tensor(D_t, device=self.dev)[ys, xs].double() * A).sum()
+            if resp is not None:
+                Wo = Wt[ys, xs][:, None]
+                dw = (Wo * D_full[ys, xs].double() * A).sum(0) / Wsum
+                sur = sur - (dL_dg * dw).sum()
+                if k_ev is not None:
+                    sur = sur + k_ev * (m_over * dw).sum()
         sur.backward()
         grads = {}
         for name, fam, p, h, s, v, ys, xs, glossy in objects:
@@ -208,6 +266,17 @@ class Net:
             for k, t in (("hue", h), ("sat", s), ("value", v)):
                 if t.grad is not None:
                     grads[("c", name, k)] = float(t.grad)
+            if tex_of is not None and name in tex_of and name in tex_leaves:
+                tx = tex_leaves[name]; ats = tx["atoms"]
+                if tx["a"].grad is not None:
+                    for i, (k, l) in enumerate(ats):
+                        for c, ch in enumerate("rgb"): grads[("t", name, "a", k, l, ch)] = float(tx["a"].grad[i, c])
+                if tx["m"].grad is not None:
+                    for i, (k, l) in enumerate(ats): grads[("t", name, "m", k, l)] = float(tx["m"].grad[i])
+                if tx["t"].grad is not None:
+                    for i, (k, l) in enumerate(ats): grads[("t", name, "t", k, l)] = float(tx["t"].grad[i])
+                for key in ("r0", "g", "kap"):
+                    if tx[key].grad is not None: grads[("t", name, "s", key)] = float(tx[key].grad)
         return grads, A_out
 
 

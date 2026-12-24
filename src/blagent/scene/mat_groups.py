@@ -5,6 +5,7 @@ module in sketch-bpy's venv), never in a plain Python."""
 from __future__ import annotations
 
 import colorsys
+import math
 
 # The profile: families, their sliders (name -> [lo, hi, start]) and the node groups each one uses.
 FAMILIES = {
@@ -338,12 +339,88 @@ def _field_nodes(nt, params, obj, wsock, geo):
     return f
 
 
-FEATURE_CHANNELS = (("nm", "nc", "nmm"), ("nv", "ngf", "ngl"), ("ao", "em", "hm"), ("ns", "nz", "ngm"))
+FEATURE_CHANNELS = (("nm", "nc", "nmm"), ("nv", "ngf", "ngl"), ("ao", "em", "hm"), ("ns", "nz", "ngm"), ("ocx", "ocy", "ocz"))
 
 
-def feature_material(bpy, name, family, params, channels):
+def cosine_atoms(nt, obj_co, box, axes, K, loc=(-2700, -1500)):
+    """The localized basis (25 Dec 2026, docs/design/TEXTURE_BASIS_PLAN): the object's own box, its two widest axes
+    mapped to [0, 1], atoms cos(pi k u) cos(pi l v), k, l in 0..K. box = ((lo, hi), (lo, hi)) for axes; axes = index
+    into XYZ. Returns {(k, l): float socket}. The twin builds the same atoms from the ocx/ocy/ocz feature render."""
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); sep.location = loc
+    nt.links.new(obj_co, sep.inputs["Vector"])
+    us = []
+    for i, ax in enumerate(axes):
+        mr = nt.nodes.new("ShaderNodeMapRange"); mr.location = (loc[0] + 180, loc[1] - 140 * i)
+        mr.inputs["From Min"].default_value = float(box[i][0]); mr.inputs["From Max"].default_value = float(box[i][1])
+        mr.clamp = False
+        nt.links.new(sep.outputs[ax], mr.inputs["Value"]); us.append(mr.outputs["Result"])
+    cos = []
+    for i in range(2):
+        cs = []
+        for k in range(K + 1):
+            m = _math(nt, (loc[0] + 360, loc[1] - 140 * i), "MULTIPLY", us[i], bv=math.pi * k)
+            cs.append(_math(nt, (loc[0] + 500, loc[1] - 140 * i), "COSINE", m.outputs[0]).outputs[0])
+        cos.append(cs)
+    atoms = {}
+    for k in range(K + 1):
+        for l in range(K + 1):
+            atoms[(k, l)] = _math(nt, (loc[0] + 640, loc[1] - 100 * (k * (K + 1) + l) % 12), "MULTIPLY", cos[0][k], cos[1][l]).outputs[0]
+    return atoms
+
+
+def _weighted_sum(nt, atoms, coefs, loc):
+    """sum_k coefs[k] * atoms[k] as one float socket: Math MULTIPLY_ADD(value, multiplier, addend) chained."""
+    items = [(k, float(v)) for k, v in coefs.items()]
+    k0, v0 = items[0]
+    acc = _math(nt, loc, "MULTIPLY", atoms[k0], bv=v0).outputs[0]
+    for i, (k, v) in enumerate(items[1:]):
+        n = _math(nt, (loc[0] + 110 * (i % 12), loc[1] - 70 * (i // 12)), "MULTIPLY_ADD", atoms[k], bv=v)
+        nt.links.new(acc, n.inputs[2]); acc = n.outputs[0]
+    return acc
+
+
+def _vmath(nt, loc, op, a, b=None, scale=None):
+    """Vector (colour) math: a and b are colour sockets or RGB tuples."""
+    n = nt.nodes.new("ShaderNodeVectorMath"); n.operation = op; n.location = loc
+    for sock, val in ((n.inputs[0], a), (n.inputs[1], b)):
+        if val is None: continue
+        if hasattr(val, "node"): nt.links.new(val, sock)
+        else: sock.default_value = tuple(val) if len(tuple(val)) == 3 else tuple(val)[:3]
+    if scale is not None: n.inputs["Scale"].default_value = float(scale)
+    return n.outputs["Vector"]
+
+
+def _clamp01(nt, loc, col):
+    return _vmath(nt, (loc[0] + 40, loc[1]), "MINIMUM", _vmath(nt, loc, "MAXIMUM", col, (0, 0, 0)), (1, 1, 1))
+
+
+def feature_material(bpy, name, family, params, channels, box=None):
     """A material that emits three of the graph's raw fields as colour channels (one sample, no light), so the numpy
-    twin reads Blender's own noise, AO and bevel per pixel instead of reproducing them."""
+    twin reads Blender's own noise, AO and bevel per pixel instead of reproducing them.
+    ("ocx", "ocy", "ocz") emits the object-space position itself, normalised to [0, 1] over the object's two widest
+    box axes when box = ((lo, hi), (lo, hi), (ax0, ax1)) is given: the localized texture layer's cosine atoms are read
+    from this render by the twin (25 Dec 2026). Normalised because a render clamps negatives: a centred object's
+    negative half would come back as zeros and the twin's atoms would not be the material's."""
+    if tuple(channels) == ("ocx", "ocy", "ocz"):
+        mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+        mat.use_nodes = True
+        nt = mat.node_tree; nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial"); out.location = (600, 0)
+        em = nt.nodes.new("ShaderNodeEmission"); em.location = (400, 0)
+        nt.links.new(em.outputs[0], out.inputs[0])
+        co = nt.nodes.new("ShaderNodeTexCoord"); co.location = (0, 0)
+        if box is None:
+            nt.links.new(co.outputs["Object"], em.inputs["Color"])
+        else:
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ"); sep.location = (100, 0)
+            nt.links.new(co.outputs["Object"], sep.inputs["Vector"])
+            comb = nt.nodes.new("ShaderNodeCombineColor"); comb.location = (250, 0)
+            for sock, (lo, hi), ax in zip(("Red", "Green"), box[0], box[1]):
+                mr = nt.nodes.new("ShaderNodeMapRange"); mr.location = (150, -150 if sock == "Green" else 150)
+                mr.inputs["From Min"].default_value = float(lo); mr.inputs["From Max"].default_value = float(hi); mr.clamp = False
+                nt.links.new(sep.outputs[ax], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], comb.inputs[sock])
+            nt.links.new(comb.outputs[0], em.inputs["Color"])
+        return mat
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -386,7 +463,7 @@ def _mix(nt, loc):
     return n, fac, a, b, out
 
 
-def build_material(bpy, name, family, params, existing=None):
+def build_material(bpy, name, family, params, existing=None, tex=None):
     """Creates (or rewires) the material `name` for `family` from the slider values in `params`. Returns the material.
     Rewiring an existing material keeps the object's assignment, so a tune loop never touches the object."""
     mat = existing if existing is not None else bpy.data.materials.get(name)
@@ -413,12 +490,32 @@ def build_material(bpy, name, family, params, existing=None):
     wsock, obj = wsv.outputs[0], obj_co.outputs["Object"]
     geo = nt.nodes.new("ShaderNodeNewGeometry"); geo.location = (-1500, -1100)
     F = _field_nodes(nt, params, obj, wsock, geo)                   # the random features, shared with the feature renders
+    # the localized texture layer (25 Dec 2026): stage 1 the cosine colour layer B_loc = clamp(base + sum a phi); the
+    # derived colours (dark, light, chalky, worn, scratch) become sockets on it. Stage 2 adds the one scalar roughness
+    # texture T (below, at the roughness story). The twin mirrors all of it (mat_net_torch.twin, tex=).
+    B_loc = None
+    if tex is not None and tex.get("stage", 0) >= 1 and tex.get("atoms_list"):
+        atoms = cosine_atoms(nt, obj_co.outputs["Object"], tex["box"], tex["axes"], tex["K"])
+        chans = [_weighted_sum(nt, atoms, {k: tex["a"][k][c] for k in atoms}, (-2000, 1700 - 320 * c)) for c in range(3)]
+        comb = nt.nodes.new("ShaderNodeCombineColor"); comb.location = (-1300, 1400)
+        for sock, s_ in zip(("Red", "Green", "Blue"), chans): nt.links.new(s_, comb.inputs[sock])
+        rgbn = nt.nodes.new("ShaderNodeRGB"); rgbn.location = (-1500, 1150); rgbn.outputs[0].default_value = tuple(base) + (1.0,)
+        B_loc = _clamp01(nt, (-1150, 1150), _vmath(nt, (-1300, 1150), "ADD", rgbn.outputs[0], comb.outputs[0]))
+        dark = _vmath(nt, (-950, 1500), "SCALE", B_loc, scale=0.72)
+        light = _clamp01(nt, (-950, 1400), _vmath(nt, (-1100, 1400), "SCALE", B_loc, scale=1.12))
+        chalky = _vmath(nt, (-950, 1300), "ADD", _vmath(nt, (-1100, 1300), "SCALE", B_loc, scale=0.6), (0.3, 0.3, 0.3))
+        wl_ = params["wear_lighten"]
+        wl = _clamp01(nt, (-950, 1200), _vmath(nt, (-1100, 1200), "ADD", _vmath(nt, (-1250, 1200), "SCALE", B_loc, scale=1.0 + wl_), (0.05 * wl_,) * 3))
+        scol = _clamp01(nt, (-950, 1100), _vmath(nt, (-1100, 1100), "ADD", _vmath(nt, (-1250, 1100), "SCALE", B_loc, scale=1.5), (0.1, 0.1, 0.1)))
+    else:
+        dark = tuple(c * 0.72 for c in base) + (1,)
+        light = tuple(min(1.0, c * 1.12) for c in base) + (1,)
 
-    # colour: dark and light ends of the photo's range, mixed by the metre field
-    dark = tuple(c * 0.72 for c in base) + (1,)
-    light = tuple(min(1.0, c * 1.12) for c in base) + (1,)
+    def _setcol(sock, val):                                           # a derived colour: a socket when the layer is on, a tuple otherwise
+        if hasattr(val, "node"): nt.links.new(val, sock)
+        else: sock.default_value = val
     c1, c1f, c1a, c1b, c1o = _mix(nt, (-600, 200))
-    c1a.default_value = dark; c1b.default_value = light
+    _setcol(c1a, dark); _setcol(c1b, light)
     nt.links.new(ms.outputs["Fac_m"], c1f)
     # v2 layer 1: large-scale colour variation, toward the desaturated, darker self (the videos' step 4). Desaturation
     # by luminance (RGB to BW), not the HSV node: the numpy twin of the graph (mat_net) backpropagates through this.
@@ -435,9 +532,10 @@ def build_material(bpy, name, family, params, existing=None):
     cv, cvf, cva, cvb, cvo = _mix(nt, (-700, 200))
     nt.links.new(c1o, cva); nt.links.new(dark85o, cvb); nt.links.new(fv.outputs[0], cvf)
     # chalk: the cm field chalks (fade)
-    chalky = tuple(0.6 * c + 0.4 * 0.75 for c in base) + (1,)
+    if B_loc is None:
+        chalky = tuple(0.6 * c + 0.4 * 0.75 for c in base) + (1,)
     c2, c2f, c2a, c2b, c2o = _mix(nt, (-500, 200))
-    nt.links.new(cvo, c2a); c2b.default_value = chalky
+    nt.links.new(cvo, c2a); _setcol(c2b, chalky)
     f2 = nt.nodes.new("ShaderNodeMath"); f2.operation = "MULTIPLY"
     nt.links.new(ms.outputs["Fac_cm"], f2.inputs[0]); f2.inputs[1].default_value = params["fade"]
     nt.links.new(f2.outputs[0], c2f)
@@ -485,9 +583,10 @@ def build_material(bpy, name, family, params, existing=None):
     halo = _math(nt, (-250, -1000), "MULTIPLY", hm_x.outputs[0], bv=params["halo"])
     ch, chf, cha, chb, cho = _mix(nt, (150, 100)); ch.blend_type = "DARKEN"
     nt.links.new(cdo, cha); chb.default_value = (0.12, 0.08, 0.06, 1); nt.links.new(halo.outputs[0], chf)
-    wl = tuple(min(1.0, c * (1.0 + params["wear_lighten"]) + 0.05 * params["wear_lighten"]) for c in base) + (1,)
+    if B_loc is None:
+        wl = tuple(min(1.0, c * (1.0 + params["wear_lighten"]) + 0.05 * params["wear_lighten"]) for c in base) + (1,)
     cw, cwf, cwa, cwb, cwo = _mix(nt, (250, 100)); cw.blend_type = "LIGHTEN"
-    nt.links.new(cho, cwa); cwb.default_value = wl; nt.links.new(wear.outputs[0], cwf)
+    nt.links.new(cho, cwa); _setcol(cwb, wl); nt.links.new(wear.outputs[0], cwf)
     # v2 layer 5: scratches, a stretched noise switched on and off by the cm field (Technouveau 21:48-24:15)
     ns = F["ns"]
     rs_ = _ramp(nt, (-900, -1250), 0.47, 0.53)
@@ -497,9 +596,34 @@ def build_material(bpy, name, family, params, existing=None):
     sc1 = _math(nt, (-700, -1300), "MULTIPLY", rs_.outputs["Color"], rcm.outputs["Color"])
     scr = _math(nt, (-550, -1300), "MULTIPLY", sc1.outputs[0], bv=params["scratches"])
     cs, csf, csa, csb, cso = _mix(nt, (350, 100)); cs.blend_type = "LIGHTEN"
-    nt.links.new(cwo, csa); csb.default_value = tuple(min(1.0, c * 1.5 + 0.1) for c in base) + (1,)
-    nt.links.new(scr.outputs[0], csf)
-    nt.links.new(cso, bsdf.inputs["Base Color"])
+    nt.links.new(cwo, csa)
+    if B_loc is None:
+        scol = tuple(min(1.0, c * 1.5 + 0.1) for c in base) + (1,)
+    _setcol(csb, scol); nt.links.new(scr.outputs[0], csf)
+    albedo = cso
+    T = None
+    if tex is not None and tex.get("stage", 0) >= 2 and B_loc is not None:
+        # stage 2: the one scalar roughness texture, the owner's design (25 Dec): T = clamp(r0 + M (g nm + sum t phi)),
+        # M = ramp(sum m phi + 0.5 nm, .4, .7). T is the roughness, the bump height (true relief under light) and the
+        # dust coupling of the colour, all from one field.
+        facm = ms.outputs["Fac_m"]
+        m_raw = _weighted_sum(nt, atoms, tex["m"], (600, -1900))
+        m_add = _math(nt, (800, -1900), "MULTIPLY_ADD", facm, bv=0.5); nt.links.new(m_raw, m_add.inputs[2])
+        M = nt.nodes.new("ShaderNodeMapRange"); M.location = (950, -1900)
+        M.inputs["From Min"].default_value = 0.4; M.inputs["From Max"].default_value = 0.7; M.clamp = True
+        nt.links.new(m_add.outputs[0], M.inputs["Value"])
+        t_raw = _weighted_sum(nt, atoms, tex["t"], (600, -2100))
+        t_add = _math(nt, (800, -2100), "MULTIPLY_ADD", facm, bv=float(tex["g"])); nt.links.new(t_raw, t_add.inputs[2])
+        TM = _math(nt, (950, -2100), "MULTIPLY", M.outputs["Result"], t_add.outputs[0])
+        Tn = _math(nt, (1100, -2100), "MULTIPLY_ADD", TM.outputs[0], bv=1.0, av=None); Tn.inputs[2].default_value = float(tex["r0"])
+        Tc = nt.nodes.new("ShaderNodeMapRange"); Tc.location = (1250, -2100)
+        Tc.inputs["From Min"].default_value = 0.0; Tc.inputs["From Max"].default_value = 1.0; Tc.clamp = True
+        nt.links.new(Tn.outputs[0], Tc.inputs["Value"]); T = Tc.outputs["Result"]
+        kd = _math(nt, (1250, -2250), "MULTIPLY", T, bv=float(tex["kap"]))
+        cfin, cfinf, cfina, cfinb, cfino = _mix(nt, (480, 100))
+        nt.links.new(cso, cfina); cfinb.default_value = (0.5, 0.48, 0.45, 1); nt.links.new(kd.outputs[0], cfinf)
+        albedo = cfino
+    nt.links.new(albedo, bsdf.inputs["Base Color"])
     sh = nt.nodes.new("ShaderNodeMath"); sh.operation = "MULTIPLY"; sh.inputs[1].default_value = 0.4
     nt.links.new(du2.outputs[0], sh.inputs[0])
     if "sheen" in params:                                               # the cloth class: the fuzz layer is a slider, not dust
@@ -519,7 +643,14 @@ def build_material(bpy, name, family, params, existing=None):
     nt.links.new(wear.outputs[0], rs.inputs["Worn"])
     nt.links.new(grunge.outputs[0], rs.inputs["Grunge"])
     fam = FAMILIES[family]
-    if fam.get("rough_scale", 1.0) != 1.0:                             # the class's lobe lives elsewhere: scale the story
+    if T is not None:                                                   # stage 2: the texture takes the roughness over from the story by lam (0 at the start: no cliff at the stage change)
+        lm = float(tex.get("lam", 0.0))
+        m1 = _math(nt, (500, -250), "MULTIPLY", rs.outputs["Roughness"], bv=1.0 - lm)
+        m2 = _math(nt, (500, -350), "MULTIPLY", T, bv=lm)
+        sc = _math(nt, (650, -300), "ADD", m1.outputs[0], m2.outputs[0])
+        sc2 = nt.nodes.new("ShaderNodeMath"); sc2.operation = "MULTIPLY"; sc2.location = (800, -300); sc2.inputs[1].default_value = fam.get("rough_scale", 1.0)
+        nt.links.new(sc.outputs[0], sc2.inputs[0]); nt.links.new(sc2.outputs[0], bsdf.inputs["Roughness"])
+    elif fam.get("rough_scale", 1.0) != 1.0:                             # the class's lobe lives elsewhere: scale the story
         sc = nt.nodes.new("ShaderNodeMath"); sc.operation = "MULTIPLY"; sc.inputs[1].default_value = fam["rough_scale"]
         nt.links.new(rs.outputs["Roughness"], sc.inputs[0]); nt.links.new(sc.outputs[0], bsdf.inputs["Roughness"])
     else:
@@ -531,17 +662,22 @@ def build_material(bpy, name, family, params, existing=None):
     bp2 = nt.nodes.new("ShaderNodeBump"); bp2.location = (450, -450); bp2.inputs["Strength"].default_value = params["bump_med"]
     bp2.inputs["Distance"].default_value = 0.004
     nt.links.new(gm.outputs[0], bp2.inputs["Height"]); nt.links.new(bp.outputs["Normal"], bp2.inputs["Normal"])
-    nt.links.new(bp2.outputs["Normal"], bsdf.inputs["Normal"])
+    last_normal = bp2.outputs["Normal"]
+    if T is not None:                                                   # stage 2: the roughness texture is the relief (bump from the same field)
+        bp3 = nt.nodes.new("ShaderNodeBump"); bp3.location = (600, -450); bp3.inputs["Strength"].default_value = float(tex["sigma"]); bp3.inputs["Distance"].default_value = 0.002
+        nt.links.new(T, bp3.inputs["Height"]); nt.links.new(bp2.outputs["Normal"], bp3.inputs["Normal"]); last_normal = bp3.outputs["Normal"]
+    nt.links.new(last_normal, bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
     for sock, val in fam.get("principled", {}).items():              # the class's fixed lobes: metallic, transmission, Oren-Nayar
         bsdf.inputs[sock].default_value = val
     return mat
 
 
-def apply_to_object(bpy, obj, family, params, mat_name=None):
-    """Assigns the family material to obj's mesh (all slots), building it if needed. Returns the material."""
+def apply_to_object(bpy, obj, family, params, mat_name=None, tex=None):
+    """Assigns the family material to obj's mesh (all slots), building it if needed. Returns the material.
+    tex: the object's localized texture layer (dict: stage, K, box, axes, atoms_list, a, m, t, r0, g, kap, sigma) or None."""
     name = mat_name or ("MR_" + family + "_" + obj.name)
-    mat = build_material(bpy, name, family, params)
+    mat = build_material(bpy, name, family, params, tex=tex)
     if obj.type == "MESH" and obj.data is not None:
         if len(obj.data.materials) == 0:
             obj.data.materials.append(mat)
