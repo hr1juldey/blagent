@@ -1037,20 +1037,20 @@ def main():
             # Each measured object's hue, sat and value set so its region's mean matches the photo's, through the twin and
             # the renderer's own passes (I = A.D + S, no new render): a coordinate descent of about thirty twin calls an
             # object. Adam then polishes the distribution shape; the colours no longer spend thirty steps finding their means.
-            g_x = wb * (2.0 ** ev); solved = {}
-            for r in regions:
-                n_ = r["obj"].name
-                m = idx_arr == r["ridx"]; ys, xs = np.nonzero(m)
-                if n_ in PIN or len(ys) < 16 or fam_of[n_] in ("metal", "glass"): continue   # a metal's look is its reflection and glass its transmission: no diffuse mean to match (dry run 25 Dec: roof 5 -> 12, jars 13 -> 23)
-                fam = fam_of[n_]; p = params[fam]
-                Fd = {k: arr[ys, xs] for k, arr in feats.items()}
-                Ac0 = P_["GlossCol"] if fam == "metal" else P_["DiffCol"]; Dm = P_["GlossDir"] if fam == "metal" else Dmap_all
-                S_ = lin[ys, xs] - Ac0[ys, xs] * Dm[ys, xs]
+            g_x = np.array(wb, float) * (2.0 ** ev); solved = {}
+            for rr in regions:
+                n_ = rr["obj"].name
+                msub = idx_arr == rr["ridx"]; ysub, xsub = np.nonzero(msub)
+                if n_ in PIN or len(ysub) < 16 or fam_of[n_] in ("metal", "glass"): continue   # a metal's look is its reflection and glass its transmission: no diffuse mean to match (dry run 25 Dec: roof 5 -> 12, jars 13 -> 23)
+                fobj = fam_of[n_]; pfam = params[fobj]
+                Fd = {kk: arr[ysub, xsub] for kk, arr in feats.items()}
+                Ac0 = P_["GlossCol"] if fobj == "metal" else P_["DiffCol"]; Dm = P_["GlossDir"] if fobj == "metal" else Dmap_all
+                S_ = lin[ysub, xsub] - Ac0[ysub, xsub] * Dm[ysub, xsub]
                 def term(h, s, v):
-                    d = (((twin(p, h, s, v, Fd).v * Dm[ys, xs] + S_) * g_x[None, :]).mean(0) - r["p_mean"]) / r["p_mscale"]
+                    d = (((twin(pfam, h, s, v, Fd).v * Dm[ysub, xsub] + S_) * g_x[None, :]).mean(0) - rr["p_mean"]) / rr["p_mscale"]
                     return float((d * d).sum())
-                h0, s0, v0 = [theta[("c", n_, k)] for k in ("hue", "sat", "value")]; vlo, vhi = rng_of(("c", n_, "value")); t0 = term(h0, s0, v0)
-                bsol = (t0, h0, s0, v0)
+                h0, s0, v0 = [theta[("c", n_, k)] for k in ("hue", "sat", "value")]; vlo, vhi = rng_of(("c", n_, "value")); term0 = term(h0, s0, v0)
+                bsol = (term0, h0, s0, v0)
                 for _ in range(3):
                     improved = False
                     for k_i, tries in ((0, (-0.08, -0.03, 0.03, 0.08)), (1, (-0.3, -0.12, 0.12, 0.3)), (2, (0.6, 0.8, 1.25, 1.6))):
@@ -1062,10 +1062,10 @@ def main():
                             t_ = term(*cand)
                             if t_ < bsol[0] - 1e-9: bsol = (t_, cand[0], cand[1], cand[2]); improved = True
                     if not improved: break
-                if bsol[0] < t0 - 1e-6:
-                    for k, val in zip(("hue", "sat", "value"), bsol[1:]):
-                        key = ("c", n_, k); theta[key] = float(val); grad[key] = 0.0; m_ad[key] = 0.0; v_ad[key] = 0.0
-                    solved[n_] = (round(t0, 2), round(bsol[0], 2), [round(x, 3) for x in bsol[1:]])
+                if bsol[0] < term0 - 1e-6:
+                    for k, cv in zip(("hue", "sat", "value"), bsol[1:]):
+                        ckey = ("c", n_, k); theta[ckey] = float(cv); grad[ckey] = 0.0; m_ad[ckey] = 0.0; v_ad[ckey] = 0.0
+                    solved[n_] = (round(term0, 2), round(bsol[0], 2), [round(x, 3) for x in bsol[1:]])
             if solved:
                 write_back(theta); apply_all()
                 print("INIT MEANS: %d objects, mean term before -> after, hsv: %s" % (len(solved), solved), flush=True)

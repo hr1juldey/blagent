@@ -98,3 +98,31 @@ third; the walls and floor, already at 0.9 to 1.1, must not rise.
 Risks: high-order atoms aliasing at 32 samples (K kept at 3 to 4, the penalty); curved surfaces make object-space
 cosines uneven in arc length (acceptable: the band loss is distributional); the mask's ramp can flip a stain's
 sign between steps (the ramp's ends clipped to a monotone range).
+
+## 6. Stage 3: patches, several materials inside one object (owner, 25 Dec 2026)
+
+The owner's point: one object carries several materials, separated by region or overlaid (the blue drum's yellow
+lettering; the broom bucket's PVC layer under a grime layer; the floor's ochre and green tiles; the wall's scar where
+something hung). The census must find neither too many nor too few. Per scene, as a file beside the masks.
+
+1. CENSUS (how many materials). For each measured object: the photo's region crop and the render's object, shown
+   to a VLM with one question: "how many distinct materials or coatings are visible on this object: base, paint,
+   lettering or labels, grime, stains, a second material; one word and a colour each". The answer is a proposal;
+   the count is accepted only by a measured test (rule 4).
+2. SUB-MASKS. For each proposed material: a SAM mask inside the object's photo region (text prompt: the material's
+   word, box: the object's crop). A sub-mask under 5 percent of the object is dropped (too small to judge).
+3. PLACEMENT. The photo's sub-mask must land on the render's pixels of the object: a 2D affine from the two masks'
+   centroids and second moments (photo region against the render's index mask), mapped into the object's box
+   coordinates through the object-coordinate render. The patch then lives in the object's own frame, like the cosine
+   layer, and moves with the object under any camera.
+4. SPLIT RULE (not too many, not too few). A sub-mask becomes a patch only if its mean colour differs from the
+   object's by more than twice the noise floor (the half-versus-double-samples gap, measured once per scene).
+   Grime gradients that the family fields already carry fail this test and stay fields; a yellow label passes.
+5. THE LAYER. Per object: B(u,v) = B_base + sum_p M_p(u,v) . delta_p. M_p is a smooth mask (the cosine atoms of
+   section 3 fit by least squares to the sub-mask in box space, sigmoid ramp) for a paint patch, or a raster of the
+   sub-mask (128 x 128, non-colour data) for lettering, where atoms cannot spell. delta_p = (h_p, s_p, v_p) with the
+   same exact gradients as the base colour; roughness may take the same mask (a painted patch is rougher).
+6. THE LOSS. Each patch is a sub-region: the photo's sub-mask pixels against the render's pixels where M_p > 0.5,
+   the band loss of section 4 with a sample floor. The placement is no longer blind inside the object.
+7. SCALE. A new image needs: regions (SAM), the grey card, the pins (the colour script), the census file. Nothing
+   in the fit names an object.
