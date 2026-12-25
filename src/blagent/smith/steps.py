@@ -33,6 +33,19 @@ HINTS = {
     'OUTSIDE_ROOM': 'It lies beyond a wall or the ceiling. Re-anchor "on" or re-point it inside the room.',
     'FLOATING': 'Its bottom is above what it rests on. Put the box bottom exactly where it touches; if it stands '
                 'on something unlisted, set "on" to that thing or ask the human.',
+    # the placement solver's findings (R2, place.py): report-only rows the recovery loop (R5) routes through here
+    'NO_FIT': 'No depth, thickness or protrusion lets it stand where you pointed without entering a wall, a step or '
+              'another item. Re-point its box (the bottom edge where it touches), or name what it stands on in "on".',
+    'NO_SUPPORT': 'Its bottom row matches no floor or stair tread within 8 px. Put the box bottom exactly on the '
+                  'edge it touches, or set "on" to the thing it rests on.',
+    'BLOCKED_BY': 'It rests on an item that could not be placed. Fix that item first (its own finding); this one is '
+                  'placed once its support is.',
+    'SHIMMED': 'It stands this high above the floor with nothing named under it. Is it standing on something (a '
+               'brick, a stand)? If so, add that thing and set "on" to it; else re-point the bottom edge.',
+    'AMBIGUOUS': 'Two surfaces could carry it equally well (the floor and a step, or two steps). Look again and put '
+                 'the bottom edge on the one it really touches, or set "on".',
+    'WALL_MUST_MOVE': 'Several items need this wall further out than you placed it. Re-point where the wall meets '
+                      'the floor, clear of the objects in front of it.',
 }
 
 

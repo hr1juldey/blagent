@@ -17,8 +17,22 @@ def rng(it):
     return random.Random(it['id'])
 
 
+def thick(it, dep):
+    """a primitive's y extent (metres). it['place'] (place.solve, R2; absent -> as before) thins it (place['t'], about
+    the front face) or sets it (a side-wall variant runs from its near face place['d'] to its far face place['far'])."""
+    pl = it.get('place')
+    if pl:
+        if 'far' in pl:
+            dep = pl['far'] - pl['d']
+        dep *= pl.get('t', 1.0)
+    return dep
+
+
 def frame(cam, it, ctx, depth_ratio=0.0):
-    """box [u0,v0,u1,v1] + anchor -> (cx, depth, z_bottom, width, height) in metres"""
+    """box [u0,v0,u1,v1] + anchor -> (cx, depth, z_bottom, width, height) in metres.
+    it['place'] (place.solve, R2; absent -> exactly as before, F8): d = place['d'] (F3: the support and the depth are
+    chosen, never slid along the ray), z0 = place['z'] with the pointed height kept (or place['z1'], a wall variant's
+    top), and a side-wall variant hugs the wall plane place['x'], protruding place['p'] from place['d'] to place['far']."""
     u0, v0, u1, v1 = it['box']
     on = it.get('on', 'floor')
     if on == 'floor':
@@ -37,6 +51,9 @@ def frame(cam, it, ctx, depth_ratio=0.0):
     else:                                   # another item: share its depth
         d = ctx['depth'][on]
     d += it.get('nudge', 0.0)
+    pl = it.get('place')
+    if pl:
+        d = pl['d']
     ctx['depth'][it['id']] = d
     x0, _, z1 = cam.world(u0, v0, d)
     x1, _, z0 = cam.world(u1, v1, d)
@@ -44,6 +61,15 @@ def frame(cam, it, ctx, depth_ratio=0.0):
     if depth_ratio and v0 > cam.vy:          # seen from above: the box top is the BACK edge
         z1 = cam.world(u0, v0, d + w * depth_ratio)[2]
         z1 = max(z1, z0 + 0.02)
+    if pl:
+        z1, z0 = pl['z'] + (z1 - z0), pl['z']
+        if 'z1' in pl:
+            z1 = pl['z1']
+        if 'x' in pl and depth_ratio < 1:    # a side-wall variant: from the wall plane (5 mm off it) to the protrusion
+            from . import place
+            sg = 1 if on == 'left_wall' else -1
+            x0, x1 = sorted((pl['x'] + sg * place.SKIN, pl['x'] + sg * pl['p']))
+            w = x1 - x0
     if depth_ratio >= 1:                     # round: silhouette width is measured at the axis
         k = (d + w / 2) / d
         return (x0 + x1) / 2 * k, d, z0, w * k, z1 - z0
@@ -56,7 +82,7 @@ BOX = {'box': 'tight bounding box [left,top,right,bottom] in pixels'}
 @part(BOX, 'plastic', 'crate, meter box, tin, jerry can, any rectangular object')
 def block(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)
-    depth = w * 0.8 if it.get('on', 'floor') == 'floor' else min(w, 0.2)
+    depth = thick(it, w * 0.8 if it.get('on', 'floor') == 'floor' else min(w, 0.2))
     o.box((x, d + depth / 2, z + h / 2), (w, depth, h), m, c1, c2, r=min(w, h) * 0.08, res=14)
 
 
@@ -85,7 +111,8 @@ def barrel(o, cam, it, ctx, m, c1, c2):
 @part(BOX, 'fabric', 'plastic bag, sack, heap of cloth, rock, any lumpy thing')
 def lump(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)
-    o.blob((x, d + w * 0.4, z + h / 2), (w / 2, w * 0.4, h / 2), m, c1, c2, lumps=0.35, ls=2.5)
+    dep = thick(it, w * 0.4)
+    o.blob((x, d + dep, z + h / 2), (w / 2, dep, h / 2), m, c1, c2, lumps=0.35, ls=2.5)
 
 
 @part(BOX, 'plastic', 'one box around a GROUP of shoes/sandals on the floor',
@@ -95,11 +122,16 @@ def shoes(o, cam, it, ctx, m, c1, c2):
     n = max(1, int(it.get('count', 2)))
     cols = max(1, min(n, round(math.sqrt(n * (u1 - u0) / (2 * max(v1 - v0, 1))))))
     rows = math.ceil(n / cols)
+    t = it.get('place', {}).get('t', 1.0)       # the solver thins the GROUP's depth span about its front row (R2)
+    front = cam.floor_depth(v1 - 4) if t != 1.0 else 0.0
     r = rng(it)
     for i in range(n):
         u = u0 + (u1 - u0) * (i % cols + 0.5) / cols
         v = v1 - 4 - max(v1 - v0 - 8, 0) * (i // cols) / max(rows - 1, 1)
-        x, d, _ = cam.world(u, v, cam.floor_depth(v))
+        d = cam.floor_depth(v)
+        if t != 1.0:
+            d = front + (d - front) * t
+        x, d, _ = cam.world(u, v, d)
         a = r.uniform(-0.6, 0.6)
         o.blob((x, d, 0.02), (0.042, 0.105, 0.016), m, c2, rot=(0, 0, a))
         o.blob((x, d + 0.02, 0.05), (0.038, 0.075, 0.028), m, c1, rot=(0, 0, a))
@@ -112,10 +144,13 @@ def shoes(o, cam, it, ctx, m, c1, c2):
       {'folds': 'number 1-5'}, place='hang')
 def cloth(o, cam, it, ctx, m, c1, c2):
     on = it.get('on', 'back_wall')
+    pl = it.get('place')                   # the solver's plane x (a side wall) or depth (R2); absent -> as before
     tl, tr = it['top_left'], it['top_right']
     if on in ('left_wall', 'right_wall'):         # line running along a side wall, away from us
-        x = ctx['room'][on] * 0.72
+        x = pl['x'] if pl and 'x' in pl else ctx['room'][on] * 0.72
         d0, d1 = cam.side_depth(tl[0], x), cam.side_depth(tr[0], x)
+    elif pl:
+        d0 = d1 = pl['d']
     else:
         d0 = d1 = (ctx['room']['back'] - 0.3 if on == 'back_wall' else ctx['depth'][on]) + it.get('nudge', 0)
     ctx['depth'][it['id']] = (d0 + d1) / 2
@@ -132,16 +167,21 @@ def cloth(o, cam, it, ctx, m, c1, c2):
       place='line')
 def rod(o, cam, it, ctx, m, c1, c2):
     pts, on = it['points'], it.get('on', 'floor')
+    pl = it.get('place')                   # the solver's plane x, depth or lift dz (R2); absent -> as before
     if on == 'floor':                     # lowest point touches the floor
         d = cam.floor_depth(max(p[1] for p in pts))
         ds = [d] * len(pts)
     elif on in ('left_wall', 'right_wall'):
-        ds = [cam.side_depth(p[0], ctx['room'][on] * 0.93) for p in pts]
+        x = pl['x'] if pl and 'x' in pl else ctx['room'][on] * 0.93
+        ds = [cam.side_depth(p[0], x) for p in pts]
     else:
         d = ctx['room']['back'] - 0.1 if on == 'back_wall' else ctx['depth'][on]
         ds = [d] * len(pts)
+    if pl and 'x' not in pl:
+        ds = [pl['d']] * len(pts)
     ctx['depth'][it['id']] = sum(ds) / len(ds)
-    w = [cam.world(*p, d) for p, d in zip(pts, ds)]
+    dz = pl.get('dz', 0.0) if pl else 0.0
+    w = [tuple(q + (dz if i == 2 else 0.0) for i, q in enumerate(cam.world(*p, d))) for p, d in zip(pts, ds)]
     mid = None
     if len(w) == 3:                       # bezier control point so the curve passes through point 2
         mid = tuple(2 * w[1][i] - (w[0][i] + w[2][i]) / 2 for i in range(3))
@@ -151,13 +191,14 @@ def rod(o, cam, it, ctx, m, c1, c2):
 @part(BOX, 'wood', 'flat board: shelf, ledge, step stone, table top')
 def slab(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)
-    o.box((x, d + 0.15, z + h / 2), (w, 0.3, h), m, c1, c2, r=0.006, res=12)
+    dep = thick(it, 0.3)
+    o.box((x, d + dep / 2, z + h / 2), (w, dep, h), m, c1, c2, r=0.006, res=12)
 
 
 @part(BOX, 'wood', 'table, stool, bench, stand with four legs')
 def table(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)
-    t, dep = max(w * 0.06, 0.02), w * 0.6
+    t, dep = max(w * 0.06, 0.02), thick(it, w * 0.6)
     o.box((x, d + dep / 2, z + h - t / 2), (w, dep, t), m, c1, c2)
     for sx in (-1, 1):
         for y in (d + t, d + dep - t):
@@ -169,6 +210,12 @@ def table(o, cam, it, ctx, m, c1, c2):
 @part(BOX, 'metal', 'corrugated sheet standing upright', {'waves': 'integer number of ridges'})
 def sheet(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)
+    pl = it.get('place')
+    if pl and 'far' in pl:                          # a side-wall variant (R2): the sheet lies IN the wall plane, ridges upright
+        o.add('corr', m, c1, c2, Location=(x, (d + pl['far']) / 2, z + h / 2),
+              Rotation=(math.radians(90), 0, math.radians(90)), Width=pl['far'] - d, Length=h,
+              Waves=float(it.get('waves', 8)), Amplitude=0.02)
+        return
     o.add('corr', m, c1, c2, Location=(x, d - 0.03, z + h / 2), Rotation=(math.radians(90), 0, 0),
           Width=w, Length=h, Waves=float(it.get('waves', 8)), Amplitude=0.02)
 
@@ -183,16 +230,21 @@ def bristles(o, cam, it, ctx, m, c1, c2):
 @part(BOX, 'wood', 'door, shutter, window frame or framed panel on a wall')
 def panel(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)
-    if it.get('on') in ('left_wall', 'right_wall'):      # lies flat along the side wall
+    pl = it.get('place')
+    if it.get('on') in ('left_wall', 'right_wall') and not (pl and 'x' in pl):      # lies flat along the side wall
         u0, v0, u1, v1 = it['box']
         wx = ctx['room'][it['on']]
         a, b = sorted((cam.side_depth(u0, wx), cam.side_depth(u1, wx)))
         zt, zb = cam.world(u0, v0, b)[2], cam.world(u0, v1, b)[2]
         o.box((wx * 0.97, (a + b) / 2, (zt + zb) / 2), (0.05, b - a, zt - zb), m, c1, c2)
         return
-    o.box((x, d + 0.03, z + h / 2), (w, 0.04, h), m, c1, c2)
+    t = pl.get('t', 1.0) if pl else 1.0
+    dep = thick(it, 0.04)
+    o.box((x, d + 0.01 + dep / 2, z + h / 2), (w, dep, h), m, c1, c2)
+    if pl and 'x' in pl:                       # the solver's wall variant is the one box the gate reads
+        return
     for fx, fz in ((-0.25, 0.25), (0.25, 0.25), (-0.25, -0.25), (0.25, -0.25)):
-        o.box((x + fx * w, d + 0.0, z + h / 2 + fz * h), (w * 0.32, 0.03, h * 0.36), m, c2, c1)
+        o.box((x + fx * w, d + 0.015 - 0.015 * t, z + h / 2 + fz * h), (w * 0.32, 0.03 * t, h * 0.36), m, c2, c1)
 
 
 @part(BOX, 'plastic', 'light bulb or small glass ball')

@@ -1,0 +1,566 @@
+"""R2 (docs/design/RECOVERY_DESIGN_2026-12-26.md, Q1 Placement): the placement solver, a port of the design's prototype
+(docs/design/proto/place.py + exam_place.py) onto the real Camera, parts.stairs_layout, the room dict R and the gate's
+own solids (gates.solids), so the solver and the gate read ONE world. Pure maths on the spec: nothing in Blender is
+evaluated (gates.solids lazily imports build for two room constants, so bpy loads and stays idle). full_build runs
+solve() BEFORE the first build: every item it can place gets it['place'] = dict(d, z, t, x?, tag, cost) and the builders
+obey it (parts.frame, parts.thick); an item without 'place' is built exactly as before (F8: test_snap_policy pins
+that build). One ANALYTIC BOX PER PRIMITIVE (F4): Obj.box/cone/tube/blob/add and the recording Rec below share these
+functions, so the solver's candidate boxes, the builders' recorded boxes and the gate's 'prim' source are the same.
+
+The maths (the prototype's, kept):
+  supports(v1)   the horizontal planes a bottom row can rest on: the floor and one plane per tread; a plane must be
+                 able to show at that row, err = |row(z, nearest depth on the plane) - v1| <= TAU_PX, a tread needs x
+                 overlap with the flight, the floor INSIDE the flight is not a support; the +-8 px band is the depth
+                 range on that plane.
+  relation       how a child declared on=<item> touches it: inside (a rod or bristles in a bucket/barrel, or a child sunk
+                 > 8 px into the container's top), atop (bottom within max(8 px, 15 % of the parent) of its top), else
+                 in_front.
+  variants       each with a cost: floor/tread 25 depths in the band x thickness {1, .75, .5, .35}, cost (err/8)^2 +
+                 .5(1-t); atop 21 depths across the parent, bottom = parent top; side wall protrusion p in a prior list,
+                 cost |p - .2|; cloth on a side wall 4 cm layers about the port's 0.72 plane; back wall thinned, pushed
+                 back to the wall - SKIN, then 4 cm steps towards the camera; a shim when the floor band fails: bottom at
+                 z in (1, 10] cm against the back wall, cost 1 + z + .5(1-t); a HANG when the top pierces the ceiling:
+                 the depth (back wall) or plane x (side wall) where the top row meets the ceiling. Candidates are built
+                 through the real builder on a Rec (so a compound part's boxes are its own), seated so the bottom sits
+                 on the support and a back face touches what it should, and dropped when their 8-corner projection
+                 loses the pointed box (IoU < min(.55, pointed IoU - .02)).
+  choose         the cheapest variant that enters no wall half-space (metres beyond the plane, F5), no tread prism and
+                 no placed item by more than SKIN; none -> NO_FIT with the least penetration any variant reached.
+  order          floor (large first), wall, children, hanging; a child of an unplaced parent is BLOCKED_BY, not judged.
+  shared_cause   >= 3 floor items needing one side wall moved the same way (spread <= 0.2 m) -> ONE room failure.
+
+Findings (gates.Failure rows, cls 'placement', source 'prim'; the recovery loop, R5, routes them through HINTS):
+  NO_FIT      no candidate clears the solids: value = the least worst penetration (m), evidence blockers {name: m}
+  NO_SUPPORT  no floor or tread within 8 px of the bottom row: value = the vertical miss at the nearest plane (m)
+  BLOCKED_BY  the parent is unplaced: the parent's value and code
+  SHIMMED     placed on a shim: value = the shim height (m), conf 0.4 (asks: is it standing on something?)
+  AMBIGUOUS   two supports within TIE_PX: placed on the cheaper one, conf 0.4; value = their height difference (m)
+  WALL_MUST_MOVE (cls 'room', item = the surface): shared_cause's move (m).
+Items left unplaced keep the pointed geometry; the gate then reports their penetrations itself.
+"""
+import math
+from . import gates
+
+SKIN = gates.SKIN            # m: penetration allowed = the gate's bar
+TAU_PX = 8                   # px: how far a support may move the item's bottom row from the pointed row
+TIE_PX = 4                   # px: two supports closer than this are ambiguous
+CONTAINERS = ('bucket', 'barrel')
+UNTHINNABLE = ('bucket', 'barrel', 'bulb', 'cloth', 'sheet', 'bristles')   # a cone, a panel, a bunch: the builder
+#                                                              cannot thin it, so the solver tries t = 1 only
+WALL_P = (.3, .25, .35, .2, .4, .15, .45, .12, .08)          # side-wall protrusion priors, cheapest .2
+WALL_P0 = 0.2
+CLOTH_X, LAYERS, LAYER = 0.72, 8, 0.04                       # a cloth on a side wall: 4 cm layers about x = 0.72 wall
+DEPTHS, ATOP = 25, 21
+BACK_STEPS, BACK_STEP = 6, 0.04
+SHIM_MIN, SHIM_MAX = 0.01, 0.10
+HANG_COST = 0.5
+IOU_MIN, IOU_SLACK = 0.55, 0.02
+CODES = ('NO_FIT', 'NO_SUPPORT', 'BLOCKED_BY', 'SHIMMED', 'AMBIGUOUS')
+SHARED = 'WALL_MUST_MOVE'
+
+
+def scales(kind):
+    return (1.0,) if kind in UNTHINNABLE else (1.0, .75, .5, .35)
+
+
+# ---------------------------------------------------------------- one analytic box per primitive
+def bb(c, h):
+    return [c[0] - h[0], c[1] - h[1], c[2] - h[2], c[0] + h[0], c[1] + h[1], c[2] + h[2]]
+
+
+def hull(ps, pad=0.0):
+    return [min(p[i] for p in ps) - pad for i in range(3)] + [max(p[i] for p in ps) + pad for i in range(3)]
+
+
+def rot_xyz(rot):
+    """Blender's XYZ Euler as a 3 x 3 (X applied first, then Y, then Z); rows = world axes"""
+    cx, sx = math.cos(rot[0]), math.sin(rot[0])
+    cy, sy = math.cos(rot[1]), math.sin(rot[1])
+    cz, sz = math.cos(rot[2]), math.sin(rot[2])
+    return [[cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+            [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+            [-sy, cy * sx, cy * cx]]
+
+
+def corners(loc, half, rot=(0, 0, 0)):
+    R = rot_xyz(rot)
+    out = []
+    for a in (-1, 1):
+        for b in (-1, 1):
+            for c in (-1, 1):
+                v = (a * half[0], b * half[1], c * half[2])
+                out.append(tuple(loc[i] + sum(R[i][j] * v[j] for j in range(3)) for i in range(3)))
+    return out
+
+
+def box_box(loc, size, rot=(0, 0, 0)):
+    """a (rounded) box primitive: its Size, turned by Euler XYZ; the rounding stays inside"""
+    return hull(corners(loc, [s / 2 for s in size], rot))
+
+
+def cone_box(loc, rb, rt, h):
+    r = max(rb, rt)
+    return bb(loc, (r, r, h / 2))
+
+
+def tube_box(a, b, r, mid=None):
+    return hull([a, b] + ([mid] if mid else []), r)
+
+
+def ring_box(loc, r, th):
+    return bb(loc, (r + th, r + th, th))
+
+
+def blob_box(loc, scale, rot=(0, 0, 0), lumps=0.0):
+    """the world AABB of the ellipsoid with radii `scale` turned by Euler XYZ. The lumps are NOT in it (the design's
+    maths): the mesh may stand up to Lumps / 2 of each radius beyond this box (plastic_bag on its shelf: +4.7 cm into
+    the left wall with the factor, so the gate would read 2 pairs the prototype does not)."""
+    R = rot_xyz(rot)
+    h = [math.sqrt(sum((R[i][j] * scale[j]) ** 2 for j in range(3))) for i in range(3)]
+    return bb(loc, h)
+
+
+def add_boxes(group, kw):
+    """the boxes of an Obj.add() group. text is a decal wrapped on its own solid (none); the cloth's creases, the
+    sheet's waves and the straws' spread are inside these hulls to a few mm"""
+    if group == 'cloth':
+        a, b, L, dp = kw['Top_Left'], kw['Top_Right'], kw['Length'], kw['Depth']
+        return [hull([a, b, (a[0], a[1], a[2] - L), (b[0], b[1], b[2] - L)], dp / 2)]
+    if group == 'corr':
+        x, y, z = kw['Location']
+        return [box_box((x, y, z), (kw['Width'], kw['Length'], 2 * kw['Amplitude']), kw.get('Rotation', (0, 0, 0)))]
+    if group == 'straws':
+        rb, rt, a, b = kw['Base_Radius'], kw['Tip_Radius'], kw['Base'], kw['Tip']
+        return [hull([(a[0] - rb, a[1] - rb, a[2]), (a[0] + rb, a[1] + rb, a[2]),
+                      (b[0] - rt, b[1] - rt, b[2]), (b[0] + rt, b[1] + rt, b[2] + 0.015)])]   # the tip jitter's max
+    if group == 'slab':
+        h = hull([kw[k] for k in 'ABCD'])
+        t, w = kw['Thickness'] / 2, kw.get('Wobble', 0.0) / 2
+        return [[h[0] - w, h[1] - w, h[2] - t, h[3] + w, h[4] + w, h[5] + t]]
+    return []
+
+
+class Rec:
+    """the builders' recording object: build.Obj minus Blender. Every primitive appends one analytic box."""
+    def __init__(s):
+        s.boxes = []
+
+    def box(s, loc, size, *a, rot=(0, 0, 0), **k):
+        s.boxes.append(box_box(loc, size, rot))
+
+    def cone(s, loc, rb, rt, h, *a, **k):
+        s.boxes.append(cone_box(loc, rb, rt, h))
+
+    def tube(s, a, b, r, *x, mid=None, **k):
+        s.boxes.append(tube_box(a, b, r, mid))
+
+    def ring(s, loc, r, th, *a):
+        s.boxes.append(ring_box(loc, r, th))
+
+    def blob(s, loc, scale, *a, lumps=0.0, rot=(0, 0, 0), **k):
+        s.boxes.append(blob_box(loc, scale, rot, lumps))
+
+    def add(s, group, m, c1, c2=None, **k):
+        s.boxes.extend(add_boxes(group, k))
+
+    def extra(s, ob):
+        pass
+
+
+# ---------------------------------------------------------------- the prototype's pure maths, kept
+def depth(a, b):
+    """penetration depth of two boxes (min axis overlap); <= 0 when apart"""
+    return gates.overlap(a, b)
+
+
+def pen(A, B):
+    return max((depth(a, b) for a in A for b in B), default=-1.0)
+
+
+def relation(child_box, parent_box, parent_kind, child_kind=None, tau=TAU_PX):
+    """how a child declared on=<item> touches it, from the two pixel boxes: atop | inside | in_front"""
+    if parent_kind in CONTAINERS and child_kind in ('rod', 'bristles'):
+        return 'inside'
+    bottom, top = child_box[3], parent_box[1]
+    height = parent_box[3] - parent_box[1]
+    if parent_kind in CONTAINERS and child_box[1] < top - tau and top + tau < bottom <= top + 0.35 * height:
+        return 'inside'
+    if abs(bottom - top) <= max(tau, 0.15 * height):
+        return 'atop'
+    return 'in_front'
+
+
+def supports(cam, v1, x_of, stairs, tau=TAU_PX):
+    """candidate horizontal supports for a bottom row v1. x_of(d) -> (x0, x1) of the item at depth d.
+    stairs: parts.stairs_layout's dict (d, h, n, tread, landing, x0, xt, x1) or None. -> [(err_px, name, z, d_lo, d_hi)]
+    by err. tau huge -> every plane that can show at the row, nearest first (NO_SUPPORT's number)."""
+    out = []
+    planes = [('floor', 0.0, 0.3, 1e9)]
+    if stairs:
+        for k in range(1, stairs['n'] + 1):
+            y0 = stairs['d'] + (k - 1) * stairs['tread']
+            y1 = y0 + stairs['tread'] + (stairs['landing'] if k == stairs['n'] else 0)
+            planes.append((f'tread {k}', k * stairs['h'], y0, y1))
+    for name, z, y0, y1 in planes:
+        drop = cam.z - z
+        if abs(v1 - cam.vy) <= 2 or drop * (v1 - cam.vy) <= 0:
+            continue                                  # this plane cannot show at this row
+        d = drop * cam.f / (v1 - cam.vy)
+        near = min(max(d, y0), y1)                    # nearest depth that is really on the plane
+        err = abs(cam.vy + drop * cam.f / near - v1)
+        if err > tau:
+            continue
+        x0, x1 = x_of(near)
+        if stairs:
+            over = x1 > stairs['x0'] + SKIN and x0 < stairs['x1']
+            top = stairs['d'] + stairs['n'] * stairs['tread'] + stairs['landing']
+            if name != 'floor' and not over:
+                continue
+            if name == 'floor' and over and stairs['d'] < near < top:
+                continue                              # that floor is inside the flight: not a support
+        ends = sorted((drop * cam.f / (v1 - cam.vy + tau), drop * cam.f / max(v1 - cam.vy - tau, 1e-3)))
+        lo, hi = max(ends[0], y0), min(ends[1], y1)
+        if lo <= hi:
+            out.append((err, name, z, lo, hi))
+    return sorted(out)
+
+
+def choose(variants, S, placed, skip=()):
+    """variants: [(cost, tag, place, boxes)] by cost. S: gates.solids; placed: {item: boxes}; skip: solids the item
+    may enter (an 'inside' child its parent). -> (cost, tag, place, boxes) of the cheapest that enters nothing by more
+    than SKIN, else (None, None, None, {solid: least penetration any variant reached})."""
+    best, least = None, {}
+    for cost, tag, pl, boxes in sorted(variants, key=lambda v: v[0]):
+        h = hits(boxes, S, placed, skip)
+        if not h:
+            return cost, tag, pl, boxes
+        worst = max(h.values())
+        if best is None or worst < best:
+            best, least = worst, h
+    return None, None, None, least
+
+
+def hits(boxes, S, placed, skip=()):
+    """what a candidate enters by more than SKIN: {name: metres}. Walls are the gate's half-spaces (metres beyond the
+    plane, so a box wholly behind one collides too, F5); prisms and items read the min-axis overlap."""
+    out = {}
+    for name, s in S.items():
+        if name in skip:
+            continue
+        if s['kind'] == 'half':
+            v = gates.beyond(gates.union(boxes), s)
+            if v > SKIN:
+                out[name] = v
+        else:
+            d = gates.pen(boxes, s['boxes'])[0]
+            if d > SKIN:
+                out[name] = d
+    for name, other in placed.items():
+        if name in skip or not other:
+            continue
+        d = gates.pen(boxes, other)[0]
+        if d > SKIN:
+            out[name] = d
+    return out
+
+
+def shared_cause(needs, min_items=3, spread=0.20):
+    """needs: {item: (surface, metres the surface must move outward)}. When >= min_items ask the same surface to move
+    the same way within `spread` m, it is ONE failure of the surface, not N failures of items.
+    Returns [(surface, move, items)]."""
+    out, by = [], {}
+    for item, (surface, move) in needs.items():
+        if move > SKIN:
+            by.setdefault(surface, []).append((move, item))
+    for surface, rows in by.items():
+        rows.sort()
+        if len(rows) >= min_items and rows[-1][0] - rows[0][0] <= spread:
+            out.append((surface, rows[-1][0], [i for _, i in rows]))
+    return out
+
+
+# ---------------------------------------------------------------- pixels, as the critic sees them
+def decl(it):
+    """the declared pixel box (build.declared_box's maths)"""
+    if 'box' in it:
+        return it['box']
+    if 'first_step_box' in it:
+        return None
+    pts = it.get('points') or [it['top_left'], it['top_right'], [it['top_left'][0], it['bottom']]]
+    pad = it.get('thick', 0) / 2
+    return [min(p[0] for p in pts) - pad, min(p[1] for p in pts) - pad,
+            max(p[0] for p in pts) + pad, max(p[1] for p in pts) + pad]
+
+
+def project(cam, boxes):
+    """the 8-corner projection of analytic boxes: [u0, v0, u1, v1]"""
+    pts = [cam.pixel((x, y, z)) for b in boxes for x in (b[0], b[3]) for y in (b[1], b[4]) for z in (b[2], b[5])]
+    return [min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)]
+
+
+def iou(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    return inter / max((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter, 1e-9)
+
+
+def ordered(items):
+    """anchored-on items after their anchor (build.order's maths)"""
+    done, out, left = set(), [], list(items)
+    ids = {i['id'] for i in items}
+    while left:
+        ready = [i for i in left if i.get('on') not in ids or i.get('on') in done]
+        if not ready:
+            break
+        for i in ready:
+            out.append(i)
+            done.add(i['id'])
+            left.remove(i)
+    return out
+
+
+# ---------------------------------------------------------------- the solver on a spec
+def build_boxes(fn, cam, it, ctx):
+    """one builder call on a recording Obj -> its analytic boxes (the item's place, if any, is obeyed)"""
+    o = Rec()
+    fn(o, cam, it, ctx, 'm', (0,) * 4, (0,) * 4)
+    return o.boxes
+
+
+def plan(cam, R, spec):
+    """the solver's full account -> dict(before, placed, place, rel, findings, needs, S, lay): today's boxes, the
+    chosen boxes, it['place'] per placed item, {id: (parent, relation or tag)}, the findings as dicts, the wall needs."""
+    from . import parts
+    items = [it for it in spec['items'] if it['kind'] in parts.PARTS]
+    by = {it['id']: it for it in items}
+    st = next((it for it in items if it['kind'] == 'stairs'), None)
+    sid = st['id'] if st else None
+    lay = parts.stairs_layout(cam, st, R) if st else None
+    stairs = dict(lay) if lay else None
+    S = gates.solids(R, lay, sid)
+    top = R.get('ceiling')
+    ctx = {'room': R, 'depth': {}, 'steps': {}}
+    before = {}
+    for it in ordered(items):
+        if it['id'] == sid:
+            ctx['depth'][sid] = lay['d']
+            ctx['steps'][sid] = (lay['d'], lay['h'], lay['n'])
+            continue
+        try:
+            before[it['id']] = build_boxes(parts.PARTS[it['kind']]['fn'], cam, it, ctx)
+        except Exception:
+            pass                                   # the build reports BUILD_FAILED with its message; nothing to place
+
+    def rank(it):
+        on = it.get('on', 'floor')
+        if it['kind'] in ('cloth', 'rod') and on not in by:
+            return 3                               # hanging
+        if on in by:
+            return 2                               # children
+        if on in ('left_wall', 'right_wall', 'back_wall'):
+            return 1                               # wall
+        return 0                                   # floor
+
+    def area(it):
+        d = decl(it)
+        return (d[2] - d[0]) * (d[3] - d[1]) if d else 0.0
+
+    todo = [i for i in items if i['kind'] != 'stairs' and i['id'] in before]
+    todo.sort(key=lambda i: (rank(i), -area(i)))
+    placed, place, rel, findings, needs = {}, {}, {}, {}, {}
+
+    while todo:
+        it = next(i for i in todo if i.get('on') not in by or i['on'] == sid or i['on'] in placed)
+        todo.remove(it)
+        n, on, kind = it['id'], it.get('on', 'floor'), it['kind']
+        fn = parts.PARTS[kind]['fn']
+        base = before[n]
+        u = gates.union(base)
+        dd = ctx['depth'].get(n, u[1])
+        sc = scales(kind)
+        V, skip, sup = [], set(), []
+
+        def run(pl):
+            try:
+                return build_boxes(fn, cam, dict(it, place=pl), dict(ctx, depth=dict(ctx['depth'])))
+            except Exception:
+                return None
+
+        def add(cost, tag, pl, z=None):
+            """one candidate: the builder's boxes for `pl`, seated so the lowest box bottom is `z` when given"""
+            bs = run(pl)
+            if not bs:
+                return
+            if z is not None and abs(gates.union(bs)[2] - z) > 1e-9:
+                pl = dict(pl, z=pl['z'] - (gates.union(bs)[2] - z))
+                bs = run(pl)
+                if not bs:
+                    return
+            V.append((cost, tag, pl, bs))
+
+        def hang(plane):                                            # its top pierces the ceiling: it hangs from it
+            """plane 'x': a side wall, the plane x where the TOP row meets the ceiling (z = cam.z - (v - vy) x / (u - vx));
+            'd': a back-wall item, the depth where it does (z = cam.z - (v - vy) d / f)"""
+            us, v = min(it['points'] if kind == 'rod' else [it['top_left'], it['top_right']], key=lambda p: p[1])
+            if top is None or u[5] <= top or v >= cam.vy:
+                return
+            if plane == 'x':
+                xh = (cam.z - top + SKIN) * (us - cam.vx) / (v - cam.vy)
+                if xh * wx > 0:
+                    add(HANG_COST, 'hang', dict(d=dd, z=u[2], t=1.0, x=xh))
+            else:
+                add(HANG_COST, 'hang', dict(d=(cam.z - top + SKIN) * cam.f / (v - cam.vy), z=u[2], t=1.0))
+
+        if on in by and on != sid:                                  # a child
+            parent = by[on]
+            r = relation(decl(it), decl(parent), parent['kind'], kind)
+            rel[n] = (on, r)
+            P = gates.union(placed[on])
+            if r == 'inside':
+                add(0.0, r, dict(d=dd + (P[1] + P[4]) / 2 - (u[1] + u[4]) / 2, z=u[2], t=1.0))
+                skip = {on}
+            elif r == 'atop':
+                v1 = it['box'][3]
+                for k in range(ATOP):
+                    y = P[1] + (P[4] - P[1]) * k / (ATOP - 1)
+                    err = abs(cam.pixel((0, y, P[5]))[1] - v1) / TAU_PX
+                    for s in sc:
+                        add(err ** 2 + .5 * (1 - s), r, dict(d=y, z=P[5], t=s), z=P[5])
+            else:                                                   # in_front: its back face 5 mm before the parent
+                for s in sc:
+                    bs = run(dict(d=dd, z=u[2], t=s))
+                    if bs:
+                        add(.5 * (1 - s), r, dict(d=dd + P[1] - SKIN - gates.union(bs)[4], z=u[2], t=s))
+        elif on in ('left_wall', 'right_wall') and kind not in ('cloth', 'rod'):
+            wx = R[on]
+            sg = 1 if on == 'left_wall' else -1
+            u0, v0, u1, v1 = it['box']
+            for p in WALL_P:
+                inner = wx + sg * p
+                near = wx * cam.f / ((u0 if sg > 0 else u1) - cam.vx)
+                far = inner * cam.f / ((u1 if sg > 0 else u0) - cam.vx)
+                if not (0 < near < far):
+                    continue                                        # the protrusion has no solution at these columns
+                z1 = cam.z - (v0 - cam.vy) * (near if v0 < cam.vy else far) / cam.f
+                z0 = cam.z - (v1 - cam.vy) * (near if v1 > cam.vy else far) / cam.f
+                if z1 > z0:
+                    z1 = min(z1, top) if top is not None else z1
+                    add(abs(p - WALL_P0), f'wall p={p}', dict(d=near, z=z0, t=1.0, x=wx, p=p, far=far, z1=z1))
+        elif on in ('left_wall', 'right_wall'):                     # a cloth or a rod on a side wall
+            wx = R[on]
+            sg = 1 if on == 'left_wall' else -1
+            if kind == 'rod':
+                rad = cam.size(it['thick'], cam.side_depth(it['points'][0][0], wx)) / 2
+                add(0.0, 'wall', dict(d=dd, z=u[2], t=1.0, x=wx + sg * (rad + SKIN)))
+            else:                                                   # cloths on one line: stacked layers 4 cm apart
+                for k in range(LAYERS):
+                    add(abs(k - 2) / 10, f'line layer {k}', dict(d=dd, z=u[2], t=1.0, x=wx * CLOTH_X + sg * LAYER * (k - 2)))
+            hang('x')
+        elif on == 'back_wall' or kind == 'cloth':
+            back = R['back'] - SKIN
+            for s in sc:
+                bs = run(dict(d=dd, z=u[2], t=s))
+                if not bs:
+                    continue
+                dy = min(back - gates.union(bs)[4], 0)
+                for k in range(BACK_STEPS):
+                    add(.5 * (1 - s) + .1 * k, 'back', dict(d=dd + dy - BACK_STEP * k, z=u[2], t=s))
+            if on == 'back_wall' and kind in ('rod', 'cloth'):
+                hang('d')
+        else:                                                       # the floor or the stairs
+            v1 = it['box'][3] if 'box' in it else max(p[1] for p in it['points'])
+            sup = supports(cam, v1, lambda q: (u[0], u[3]), stairs)
+            if on == sid:
+                sup = [s for s in sup if s[1] != 'floor']
+            if kind == 'shoes':                                     # a group: its depth span thins about its front row (parts.shoes)
+                if sup:
+                    e, name, z, lo, hi = sup[0]
+                    for s in sc:
+                        add((e / TAU_PX) ** 2 + .5 * (1 - s), name, dict(d=dd, z=z, t=s))
+            else:
+                for e, name, z, lo, hi in sup:
+                    for k in range(DEPTHS):
+                        y = lo + (hi - lo) * k / (DEPTHS - 1)
+                        rowerr = abs(cam.vy + (cam.z - z) * cam.f / y - v1) / TAU_PX
+                        for s in sc:
+                            pl = dict(d=y, z=z, t=s)
+                            if kind == 'rod':                      # a rod is lifted onto the support (parts.rod reads dz)
+                                pl['dz'] = z - cam.world(*max(it['points'], key=lambda p: p[1]), y)[2]
+                                add(rowerr ** 2 + .5 * (1 - s), name, pl)
+                            else:
+                                add(rowerr ** 2 + .5 * (1 - s), name, pl, z=z)
+                if 'box' in it and on == 'floor':                   # raised on something the inventory does not name
+                    for s in sc:
+                        by_ = R['back'] - SKIN - (u[4] - u[1]) * s
+                        zz = cam.z - (v1 - cam.vy) * by_ / cam.f
+                        if SHIM_MIN < zz <= SHIM_MAX:
+                            add(1 + zz + .5 * (1 - s), f'shim {zz * 100:.0f}cm', dict(d=by_, z=zz, t=s), z=zz)
+                if not sup and not V:
+                    near = supports(cam, v1, lambda q: (u[0], u[3]), stairs, tau=1e9)
+                    if near:
+                        e, name, z, lo, hi = near[0]
+                        miss = e * lo / cam.f
+                        ev = dict(against=None, source='prim', row=v1, err_px=round(e, 1), limit_px=TAU_PX,
+                                  nearest=name, depth=round(lo, 4))
+                    else:
+                        miss, ev = 1.0, dict(against=None, source='prim', row=v1,
+                                             note='no horizontal plane shows at this row')
+                    findings[n] = dict(code='NO_SUPPORT', value=miss, bar=(TAU_PX * lo / cam.f if near else SKIN),
+                                       conf=1.0, evidence=ev)
+        if 'box' in it and kind != 'shoes' and decl(it):           # the pointed box must still be recognised
+            keep = min(IOU_MIN, iou(decl(it), project(cam, base)) - IOU_SLACK)
+            V = [v for v in V if iou(decl(it), project(cam, v[3])) >= keep]
+        if on in findings and on not in place:                      # never judge a child of an UNPLACED parent
+            placed[n] = base
+            p = findings[on]
+            findings[n] = dict(code='BLOCKED_BY', value=p['value'], bar=p['bar'], conf=p.get('conf', 1.0),
+                               evidence=dict(against=on, source='prim', parent_code=p['code']))
+            continue
+        cost, tag, pl, boxes = choose(V, S, placed, skip) if V else (None, None, None, {})
+        if tag is None:
+            placed[n] = base
+            worst = max(boxes.items(), key=lambda kv: kv[1]) if boxes else None
+            findings.setdefault(n, dict(code='NO_FIT', value=round(worst[1], 4) if worst else 0.0, bar=SKIN, conf=1.0,
+                                       evidence=dict(against=worst[0] if worst else None, source='prim', variants=len(V),
+                                                     blockers={k: round(v, 4) for k, v in sorted(boxes.items())})))
+        else:
+            placed[n] = boxes
+            pl = dict(pl, tag=tag, cost=round(cost, 4))
+            place[n] = pl
+            rel.setdefault(n, (None, tag))
+            if tag.startswith('shim'):
+                findings[n] = dict(code='SHIMMED', value=round(pl['z'], 4), bar=SKIN, conf=0.4,
+                                   evidence=dict(against='floor', source='prim', tag=tag, depth=round(pl['d'], 4), t=pl['t']))
+            elif sup and any(s[1] == tag for s in sup) and len(sup) > 1 and sup[1][0] - sup[0][0] <= TIE_PX:
+                findings[n] = dict(code='AMBIGUOUS', value=round(abs(sup[1][2] - sup[0][2]), 4), bar=0.0, conf=0.4,
+                                   evidence=dict(against=sup[1][1], source='prim', supports=[s[1] for s in sup[:2]],
+                                                 err_px=[round(s[0], 1) for s in sup[:2]]))
+        if on == 'floor' and 'box' in it:                           # how far a side wall would have to move, as pointed
+            need_l, need_r = R['left_wall'] - u[0], u[3] - R['right_wall']
+            if need_l > 0:
+                needs[n] = ('left_wall', need_l)
+            elif need_r > 0:
+                needs[n] = ('right_wall', need_r)
+    return dict(before=before, placed=placed, place=place, rel=rel, findings=findings, needs=needs, S=S, lay=lay)
+
+
+def solve(cam, R, spec):
+    """full_build's entry: spec, rows = place.solve(cam, R, spec), run before the first build(). A stale 'place' is
+    removed from every item first (a fix reply merges into the old item, steps.answer); items the solver places get
+    it['place'] = dict(d, z, t, x?, tag, cost); the rows are gates.Failure.report() rows: cls 'placement' for the
+    solver's findings, cls 'room' for a shared wall cause. The items are the spec's own dicts (mutated in place)."""
+    P = plan(cam, R, spec)
+    by = {it['id']: it for it in spec['items']}
+    for it in spec['items']:
+        it.pop('place', None)
+    for n, pl in P['place'].items():
+        by[n]['place'] = pl
+    rows = []
+    for n, f in P['findings'].items():
+        rows.append(gates.Failure('placement', n, f['code'], f['value'], f['bar'], f.get('conf', 1.0), f['evidence']).report())
+    for surface, move, ids in shared_cause(P['needs']):
+        rows.append(gates.Failure('room', surface, SHARED, round(move, 4), SKIN, 1.0,
+                                  dict(against=surface, source='prim', items=ids,
+                                       moves={i: round(P['needs'][i][1], 4) for i in ids})).report())
+    return spec, rows

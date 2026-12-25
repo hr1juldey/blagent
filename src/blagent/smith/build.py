@@ -2,7 +2,7 @@
 import bpy, json, math, os, random, time
 import numpy as np
 from mathutils import Vector
-from . import prims, materials, parts
+from . import prims, materials, parts, place
 from .camera import Camera
 
 MT = {}
@@ -33,7 +33,8 @@ def purge():
 class Obj:
     def __init__(s, name):
         s.name, s.parts, s.objs = name, [], []        # objs: ready objects a part hands over with extra()
-        s.t = _tag(bpy.data.node_groups.new('GN_' + name, 'GeometryNodeTree'))
+        s.boxes = []                                  # one ANALYTIC box per primitive (place.py's maths, R2): the gate's
+        s.t = _tag(bpy.data.node_groups.new('GN_' + name, 'GeometryNodeTree'))   # 'prim' source, what the solver reads
         s.t.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
 
     def add(s, group, mat, col, col2=None, **kw):
@@ -43,26 +44,32 @@ class Obj:
         for k, v in kw.items():
             prims.sock(n.inputs, k.replace('_', ' ')).default_value = v
         s.parts.append(n)
+        s.boxes.extend(place.add_boxes(group, kw))
 
     def box(s, loc, size, mat, col, col2=None, r=0.008, rot=(0, 0, 0), wob=0.0, res=8):
+        s.boxes.append(place.box_box(loc, size, rot))
         s.add('box', mat, col, col2, Location=loc, Size=size, Radius=r, Rotation=rot, Wobble=wob, Res=res)
 
     def cone(s, loc, rb, rt, h, mat, col, col2=None, seg=40, capb=True, capt=True):
+        s.boxes.append(place.cone_box(loc, rb, rt, h))
         s.add('cone', mat, col, col2, Location=loc, R_Bottom=rb, R_Top=rt, Height=h, Segments=seg,
               Cap_Bottom=capb, Cap_Top=capt)
 
     def tube(s, a, b, r, mat, col, col2=None, mid=None, sides=8):
         mid = mid or tuple((x + y) / 2 for x, y in zip(a, b))
+        s.boxes.append(place.tube_box(a, b, r, mid))
         s.add('tube', mat, col, col2, Start=a, Middle=mid, End=b, Radius=r, Sides=sides, Points=16)
 
     def ring(s, loc, r, th, mat, col):
+        s.boxes.append(place.ring_box(loc, r, th))
         for i in range(8):
             a0, a1 = i * math.tau / 8, (i + 1) * math.tau / 8
             am, rm = (a0 + a1) / 2, r / math.cos(math.tau / 16)
             p = lambda a, q: (loc[0] + q * math.cos(a), loc[1] + q * math.sin(a), loc[2])
-            s.tube(p(a0, r), p(a1, r), th, mat, col, mid=p(am, rm))
+            s.add('tube', mat, col, col, Start=p(a0, r), Middle=p(am, rm), End=p(a1, r), Radius=th, Sides=8, Points=16)
 
     def blob(s, loc, scale, mat, col, col2=None, lumps=0.0, ls=3.0, rot=(0, 0, 0)):
+        s.boxes.append(place.blob_box(loc, scale, rot, lumps))
         s.add('blob', mat, col, col2, Location=loc, Scale=scale, Lumps=lumps, Lump_Scale=ls, Rotation=rot)
 
     def extra(s, ob):
@@ -206,12 +213,15 @@ def order(items):
     return out
 
 
-def build(spec, colors=None, library=None, reset=False):
+def build(spec, colors=None, library=None, reset=False, boxes=None):
     """returns (cam, room_metres, errors{id: message}). A bad item never stops the scene.
-    Never resets the file: objects of an earlier build() are replaced by name, everything else stays."""
+    Never resets the file: objects of an earlier build() are replaced by name, everything else stays.
+    `boxes`: a dict to fill with {item id: [analytic box per primitive]} (Obj.boxes, R2) for gates.run(boxes=)."""
     if reset:                                          # the CLI starts from the startup file (default cube)
         bpy.ops.wm.read_factory_settings(use_empty=True)
     purge()
+    if boxes is not None:
+        boxes.clear()
     MT.update(materials.make_all(library))
     for m in MT.values():
         _tag(m)
@@ -232,6 +242,8 @@ def build(spec, colors=None, library=None, reset=False):
             c1, c2 = colors.get(it['id'], (GREY, GREY))
             p['fn'](o, cam, it, ctx, it.get('material') or p['mat'], c1, c2)
             o.build()
+            if boxes is not None:
+                boxes[it['id']] = o.boxes
         except Exception as e:
             bpy.data.node_groups.remove(o.t)
             errors[it['id']] = f'{type(e).__name__}: {e}'
@@ -396,15 +408,23 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True):
     """clay pass -> colours -> final build -> the compare with the photo. Returns the report: findings, scores,
     room_m, objects, errors, compare (compare.compare_render_to_reference), compare_image (compare.png: photo,
     render and their edges side by side), seconds (build = build + critic, clay = the clay render, rebuild = the
-    de-light and the coloured build, render = the final render) and gates: the geometry gate's rows (gates.run,
-    PENETRATES / OUTSIDE_ROOM / FLOATING, report only) read on the first build BEFORE any render (F7) with
-    gate_line, their one line. The one reset the CLI needs is here."""
-    from . import compare, gates
+    de-light and the coloured build, render = the final render), place (it['place'] per item the solver placed, R2)
+    and gates: the geometry gate's rows (gates.run, PENETRATES / OUTSIDE_ROOM / FLOATING on the builders' ANALYTIC
+    boxes, source 'prim') plus the placement solver's findings (NO_FIT / NO_SUPPORT / BLOCKED_BY / SHIMMED /
+    AMBIGUOUS, a shared WALL_MUST_MOVE), all read before any render (F7), with gate_line, their one line.
+    The placement pass (place.solve, pure maths, about 40 ms) runs BEFORE the first build, so the builders obey
+    it['place'] and the gate reads what was built. The one reset the CLI needs is here."""
+    from . import compare, gates, place
     t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
-    cam, R, errors = build(spec, library=library, reset=True)
+    cam = Camera(**spec['camera'])
+    R = room_dims(cam, spec['room'])
+    spec, placed = place.solve(cam, R, spec)            # R2: supports, variants, the cheapest that fits; findings
+    bx = {}
+    cam, R, errors = build(spec, library=library, reset=True, boxes=bx)
     findings, scores, (names, grid) = critic(cam, spec, errors, photo)
-    gate_rows = gates.run(cam, spec, R, errors)      # pre-render (F7): the geometry gates read the built scene
+    gate_rows = gates.run(cam, spec, R, errors, boxes=bx) + placed   # pre-render (F7): the geometry gate reads the built scene
+    gate_rows.sort(key=lambda r: -r['value'])
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100)
     t.append(time.time())
@@ -421,6 +441,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True):
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(outdir, 'scene.blend')))
     report = dict(findings=findings, scores=scores, room_m={k: round(v, 2) for k, v in R.items()},
                   objects=len(spec['items']), errors=errors,
+                  place={it['id']: it['place'] for it in spec['items'] if 'place' in it},
                   gates=gate_rows, gate_line=gates.line(gate_rows),
                   compare=compare.compare_render_to_reference(photo, shot),
                   compare_image=compare.compare_image(photo, shot, os.path.join(outdir, 'compare.png')),

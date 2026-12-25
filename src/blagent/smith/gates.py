@@ -151,8 +151,9 @@ def solids(R, lay=None, stairs_id=None):
     S = {'left_wall': dict(kind='half', box=[-FAR, y0, 0.0, xl, far, top], axis=0, plane=xl, sign=1),
          'right_wall': dict(kind='half', box=[xr, y0, 0.0, FAR, far, top], axis=0, plane=xr, sign=-1),
          'floor': dict(kind='half', box=[xl, FRONT, -FAR, xr, far, 0.0], axis=2, plane=0.0, sign=1),
-         'ceiling': dict(kind='half', box=[xl, y0, top, xr, far, FAR], axis=2, plane=top, sign=-1),
          'back_wall': dict(kind='half', box=[xl - 0.01, back, 0.0, split + 0.01, FAR, top], axis=1, plane=back, sign=-1)}
+    if 'ceiling' in R:                                # open sky (the room card's 'none') has no ceiling to pierce
+        S['ceiling'] = dict(kind='half', box=[xl, y0, top, xr, far, FAR], axis=2, plane=top, sign=-1)
     if recess:
         S['recess_wall'] = dict(kind='half', box=[xl - 0.16, far, 0.0, xr + 0.16, FAR, top], axis=1, plane=far, sign=-1)
     elif split < xr:
@@ -269,7 +270,10 @@ def run(cam, spec, R, skip=(), boxes=None):
 
 
 def line(rows):
-    """one line for do_build and the exam: the count by code and the box source"""
+    """one line for do_build and the exam: the count by code (the gate's, then the placement solver's), the box source"""
     c = Counter(r['code'] for r in rows)
+    from . import place
+    extra = ', '.join(f'{k} {c[k]}' for k in place.CODES + (place.SHARED,) if c[k])
     return (f'{len(rows)} gate findings: ' + (', '.join(f'{k} {c[k]}' for k in CODES if c[k]) or 'none')
+            + (f'; placement {extra}' if extra else '')
             + f' (box source {", ".join(sorted({r["source"] for r in rows})) or "-"}; bar {SKIN * 1000:.0f} mm)')
