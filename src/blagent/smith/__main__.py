@@ -8,11 +8,69 @@
   run PROJECT --url U --model M [--blind] [--eyes-url U --eyes-model M] [--approve]   (--approve: stop before the
       build while an item's identity confidence is under 0.55 or a fix is pending: prints APPROVAL NEEDED and exits 2,
       the operator answers through `next` / `human` and runs again)
+      or run PROJECT --backend openai:URL:MODEL[:KEY_ENV] | cli:COMMAND | blind   (KEY_ENV NAMES an environment
+      variable holding the key, never the key itself; the CLI agent reads the crop with its own file tool)
+  new / run [...] --calib F,VPX,VPY,H   the fixed camera (focal px, vanishing point px, camera height m);
+      w and h come from the photo, so no calibrate card is asked (the staircase: 850,325,390,1.35)
   damage [--seed N]                the photo flight's plaster fall stats and gate list (D4)
 """
-import argparse, json, os, sys
+import argparse, json, os, re, sys
 from . import steps
-from .models import OpenAI, parse
+from .models import CLI, OpenAI, parse
+
+
+def calibrate(p, text):
+    """--calib F,VPX,VPY,H: the operator's fixed camera, so the calibrate card is never asked.
+    w and h are read from the photo itself (PIL); no model is involved."""
+    from PIL import Image
+    try:
+        f, vx, vy, height = (float(x) for x in text.split(','))
+    except ValueError:
+        sys.exit(f'--calib wants F,VPX,VPY,H (four numbers), got {text!r}')
+    w, h = Image.open(p.d['photo']).size
+    p.spec['camera'] = dict(w=w, h=h, f=f, vx=vx, vy=vy, height=height)
+    p.save()
+    return p.spec['camera']
+
+
+def backends(a):
+    """brain, eyes (eyes = the model that reads the image cards) for say / run.
+    --backend openai:URL:MODEL[:KEY_ENV]  any OpenAI compatible server; KEY_ENV NAMES an environment variable holding
+                                           the key (a missing variable is an error; the key never enters the command line)
+    --backend cli:COMMAND                 a coding agent CLI under its own login (F1); vision True: run() sends it the
+                                           image cards and the agent loads the crop with its own file tool
+    --backend blind                       = --blind
+    no --backend: the --url / --model / --blind / --eyes-url / --eyes-model flags, as before."""
+    if not a.backend:
+        brain = OpenAI(a.url, a.model, vision=not a.blind)
+        eyes = OpenAI(a.eyes_url or a.url, a.eyes_model) if a.eyes_model else brain
+        return brain, eyes
+    kind, _, rest = a.backend.partition(':')
+    if kind == 'blind':
+        brain = OpenAI(a.url, a.model, vision=False)
+        return brain, brain
+    if kind == 'cli':
+        if not rest.strip():
+            sys.exit('--backend cli:COMMAND wants the command to run')
+        brain = CLI(rest)
+        brain.vision = True
+        return brain, brain
+    if kind == 'openai':
+        # the URL carries its http:// scheme (so its own colons are unambiguous); MODEL may carry an Ollama style tag
+        m = re.fullmatch(r'(https?://[^\s/:]+(?::\d+)?(?:/[^\s:]*)*):(.+)', rest)
+        if not m:
+            sys.exit(f'--backend openai wants URL:MODEL[:KEY_ENV] with the URL as http(s)://..., got {rest!r}')
+        url, model, key = m.group(1), m.group(2), 'none'
+        k = re.fullmatch(r'(.+):([A-Z_][A-Z0-9_]*)', model)      # a trailing ENV_NAME is the key's variable
+        if k:
+            model, name = k.group(1), k.group(2)
+            if name not in os.environ:
+                sys.exit(f'--backend: environment variable {name} is not set (it must hold the key; '
+                         'the key itself never goes on the command line)')
+            key = os.environ[name]
+        brain = OpenAI(url, model, key=key)
+        return brain, brain
+    sys.exit(f'--backend wants openai:URL:MODEL[:KEY_ENV], cli:COMMAND or blind, got {a.backend!r}')
 
 
 def show(c, p):
@@ -160,6 +218,10 @@ def main():
     ap.add_argument('--eyes-url'), ap.add_argument('--eyes-model')
     ap.add_argument('--library'), ap.add_argument('--samples', type=int, default=32)
     ap.add_argument('--seed', type=int, default=1, help='damage: the plaster fall layout seed')
+    ap.add_argument('--calib', help='new / run: the fixed camera F,VPX,VPY,H (focal px, vanishing point px, height m); '
+                    'w and h come from the photo, so no calibrate card is asked')
+    ap.add_argument('--backend', help='run / say: openai:URL:MODEL[:KEY_ENV] (KEY_ENV names the environment variable '
+                    'holding the key), cli:COMMAND (a coding agent CLI; it reads the crop with its own file tool) or blind')
     a = ap.parse_args()
     if a.cmd == 'check':
         from .check import check
@@ -171,11 +233,16 @@ def main():
         print('gates', gates(s) or 'pass')
         return
     if a.cmd == 'new':
-        steps.Project.new(a.project, a.arg)
+        p = steps.Project.new(a.project, a.arg)
+        if a.calib:
+            calibrate(p, a.calib)
+            return print(f'created {a.project} with the fixed camera {a.calib} on the {p.d["w"]}x{p.d["h"]} photo')
         return print('created', a.project)
     p = steps.Project(a.project)
-    brain = OpenAI(a.url, a.model, vision=not a.blind)
-    eyes = OpenAI(a.eyes_url or a.url, a.eyes_model) if a.eyes_model else brain
+    if a.calib and a.cmd == 'run':
+        calibrate(p, a.calib)
+        print(f'fixed camera {a.calib} on the {p.d["w"]}x{p.d["h"]} photo')
+    brain, eyes = backends(a)
     if a.cmd == 'next':
         show(steps.with_notes(p, steps.next_card(p)), p)
     elif a.cmd == 'answer':
