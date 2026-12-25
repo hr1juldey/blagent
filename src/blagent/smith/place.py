@@ -54,6 +54,8 @@ DEPTHS, ATOP = 25, 21
 BACK_STEPS, BACK_STEP = 6, 0.04
 SHIM_MIN, SHIM_MAX = 0.01, 0.10
 HANG_COST = 0.5
+ALCOVE_STEP, ALCOVE_STEPS = 0.04, 15  # m: a back-wall item inside a shallow opening steps on into the recess (0.6 m)
+INSIDE_SHARE = 0.5           # of an item's declared box inside an opening's box: it may stand in the recess (R4)
 IOU_MIN, IOU_SLACK = 0.55, 0.02
 CODES = ('NO_FIT', 'NO_SUPPORT', 'BLOCKED_BY', 'SHIMMED', 'AMBIGUOUS')
 SHARED = 'WALL_MUST_MOVE'
@@ -328,17 +330,26 @@ def build_boxes(fn, cam, it, ctx):
     return o.boxes
 
 
-def plan(cam, R, spec):
+def plan(cam, R, spec, feats=None):
     """the solver's full account -> dict(before, placed, place, rel, findings, needs, S, lay): today's boxes, the
-    chosen boxes, it['place'] per placed item, {id: (parent, relation or tag)}, the findings as dicts, the wall needs."""
-    from . import parts
+    chosen boxes, it['place'] per placed item, {id: (parent, relation or tag)}, the findings as dicts, the wall needs.
+    `feats`: the room's features (features.py, R4; None -> derived from the layout: the landing and the flank
+    opening, no photo): the walls are read cut around the openings, and a back-wall item whose declared box lies
+    inside a shallow opening may stand on into its recess (the 'alcove' variants)."""
+    from . import parts, features
     items = [it for it in spec['items'] if it['kind'] in parts.PARTS]
     by = {it['id']: it for it in items}
     st = next((it for it in items if it['kind'] == 'stairs'), None)
     sid = st['id'] if st else None
     lay = parts.stairs_layout(cam, st, R) if st else None
     stairs = dict(lay) if lay else None
-    S = gates.solids(R, lay, sid)
+    if feats is None:
+        feats, _ = features.derive(cam, R, dict(items=items, room=spec.get('room') or {}), lay)
+    S = gates.solids(R, lay, sid, feats, cam)
+    opens = [(f['box'], features.depth_m(f)) for f in feats
+             if isinstance(f, dict) and f.get('type') == 'opening' and f.get('wall', 'back_wall') == 'back_wall'
+             and features.depth_m(f)]
+    doors = {f.get('item') for f in feats if isinstance(f, dict) and f.get('type') == 'door'}
     top = R.get('ceiling')
     ctx = {'room': R, 'depth': {}, 'steps': {}}
     before = {}
@@ -459,6 +470,19 @@ def plan(cam, R, spec):
             hang('x')
         elif on == 'back_wall' or kind == 'cloth':
             back = R['back'] - SKIN
+            depth = None
+            if on == 'back_wall' and opens and decl(it):     # R4: inside a shallow opening it may stand on into the recess
+                depth = next((dp for b, dp in opens if features.inside(decl(it), b) >= INSIDE_SHARE), None)
+            for s in (sc if depth else ()):                  # the pointed depth first: its back lies in the recess
+                bs = run(dict(d=dd, z=u[2], t=s))
+                if not bs:
+                    continue
+                span = gates.union(bs)[4] - gates.union(bs)[1]
+                for k in range(ALCOVE_STEPS + 1):
+                    d = dd + ALCOVE_STEP * k
+                    if d + span > R['back'] + depth - SKIN:
+                        break
+                    add(.5 * (1 - s) + .02 * k, 'alcove', dict(d=d, z=u[2], t=s))
             for s in sc:
                 bs = run(dict(d=dd, z=u[2], t=s))
                 if not bs:
@@ -526,6 +550,8 @@ def plan(cam, R, spec):
                                                      blockers={k: round(v, 4) for k, v in sorted(boxes.items())})))
         else:
             placed[n] = boxes
+            if n in doors:
+                tag = 'door'                         # R4: a leaf inside its opening (the panel item), where it stands
             pl = dict(pl, tag=tag, cost=round(cost, 4))
             place[n] = pl
             rel.setdefault(n, (None, tag))
@@ -545,12 +571,13 @@ def plan(cam, R, spec):
     return dict(before=before, placed=placed, place=place, rel=rel, findings=findings, needs=needs, S=S, lay=lay)
 
 
-def solve(cam, R, spec):
+def solve(cam, R, spec, feats=None):
     """full_build's entry: spec, rows = place.solve(cam, R, spec), run before the first build(). A stale 'place' is
     removed from every item first (a fix reply merges into the old item, steps.answer); items the solver places get
     it['place'] = dict(d, z, t, x?, tag, cost); the rows are gates.Failure.report() rows: cls 'placement' for the
-    solver's findings, cls 'room' for a shared wall cause. The items are the spec's own dicts (mutated in place)."""
-    P = plan(cam, R, spec)
+    solver's findings, cls 'room' for a shared wall cause. The items are the spec's own dicts (mutated in place).
+    `feats`: the room's features (features.py, R4; None -> derived from the layout, no photo)."""
+    P = plan(cam, R, spec, feats)
     by = {it['id']: it for it in spec['items']}
     for it in spec['items']:
         it.pop('place', None)

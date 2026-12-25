@@ -101,14 +101,15 @@ def do_build(p, library=None, samples=32):
         for side, v in rep['wall_moves'].items():
             print(f'  moved {side} for this build: x {v["lines"][0]["x_model"]:+.3f} -> {v["x"]:+.3f} '
                   f'(conf {v["conf"]:.2f}); room_m[{side}_adjusted] keeps the clicked value')
+    print(rep.get('feature_line', 'features: none'))                  # R4: the room's features, derived and given
     print(rep.get('gate_line', 'gates: none (no gate ran)'))          # report only (R1): the geometry gate's rows
     for g in rep.get('gates', []):
         print(f'  {g["item"]}: {g["code"]} {g["value"]:.3f} m against {g["against"]} [{g["source"]}]')
     for g in p.d.get('gave_up', []):                                   # F6: exhausted fix rounds are printed, never silent
         print(f'  GAVE UP on {g["id"]} after {g["rounds"]} fix rounds, it needs the human: {g["code"]} {g["msg"]}')
-    for q in rep.get('questions', []):                                 # R3: the harness's own questions
+    for q in rep.get('questions', []) + rep.get('feature_questions', []):   # R3 / R4: the harness's own questions
         steps.ask(p, q)
-        print(f'  QUESTION queued for the human ({q["wall"]}): {q["q"]}')
+        print(f'  QUESTION queued for the human ({q.get("wall") or q.get("feature")}): {q["q"]}')
     print('wrote', os.path.join(p.root, 'render.png'), 'scene.blend and', rep['compare_image'])
 
 

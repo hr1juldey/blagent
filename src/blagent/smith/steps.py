@@ -57,6 +57,22 @@ HINTS = {
                       'clear of that item.',
     'BLOCKED_BY_WALL': 'This wall alone stops an item the solver could not place. Re-point where the wall meets the '
                        'floor, or tell us if the wall has an opening or a recess there (a later card asks).',
+    # the room's features (R4, features.py): the room card rejects a bad one with its fix message; a build lists the
+    # broken rules as cls 'room' rows (the recovery loop, R5, routes them through here)
+    'OPENING_INVALID': 'An opening is a box [u0,v0,u1,v1] on ONE wall (back_wall, left_wall or right_wall), at least '
+                       '0.3 x 0.3 m on that wall, not overlapping another opening, its recess 0.1 to 3 m deep. '
+                       'Re-point its four edges where the dark region meets the wall, or drop it.',
+    'LANDING_INVALID': 'The landing is the flight\'s top: point at the row of the top step\'s front edge. Its height '
+                       'must match steps x rise within 0.10 m; else re-point the stairs box or the landing row.',
+    'FLANK_NEEDS_OPENING': 'The stairs pass through the back wall: it needs an opening over the flight (from the open '
+                           'flank to the right wall, floor to ceiling). Add it to "features" as an opening on back_wall.',
+    'DOOR_NEEDS_OPENING': 'A door is a leaf inside an opening: add the opening to "features" first, then the door with '
+                          '"in" set to the opening\'s index.',
+    'ITEM_OUTSIDE_ROOM': 'This floor item stands through a side wall as pointed: re-point its box (the bottom edge '
+                         'where it touches the floor), or give that wall an opening it stands in.',
+    'ALCOVE_UNCLEAR': 'The back wall left of the stairs may have an opening or a recess (a window, an alcove) that the '
+                      'photo does not settle. If there is one, add it to "features" as an opening with its box; '
+                      'else reply "none".',
 }
 
 
@@ -149,9 +165,13 @@ def next_card(p):
                     'is out of frame: it is then placed at the edge of the room). ceiling: [row of the front edge of '
                     'the ceiling, floor row directly below that edge], or the string "none" if there is no ceiling '
                     '(open sky). wall_material: what the walls are made of. '
-                    f'Horizon row is {spec["camera"]["vy"]:.0f}.',
+                    f'Horizon row is {spec["camera"]["vy"]:.0f}. '
+                    'features (optional, a list): an opening in a wall (a window, an alcove, a doorway) as '
+                    '{"type":"opening","wall":"back_wall","box":[u0,v0,u1,v1]} with the box on that wall; a door as '
+                    '{"type":"door","wall":"back_wall","in":<index of its opening>}; a landing as '
+                    '{"type":"landing","row":v}.',
                     '{"back_floor_row": v, "left_wall": [u,v], "right_wall": [u,v], "ceiling": [v,v] or "none", '
-                    f'"wall_material": "one of: {", ".join(wall_menu())}"}}',
+                    f'"wall_material": "one of: {", ".join(wall_menu())}", "features": []}}',
                     crop(p, full, 'q_room'), HINTS['room'])
     T = tiles(p)
     if d['tile'] < len(T):
@@ -211,6 +231,13 @@ def wall_menu():
     needs no bpy until a card is drawn"""
     from .materials import wall_menu
     return wall_menu()
+
+
+def build_room_dims(cam, room):
+    """build.room_dims (the room card in pixels -> metres) for a reply; imported lazily so steps.py stays importable
+    without bpy until a room is answered"""
+    from .build import room_dims
+    return room_dims(cam, room)
 
 
 def vec(x, n, name):
@@ -282,6 +309,17 @@ def answer(p, step, a):
                 raise ValueError('ceiling = [row above horizon, floor row below horizon] or "none"')
         if a.get('wall_material') is not None and a['wall_material'] not in wall_menu():
             raise ValueError(f'wall_material {a["wall_material"]!r} is unknown; use one of {wall_menu()}')
+        feats = a.get('features')
+        if feats is None:
+            feats = a['features'] = []              # R4: the room's features, optional (default none)
+        if not isinstance(feats, list):
+            raise ValueError('features must be a list (empty when the room has no opening, landing or door)')
+        from . import features
+        from .camera import Camera
+        cam = Camera(**spec['camera'])
+        rules = features.validate(cam, build_room_dims(cam, a), feats, (), None, defer=True)
+        if rules:
+            raise ValueError(rules[0]['msg'])
         spec['room'] = a
     elif step == 'inventory':
         new = []

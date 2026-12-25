@@ -92,15 +92,20 @@ def pen(A, B):
     return best
 
 
-def beyond(box, s):
-    """metres a box reaches past a wall HALF-SPACE's plane (0 when it stays inside), read only when the box also
-    overlaps the wall's extent on the other two axes by more than SKIN (a box right of the stair split is not in
-    the back wall)"""
-    a, e = s['axis'], s['box']
+def _beyond(box, e, a, plane, sign):
     for i in range(3):
         if i != a and min(box[i + 3], e[i + 3]) - max(box[i], e[i]) <= SKIN:
             return 0.0
-    return max(0.0, s['plane'] - box[a] if s['sign'] > 0 else box[a + 3] - s['plane'])
+    return max(0.0, plane - box[a] if sign > 0 else box[a + 3] - plane)
+
+
+def beyond(box, s):
+    """metres a box reaches past a wall HALF-SPACE's plane (0 when it stays inside), read only when the box also
+    overlaps the wall's extent on the other two axes by more than SKIN (a box right of the stair split is not in
+    the back wall). A cut wall (features.py, R4) has several extents (its jambs, lintel and sill): the deepest
+    reading over them; a box inside an opening overlaps none and reads 0."""
+    e = s.get('boxes', [s['box']])
+    return max(_beyond(box, x, s['axis'], s['plane'], s['sign']) for x in e)
 
 
 def outside_by(box, rooms):
@@ -135,23 +140,43 @@ def mesh_boxes(items):
 
 
 # ---------------------------------------------------------------- the room as the gate reads it
-def solids(R, lay=None, stairs_id=None):
+def solids(R, lay=None, stairs_id=None, feats=None, cam=None):
     """the room's solids from room_dims and the stairs layout alone (never the walls' meshes). The side walls, the
     floor and the ceiling are HALF-SPACES (F5); the back wall is a half-space in y over the x range it occupies
     (left of the stair split; behind the flight the recess wall stands RECESS_GAP past its reach; a flight that ends
     before `back` keeps the port's stair_end_wall); the stairs is ONE PRISM PER STEP (F4) from parts.stairs_layout.
-    -> {name: dict(kind='half', box=extent (FAR outward), axis, plane, sign) | dict(kind='prism', boxes, labels)}
+    With the room's FEATURES (features.py, R4; `feats`, or derived from the layout when only `cam` is given) the
+    walls are CUT: each wall's extents are its pieces around its openings (a box inside an opening overlaps none),
+    and a shallow opening gets its recess's back wall (a half-space 'alcove_back' at back + depth; the jambs, lintel
+    and sill are its other sides, running back from the plane).
+    -> {name: dict(kind='half', box=extent (FAR outward), boxes=[extents], axis, plane, sign) | dict(kind='prism', boxes, labels)}
     sign +1: the room lies at larger coordinates on `axis` (the floor, the left wall)."""
     from .build import FRONT, RECESS_GAP
+    from . import features
     xl, xr, back, top = R['left_wall'], R['right_wall'], R['back'], R.get('ceiling', 3.2)
     recess = bool(lay) and lay['reach'] > back
     far = lay['reach'] + RECESS_GAP if recess else back
     split = lay['split'] if recess else (lay['x0'] if lay else xr)
     y0 = FRONT - 0.12                                  # the side walls run from the front wall's far side to the back one
+    C = features.cut(cam, R, feats, lay) if (feats is not None and cam is not None) else None
     S = {'left_wall': dict(kind='half', box=[-FAR, y0, 0.0, xl, far, top], axis=0, plane=xl, sign=1),
          'right_wall': dict(kind='half', box=[xr, y0, 0.0, FAR, far, top], axis=0, plane=xr, sign=-1),
          'floor': dict(kind='half', box=[xl, FRONT, -FAR, xr, far, 0.0], axis=2, plane=0.0, sign=1),
          'back_wall': dict(kind='half', box=[xl - 0.01, back, 0.0, split + 0.01, FAR, top], axis=1, plane=back, sign=-1)}
+    if C:
+        for wall in ('left_wall', 'right_wall', 'back_wall'):
+            ex = []
+            for a0, z0, a1, z1 in C[wall]['pieces']:
+                if wall == 'back_wall':                # a is x: the piece's y runs from the plane outward (FAR)
+                    ex.append([a0 - (0.01 if abs(a0 - xl) < 1e-6 else 0.0), back, z0,
+                               a1 + (0.01 if abs(a1 - split) < 1e-6 else 0.0), FAR, z1])
+                else:                                  # a is the depth y; the piece's x runs from the plane outward
+                    lo_, hi_ = (-FAR, xl) if wall == 'left_wall' else (xr, FAR)
+                    ex.append([lo_, a0 - (0.12 if abs(a0 - FRONT) < 1e-6 else 0.0), z0, hi_, a1, z1])
+                    if recess and abs(a1 - back) < 1e-6:   # the side walls run on to the recess wall behind the back plane
+                        ex.append([lo_, back, 0.0, hi_, far, top])
+            if ex:
+                S[wall] = dict(S[wall], box=ex[0], boxes=ex)
     if 'ceiling' in R:                                # open sky (the room card's 'none') has no ceiling to pierce
         S['ceiling'] = dict(kind='half', box=[xl, y0, top, xr, far, FAR], axis=2, plane=top, sign=-1)
     if recess:
@@ -159,6 +184,10 @@ def solids(R, lay=None, stairs_id=None):
     elif split < xr:
         S['stair_end_wall'] = dict(kind='prism', boxes=[[split, back + 1.10, 0.0, xr, back + 1.20, top]],
                                    labels=['stair_end_wall'])
+    if C:
+        for k, (x0, z0, x1, z1, d) in enumerate(C['back_wall']['openings']):
+            if d:                                   # the recess's back wall: a half-space (the jambs, lintel and sill
+                S['alcove_back'] = dict(kind='half', box=[x0, back + d, z0, x1, FAR, z1], axis=1, plane=back + d, sign=-1)
     if lay:
         boxes, labels = [], []
         for k in range(1, lay['n'] + 1):
@@ -171,13 +200,18 @@ def solids(R, lay=None, stairs_id=None):
     return S
 
 
-def interior(R, lay=None):
+def interior(R, lay=None, feats=None, cam=None):
     """the room's interior as boxes: the main volume, plus (with the stair recess) the volume behind the back wall's
-    plane right of the split"""
+    plane right of the split, plus (with a shallow opening, R4) its recess"""
     from .build import FRONT, RECESS_GAP
+    from . import features
     out = [[R['left_wall'], FRONT, 0.0, R['right_wall'], R['back'], R.get('ceiling', 3.2)]]
     if lay and lay['reach'] > R['back']:
         out.append([lay['split'], R['back'], 0.0, R['right_wall'], lay['reach'] + RECESS_GAP, R.get('ceiling', 3.2)])
+    if feats is not None and cam is not None:
+        for x0, z0, x1, z1, d in features.cut(cam, R, feats, lay)['back_wall']['openings']:
+            if d:
+                out.append([x0, R['back'], z0, x1, R['back'] + d, z1])
     return out
 
 
@@ -208,18 +242,22 @@ def support(it, by, bx, S, stairs_id):
 
 
 # ---------------------------------------------------------------- the gates
-def run(cam, spec, R, skip=(), boxes=None):
+def run(cam, spec, R, skip=(), boxes=None, feats=None):
     """the gates on a BUILT scene -> [Failure.report() rows], largest excess first. `skip`: ids that failed to build.
     `boxes`: {item id: [box, ...]} analytic primitive boxes (R2's Obj.boxes; source 'prim'); None -> each object's
-    evaluated-mesh world box (source 'mesh'). The stairs is never a box or a subject: it enters as its prisms."""
-    from . import parts
+    evaluated-mesh world box (source 'mesh'). The stairs is never a box or a subject: it enters as its prisms.
+    `feats`: the room's features (features.py, R4; the walls are read cut around the openings); None -> derived
+    from the layout (the landing and the flank opening; no photo here)."""
+    from . import parts, features
     items = [it for it in spec['items'] if it['id'] not in skip]
     by = {it['id']: it for it in items}
     st = next((it for it in items if it['kind'] == 'stairs'), None)
     lay = parts.stairs_layout(cam, st, R) if st else None
     sid = st['id'] if st else None
-    S = solids(R, lay, sid)
-    rooms = interior(R, lay)
+    if feats is None:
+        feats, _ = features.derive(cam, R, dict(items=items, room=spec.get('room') or {}), lay)
+    S = solids(R, lay, sid, feats, cam)
+    rooms = interior(R, lay, feats, cam)
     src = 'mesh' if boxes is None else 'prim'
     conf = MESH_CONF if boxes is None else dict(half=1.0, prism=1.0, item=1.0)
     bx = (mesh_boxes(items) if boxes is None
@@ -271,11 +309,11 @@ def run(cam, spec, R, skip=(), boxes=None):
 
 def line(rows):
     """one line for do_build and the exam: the count by code (the gate's, then the placement solver's, then the room's:
-    silhouette.py's and shared_cause's), the box source"""
+    silhouette.py's, the features' (features.py, R4) and shared_cause's), the box source"""
     c = Counter(r['code'] for r in rows)
-    from . import place, silhouette
+    from . import place, silhouette, features
     extra = ', '.join(f'{k} {c[k]}' for k in place.CODES if c[k])
-    room = ', '.join(f'{k} {c[k]}' for k in silhouette.CODES if c[k])
+    room = ', '.join(f'{k} {c[k]}' for k in silhouette.CODES + features.CODES if c[k])
     return (f'{len(rows)} gate findings: ' + (', '.join(f'{k} {c[k]}' for k in CODES if c[k]) or 'none')
             + (f'; placement {extra}' if extra else '') + (f'; room {room}' if room else '')
             + f' (box source {", ".join(sorted({r["source"] for r in rows})) or "-"}; bar {SKIN * 1000:.0f} mm)')

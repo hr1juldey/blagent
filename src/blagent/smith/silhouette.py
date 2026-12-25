@@ -43,7 +43,8 @@ ASK_CONF, MOVE_CONF = 0.3, 0.5   # an unclear wall's confidence; a move is execu
 Y_NEAR = 1.2                 # m: the junction lines are read from this depth to the back wall (nearer, the walls leave the frame)
 SIDES = ('left_wall', 'right_wall')
 CODES = ('WALL_MUST_MOVE', 'WALL_UNCLEAR', 'OCCLUDED_CLICK', 'BLOCKED_BY_WALL')
-WALLS = ('left_wall', 'right_wall', 'back_wall', 'recess_wall', 'stair_end_wall', 'ceiling')   # the half-space solids
+WALLS = ('left_wall', 'right_wall', 'back_wall', 'recess_wall', 'stair_end_wall', 'ceiling',
+         'alcove_back')   # the half-space solids (the alcove's back wall among them, R4): what blocks an item is a wall
 SOURCE = 'photo'             # the room rows' source: their evidence is the photo's edges, not a box
 
 

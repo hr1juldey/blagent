@@ -138,7 +138,7 @@ def wall_material(room, name=None):
     return next(w for w in WALLS if w in menu)
 
 
-def build_room(cam, spec, R, col):
+def build_room(cam, spec, R, col, feats=None):
     """four walls, the floor between them, and a ceiling unless the room card said 'none' (open sky).
 
     The stair recess (E2): the photo's stairwell is not a box, the flight climbs along the right wall PAST the back
@@ -147,7 +147,13 @@ def build_room(cam, spec, R, col):
     stands RECESS_GAP behind the flight's end, both side walls run on to it, the floor and the ceiling cover the whole
     depth and no stair_end_wall stands in front of the flight. Items on the back wall keep their depth from R['back']
     (they sit on the left portion). A flight that ends before `back` keeps the port's notch: the back wall leaves a gap
-    from the open flank to the right wall, closed by a stair_end_wall at back + 1.10."""
+    from the open flank to the right wall, closed by a stair_end_wall at back + 1.10.
+
+    The room's FEATURES (features.py, R4; `feats`, or derived from the layout when None): an opening is CUT from its
+    wall, which becomes up to four boxes around it (jambs, lintel, sill; one object per wall, one box per piece), and
+    a shallow opening gets its recess's back wall (ALCOVE_T thick at back + depth; the jambs, lintel and sill are its
+    other sides). The flank opening (derived) is the gap E2 already leaves; the landing is the flight's own."""
+    from . import features
     room = spec['room']
     back, xl, xr = R['back'], R['left_wall'], R['right_wall']
     top = R.get('ceiling', 3.2)
@@ -158,6 +164,9 @@ def build_room(cam, spec, R, col):
     flights = [parts.stairs_layout(cam, it, R) for it in spec['items'] if it['kind'] == 'stairs']
     recess = next((f for f in flights if f['reach'] > back), None)   # the flight climbs past the back wall's plane
     far = recess['reach'] + RECESS_GAP if recess else back            # the plane of the back wall behind the stairs
+    if feats is None:
+        feats, _ = features.derive(cam, R, dict(items=spec['items'], room=spec.get('room') or {}), recess)
+    C = features.cut(cam, R, feats, recess)
     y, n = FRONT, 0                                     # the floor runs from the front wall to the back one
     while y < far + 0.3:
         x = xl
@@ -175,13 +184,19 @@ def build_room(cam, spec, R, col):
     if recess:
         stair_x = recess['split']                    # the back wall ends where the flight crosses it, not at the first step
     side_y, side_len = (far + FRONT - 0.12) / 2, far - FRONT + 0.12      # side walls run front wall -> back wall
-    walls = [('left_wall', (xl - 0.08, side_y, top / 2), (0.16, side_len, top)),
-             ('right_wall', (xr + 0.08, side_y, top / 2), (0.16, side_len, top))]
+    if C['left_wall']['pieces'] == [[FRONT, 0.0, back, top]] or not C['left_wall']['pieces']:
+        walls = [('left_wall', (xl - 0.08, side_y, top / 2), (0.16, side_len, top)),
+                 ('right_wall', (xr + 0.08, side_y, top / 2), (0.16, side_len, top))]
+    else:                                           # a side wall with its openings cut out (R4): one box per piece
+        walls = []
+        for name, sg in (('left_wall', -1), ('right_wall', 1)):
+            o = Obj(name)
+            for a0, z0, a1, z1 in C[name]['pieces'] + ([[back, 0.0, far, top]] if recess else []):
+                o.box((R[name] + sg * 0.08, (a0 + a1) / 2, (z0 + z1) / 2), (0.16, a1 - a0 + 0.02, z1 - z0),
+                      wall_material(room, name), *c(name), res=30, wob=0.008)
+            o.build()
     if recess:                                       # the back wall in two pieces at two depths (one surface)
-        walls.append(('back_wall', ((xl + stair_x) / 2, back + 0.06, top / 2), (stair_x - xl + 0.02, 0.12, top)))
         walls.append(('recess_wall', ((xl + xr) / 2, far + 0.06, top / 2), (xr - xl + 0.32, 0.12, top)))
-    else:
-        walls.append(('back_wall', ((xl + stair_x) / 2, back + 0.06, top / 2), (stair_x - xl + 0.02, 0.12, top)))
     if front:
         walls.append(('front_wall', ((xl + xr) / 2, FRONT - 0.06, top / 2), (xr - xl + 0.32, 0.12, top)))
     if not recess and stair_x < xr:                  # close the stairwell behind the gap
@@ -189,6 +204,17 @@ def build_room(cam, spec, R, col):
     for name, loc, sz in walls:
         o = Obj(name)
         o.box(loc, sz, wall_material(room, 'back_wall' if name == 'recess_wall' else name), *c(name), res=30, wob=0.008)
+        o.build()
+    o = Obj('back_wall')                             # the back wall left of the flight: one box per piece around
+    for a0, z0, a1, z1 in C['back_wall']['pieces']:  # its openings (R4; one piece = the port's wall)
+        o.box(((a0 + a1) / 2, back + 0.06, (z0 + z1) / 2), (a1 - a0 + 0.02, 0.12, z1 - z0), wall_material(room, 'back_wall'),
+              *c('back_wall'), res=30, wob=0.008)
+    o.build()
+    for k, boxes in enumerate(features.alcove_boxes(C)):   # the recess behind each shallow opening: its sides and back
+        o = Obj('alcove' if k == 0 else f'alcove_{k}')
+        for x0, y0, z0, x1, y1, z1 in boxes:
+            o.box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0),
+                  wall_material(room, 'back_wall'), *c('back_wall'), res=30, wob=0.008)
         o.build()
     if 'ceiling' in R:                                 # only when the room card gave the ceiling rows
         o = Obj('ceiling')
@@ -213,12 +239,14 @@ def order(items):
     return out
 
 
-def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None):
+def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None, feats=None):
     """returns (cam, room_metres, errors{id: message}). A bad item never stops the scene.
     Never resets the file: objects of an earlier build() are replaced by name, everything else stays.
     `boxes`: a dict to fill with {item id: [analytic box per primitive]} (Obj.boxes, R2) for gates.run(boxes=).
     `room_m`: the room in metres when the caller already has one with a wall the photo moved (R3's recalibrate
-    executor, full_build); None -> room_dims(cam, spec['room']). The spec's room card is never edited by a move."""
+    executor, full_build); None -> room_dims(cam, spec['room']). The spec's room card is never edited by a move.
+    `feats`: the room's features (features.py, R4): the openings build_room cuts; None -> derived from the spec
+    (the landing and the flank opening of a flight past the back wall; no photo, so no alcove)."""
     if reset:                                          # the CLI starts from the startup file (default cube)
         bpy.ops.wm.read_factory_settings(use_empty=True)
     purge()
@@ -235,7 +263,7 @@ def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None)
     colors = colors or {}
     cam = Camera(**spec['camera'])
     R = dict(room_m) if room_m is not None else room_dims(cam, spec['room'])
-    build_room(cam, spec, R, colors)
+    build_room(cam, spec, R, colors, feats)
     ctx, errors = {'room': R, 'depth': {}}, {}
     for it in order(spec['items']):
         p = parts.PARTS[it['kind']]
@@ -423,26 +451,38 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     wall, room_m[side + '_adjusted'] the clicked one; the spec's room card is never edited), an unclear wall becomes a
     question (report['questions'], do_build queues it through steps.ask); the solver runs on the moved R; the room
     rows (WALL_MUST_MOVE / WALL_UNCLEAR / OCCLUDED_CLICK / BLOCKED_BY_WALL, cls 'room', source 'photo' or 'prim')
-    join report['gates'] and gate_line; report['walls'] and wall_line carry both verdicts, wall_moves the executed ones."""
-    from . import compare, gates, place
+    join report['gates'] and gate_line; report['walls'] and wall_line carry both verdicts, wall_moves the executed ones.
+    The room's FEATURES (features.py, R4) are derived before the solver: the landing and the flank opening of a flight
+    past the back wall (always), the alcove opening from the photo (recover=True: the back wall's dark region left of
+    the stairs, else a question), a door per panel inside an opening; the solver and the gate read the walls cut
+    around them; the validator's rules join the room rows (recover=True); report carries features and feature_line."""
+    from . import compare, gates, place, features, parts
     t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
     cam = Camera(**spec['camera'])
     R = room_dims(cam, spec['room'])
-    V, moves, room_rows, questions = None, {}, [], []
+    V, moves, room_rows, questions, frows, fq = None, {}, [], [], [], None
+    st = next((it for it in spec['items'] if it['kind'] == 'stairs'), None)
     if recover:
         from . import silhouette
         V = silhouette.walls(cam, photo, R)             # the side walls against the photo's junction lines
         R, moves = silhouette.apply_moves(R, V)         # a confident move lands in R for this build
         room_rows = silhouette.verdict_rows(V) + silhouette.occluded_click(spec['room'], spec['items'], cam)
-    spec, placed = place.solve(cam, R, spec)            # R2: supports, variants, the cheapest that fits; findings
+        lay = parts.stairs_layout(cam, st, R) if st else None
+        feats, fq = features.derive(cam, R, dict(spec, room=spec.get('room') or {}), lay, silhouette.gray(photo))
+        frows = features.validate(cam, R, feats, spec['items'], lay)
+    else:
+        lay = parts.stairs_layout(cam, st, R) if st else None
+        feats, fq = features.derive(cam, R, dict(spec, room=spec.get('room') or {}), lay)
+    spec, placed = place.solve(cam, R, spec, feats)    # R2: supports, variants, the cheapest that fits; findings
     if recover:
         room_rows += silhouette.blocked_by_wall(spec, R, placed)   # the second trigger: items only a wall stops
         questions = silhouette.questions(V)
     bx = {}
-    cam, R, errors = build(spec, library=library, reset=True, boxes=bx, room_m=R)
+    cam, R, errors = build(spec, library=library, reset=True, boxes=bx, room_m=R, feats=feats)
     findings, scores, (names, grid) = critic(cam, spec, errors, photo)
-    gate_rows = gates.run(cam, spec, R, errors, boxes=bx) + placed + room_rows   # pre-render (F7)
+    gate_rows = gates.run(cam, spec, R, errors, boxes=bx, feats=feats) + placed + room_rows   # pre-render (F7)
+    gate_rows += features.feature_rows(frows, fq) if recover else []
     gate_rows.sort(key=lambda r: -r['value'])
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100)
@@ -451,7 +491,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     for k, v in spec.get('colors', {}).items():          # human override, linear RGB
         colors[k] = ([*v[0], 1], [*v[-1], 1])
     spec['last_colors'] = colors
-    cam, R, errors = build(spec, colors, library, room_m=R)
+    cam, R, errors = build(spec, colors, library, room_m=R, feats=feats)
     t.append(time.time())
     shot = os.path.join(outdir, 'render.png')
     render(shot, samples)
@@ -465,6 +505,8 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
                   objects=len(spec['items']), errors=errors,
                   place={it['id']: it['place'] for it in spec['items'] if 'place' in it},
                   gates=gate_rows, gate_line=gates.line(gate_rows),
+                  features=feats, feature_line=features.line(feats, fq),
+                  feature_questions=([fq] if fq else []),
                   compare=compare.compare_render_to_reference(photo, shot),
                   compare_image=compare.compare_image(photo, shot, os.path.join(outdir, 'compare.png')),
                   seconds={k: round(b - a, 1) for k, a, b in zip('build clay rebuild render'.split(), t, t[1:])})
