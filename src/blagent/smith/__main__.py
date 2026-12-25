@@ -1,0 +1,185 @@
+"""python -m scenesmith <cmd> PROJECT ...
+  new PROJECT photo.jpg           start
+  next PROJECT                    show the one open question (card + image path)
+  answer PROJECT 'JSON'           reply to it (use @file.json to read a file)
+  human PROJECT "words"           answer a question the model asked
+  build PROJECT [--library x.blend]
+  say PROJECT "words" --url U --model M     change the scene by talking
+  run PROJECT --url U --model M [--blind] [--eyes-url U --eyes-model M]
+"""
+import argparse, json, os, sys
+from . import steps
+from .models import OpenAI, parse
+
+
+def show(c, p):
+    print(f'STEP {c["step"]}')
+    print(c['text'])
+    if c['image']:
+        print('IMAGE:', c['image'])
+
+
+def do_build(p, library=None, samples=32):
+    from . import build
+    rep = build.full_build(p.spec, p.d['photo'], p.root, library, samples)
+    steps.after_build(p, rep)       # also saves spec['last_colors'] for live edits
+    s = rep['scores']
+    print(f'built {rep["objects"]} items; mean overlap {sum(s.values()) / max(len(s), 1):.2f}; '
+          f'{len(rep["findings"])} findings')
+    for f in rep['findings']:
+        print(f'  {f["id"]}: {f["code"]} {f["msg"]}')
+    print('wrote', os.path.join(p.root, 'render.png'), 'and scene.blend')
+
+
+SAY = ('TASK: turn the request into edits of the scene items.\nITEMS: {items}\nREQUEST: {text}\n'
+       'Ops: {{"op":"move","id":i,"dx_px":n,"dy_px":n}} (right/down positive), {{"op":"scale","id":i,"factor":f}}, '
+       '{{"op":"color","id":i,"rgb":[r,g,b] 0-1}}, {{"op":"material","id":i,"name":m}} with m in {mats}, '
+       '{{"op":"nearer","id":i,"metres":f}}, {{"op":"delete","id":i}}.\n'
+       'Reply: {{"ops":[...]}} or {{"ask_human":"..."}}')
+
+
+def apply_ops(p, ops):
+    items = {i['id']: i for i in p.spec['items']}
+    for o in ops:
+        it = items.get(o.get('id'))
+        if not it and o.get('id') not in ('floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall'):
+            raise ValueError(f'no item {o.get("id")!r}')
+        op = o['op']
+        if op == 'color':
+            p.spec.setdefault('colors', {})[o['id']] = [[max(0, min(1, c)) ** 2.2 for c in o['rgb']]]
+            continue
+        if not it:
+            raise ValueError('room surfaces only support color')
+        shift = lambda q, dx, dy: [q[0] + dx, q[1] + dy]
+        if op == 'move':
+            dx, dy = o.get('dx_px', 0), o.get('dy_px', 0)
+            for k in ('box', 'first_step_box'):
+                if k in it:
+                    it[k] = shift(it[k][:2], dx, dy) + shift(it[k][2:], dx, dy)
+            for k in ('top_left', 'top_right'):
+                if k in it:
+                    it[k] = shift(it[k], dx, dy)
+            if 'bottom' in it:
+                it['bottom'] += dy
+            if 'points' in it:
+                it['points'] = [shift(q, dx, dy) for q in it['points']]
+        elif op == 'scale':
+            f = float(o['factor'])
+            if 'box' in it:
+                a, b, c, d = it['box']
+                m = (a + c) / 2                      # grow around the base centre
+                it['box'] = [m - (m - a) * f, d - (d - b) * f, m + (c - m) * f, d]
+            elif 'thick' in it:
+                it['thick'] *= f
+            elif 'bottom' in it:
+                it['bottom'] = it['top_left'][1] + (it['bottom'] - it['top_left'][1]) * f
+            else:
+                raise ValueError('this item cannot be scaled; move its points instead')
+        elif op == 'material':
+            it['material'] = o['name']
+        elif op == 'nearer':
+            it['nudge'] = it.get('nudge', 0) - float(o['metres'])
+        elif op == 'delete':
+            p.spec['items'].remove(it)
+            for other in p.spec['items']:
+                if other.get('on') == it['id']:
+                    other['on'] = 'floor'
+        else:
+            raise ValueError(f'unknown op {op!r}')
+    p.save()
+
+
+def say(p, text, model):
+    mats = 'plaster concrete plastic metal wood fabric fabric_print wallpaper'
+    card = dict(text=SAY.format(items=', '.join(i['id'] for i in p.spec['items']), text=text, mats=mats),
+                image=None)
+    err = None
+    for _ in range(3):
+        try:
+            r = model(card, err)
+            if 'ask_human' in r:
+                return r['ask_human']
+            backup = json.dumps(p.d)
+            try:
+                apply_ops(p, r['ops'])
+            except Exception:
+                p.d = json.loads(backup); raise
+            return f'applied {len(r["ops"])} change(s)'
+        except (ValueError, KeyError, TypeError) as e:
+            err = str(e)
+    return 'I could not do that. Can you name the object and the change?'
+
+
+def run(p, brain, eyes, library):
+    err, tries = None, 0
+    while True:
+        c = steps.with_notes(p, steps.next_card(p))
+        if c['step'] == 'human':
+            steps.human_reply(p, input(c['text'] + '\n> '))
+            continue
+        if c['step'] == 'build':
+            if p.d['done']:
+                return print('done:', p.root)
+            do_build(p, library)
+            continue
+        model = eyes if c['image'] else brain
+        if c['image'] and not model.vision:
+            human = input(c['text'] + f'\nLook at {c["image"]} and type the JSON\n> ')
+            call = lambda *_: parse(human)
+        else:
+            call = model
+        try:
+            steps.answer(p, c['step'], call(c, err))
+            print('ok', c['step'])
+            err, tries = None, 0
+        except (ValueError, KeyError, TypeError, StopIteration) as e:
+            err, tries = str(e), tries + 1
+            print('rejected', c['step'], err)
+            if tries >= 3:
+                p.d['questions'].append(dict(step=c['step'], q=f'I failed 3 times ({err}). Help me?'))
+                p.save(); err, tries = None, 0
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='scenesmith', description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('cmd', choices='new next answer human build say run check'.split())
+    ap.add_argument('project', nargs='?')
+    ap.add_argument('arg', nargs='?')
+    ap.add_argument('--url', default='http://localhost:11434/v1')
+    ap.add_argument('--model', default='local')
+    ap.add_argument('--blind', action='store_true', help='model has no usable vision')
+    ap.add_argument('--eyes-url'), ap.add_argument('--eyes-model')
+    ap.add_argument('--library'), ap.add_argument('--samples', type=int, default=32)
+    a = ap.parse_args()
+    if a.cmd == 'check':
+        from .check import check
+        sys.exit(check())
+    if a.cmd == 'new':
+        steps.Project.new(a.project, a.arg)
+        return print('created', a.project)
+    p = steps.Project(a.project)
+    brain = OpenAI(a.url, a.model, vision=not a.blind)
+    eyes = OpenAI(a.eyes_url or a.url, a.eyes_model) if a.eyes_model else brain
+    if a.cmd == 'next':
+        show(steps.with_notes(p, steps.next_card(p)), p)
+    elif a.cmd == 'answer':
+        text = open(a.arg[1:]).read() if a.arg.startswith('@') else a.arg
+        try:
+            steps.answer(p, steps.next_card(p)['step'], parse(text))
+            left = len([t for t in p.d['todo'] if not any(i['id'] == t['id'] for i in p.spec['items'])])
+            print(f'accepted. photo parts scanned {p.d["tile"]}/6; objects still to point at: {left}')
+        except (ValueError, KeyError, TypeError, StopIteration) as e:
+            sys.exit(f'REJECTED: {e}')
+    elif a.cmd == 'human':
+        steps.human_reply(p, a.arg)
+    elif a.cmd == 'build':
+        do_build(p, a.library, a.samples)
+    elif a.cmd == 'say':
+        print(say(p, a.arg, brain))
+    elif a.cmd == 'run':
+        run(p, brain, eyes, a.library)
+
+
+if __name__ == '__main__':
+    main()

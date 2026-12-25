@@ -1,0 +1,222 @@
+"""Part library. A part = what the model must point at (pixels) + code that does all 3D maths.
+Every builder gets (o: Obj, cam, it: item dict, ctx) where ctx holds the room and resolved parts.
+To add a kind, write a function decorated with @part; `python -m scenesmith check` tests it."""
+import math, random
+
+PARTS = {}
+
+
+def part(needs, mat, help, opts=None, place='box'):
+    def deco(fn):
+        PARTS[fn.__name__] = dict(fn=fn, needs=needs, mat=mat, help=help, opts=opts or {}, place=place)
+        return fn
+    return deco
+
+
+def rng(it):
+    return random.Random(it['id'])
+
+
+def frame(cam, it, ctx, depth_ratio=0.0):
+    """box [u0,v0,u1,v1] + anchor -> (cx, depth, z_bottom, width, height) in metres"""
+    u0, v0, u1, v1 = it['box']
+    on = it.get('on', 'floor')
+    if on == 'floor':
+        d = cam.floor_depth(v1)
+        deep = cam.size(u1 - u0, d) * max(depth_ratio, 0.3)
+        d = min(d, ctx['room']['back'] - deep)        # nothing may sink into the far wall
+    elif on in ('left_wall', 'right_wall'):
+        d = cam.side_depth((u0 + u1) / 2, ctx['room'][on])
+    elif on == 'back_wall':
+        d = ctx['room']['back'] - 0.06
+    elif on in ctx.get('steps', {}):        # resting on stairs: find the step under its bottom row
+        y0, rise, n = ctx['steps'][on]
+        tries = [(abs(cam.world(u0, v1, y0 + 0.25 * i + 0.1)[2] - rise * (i + 1)), y0 + 0.25 * i + 0.1)
+                 for i in range(n)]
+        d = min(tries)[1]
+    else:                                   # another item: share its depth
+        d = ctx['depth'][on]
+    d += it.get('nudge', 0.0)
+    ctx['depth'][it['id']] = d
+    x0, _, z1 = cam.world(u0, v0, d)
+    x1, _, z0 = cam.world(u1, v1, d)
+    w = x1 - x0
+    if depth_ratio and v0 > cam.vy:          # seen from above: the box top is the BACK edge
+        z1 = cam.world(u0, v0, d + w * depth_ratio)[2]
+        z1 = max(z1, z0 + 0.02)
+    if depth_ratio >= 1:                     # round: silhouette width is measured at the axis
+        k = (d + w / 2) / d
+        return (x0 + x1) / 2 * k, d, z0, w * k, z1 - z0
+    return (x0 + x1) / 2, d, z0, w, z1 - z0
+
+
+BOX = {'box': 'tight bounding box [left,top,right,bottom] in pixels'}
+
+
+@part(BOX, 'plastic', 'crate, meter box, tin, jerry can, any rectangular object')
+def block(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    depth = w * 0.8 if it.get('on', 'floor') == 'floor' else min(w, 0.2)
+    o.box((x, d + depth / 2, z + h / 2), (w, depth, h), m, c1, c2, r=min(w, h) * 0.08, res=14)
+
+
+@part(BOX, 'plastic', 'bucket, pot, cup, basin: open round container, wider at the top')
+def bucket(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx, 1.0)
+    r = w / 2
+    o.cone((x, d + r, z + h / 2), r * 0.82, r, h, m, c1, c2, capt=False)
+    o.ring((x, d + r, z + h), r, max(r * 0.05, 0.004), m, c1)
+
+
+@part(BOX, 'plastic', 'drum, barrel, gas cylinder, bottle: closed upright cylinder',
+      {'label': 'printed words on the front, or empty string'})
+def barrel(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx, 1.0)
+    r = w / 2
+    o.cone((x, d + r, z + h / 2), r, r, h, m, c1, c2, seg=64)
+    for f in (0.06, 0.14, 0.86, 0.94):
+        o.ring((x, d + r, z + h * f), r, r * 0.03, m, c1)
+    if it.get('label'):
+        o.add('text', 'plastic', (0.8, 0.6, 0.03, 1), Text=it['label'],
+              Size=min(w * 1.3 / max(len(it['label']), 1), h * 0.12),
+              Center=(x, d + r, 0.0), Radius=r + 0.006, Height=z + h * 0.52)
+
+
+@part(BOX, 'fabric', 'plastic bag, sack, heap of cloth, rock, any lumpy thing')
+def lump(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    o.blob((x, d + w * 0.4, z + h / 2), (w / 2, w * 0.4, h / 2), m, c1, c2, lumps=0.35, ls=2.5)
+
+
+@part(BOX, 'plastic', 'one box around a GROUP of shoes/sandals on the floor',
+      {'count': 'integer: how many shoes'})
+def shoes(o, cam, it, ctx, m, c1, c2):
+    u0, v0, u1, v1 = it['box']
+    n = max(1, int(it.get('count', 2)))
+    cols = max(1, min(n, round(math.sqrt(n * (u1 - u0) / (2 * max(v1 - v0, 1))))))
+    rows = math.ceil(n / cols)
+    r = rng(it)
+    for i in range(n):
+        u = u0 + (u1 - u0) * (i % cols + 0.5) / cols
+        v = v1 - 4 - max(v1 - v0 - 8, 0) * (i // cols) / max(rows - 1, 1)
+        x, d, _ = cam.world(u, v, cam.floor_depth(v))
+        a = r.uniform(-0.6, 0.6)
+        o.blob((x, d, 0.02), (0.042, 0.105, 0.016), m, c2, rot=(0, 0, a))
+        o.blob((x, d + 0.02, 0.05), (0.038, 0.075, 0.028), m, c1, rot=(0, 0, a))
+    ctx['depth'][it['id']] = cam.floor_depth(v1)
+
+
+@part({'top_left': '[u,v] left end of the line it hangs from', 'top_right': '[u,v] right end',
+       'bottom': 'pixel row of the lowest hem'}, 'fabric',
+      'one hanging cloth, towel, scarf, shirt, sari (one per colour)',
+      {'folds': 'number 1-5'}, place='hang')
+def cloth(o, cam, it, ctx, m, c1, c2):
+    on = it.get('on', 'back_wall')
+    tl, tr = it['top_left'], it['top_right']
+    if on in ('left_wall', 'right_wall'):         # line running along a side wall, away from us
+        x = ctx['room'][on] * 0.72
+        d0, d1 = cam.side_depth(tl[0], x), cam.side_depth(tr[0], x)
+    else:
+        d0 = d1 = (ctx['room']['back'] - 0.3 if on == 'back_wall' else ctx['depth'][on]) + it.get('nudge', 0)
+    ctx['depth'][it['id']] = (d0 + d1) / 2
+    a, b = cam.world(*tl, d0), cam.world(*tr, d1)
+    length = a[2] - cam.world(tl[0], it['bottom'], (d0 + d1) / 2)[2]
+    if length <= 0:
+        raise ValueError('bottom must be below top_left (larger row number)')
+    o.add('cloth', m, c1, c2, Top_Left=a, Top_Right=b, Length=length,
+          Folds=float(it.get('folds', 2.5)), Depth=0.035, Res_X=28, Res_Y=36, Ragged=0.02)
+
+
+@part({'points': '2 or 3 pixels [[u,v],...] along the thing', 'thick': 'its width in pixels'}, 'plastic',
+      'pipe, rope, wire, stick, rod, rail', {'depth_on': 'item id or wall whose distance it shares'},
+      place='line')
+def rod(o, cam, it, ctx, m, c1, c2):
+    pts, on = it['points'], it.get('on', 'floor')
+    if on == 'floor':                     # lowest point touches the floor
+        d = cam.floor_depth(max(p[1] for p in pts))
+        ds = [d] * len(pts)
+    elif on in ('left_wall', 'right_wall'):
+        ds = [cam.side_depth(p[0], ctx['room'][on] * 0.93) for p in pts]
+    else:
+        d = ctx['room']['back'] - 0.1 if on == 'back_wall' else ctx['depth'][on]
+        ds = [d] * len(pts)
+    ctx['depth'][it['id']] = sum(ds) / len(ds)
+    w = [cam.world(*p, d) for p, d in zip(pts, ds)]
+    mid = None
+    if len(w) == 3:                       # bezier control point so the curve passes through point 2
+        mid = tuple(2 * w[1][i] - (w[0][i] + w[2][i]) / 2 for i in range(3))
+    o.tube(w[0], w[-1], cam.size(it['thick'], ds[0]) / 2, m, c1, c2, mid=mid, sides=16)
+
+
+@part(BOX, 'wood', 'flat board: shelf, ledge, step stone, table top')
+def slab(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    o.box((x, d + 0.15, z + h / 2), (w, 0.3, h), m, c1, c2, r=0.006, res=12)
+
+
+@part(BOX, 'wood', 'table, stool, bench, stand with four legs')
+def table(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    t, dep = max(w * 0.06, 0.02), w * 0.6
+    o.box((x, d + dep / 2, z + h - t / 2), (w, dep, t), m, c1, c2)
+    for sx in (-1, 1):
+        for y in (d + t, d + dep - t):
+            o.box((x + sx * (w / 2 - t), y, z + (h - t) / 2), (t, t, h - t), m, c1, c2)
+    for y in (d + t, d + dep - t):
+        o.box((x, y, z + h * 0.35), (w - 2 * t, t, t), m, c1, c2)
+
+
+@part(BOX, 'metal', 'corrugated sheet standing upright', {'waves': 'integer number of ridges'})
+def sheet(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    o.add('corr', m, c1, c2, Location=(x, d - 0.03, z + h / 2), Rotation=(math.radians(90), 0, 0),
+          Width=w, Length=h, Waves=float(it.get('waves', 8)), Amplitude=0.02)
+
+
+@part(BOX, 'wood', 'broom, brush, bunch of sticks or dry grass (box from tip to base)')
+def bristles(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    o.add('straws', m, c1, c2, Count=200, Base=(x, d, z + 0.02), Tip=(x, d, z + h),
+          Base_Radius=w / 2, Tip_Radius=w * 0.1, Thickness=0.003, Seed=3)
+
+
+@part(BOX, 'wood', 'door, shutter, window frame or framed panel on a wall')
+def panel(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    if it.get('on') in ('left_wall', 'right_wall'):      # lies flat along the side wall
+        u0, v0, u1, v1 = it['box']
+        wx = ctx['room'][it['on']]
+        a, b = sorted((cam.side_depth(u0, wx), cam.side_depth(u1, wx)))
+        zt, zb = cam.world(u0, v0, b)[2], cam.world(u0, v1, b)[2]
+        o.box((wx * 0.97, (a + b) / 2, (zt + zb) / 2), (0.05, b - a, zt - zb), m, c1, c2)
+        return
+    o.box((x, d + 0.03, z + h / 2), (w, 0.04, h), m, c1, c2)
+    for fx, fz in ((-0.25, 0.25), (0.25, 0.25), (-0.25, -0.25), (0.25, -0.25)):
+        o.box((x + fx * w, d + 0.0, z + h / 2 + fz * h), (w * 0.32, 0.03, h * 0.36), m, c2, c1)
+
+
+@part(BOX, 'plastic', 'light bulb or small glass ball')
+def bulb(o, cam, it, ctx, m, c1, c2):
+    x, d, z, w, h = frame(cam, it, ctx)
+    o.blob((x, d, z + w / 2), (w / 2, w / 2, w / 2), 'plastic', c1)
+    o.cone((x, d, z + w + h * 0.1), w * 0.3, w * 0.3, h * 0.2, 'metal', c2)
+
+
+@part({'first_step_box': '[left,top,right,bottom] of the front face (riser) of the LOWEST step',
+       'steps': 'integer number of steps visible'}, 'concrete',
+      'a staircase climbing away from the camera', place='stairs')
+def stairs(o, cam, it, ctx, m, c1, c2):
+    u0, v0, u1, v1 = it['first_step_box']
+    d = cam.floor_depth(v1)
+    x0, _, _ = cam.world(u0, v1, d)
+    x1 = cam.world(u1, v1, d)[0]
+    if ctx['room'].get('right_wall') and x1 > 0:
+        x1 = max(x1, ctx['room']['right_wall'] - 0.1)
+    h = max(0.12, min(0.22, cam.size(v1 - v0, d)))
+    back = ctx['room']['back'] + 0.9
+    ctx['depth'][it['id']] = d
+    ctx.setdefault('steps', {})[it['id']] = (d, h, int(it['steps']))
+    for i in range(int(it['steps'])):
+        ya, top = d + 0.25 * i, h * (i + 1)
+        o.box(((x0 + x1) / 2, (ya + back) / 2, top / 2), (x1 - x0, back - ya, top), m, c1, c2,
+              r=0.012, wob=0.01, res=16)

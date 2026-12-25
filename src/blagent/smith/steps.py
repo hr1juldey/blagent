@@ -1,0 +1,291 @@
+"""The harness brain. A state machine picks ONE small question at a time; each question is a
+self-contained card (+ one image crop if eyes are needed). No chat history exists, so a context
+reset loses nothing: all memory is project.json on disk."""
+import json, os
+from .camera import calibrate
+from .parts import PARTS
+
+MAX_CARD = 2400          # characters (~600 tokens). Enforced.
+
+# knowledge that appears ONLY when its trigger happens
+HINTS = {
+    'calibrate': 'Pick straight edges that in the real world run away from the camera: where floor meets a '
+                 'side wall, a step edge, a shelf edge. One on the left half and one on the right half.',
+    'room': 'Rows grow downwards. A point further away on the floor has a SMALLER row number. If an object '
+            'hides the floor line, follow the line from a visible part.',
+    'inventory': 'Name separate physical things. Skip floor, walls and ceiling. A row of different cloths '
+                 'is several items. Shoes close together are ONE item of kind shoes.',
+    'block': '', 'cloth': 'top_left and top_right lie on the rope. One cloth per colour.',
+    'rod': 'Use 3 points only if it sags or bends.',
+    'stairs': 'Box only the lowest vertical face, not the whole staircase.',
+    'floor': 'An item on the floor is placed by the BOTTOM of its box: put it exactly where it touches. If '
+             'the bottom is hidden, use "on": "<id of the thing beside it>".',
+    'BUILD_FAILED': 'A row at or above the horizon cannot rest on the floor: change "on" to a wall or item.',
+    'HIDDEN': 'Something nearer covers it. Set "nudge": -0.2 (metres toward camera) or re-anchor "on".',
+    'MISMATCH': 'Re-point the pixels carefully. If it hangs or sits on something, "on" must not be floor.',
+}
+
+
+class Project:
+    def __init__(s, root):
+        s.root = root
+        s.path = os.path.join(root, 'project.json')
+        s.d = json.load(open(s.path))
+
+    @classmethod
+    def new(cls, root, photo):
+        from PIL import Image
+        os.makedirs(root, exist_ok=True)
+        w, h = Image.open(photo).size
+        d = dict(photo=os.path.abspath(photo), w=w, h=h, spec=dict(camera=None, room=None, items=[]),
+                 todo=[], tile=0, fixes={}, questions=[], retries=0, done=False, log=[])
+        json.dump(d, open(os.path.join(root, 'project.json'), 'w'))
+        return cls(root)
+
+    def save(s):
+        tmp = s.path + '.tmp'
+        json.dump(s.d, open(tmp, 'w'), indent=1)
+        os.replace(tmp, s.path)
+
+    @property
+    def spec(s):
+        return s.d['spec']
+
+
+def crop(p, box, name):
+    """zoomed crop with a labelled grid in ORIGINAL pixel coordinates, so weak vision can read them"""
+    from PIL import Image, ImageDraw
+    im = Image.open(p.d['photo']).convert('RGB')
+    u0, v0, u1, v1 = [int(x) for x in box]
+    u0, v0, u1, v1 = max(0, u0), max(0, v0), min(im.width, u1), min(im.height, v1)
+    c = im.crop((u0, v0, u1, v1))
+    k = 896 / max(c.size)
+    c = c.resize((int(c.width * k), int(c.height * k)), Image.LANCZOS)
+    d = ImageDraw.Draw(c)
+    step = 50 if max(u1 - u0, v1 - v0) > 350 else 25
+    for u in range((u0 // step + 1) * step, u1, step):
+        x = (u - u0) * k
+        d.line([(x, 0), (x, c.height)], fill=(255, 255, 0), width=1)
+        d.text((x + 2, 2), str(u), fill=(255, 255, 0), stroke_width=2, stroke_fill=(0, 0, 0))
+    for v in range((v0 // step + 1) * step, v1, step):
+        y = (v - v0) * k
+        d.line([(0, y), (c.width, y)], fill=(0, 255, 255), width=1)
+        d.text((2, y + 2), str(v), fill=(0, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
+    path = os.path.join(p.root, name + '.jpg')
+    c.save(path, quality=90)
+    return path
+
+
+def tiles(p):
+    w, h = p.d['w'], p.d['h']          # 2 columns x 3 rows, overlapping
+    return [[x * w / 2 - 40, y * h / 3 - 40, (x + 1) * w / 2 + 40, (y + 1) * h / 3 + 40]
+            for y in range(3) for x in range(2)]
+
+
+GRID = 'Grid labels are pixel coordinates of the FULL photo (yellow = column u, cyan = row v).'
+
+
+def card(step, task, schema, image=None, hint=''):
+    text = f'TASK: {task}\n' + (f'NOTE: {hint}\n' if hint else '') + (GRID + '\n' if image else '') + \
+           f'Reply with ONE JSON object shaped like: {schema}\n' \
+           'If you cannot tell, reply {"ask_human": "<short question>"}.'
+    if len(text) > MAX_CARD:
+        raise RuntimeError(f'card for {step} is {len(text)} chars; keep it under {MAX_CARD}')
+    return dict(step=step, text=text, image=image)
+
+
+def next_card(p):
+    d, spec = p.d, p.spec
+    full = [0, 0, d['w'], d['h']]
+    if d['questions']:
+        q = d['questions'][0]
+        return dict(step='human', text=f'QUESTION FOR THE HUMAN: {q["q"]}', image=None)
+    if spec['camera'] is None:
+        return card('calibrate', 'Give 2 to 4 long edges that recede into the distance.',
+                    '{"lines": [[u1,v1,u2,v2], ...]}', crop(p, full, 'q_calibrate'), HINTS['calibrate'])
+    if spec['room'] is None:
+        return card('room', 'Describe the room shell. back_floor_row: row where the far wall meets the floor. '
+                    'left_wall / right_wall: one point [u,v] where that side wall meets the floor (null if no '
+                    'wall). ceiling: [row of the front edge of the ceiling, floor row directly below that edge] '
+                    f'or null. Horizon row is {spec["camera"]["vy"]:.0f}.',
+                    '{"back_floor_row": v, "left_wall": [u,v], "right_wall": [u,v], "ceiling": [v,v]}',
+                    crop(p, full, 'q_room'), HINTS['room'])
+    T = tiles(p)
+    if d['tile'] < len(T):
+        x0, y0, x1, y1 = T[d['tile']]                # only what is in view, so the card stays small
+        have = ', '.join([i['id'] for i in d['todo'] if x0 <= i['about'][0] <= x1 and
+                          y0 <= i['about'][1] <= y1][-20:]) or 'none'
+        menu = '; '.join(f'{k} = {v["help"]}' for k, v in PARTS.items())
+        return card('inventory', f'Part {d["tile"] + 1} of {len(T)} of the photo. Each accepted reply moves to the '
+                    f'next part. List objects in this crop not already listed (empty list if none). Listed: {have}.\n'
+                    f'KINDS: {menu}',
+                    '{"objects": [{"id": "blue_drum", "kind": "barrel", "about": [u,v]}]}',
+                    crop(p, T[d['tile']], f'card_part{d["tile"] + 1}'), HINTS['inventory'])
+    for t in d['todo']:
+        if not any(i['id'] == t['id'] for i in spec['items']):
+            return locate_card(p, t)
+    for fid, f in d['fixes'].items():
+        if f['pending']:
+            it = next(i for i in spec['items'] if i['id'] == fid)
+            u, v = f['about']
+            return card('fix', f'Item {json.dumps(it)} is wrong. {f["msg"]}. Send the corrected item, or '
+                        '{"drop": true} to delete it.', 'the same object with corrected values',
+                        crop(p, [u - 170, v - 170, u + 170, v + 170], 'q_fix_' + fid), HINTS[f['code']])
+    return dict(step='build', text='All questions answered. Run: build', image=None)
+
+
+def locate_card(p, t):
+    k = PARTS[t['kind']]
+    u, v = t['about']
+    R = 300 if k['place'] in ('stairs', 'line') else 190
+    fields = dict(k['needs'], **k['opts'])
+    others = [i['id'] for i in p.spec['items']]
+    anchors = ['floor', 'left_wall', 'right_wall', 'back_wall'] + others[-12:]
+    task = (f'Point at "{t["id"]}" (a {t["kind"]}) near ({u},{v}). Fields: ' +
+            '; '.join(f'{a} = {b}' for a, b in fields.items()) +
+            f'. "on" = what it rests on, hangs in front of or leans against, one of {anchors}.')
+    example = {a: '...' for a in fields}
+    example['on'] = 'floor'
+    return card('locate:' + t['id'], task, json.dumps(example),
+                crop(p, [u - R, v - R, u + R, v + R], 'q_' + t['id']),
+                (HINTS.get(t['kind'], '') + ' ' + HINTS['floor']).strip())
+
+
+# ---------------------------------------------------------------- validation
+def num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def vec(x, n, name):
+    if not (isinstance(x, list) and len(x) == n and all(num(a) for a in x)):
+        raise ValueError(f'{name} must be a list of {n} numbers')
+    return x
+
+
+def check_item(p, it, kind):
+    k, w, h = PARTS[kind], p.d['w'], p.d['h']
+    for f in k['needs']:
+        if f not in it:
+            raise ValueError(f'missing field "{f}"')
+    for f in ('box', 'first_step_box'):
+        if f in k['needs']:
+            b = vec(it[f], 4, f)
+            if not (b[0] < b[2] and b[1] < b[3]):
+                raise ValueError(f'{f} must be [left,top,right,bottom] with left<right and top<bottom')
+            if b[2] < 0 or b[0] > w or b[3] < 0 or b[1] > h:
+                raise ValueError(f'{f} is outside the {w}x{h} photo')
+    for f in ('top_left', 'top_right'):
+        if f in k['needs']:
+            vec(it[f], 2, f)
+    if 'points' in k['needs']:
+        if not 2 <= len(it['points']) <= 3:
+            raise ValueError('points needs 2 or 3 entries')
+        for q in it['points']:
+            vec(q, 2, 'point')
+    for f in ('thick', 'bottom', 'steps'):
+        if f in k['needs'] and not (num(it[f]) and 0 < it[f] < max(w, h)):
+            raise ValueError(f'{f} must be a positive number')
+    on = it.get('on', 'floor')
+    if on not in ['floor', 'left_wall', 'right_wall', 'back_wall'] + [i['id'] for i in p.spec['items']]:
+        raise ValueError(f'"on": {on!r} is not a known anchor')
+    if on in ('left_wall', 'right_wall') and not p.spec['room'].get(on):
+        raise ValueError(f'this room has no {on}')
+
+
+def answer(p, step, a):
+    """apply one reply. Raises ValueError with a message the model can act on."""
+    d, spec = p.d, p.spec
+    if not isinstance(a, dict):
+        raise ValueError('reply must be a JSON object')
+    if 'ask_human' in a:
+        d['questions'].append(dict(step=step, q=str(a['ask_human'])[:300]))
+        return p.save()
+    if step == 'calibrate':
+        if not isinstance(a.get('lines'), list) or len(a['lines']) < 2:
+            raise ValueError('need "lines" with at least 2 entries')
+        cam = calibrate(d['w'], d['h'], [vec(l, 4, 'line') for l in a['lines']],
+                        a.get('fov', 56), a.get('camera_height', 1.35))
+        spec['camera'] = cam.dict()
+    elif step == 'room':
+        vy = spec['camera']['vy']
+        if not (num(a.get('back_floor_row')) and a['back_floor_row'] > vy + 5):
+            raise ValueError(f'back_floor_row must be below the horizon row {vy:.0f}')
+        for s in ('left_wall', 'right_wall'):
+            if a.get(s):
+                if vec(a[s], 2, s)[1] <= vy + 5:
+                    raise ValueError(f'{s} point must be on the floor (row > {vy:.0f})')
+        if a.get('ceiling'):
+            v, row = vec(a['ceiling'], 2, 'ceiling')
+            if not (v < vy < row):
+                raise ValueError('ceiling = [row above horizon, floor row below horizon]')
+        spec['room'] = a
+    elif step == 'inventory':
+        new = []
+        for o in a.get('objects', []):
+            if o.get('kind') not in PARTS:
+                raise ValueError(f'unknown kind {o.get("kind")!r}; use one of {list(PARTS)}')
+            vec(o.get('about'), 2, 'about')
+            base = ''.join(c if c.isalnum() else '_' for c in str(o.get('id') or o['kind']))[:30]
+            # duplicates only come from overlapping tiles, so never merge within one reply
+            dist = lambda t: abs(t['about'][0] - o['about'][0]) + abs(t['about'][1] - o['about'][1])
+            if any(t['kind'] == o['kind'] and dist(t) < (90 if t['id'] == base else 20) for t in d['todo']):
+                continue
+            i, n = base, 2
+            while i in [t['id'] for t in d['todo'] + new] + ['floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall']:
+                i, n = f'{base}_{n}', n + 1
+            new.append(dict(id=i, kind=o['kind'], about=o['about']))
+        d['todo'] += new
+        d['tile'] += 1
+    elif step.startswith('locate:'):
+        t = next(t for t in d['todo'] if t['id'] == step[7:])
+        it = dict(a, id=t['id'], kind=t['kind'])
+        check_item(p, it, t['kind'])
+        spec['items'].append(it)
+    elif step == 'fix':
+        fid, f = next((k, v) for k, v in d['fixes'].items() if v['pending'])
+        i = next(n for n, it in enumerate(spec['items']) if it['id'] == fid)
+        if a.get('drop'):
+            spec['items'].pop(i)
+            for it in spec['items']:
+                if it.get('on') == fid:
+                    it['on'] = 'floor'
+        else:
+            it = dict(spec['items'][i], **{k: v for k, v in a.items() if k not in ('id', 'kind')})
+            check_item(p, it, it['kind'])
+            spec['items'][i] = it
+        f['pending'] = False
+        d['done'] = False
+    else:
+        raise ValueError(f'no open step {step!r}')
+    p.save()
+
+
+def human_reply(p, text):
+    """the human answers in plain words; the answer is attached to the step that asked"""
+    q = p.d['questions'].pop(0)
+    p.d.setdefault('notes', {})[q['step']] = f'Human says (to "{q["q"]}"): {text}'
+    p.save()
+
+
+def with_notes(p, c):
+    note = p.d.get('notes', {}).get(c['step'])
+    if note:
+        c['text'] += '\n' + note
+    return c
+
+
+def after_build(p, report):
+    """queue at most 2 repair rounds per broken item, then give up and tell the human"""
+    items = {i['id']: i for i in p.spec['items']}
+    for f in report['findings']:
+        it = items.get(f['id'])
+        if not it:
+            continue
+        prev = p.d['fixes'].get(f['id'], {'n': 0})
+        if prev['n'] >= 2:
+            continue
+        t = next((t for t in p.d['todo'] if t['id'] == f['id']), None)
+        p.d['fixes'][f['id']] = dict(pending=True, n=prev['n'] + 1, code=f['code'], msg=f['msg'],
+                                     about=t['about'] if t else [p.d['w'] // 2, p.d['h'] // 2])
+    p.d['done'] = not any(f['pending'] for f in p.d['fixes'].values())
+    p.save()
