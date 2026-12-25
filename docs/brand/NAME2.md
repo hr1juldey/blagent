@@ -43,3 +43,22 @@ but reads negative as a product name; keep "veto" for the harness page).
 
 Recommendation: Stagehand first (the story carries both crowds), Snapline second.
 Words to keep out of every public line: AI, auto, automate, agent, gen, replace, hands free.
+
+## Third pass (owner: all of the above bland; blagent is bland too). Evocative like Houdini, Octane, EmberGen, Bifrost
+
+The pip name is no longer a filter (every plain English word is taken on PyPI; the store name is the
+brand, the pip package takes a suffix). Ranked:
+
+1. Banyan: one tree drops roots from its branches and becomes a whole grove; one photo becomes a
+   whole grounded room. Indian and global, warm, strong; for the harness crowd: everything grows from
+   grounded roots (measured geometry), nothing floats.
+2. Keystone: the stone at the top of the arch; the arch stands on it and falls without it: the human
+   approval. Architectural, strong, says "you are the one who locks it".
+3. Fulcrum: the point the lever turns on; a small model moves a big scene because the harness is the
+   lever and the human the fulcrum. Physical, clear to both crowds.
+4. Mortise: the joint where two pieces fit with no wiggle (photo and scene, human and model, a gate
+   that cannot be fudged). A carpentry word, elegant, unusual.
+5. Naksha (pip free): the plan drawing in Hindi; the map the build answers to. Short, Indian, easy
+   for the West.
+6. Vastu (pip free): the Indian science of ordering a room, where things rest and how a room is
+   built; the harness's common sense is vastu in code. Deep for Indians, simple for others.
