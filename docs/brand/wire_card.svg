@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Inter, 'DejaVu Sans', 'Liberation Sans', sans-serif" role="img" aria-labelledby="t">
+<title id="t">Wireframe: the card. One typed question, one crop with a grid, the reply, the validator verdict.</title>
+<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#2E333C" stroke-width="1"/></pattern><pattern id="grid50" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#3A4A2E" stroke-width="0.8"/></pattern></defs>
+<rect width="1200" height="720" fill="#0F1115"/>
+<rect width="1200" height="48" fill="#171A20"/><line x1="0" y1="48" x2="1200" y2="48" stroke="#2E333C"/>
+<text x="32" y="30" fill="#ECEAE4" font-size="14" font-weight="600">stairwell</text>
+<text x="130" y="30" fill="#A9ADA6" font-size="13">step locate:blue_drum  ·  the model is answering</text>
+<text x="1168" y="30" fill="#A9ADA6" font-size="12" text-anchor="end">wireframe; two controls only: the answer and the approval</text>
+<rect x="32" y="72" width="548" height="548" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="48" y="96" fill="#A9ADA6" font-size="12">the crop: q_blue_drum.jpg, 896 px, grid labels in ORIGINAL photo pixels (yellow u, cyan v)</text>
+<rect x="48" y="104" width="516" height="500" fill="#20242C"/><rect x="48" y="104" width="516" height="500" fill="url(#grid50)"/>
+<line x1="75" y1="104" x2="75" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="77.15789473684211" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">200</text>
+<line x1="143" y1="104" x2="143" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="145.05263157894737" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">250</text>
+<line x1="211" y1="104" x2="211" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="212.94736842105263" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">300</text>
+<line x1="279" y1="104" x2="279" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="280.8421052631579" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">350</text>
+<line x1="347" y1="104" x2="347" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="348.7368421052632" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">400</text>
+<line x1="415" y1="104" x2="415" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="416.63157894736844" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">450</text>
+<line x1="483" y1="104" x2="483" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="484.5263157894737" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">500</text>
+<line x1="550" y1="104" x2="550" y2="604" stroke="#6B6A2A" stroke-width="0.8"/>
+<text x="552.421052631579" y="118" fill="#E6D65A" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">550</text>
+<line x1="48" y1="104" x2="564" y2="104" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="102.0" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">400</text>
+<line x1="48" y1="170" x2="564" y2="170" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="167.78947368421052" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">450</text>
+<line x1="48" y1="236" x2="564" y2="236" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="233.57894736842107" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">500</text>
+<line x1="48" y1="301" x2="564" y2="301" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="299.36842105263156" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">550</text>
+<line x1="48" y1="367" x2="564" y2="367" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="365.15789473684214" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">600</text>
+<line x1="48" y1="433" x2="564" y2="433" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="430.94736842105266" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">650</text>
+<line x1="48" y1="499" x2="564" y2="499" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="496.7368421052632" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">700</text>
+<line x1="48" y1="565" x2="564" y2="565" stroke="#2A6B6B" stroke-width="0.8"/>
+<text x="50" y="562.5263157894738" fill="#5AD6D6" font-size="10" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">750</text>
+<rect x="230" y="212" width="151" height="257" fill="none" stroke="#E07A4F" stroke-width="2" stroke-dasharray="6,3"/>
+<rect x="226" y="208" width="8" height="8" fill="#E07A4F"/>
+<rect x="377" y="208" width="8" height="8" fill="#E07A4F"/>
+<rect x="226" y="464" width="8" height="8" fill="#E07A4F"/>
+<rect x="377" y="464" width="8" height="8" fill="#E07A4F"/>
+<text x="229.9578947368421" y="201.89473684210526" fill="#E07A4F" font-size="12" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">the reply: box [314, 482, 425, 677], on floor</text>
+<text x="56" y="592" fill="#A9ADA6" font-size="12" font-weight="400">one crop only: what the card asks about, enlarged, nothing else of the photo</text>
+<rect x="604" y="72" width="564" height="272" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="96" fill="#A9ADA6" font-size="12">the card: under 2400 characters, no history, everything the model needs</text>
+<text x="620" y="120" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">TASK: Point at "blue_drum" (a barrel) near (365, 580).</text>
+<text x="620" y="141" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">Fields: box = tight bounding box [left, top, right, bottom]</text>
+<text x="620" y="162" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">in pixels; on = what it rests on, one of floor, left_wall,</text>
+<text x="620" y="183" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">right_wall, back_wall, stairs; conf = 0..1 how sure you are.</text>
+<text x="620" y="204" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">NOTE: An item on the floor is placed by the BOTTOM of its box.</text>
+<text x="620" y="225" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">Reply with ONE JSON object shaped like: {"box": [l, t, r, b],</text>
+<text x="620" y="246" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">"on": "floor", "conf": 0.0}. If you cannot tell, reply</text>
+<text x="620" y="267" fill="#ECEAE4" font-size="13" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">{"ask_human": "&lt;short question&gt;"}.</text>
+<rect x="604" y="360" width="564" height="124" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="384" fill="#A9ADA6" font-size="12">the reply (one JSON object)</text>
+<text x="620" y="404" fill="#ECEAE4" font-size="14" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">{"box": [314, 482, 425, 677], "on": "floor", "conf": 0.82}</text>
+<circle cx="628" cy="456" r="5" fill="#4FB37D"/>
+<text x="642" y="461" fill="#A9ADA6" font-size="12" font-weight="400">validators: accepted. A rejection names the field and the rule.</text>
+<rect x="604" y="500" width="564" height="120" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="524" fill="#A9ADA6" font-size="12">what you never type here</text>
+<text x="620" y="540" fill="#A9ADA6" font-size="13" font-weight="400">No prompt. The card is written by the harness; the crop is cut by the harness;</text>
+<text x="620" y="561" fill="#A9ADA6" font-size="13" font-weight="400">the camera, the metres, the floor depth and the part are code. You see what the</text>
+<text x="620" y="582" fill="#A9ADA6" font-size="13" font-weight="400">model saw and what it answered.</text>
+<rect y="640" width="1200" height="80" fill="#171A20"/><line x1="0" y1="640" x2="1200" y2="640" stroke="#2E333C"/>
+<text x="32" y="664" fill="#A9ADA6" font-size="12">Your answer (one line, plain words; it is attached to the card that asked)</text>
+<rect x="32" y="672" width="880" height="40" rx="6" fill="#20242C" stroke="#4A505B"/>
+<text x="46" y="697" fill="#A9ADA6" font-size="14" opacity="1">used only when the model replies {"ask_human": ...}; then its question stands here</text>
+<rect x="944" y="672" width="224" height="40" rx="6" fill="#D4602F" opacity="0.45"/>
+<text x="1056.0" y="697" fill="#0F1115" font-size="14" font-weight="600" text-anchor="middle" opacity="0.45">Approve</text>
+</svg>
