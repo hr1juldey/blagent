@@ -42,7 +42,7 @@ def apply_ops(p, ops):
     items = {i['id']: i for i in p.spec['items']}
     for o in ops:
         it = items.get(o.get('id'))
-        if not it and o.get('id') not in ('floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall'):
+        if not it and o.get('id') not in ('floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall', 'front_wall'):
             raise ValueError(f'no item {o.get("id")!r}')
         op = o['op']
         if op == 'color':

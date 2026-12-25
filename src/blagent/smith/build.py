@@ -6,12 +6,30 @@ from . import prims, materials, parts
 from .camera import Camera
 
 MT = {}
+TAG = 'smith'             # marks every datablock build() makes, so a rebuild removes only its own
+ROOM_W = 4.0              # metres between the side walls when the photo shows only one of them
+FRONT = -0.5              # inner face of the front wall, behind the camera
+WALLS = ('plaster', 'concrete', 'wallpaper', 'wood')   # recipes a wall can be made of
+
+
+def _tag(id_):
+    id_[TAG] = 1
+    return id_
+
+
+def purge():
+    """remove everything an earlier build() made (tagged datablocks). Foreign data is never touched."""
+    G.clear(); MT.clear()                           # they hold references that are about to die
+    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.node_groups, bpy.data.materials,
+                 bpy.data.cameras, bpy.data.lights, bpy.data.worlds):
+        for id_ in [i for i in coll if TAG in i.keys()]:
+            coll.remove(id_)
 
 
 class Obj:
     def __init__(s, name):
         s.name, s.parts = name, []
-        s.t = bpy.data.node_groups.new('GN_' + name, 'GeometryNodeTree')
+        s.t = _tag(bpy.data.node_groups.new('GN_' + name, 'GeometryNodeTree'))
         s.t.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
 
     def add(s, group, mat, col, col2=None, **kw):
@@ -49,7 +67,7 @@ class Obj:
         for n in s.parts:
             s.t.links.new(n.outputs[0], j.inputs[0])
         s.t.links.new(j.outputs[0], out.inputs[0])
-        ob = bpy.data.objects.new(s.name, bpy.data.meshes.new(s.name))
+        ob = _tag(bpy.data.objects.new(s.name, _tag(bpy.data.meshes.new(s.name))))
         bpy.context.collection.objects.link(ob)
         ob.modifiers.new('GN', 'NODES').node_group = s.t
         return ob
@@ -60,27 +78,46 @@ GREY = (0.5, 0.5, 0.5, 1.0)
 
 
 def room_dims(cam, room):
-    """room spec in pixels -> metres. Every field is something a person can point at."""
-    back = cam.floor_depth(room['back_floor_row'])
-    out = {'back': back}
+    """room spec in pixels -> metres. Every field is something a person can point at.
+    A side wall nobody pointed at still exists: it sits ROOM_W from the wall that was pointed at."""
+    out = {'back': cam.floor_depth(room['back_floor_row'])}
     for side in ('left_wall', 'right_wall'):
         if room.get(side):                      # [u,v] where that wall meets the floor
             u, v = room[side]
             out[side] = cam.world(u, v, cam.floor_depth(v))[0]
-    if room.get('ceiling'):                     # [row of ceiling front edge, its depth as a floor row]
-        v, depth_row = room['ceiling']
-        out['ceiling'] = cam.world(cam.vx, v, cam.floor_depth(depth_row))[2]
+    if 'left_wall' in out and 'right_wall' in out and out['left_wall'] >= out['right_wall']:
+        raise ValueError('left_wall must be left of right_wall')
+    if 'left_wall' not in out or 'right_wall' not in out:
+        out.setdefault('right_wall', out.get('left_wall', -ROOM_W / 2) + ROOM_W)
+        out.setdefault('left_wall', out['right_wall'] - ROOM_W)
+    c = room.get('ceiling')                     # [row of ceiling front edge, its depth as a floor row] or 'none'
+    if c not in (None, 'none'):
+        try:
+            v, depth_row = c
+            out['ceiling'] = cam.world(cam.vx, v, cam.floor_depth(depth_row))[2]
+        except (TypeError, ValueError) as e:
+            raise ValueError(f'ceiling must be [row above horizon, floor row below horizon] or "none", got {c!r}') from e
     return out
 
 
+def wall_material(room, name=None):
+    """per-wall '<name>_material', else room['wall_material'], else the first wall recipe materials.py has"""
+    for want in ([room.get(name + '_material')] if name else []) + [room.get('wall_material')]:
+        if want in materials.REG:
+            return want
+    return next(w for w in WALLS if w in materials.REG)
+
+
 def build_room(cam, spec, R, col):
+    """four walls, the floor between them, and a ceiling unless the room card said 'none' (open sky)"""
     room = spec['room']
-    back, xl, xr = R['back'], R.get('left_wall', -2.0), R.get('right_wall', 2.0)
+    back, xl, xr = R['back'], R['left_wall'], R['right_wall']
     top = R.get('ceiling', 3.2)
     c = lambda k: col.get(k, (GREY, GREY))
     r = random.Random(1)
     size = room.get('tile', 0.45)
-    y, n = 1.0, 0
+    front = room.get('front_wall', True) is not False      # the wall behind the camera closes the room
+    y, n = FRONT, 0                                     # the floor runs from the front wall to the back one
     while y < back + 0.3:
         x = xl
         while x < xr - 0.02:                      # one object per tile: each gets its own colour
@@ -98,23 +135,24 @@ def build_room(cam, spec, R, col):
         if it['kind'] == 'stairs':
             u0, _, _, v1 = it['first_step_box']
             stair_x = cam.world(u0, v1, cam.floor_depth(v1))[0]
-    walls = [('back_wall', ((xl + stair_x) / 2, back + 0.06, top / 2), (stair_x - xl + 0.02, 0.12, top))]
-    if 'left_wall' in R:
-        walls.append(('left_wall', (xl - 0.08, (back + 1) / 2, top / 2), (0.16, back - 1, top)))
-    if 'right_wall' in R:
-        walls.append(('right_wall', (xr + 0.08, (back + 1) / 2, top / 2), (0.16, back - 1, top)))
+    side_y, side_len = (back + FRONT - 0.12) / 2, back - FRONT + 0.12      # side walls run front wall -> back wall
+    walls = [('back_wall', ((xl + stair_x) / 2, back + 0.06, top / 2), (stair_x - xl + 0.02, 0.12, top)),
+             ('left_wall', (xl - 0.08, side_y, top / 2), (0.16, side_len, top)),
+             ('right_wall', (xr + 0.08, side_y, top / 2), (0.16, side_len, top))]
+    if front:
+        walls.append(('front_wall', ((xl + xr) / 2, FRONT - 0.06, top / 2), (xr - xl + 0.32, 0.12, top)))
     if stair_x < xr:                                   # close the stairwell behind the gap
         walls.append(('stair_end_wall', ((stair_x + xr) / 2, back + 1.15, top / 2), (xr - stair_x, 0.1, top)))
     for name, loc, sz in walls:
         o = Obj(name)
-        o.box(loc, sz, room.get(name + '_material', 'plaster'), *c(name), res=30, wob=0.008)
+        o.box(loc, sz, wall_material(room, name), *c(name), res=30, wob=0.008)
         o.build()
-    if 'ceiling' in R:
+    if 'ceiling' in R:                                 # only when the room card gave the ceiling rows
         o = Obj('ceiling')
-        front = cam.floor_depth(room['ceiling'][1])
-        o.add('corr', 'metal', *c('ceiling'), Location=((xl + xr) / 2, (1.2 + back) / 2, top + 0.04),
-              Width=xr - xl, Length=back - 1.2, Waves=17.0, Amplitude=0.027)
-        for yy in (front, back - 0.1):
+        front_edge = cam.floor_depth(room['ceiling'][1])
+        o.add('corr', 'metal', *c('ceiling'), Location=((xl + xr) / 2, (back + FRONT - 0.12) / 2, top + 0.005),
+              Width=xr - xl, Length=back - FRONT + 0.12, Waves=17.0, Amplitude=0.027)   # troughs below the wall tops: no sky sliver
+        for yy in (front_edge, back - 0.1):
             o.box(((xl + xr) / 2, yy, top - 0.03), (xr - xl, 0.07, 0.07), 'metal', *c('ceiling'))
         o.build()
 
@@ -132,14 +170,20 @@ def order(items):
     return out
 
 
-def build(spec, colors=None, library=None):
-    """returns (cam, room_metres, errors{id: message}). A bad item never stops the scene."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    G.clear(); MT.clear()
+def build(spec, colors=None, library=None, reset=False):
+    """returns (cam, room_metres, errors{id: message}). A bad item never stops the scene.
+    Never resets the file: objects of an earlier build() are replaced by name, everything else stays."""
+    if reset:                                          # the CLI starts from the startup file (default cube)
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+    purge()
     MT.update(materials.make_all(library))
+    for m in MT.values():
+        _tag(m)
     G.update(box=prims.g_rounded_box(), cone=prims.g_frustum(), tube=prims.g_tube(),
              slab=prims.g_quad_slab(), corr=prims.g_corrugated(), blob=prims.g_blob(),
              straws=prims.g_straws(), text=prims.g_label(), cloth=prims.g_cloth_panel())
+    for g in G.values():
+        _tag(g)
     colors = colors or {}
     cam = Camera(**spec['camera'])
     R = room_dims(cam, spec['room'])
@@ -161,16 +205,16 @@ def build(spec, colors=None, library=None):
 
 def camera_and_light(cam, R):
     sc = bpy.context.scene
-    c = bpy.data.cameras.new('cam')
+    c = _tag(bpy.data.cameras.new('cam'))
     c.sensor_fit, c.sensor_height = 'VERTICAL', 36.0
     c.lens = cam.f * 36.0 / cam.h
     c.shift_x = (cam.w / 2 - cam.vx) / cam.h
     c.shift_y = (cam.vy - cam.h / 2) / cam.h
-    o = bpy.data.objects.new('cam', c)
+    o = _tag(bpy.data.objects.new('cam', c))
     o.location, o.rotation_euler = (0, 0, cam.z), (math.radians(90), 0, 0)
     sc.collection.objects.link(o)
     sc.camera = o
-    w = bpy.data.worlds.new('w')
+    w = _tag(bpy.data.worlds.new('w'))
     sc.world = w
     w.use_nodes = True
     bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND')
@@ -180,9 +224,9 @@ def camera_and_light(cam, R):
     for name, loc, tgt, size, power in (('sky', (-0.4, 0.4, top), (0, R['back'], 0.6), 1.8, 70),
                                         ('fill', (0.3, -0.4, 1.5), (0, R['back'], 1.2), 2.4, 40),
                                         ('under', (0, R['back'] - 1.4, top - 0.2), (0, R['back'], 0.8), 0.9, 15)):
-        li = bpy.data.lights.new(name, 'AREA')
+        li = _tag(bpy.data.lights.new(name, 'AREA'))
         li.size, li.energy = size, power
-        ob = bpy.data.objects.new(name, li)
+        ob = _tag(bpy.data.objects.new(name, li))
         ob.location = loc
         ob.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
         sc.collection.objects.link(ob)
@@ -300,9 +344,9 @@ def delight(photo_path, clay_path, names, grid, step=4):
 
 
 def full_build(spec, photo, outdir, library=None, samples=32, save=True):
-    """clay pass -> colours -> final build. Returns the report."""
+    """clay pass -> colours -> final build. Returns the report. The one reset the CLI needs is here."""
     os.makedirs(outdir, exist_ok=True)
-    cam, R, errors = build(spec, library=library)
+    cam, R, errors = build(spec, library=library, reset=True)
     findings, scores, (names, grid) = critic(cam, spec, errors)
     render(os.path.join(outdir, 'clay.png'), 12, 100)
     colors = delight(photo, os.path.join(outdir, 'clay.png'), names, grid)

@@ -12,7 +12,9 @@ HINTS = {
     'calibrate': 'Pick straight edges that in the real world run away from the camera: where floor meets a '
                  'side wall, a step edge, a shelf edge. One on the left half and one on the right half.',
     'room': 'Rows grow downwards. A point further away on the floor has a SMALLER row number. If an object '
-            'hides the floor line, follow the line from a visible part.',
+            'hides the floor line, follow the line from a visible part. '
+            'If the top of the picture shows sky, answer ceiling: none. Name the wall surface: plaster, '
+            'concrete, wallpaper or wood.',
     'inventory': 'Name separate physical things. Skip floor, walls and ceiling. A row of different cloths '
                  'is several items. Shoes close together are ONE item of kind shoes.',
     'block': '', 'cloth': 'top_left and top_right lie on the rope. One cloth per colour.',
@@ -105,10 +107,13 @@ def next_card(p):
                     '{"lines": [[u1,v1,u2,v2], ...]}', crop(p, full, 'q_calibrate'), HINTS['calibrate'])
     if spec['room'] is None:
         return card('room', 'Describe the room shell. back_floor_row: row where the far wall meets the floor. '
-                    'left_wall / right_wall: one point [u,v] where that side wall meets the floor (null if no '
-                    'wall). ceiling: [row of the front edge of the ceiling, floor row directly below that edge] '
-                    f'or null. Horizon row is {spec["camera"]["vy"]:.0f}.',
-                    '{"back_floor_row": v, "left_wall": [u,v], "right_wall": [u,v], "ceiling": [v,v]}',
+                    'left_wall / right_wall: one point [u,v] where that side wall meets the floor (null if that wall '
+                    'is out of frame: it is then placed at the edge of the room). ceiling: [row of the front edge of '
+                    'the ceiling, floor row directly below that edge], or the string "none" if there is no ceiling '
+                    '(open sky). wall_material: what the walls are made of. '
+                    f'Horizon row is {spec["camera"]["vy"]:.0f}.',
+                    '{"back_floor_row": v, "left_wall": [u,v], "right_wall": [u,v], "ceiling": [v,v] or "none", '
+                    f'"wall_material": "one of: {", ".join(wall_menu())}"}}',
                     crop(p, full, 'q_room'), HINTS['room'])
     T = tiles(p)
     if d['tile'] < len(T):
@@ -156,6 +161,12 @@ def num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+def wall_menu():
+    """the material names materials.py registers; imported here so steps.py needs no bpy until a card is drawn"""
+    from .materials import REG
+    return list(REG)
+
+
 def vec(x, n, name):
     if not (isinstance(x, list) and len(x) == n and all(num(a) for a in x)):
         raise ValueError(f'{name} must be a list of {n} numbers')
@@ -188,8 +199,6 @@ def check_item(p, it, kind):
     on = it.get('on', 'floor')
     if on not in ['floor', 'left_wall', 'right_wall', 'back_wall'] + [i['id'] for i in p.spec['items']]:
         raise ValueError(f'"on": {on!r} is not a known anchor')
-    if on in ('left_wall', 'right_wall') and not p.spec['room'].get(on):
-        raise ValueError(f'this room has no {on}')
 
 
 def answer(p, step, a):
@@ -214,10 +223,17 @@ def answer(p, step, a):
             if a.get(s):
                 if vec(a[s], 2, s)[1] <= vy + 5:
                     raise ValueError(f'{s} point must be on the floor (row > {vy:.0f})')
-        if a.get('ceiling'):
-            v, row = vec(a['ceiling'], 2, 'ceiling')
+        if a.get('left_wall') and a.get('right_wall') and a['left_wall'][0] >= a['right_wall'][0]:
+            raise ValueError('left_wall must be left of right_wall')
+        c = a.get('ceiling')                     # never null by omission: an unasked ceiling left rooms open
+        if c is None:
+            raise ValueError('ceiling is required: [row above horizon, floor row below horizon] or "none" for open sky')
+        if c != 'none':
+            v, row = vec(c, 2, 'ceiling')
             if not (v < vy < row):
-                raise ValueError('ceiling = [row above horizon, floor row below horizon]')
+                raise ValueError('ceiling = [row above horizon, floor row below horizon] or "none"')
+        if a.get('wall_material') is not None and a['wall_material'] not in wall_menu():
+            raise ValueError(f'wall_material {a["wall_material"]!r} is unknown; use one of {wall_menu()}')
         spec['room'] = a
     elif step == 'inventory':
         new = []
@@ -231,7 +247,7 @@ def answer(p, step, a):
             if any(t['kind'] == o['kind'] and dist(t) < (90 if t['id'] == base else 20) for t in d['todo']):
                 continue
             i, n = base, 2
-            while i in [t['id'] for t in d['todo'] + new] + ['floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall']:
+            while i in [t['id'] for t in d['todo'] + new] + ['floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall', 'front_wall']:
                 i, n = f'{base}_{n}', n + 1
             new.append(dict(id=i, kind=o['kind'], about=o['about']))
         d['todo'] += new
