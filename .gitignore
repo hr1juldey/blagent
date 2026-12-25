@@ -19,3 +19,7 @@ films/*/stems/
 films/*/stems
 docs/marketing_private/
 *.blend1
+
+# harness (A2): the vendor copy and generated run output never enter git
+src/blagent/vendor/
+out/

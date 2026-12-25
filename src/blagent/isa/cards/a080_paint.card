@@ -1,7 +1,0 @@
-id: a080
-name: wall_paint_set_materials
-cls: paint
-recipe: parts
-slots: slabs
-example: box left at -1100 1550 1850 size 20 3100 3700 OWNER "the wall paint set, materials only: teal right wall, whitewashed left wall, ochre back wall, concrete stair; rendered as five thin slabs (20mm) standing in place, one per surface" ; box right at 1100 1550 1850 size 20 3100 3700 STANDARD "right wall teal" ; box back at 0 3090 1900 size 2200 20 3800 STANDARD "back wall ochre" ; box front at 0 10 1350 size 2200 20 2700 STANDARD "front wall whitewash" ; box stair_slab at 1775 1550 1080 size 850 3100 2160 STANDARD "concrete stair mass"
-gates: parts 5 | bounds 2200 3100 3800

@@ -1,7 +1,0 @@
-id: a079
-name: floor_mosaic_tiles_2200
-cls: floor
-recipe: parts
-slots: slab
-example: box slab at 0 0 10 size 2200 3100 20 OWNER "the floor: green, ochre, yellow, grey mosaic tiles with grime, a 20mm slab of the whole room floor (the tile pattern is a material; the card's grammar says a slab)"
-gates: bounds 2200 3100 20

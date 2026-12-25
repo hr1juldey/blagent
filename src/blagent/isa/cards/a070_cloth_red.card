@@ -1,7 +1,0 @@
-id: a070
-name: cloth_cotton_red_floral_700
-cls: cloth
-recipe: parts
-slots: body
-example: box body at 0 0 550 size 700 10 1100 OWNER "red cloth with a white floral motif, on the line at the back wall: 700 wide, 1100 long, hangs folded over the line"
-gates: bounds 700 10 1100

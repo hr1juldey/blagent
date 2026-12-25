@@ -1,7 +1,0 @@
-id: a078
-name: niche_rear_recessed_800
-cls: niche
-recipe: parts
-slots: back | sides | top | floor
-example: box back at 0 -100 800 size 800 20 1600 OWNER "the dark recessed niche in the back wall at floor level: 800 wide, 200 deep, 1600 tall, a square mouth" ; box side_l at -390 0 800 size 20 200 1600 STANDARD "left side" ; box side_r at 390 0 800 size 20 200 1600 STANDARD "right side" ; box top_n at 0 0 1590 size 800 200 20 STANDARD "the top" ; box floor_n at 0 0 10 size 800 200 20 STANDARD "the niche floor slab"
-gates: parts 5 | bounds 800 200 1600

@@ -1,7 +1,0 @@
-id: a046
-name: shelf_wood_dark_1200
-cls: shelf
-recipe: parts
-slots: board | supports | goods
-example: box board at 0 0 1800 size 600 200 35 OWNER "left shelf 0.60 x 0.20 at 1800 high: dark wood board with two metal brackets" ; box bracket_l at -280 100 1785 size 30 180 15 STANDARD "left bracket" ; box bracket_r at 280 100 1785 size 30 180 15 STANDARD "right bracket" ; rev sack at -200 -20 1835 profile 0 0 120 0 130 60 130 200 110 260 0 260 0 0 STANDARD "bagged white sack 260 tall" ; rev bottle1 at 60 -40 1835 profile 0 0 30 0 35 120 25 140 25 160 0 160 0 0 STANDARD "bottle 160 tall" ; rev bottle2 at 130 20 1835 profile 0 0 30 0 35 120 25 140 25 160 0 160 0 0 STANDARD "bottle 160 tall" ; rev jar1 at 210 -20 1835 profile 0 0 45 0 50 60 50 80 30 80 0 80 0 0 STANDARD "jar 80 tall"
-gates: parts 7 | bounds 600 200 300

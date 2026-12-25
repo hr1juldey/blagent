@@ -1,7 +1,0 @@
-id: a081
-name: door_wood_panel2_beige_upper
-cls: door
-recipe: parts
-slots: frame | panels
-example: box frame at 0 0 20 size 740 40 1690 OWNER "the upper door on the landing, in the back wall's plane: 700 wide, 1650 tall, beige wood, two panels, frame 740 x 1690" ; box panel_l at -175 0 825 size 320 10 1500 STANDARD "left panel" ; box panel_r at 175 0 825 size 320 10 1500 STANDARD "right panel"
-gates: parts 3 | bounds 740 40 1690

@@ -1,7 +1,0 @@
-id: a063
-name: tapestry_backwall_pattern
-cls: cloth
-recipe: parts
-slots: body
-example: box body at 0 0 600 size 600 12 1200 OWNER "patterned fabric wall tapestry hung high on the back wall: 600 wide by 1200 tall, measured against the door 1950 (its head is 0.6 of the door height)"
-gates: bounds 600 12 1200
