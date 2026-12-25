@@ -1,6 +1,6 @@
 """Model backends. Any OpenAI-compatible server (llama.cpp, Ollama, LM Studio, vLLM).
 Each call is stateless: one card in, one JSON object out."""
-import base64, json, re, urllib.request
+import base64, json, re, shlex, subprocess, urllib.request
 
 
 def parse(text):
@@ -32,3 +32,29 @@ class OpenAI:
                                      {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key})
         r = json.load(urllib.request.urlopen(req, timeout=self.timeout))
         return parse(r['choices'][0]['message']['content'])
+
+
+class CLI:
+    """A coding agent CLI as the decision module. The image is read by the agent's own file tool.
+    The agent runs under ITS OWN login (nothing to store in the repo); the card goes in on stdin."""
+    def __init__(s, cmd, timeout=600):
+        s.cmd, s.timeout = cmd, timeout          # e.g. "claude -p --output-format json --max-turns 4"
+
+    def __call__(s, card, error=None):
+        text = card['text'] + (f'\nYour last reply was rejected: {error}' if error else '')
+        if card['image']:
+            text += f'\nBefore answering, load the image file {card["image"]} with your file reading tool. Reply with ONE JSON object only.'
+        try:
+            r = subprocess.run(shlex.split(s.cmd), input=text, capture_output=True, text=True, timeout=s.timeout)
+        except subprocess.TimeoutExpired as e:    # e.stderr is bytes (or None) even under text=True
+            err = e.stderr if isinstance(e.stderr, str) else (e.stderr or b'').decode(errors='replace')
+            raise RuntimeError(f'CLI {s.cmd} timed out after {s.timeout} s: {err[-300:]}') from e
+        if r.returncode:
+            raise RuntimeError(f'CLI {s.cmd} exited {r.returncode}: {r.stderr[-300:]}')
+        try:
+            out = json.loads(r.stdout)            # a CLI's JSON envelope (claude -p: {"result": "...", ...})
+        except ValueError:
+            out = None
+        if isinstance(out, dict) and 'result' in out:
+            return parse(out['result'])
+        return parse(r.stdout)                    # a bare reply: think blocks and fences stripped
