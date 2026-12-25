@@ -15,6 +15,9 @@ Usage: g = build_graph(step_count=11); ob = stair_object(g, "stairs", (0, 0, 0))
 import bpy
 from . import materials
 
+TREAD, LANDING = 0.25, 0.54   # a step's going and the landing the last step carries (the graph's socket defaults): the
+                               # flight ends at First Nosing Y + Step Count x TREAD + Landing (parts.stairs_layout, E2)
+
 
 def _tag(id_):
     """build's tag (TAG='smith' on every datablock, so purge() can remove it), fetched lazily: build imports parts and
@@ -46,7 +49,7 @@ def frame(t, label, loc, color):
     f = N(t, "NodeFrame", loc, label=label); f.label_size = 24; f.use_custom_color = True; f.color = color; return f
 
 
-def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right_x=0.95, left_x_bottom=0.498, left_x_top=0.398, **rest):
+def build_graph(step_count=11, rise=0.175, tread=TREAD, first_nosing_y=0.0, right_x=0.95, left_x_bottom=0.498, left_x_top=0.398, **rest):
     """the staircase as ONE GeometryNodeTree; the seven arguments are the interface defaults,
     **rest overrides any other socket by its snake_case name (slab=0.05, nosing_radius=0.02, ...)."""
     g = _tag(bpy.data.node_groups.new("SX_stairs_bricks", "GeometryNodeTree"))
@@ -57,7 +60,7 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     sock("Geometry", "NodeSocketGeometry", None)
     sockets = (("Step Count", "NodeSocketInt", step_count), ("Rise", "NodeSocketFloat", rise), ("Tread", "NodeSocketFloat", tread), ("First Nosing Y", "NodeSocketFloat", first_nosing_y),
                ("Right X", "NodeSocketFloat", right_x), ("Left X Bottom", "NodeSocketFloat", left_x_bottom), ("Left X Top", "NodeSocketFloat", left_x_top), ("Slab", "NodeSocketFloat", 0.045),
-               ("Inset", "NodeSocketFloat", 0.012), ("Lip", "NodeSocketFloat", 0.03), ("Nosing Radius", "NodeSocketFloat", 0.02), ("Landing", "NodeSocketFloat", 0.54),
+               ("Inset", "NodeSocketFloat", 0.012), ("Lip", "NodeSocketFloat", 0.03), ("Nosing Radius", "NodeSocketFloat", 0.02), ("Landing", "NodeSocketFloat", LANDING),
                ("Cell", "NodeSocketFloat", 0.024), ("Skin", "NodeSocketFloat", 0.015), ("Brick L", "NodeSocketFloat", 0.19), ("Brick W", "NodeSocketFloat", 0.09),
                ("Brick H", "NodeSocketFloat", 0.09), ("Mortar", "NodeSocketFloat", 0.01), ("Chip Seed", "NodeSocketInt", 7), ("Chip Scale", "NodeSocketFloat", 1.0),
                ("Chips per Nosing", "NodeSocketInt", 6), ("Fall Cutter", "NodeSocketObject", None), ("Has Cutter", "NodeSocketBool", False))

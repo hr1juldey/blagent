@@ -202,6 +202,31 @@ def bulb(o, cam, it, ctx, m, c1, c2):
     o.cone((x, d, z + w + h * 0.1), w * 0.3, w * 0.3, h * 0.2, 'metal', c2)
 
 
+def stairs_layout(cam, it, room):
+    """the flight a stairs item builds, in metres, before any geometry: parts.stairs builds from it and build_room
+    reads it for the stair recess (E2), so the room and the part agree on where the flight ends. d: the first nosing y
+    (the riser box's bottom row on the floor); h: the rise (the riser's pixel height at that depth, clamped 0.12..0.22);
+    n: the steps; x0: the open flank's x at the bottom, xt: at the top (it leans 0.1 m towards the wall going up);
+    x1: the closed flank (at least right_wall - 0.1); tread, landing: the graph's; reach: the flight's far y,
+    d + n x tread + landing (the evaluated photo mesh runs 3.7 cm further, its slabs' inset and lip: measured, and
+    the recess adds a gap for it); split: the open flank's x where the flight crosses the back wall's back face
+    (room['back'] + 0.06), the line build_room splits the back wall on (x0 when the flight starts inside the wall)."""
+    from . import stairs_graph
+    u0, v0, u1, v1 = it['first_step_box']
+    d = cam.floor_depth(v1)
+    x0, _, _ = cam.world(u0, v1, d)
+    x1 = cam.world(u1, v1, d)[0]
+    if room.get('right_wall') and x1 > 0:
+        x1 = max(x1, room['right_wall'] - 0.1)
+    h = max(0.12, min(0.22, cam.size(v1 - v0, d)))
+    n = int(it['steps'])
+    xt = x0 + 0.1
+    k = min(n - 1, max(0, int((room['back'] + 0.06 - d) // stairs_graph.TREAD)))
+    return dict(d=d, h=h, n=n, x0=x0, x1=x1, xt=xt, tread=stairs_graph.TREAD, landing=stairs_graph.LANDING,
+                reach=d + n * stairs_graph.TREAD + stairs_graph.LANDING,
+                split=x0 + (xt - x0) * k / max(n - 1, 1))
+
+
 @part({'first_step_box': '[left,top,right,bottom] of the front face (riser) of the LOWEST step',
        'steps': 'integer number of steps visible'}, 'concrete',
       'a staircase climbing away from the camera', {'seen_side': '"left" or "right": the flank the camera sees open'},
@@ -211,23 +236,16 @@ def stairs(o, cam, it, ctx, m, c1, c2):
     side = it.get('seen_side')            # optional: the flank the camera sees open (the damage task reads it)
     if side not in (None, 'left', 'right'):
         raise ValueError('seen_side must be "left" or "right"')
-    u0, v0, u1, v1 = it['first_step_box']
-    d = cam.floor_depth(v1)
-    x0, _, _ = cam.world(u0, v1, d)
-    x1 = cam.world(u1, v1, d)[0]
-    if ctx['room'].get('right_wall') and x1 > 0:
-        x1 = max(x1, ctx['room']['right_wall'] - 0.1)
-    h = max(0.12, min(0.22, cam.size(v1 - v0, d)))
-    n = int(it['steps'])
-    back = ctx['room']['back'] + 0.9       # kept for parity: the flight's reach is the graph's own (n * tread)
+    lay = stairs_layout(cam, it, ctx['room'])
+    d, h, n = lay['d'], lay['h'], lay['n']
     ctx['depth'][it['id']] = d
     ctx.setdefault('steps', {})[it['id']] = (d, h, n)
     # Flanks and signs. The graph's Left X Bottom/Top is the open, seen flank (the damage lands on it) and Right X
     # the closed one at the wall. Owner's ruling 25 Dec: in our photo the open flank is the one nearer the camera
     # axis. x0 < 0: open = x0, closed = x1. x0 > 0 (our photo: the flight climbs along the right wall): the same
     # roles, so the open flank is still the smaller |x|, and it leans 0.1 m towards the wall going up.
-    g = stairs_graph.build_graph(step_count=n, rise=h, tread=0.25, first_nosing_y=d,
-                                 right_x=x1, left_x_bottom=x0, left_x_top=x0 + 0.1)
+    g = stairs_graph.build_graph(step_count=n, rise=h, tread=lay['tread'], first_nosing_y=d,
+                                 right_x=lay['x1'], left_x_bottom=lay['x0'], left_x_top=lay['xt'])
     ob = stairs_graph.stair_object(g, it['id'], location=(0, 0, 0))
     ob['smith_item'] = it['id']
     if side:

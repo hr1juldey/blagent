@@ -10,6 +10,8 @@ TAG = 'smith'             # marks every datablock build() makes, so a rebuild re
 ROOM_W = 4.0              # metres between the side walls when the photo shows only one of them
 FRONT = -0.5              # inner face of the front wall, behind the camera
 WALLS = ('plaster', 'concrete', 'wallpaper', 'wood')   # recipes a wall can be made of
+RECESS_GAP = 0.10         # the stair recess: the recessed wall stands this far behind the flight's end (the evaluated
+                          # photo mesh runs 3.7 cm past its analytic reach, parts.stairs_layout, so the gap covers it)
 
 
 def _tag(id_):
@@ -128,7 +130,15 @@ def wall_material(room, name=None):
 
 
 def build_room(cam, spec, R, col):
-    """four walls, the floor between them, and a ceiling unless the room card said 'none' (open sky)"""
+    """four walls, the floor between them, and a ceiling unless the room card said 'none' (open sky).
+
+    The stair recess (E2): the photo's stairwell is not a box, the flight climbs along the right wall PAST the back
+    wall's plane. When a stairs item's reach (parts.stairs_layout) exceeds `back`, the back wall is split at the open
+    flank where the flight crosses it: the portion left of the flank stays at `back`, the portion behind the flight
+    stands RECESS_GAP behind the flight's end, both side walls run on to it, the floor and the ceiling cover the whole
+    depth and no stair_end_wall stands in front of the flight. Items on the back wall keep their depth from R['back']
+    (they sit on the left portion). A flight that ends before `back` keeps the port's notch: the back wall leaves a gap
+    from the open flank to the right wall, closed by a stair_end_wall at back + 1.10."""
     room = spec['room']
     back, xl, xr = R['back'], R['left_wall'], R['right_wall']
     top = R.get('ceiling', 3.2)
@@ -136,8 +146,11 @@ def build_room(cam, spec, R, col):
     r = random.Random(1)
     size = room.get('tile', 0.45)
     front = room.get('front_wall', True) is not False      # the wall behind the camera closes the room
+    flights = [parts.stairs_layout(cam, it, R) for it in spec['items'] if it['kind'] == 'stairs']
+    recess = next((f for f in flights if f['reach'] > back), None)   # the flight climbs past the back wall's plane
+    far = recess['reach'] + RECESS_GAP if recess else back            # the plane of the back wall behind the stairs
     y, n = FRONT, 0                                     # the floor runs from the front wall to the back one
-    while y < back + 0.3:
+    while y < far + 0.3:
         x = xl
         while x < xr - 0.02:                      # one object per tile: each gets its own colour
             w = min(size * r.uniform(0.6, 1.3), xr - x)
@@ -149,29 +162,31 @@ def build_room(cam, spec, R, col):
             x += w
             n += 1
         y += size
-    stair_x = xr                                   # stairs climb through the far wall: leave a gap
-    for it in spec['items']:
-        if it['kind'] == 'stairs':
-            u0, _, _, v1 = it['first_step_box']
-            stair_x = cam.world(u0, v1, cam.floor_depth(v1))[0]
-    side_y, side_len = (back + FRONT - 0.12) / 2, back - FRONT + 0.12      # side walls run front wall -> back wall
-    walls = [('back_wall', ((xl + stair_x) / 2, back + 0.06, top / 2), (stair_x - xl + 0.02, 0.12, top)),
-             ('left_wall', (xl - 0.08, side_y, top / 2), (0.16, side_len, top)),
+    stair_x = flights[-1]['x0'] if flights else xr  # stairs climb through the far wall: leave a gap
+    if recess:
+        stair_x = recess['split']                    # the back wall ends where the flight crosses it, not at the first step
+    side_y, side_len = (far + FRONT - 0.12) / 2, far - FRONT + 0.12      # side walls run front wall -> back wall
+    walls = [('left_wall', (xl - 0.08, side_y, top / 2), (0.16, side_len, top)),
              ('right_wall', (xr + 0.08, side_y, top / 2), (0.16, side_len, top))]
+    if recess:                                       # the back wall in two pieces at two depths (one surface)
+        walls.append(('back_wall', ((xl + stair_x) / 2, back + 0.06, top / 2), (stair_x - xl + 0.02, 0.12, top)))
+        walls.append(('recess_wall', ((xl + xr) / 2, far + 0.06, top / 2), (xr - xl + 0.32, 0.12, top)))
+    else:
+        walls.append(('back_wall', ((xl + stair_x) / 2, back + 0.06, top / 2), (stair_x - xl + 0.02, 0.12, top)))
     if front:
         walls.append(('front_wall', ((xl + xr) / 2, FRONT - 0.06, top / 2), (xr - xl + 0.32, 0.12, top)))
-    if stair_x < xr:                                   # close the stairwell behind the gap
+    if not recess and stair_x < xr:                  # close the stairwell behind the gap
         walls.append(('stair_end_wall', ((stair_x + xr) / 2, back + 1.15, top / 2), (xr - stair_x, 0.1, top)))
     for name, loc, sz in walls:
         o = Obj(name)
-        o.box(loc, sz, wall_material(room, name), *c(name), res=30, wob=0.008)
+        o.box(loc, sz, wall_material(room, 'back_wall' if name == 'recess_wall' else name), *c(name), res=30, wob=0.008)
         o.build()
     if 'ceiling' in R:                                 # only when the room card gave the ceiling rows
         o = Obj('ceiling')
         front_edge = cam.floor_depth(room['ceiling'][1])
-        o.add('corr', 'metal', *c('ceiling'), Location=((xl + xr) / 2, (back + FRONT - 0.12) / 2, top + 0.005),
-              Width=xr - xl, Length=back - FRONT + 0.12, Waves=17.0, Amplitude=0.027)   # troughs below the wall tops: no sky sliver
-        for yy in (front_edge, back - 0.1):
+        o.add('corr', 'metal', *c('ceiling'), Location=((xl + xr) / 2, (far + FRONT - 0.12) / 2, top + 0.005),
+              Width=xr - xl, Length=far - FRONT + 0.12, Waves=17.0, Amplitude=0.027)   # troughs below the wall tops: no sky sliver
+        for yy in (front_edge, back - 0.1) + ((far - 0.1,) if recess else ()):
             o.box(((xl + xr) / 2, yy, top - 0.03), (xr - xl, 0.07, 0.07), 'metal', *c('ceiling'))
         o.build()
 
