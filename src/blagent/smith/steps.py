@@ -87,6 +87,12 @@ def tiles(p):
 
 GRID = 'Grid labels are pixel coordinates of the FULL photo (yellow = column u, cyan = row v).'
 
+SAY = ('TASK: turn the request into edits of the scene items.\nITEMS: {items}\nREQUEST: {text}\n'
+       'Ops: {{"op":"move","id":i,"dx_px":n,"dy_px":n}} (right/down positive), {{"op":"scale","id":i,"factor":f}}, '
+       '{{"op":"color","id":i,"rgb":[r,g,b] 0-1}}, {{"op":"material","id":i,"name":m}} with m in {mats}, '
+       '{{"op":"nearer","id":i,"metres":f}}, {{"op":"delete","id":i}}.\n'
+       'Reply: {{"ops":[...]}} or {{"ask_human":"..."}}')     # the `say` card (__main__.say; the benchmark's, F4)
+
 
 def card(step, task, schema, image=None, hint=''):
     text = f'TASK: {task}\n' + (f'NOTE: {hint}\n' if hint else '') + (GRID + '\n' if image else '') + \
@@ -140,22 +146,28 @@ def next_card(p):
     return dict(step='build', text='All questions answered. Run: build', image=None)
 
 
-def locate_card(p, t):
+def locate_parts(t, note='', others=()):
+    """the locate card's words: (step, task, schema, hint, crop box) for item t. locate_card adds the crop; the
+    benchmark (F4) builds a text-only card from the same words. note: a line the harness puts first in the NOTE
+    when a trigger fires (a known plane, a crop the vision cannot read); next_card passes none"""
     k = PARTS[t['kind']]
     u, v = t['about']
     R = 300 if k['place'] in ('stairs', 'line') else 190
     fields = dict(k['needs'], **k['opts'])
     fields['conf'] = '0..1: how sure you are it is this kind'          # the approval pause reads it (R2)
-    others = [i['id'] for i in p.spec['items']]
-    anchors = ['floor', 'left_wall', 'right_wall', 'back_wall'] + others[-12:]
+    anchors = ['floor', 'left_wall', 'right_wall', 'back_wall'] + list(others)[-12:]
     task = (f'Point at "{t["id"]}" (a {t["kind"]}) near ({u},{v}). Fields: ' +
             '; '.join(f'{a} = {b}' for a, b in fields.items()) +
             f'. "on" = what it rests on, hangs in front of or leans against, one of {anchors}.')
     example = {a: '...' for a in fields}
     example['on'] = 'floor'
-    return card('locate:' + t['id'], task, json.dumps(example),
-                crop(p, [u - R, v - R, u + R, v + R], 'q_' + t['id']),
-                (HINTS.get(t['kind'], '') + ' ' + HINTS['floor']).strip())
+    return ('locate:' + t['id'], task, json.dumps(example),
+            ' '.join(x for x in (note, HINTS.get(t['kind'], ''), HINTS['floor']) if x), [u - R, v - R, u + R, v + R])
+
+
+def locate_card(p, t, note=''):
+    step, task, schema, hint, box = locate_parts(t, note, [i['id'] for i in p.spec['items']])
+    return card(step, task, schema, crop(p, box, 'q_' + t['id']), hint)
 
 
 # ---------------------------------------------------------------- validation

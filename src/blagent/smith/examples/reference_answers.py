@@ -44,7 +44,12 @@ def card_answer(step, text):
     """the expert's reply to ONE card: the same clicks as the __main__ driver below, read by models.Expert (the
     no model exam) and by tests/smith/expert_cli.sh (the cli: path), so every backend proves the same chain.
     The inventory card names its tile ('Part n of 6'); a fix card gets the expert's own fields again (there is no
-    second reading of the photo), so the item keeps its place and the repair rounds run their course."""
+    second reading of the photo), so the item keeps its place and the repair rounds run their course.
+    A benchmark card (F4) is answered by its expected reply: benchmark.answer() keys it by its TASK / REQUEST lines."""
+    from blagent.smith import benchmark
+    keyed = benchmark.answer(step, text)
+    if keyed is not None:
+        return keyed
     if step == 'calibrate':
         return dict(CAL)
     if step == 'room':

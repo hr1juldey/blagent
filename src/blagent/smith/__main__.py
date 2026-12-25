@@ -11,6 +11,9 @@
       or run PROJECT --backend openai:URL:MODEL[:KEY_ENV] | cli:COMMAND | blind   (KEY_ENV NAMES an environment
       variable holding the key, never the key itself; the CLI agent reads the crop with its own file tool;
       blind = the expert clicks from examples/reference_answers.py: no model, no human)
+  run [...] --benchmark [--repeats N]   the six case benchmark (F4) runs before the project's first card and must
+      pass every case every repeat (N, default 1); else the run stops with the failures printed; the record is
+      out/smith/benchmark/<backend>.json (the cards' crops under crops/)
   new / run [...] --calib F,VPX,VPY,H   the fixed camera (focal px, vanishing point px, camera height m);
       w and h come from the photo, so no calibrate card is asked (the staircase: 850,325,390,1.35)
   damage [--seed N]                the photo flight's plaster fall stats and gate list (D4)
@@ -96,13 +99,6 @@ def do_build(p, library=None, samples=32):
     print('wrote', os.path.join(p.root, 'render.png'), 'scene.blend and', rep['compare_image'])
 
 
-SAY = ('TASK: turn the request into edits of the scene items.\nITEMS: {items}\nREQUEST: {text}\n'
-       'Ops: {{"op":"move","id":i,"dx_px":n,"dy_px":n}} (right/down positive), {{"op":"scale","id":i,"factor":f}}, '
-       '{{"op":"color","id":i,"rgb":[r,g,b] 0-1}}, {{"op":"material","id":i,"name":m}} with m in {mats}, '
-       '{{"op":"nearer","id":i,"metres":f}}, {{"op":"delete","id":i}}.\n'
-       'Reply: {{"ops":[...]}} or {{"ask_human":"..."}}')
-
-
 def apply_ops(p, ops):
     items = {i['id']: i for i in p.spec['items']}
     for o in ops:
@@ -156,7 +152,7 @@ def apply_ops(p, ops):
 
 def say(p, text, model):
     mats = 'plaster concrete plastic metal wood fabric fabric_print wallpaper'
-    card = dict(text=SAY.format(items=', '.join(i['id'] for i in p.spec['items']), text=text, mats=mats),
+    card = dict(text=steps.SAY.format(items=', '.join(i['id'] for i in p.spec['items']), text=text, mats=mats),
                 image=None)
     err = None
     for _ in range(3):
@@ -227,6 +223,10 @@ def main():
     ap.add_argument('--backend', help='run / say: openai:URL:MODEL[:KEY_ENV] (KEY_ENV names the environment variable '
                     'holding the key), cli:COMMAND (a coding agent CLI; it reads the crop with its own file tool) or '
                     'blind (the expert clicks: no model, no human)')
+    ap.add_argument('--repeats', type=int, default=1, help='run --benchmark: repeats per case (default 1)')
+    ap.add_argument('--benchmark', action='store_true',
+                    help='run: the six case benchmark (F4) first; it must pass every case every repeat, else the '
+                         'run stops (exit 1) with the failures printed and recorded under out/smith/benchmark/')
     a = ap.parse_args()
     if a.cmd == 'check':
         from .check import check
@@ -265,6 +265,22 @@ def main():
     elif a.cmd == 'say':
         print(say(p, a.arg, brain))
     elif a.cmd == 'run':
+        if a.benchmark:
+            from . import benchmark
+            if a.repeats < 1:
+                sys.exit('--repeats wants 1 or more')
+            rep = benchmark.run(brain, a.repeats, eyes=eyes, photo=p.d['photo'])
+            n = rep['repeats'] * len(rep['cases'])
+            print(f'benchmark {rep["backend"]}: {len(rep["cases"])} cases x {rep["repeats"]} repeats, '
+                  f'{n - len(rep["failures"])} passed, {len(rep["failures"])} failures, {rep["seconds"]} s; '
+                  f'record {rep["path"]}')
+            for cid, s in rep['per_case'].items():
+                print(f'  {cid}: {s["passed"]}/{s["runs"]}')
+            for f in rep['failures']:
+                print(f'  FAILED {f["case"]} repeat {f["repeat"]}: {f["reason"]}')
+            if not rep['passed']:
+                print('benchmark failed: the run stops before the first card')
+                sys.exit(1)
         run(p, brain, eyes, a.library, a.approve)
 
 
