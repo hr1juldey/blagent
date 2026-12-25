@@ -9,14 +9,15 @@
       build while an item's identity confidence is under 0.55 or a fix is pending: prints APPROVAL NEEDED and exits 2,
       the operator answers through `next` / `human` and runs again)
       or run PROJECT --backend openai:URL:MODEL[:KEY_ENV] | cli:COMMAND | blind   (KEY_ENV NAMES an environment
-      variable holding the key, never the key itself; the CLI agent reads the crop with its own file tool)
+      variable holding the key, never the key itself; the CLI agent reads the crop with its own file tool;
+      blind = the expert clicks from examples/reference_answers.py: no model, no human)
   new / run [...] --calib F,VPX,VPY,H   the fixed camera (focal px, vanishing point px, camera height m);
       w and h come from the photo, so no calibrate card is asked (the staircase: 850,325,390,1.35)
   damage [--seed N]                the photo flight's plaster fall stats and gate list (D4)
 """
 import argparse, json, os, re, sys
 from . import steps
-from .models import CLI, OpenAI, parse
+from .models import CLI, Expert, OpenAI, parse
 
 
 def calibrate(p, text):
@@ -39,7 +40,9 @@ def backends(a):
                                            the key (a missing variable is an error; the key never enters the command line)
     --backend cli:COMMAND                 a coding agent CLI under its own login (F1); vision True: run() sends it the
                                            image cards and the agent loads the crop with its own file tool
-    --backend blind                       = --blind
+    --backend blind                       the no model exam: models.Expert answers every card from the expert clicks
+                                           in examples/reference_answers.py (--blind alone stays: a text-only model,
+                                           the human types the image cards)
     no --backend: the --url / --model / --blind / --eyes-url / --eyes-model flags, as before."""
     if not a.backend:
         brain = OpenAI(a.url, a.model, vision=not a.blind)
@@ -47,7 +50,7 @@ def backends(a):
         return brain, eyes
     kind, _, rest = a.backend.partition(':')
     if kind == 'blind':
-        brain = OpenAI(a.url, a.model, vision=False)
+        brain = Expert()                   # F3: the exam runs with no model and no human; vision False, blind True
         return brain, brain
     if kind == 'cli':
         if not rest.strip():
@@ -86,10 +89,11 @@ def do_build(p, library=None, samples=32):
     steps.after_build(p, rep)       # also saves spec['last_colors'] for live edits
     s = rep['scores']
     print(f'built {rep["objects"]} items; mean overlap {sum(s.values()) / max(len(s), 1):.2f}; '
-          f'{len(rep["findings"])} findings')
+          f'{len(rep["findings"])} findings; {len(rep["errors"])} errors; edge_f1 {rep["compare"]["edge_f1"]:.4f}; '
+          f'{sum(rep["seconds"].values()):.0f} s (render {rep["seconds"]["render"]} s)')
     for f in rep['findings']:
         print(f'  {f["id"]}: {f["code"]} {f["msg"]}')
-    print('wrote', os.path.join(p.root, 'render.png'), 'and scene.blend')
+    print('wrote', os.path.join(p.root, 'render.png'), 'scene.blend and', rep['compare_image'])
 
 
 SAY = ('TASK: turn the request into edits of the scene items.\nITEMS: {items}\nREQUEST: {text}\n'
@@ -187,7 +191,7 @@ def run(p, brain, eyes, library, approve=False):
             do_build(p, library)
             continue
         model = eyes if c['image'] else brain
-        if c['image'] and not model.vision:
+        if c['image'] and not model.vision and not getattr(model, 'blind', False):   # a text-only model: the human reads the crop
             human = input(c['text'] + f'\nLook at {c["image"]} and type the JSON\n> ')
             call = lambda *_: parse(human)
         else:
@@ -221,7 +225,8 @@ def main():
     ap.add_argument('--calib', help='new / run: the fixed camera F,VPX,VPY,H (focal px, vanishing point px, height m); '
                     'w and h come from the photo, so no calibrate card is asked')
     ap.add_argument('--backend', help='run / say: openai:URL:MODEL[:KEY_ENV] (KEY_ENV names the environment variable '
-                    'holding the key), cli:COMMAND (a coding agent CLI; it reads the crop with its own file tool) or blind')
+                    'holding the key), cli:COMMAND (a coding agent CLI; it reads the crop with its own file tool) or '
+                    'blind (the expert clicks: no model, no human)')
     a = ap.parse_args()
     if a.cmd == 'check':
         from .check import check

@@ -79,6 +79,25 @@ def histogram_residual(ref_rgb, ren_rgb, bins=32):
     return out
 
 
+def compare_image(reference_path, render_path, out_path, tolerance_px=2, thresh=EDGE_THRESHOLD):
+    """the compare image, for the eye: photo | render | edges, the render read at the photo's size. White = an edge
+    both images have within +-tolerance_px, red = the photo's alone, cyan = the render's alone. Returns out_path."""
+    ref = load(reference_path, mode='L')
+    size = (int(ref.shape[1]), int(ref.shape[0]))
+    ren = load(render_path, size, 'L')
+    a, b = edges(ref, thresh), edges(ren, thresh)
+    k = np.ones((2 * tolerance_px + 1, 2 * tolerance_px + 1), np.uint8)
+    a_d, b_d = cv2.dilate(a.astype(np.uint8), k) > 0, cv2.dilate(b.astype(np.uint8), k) > 0
+    ov = np.zeros(a.shape + (3,), np.uint8)
+    ov[a & b_d] = (255, 255, 255)
+    ov[a & ~b_d] = (255, 60, 60)
+    ov[b & ~a_d] = (60, 220, 255)
+    rgb = lambda x: np.repeat((x * 255).astype(np.uint8)[..., None], 3, -1)
+    gap = np.full((a.shape[0], 6, 3), 255, np.uint8)
+    Image.fromarray(np.concatenate([rgb(ref), gap, rgb(ren), gap, ov], axis=1)).save(out_path)
+    return out_path
+
+
 def compare_render_to_reference(reference_path, render_path, tolerance_px=2, thresh=EDGE_THRESHOLD):
     """the photo against a render made through the same camera: the render is read at the reference's size.
     edge_f1: edges of the render within +-tolerance_px of the photo's edges and vice versa (the number the loop raises);

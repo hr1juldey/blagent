@@ -41,7 +41,8 @@ class CLI:
         s.cmd, s.timeout = cmd, timeout          # e.g. "claude -p --output-format json --max-turns 4"
 
     def __call__(s, card, error=None):
-        text = card['text'] + (f'\nYour last reply was rejected: {error}' if error else '')
+        text = (f'STEP {card["step"]}\n' if card.get('step') else '') + card['text'] \
+            + (f'\nYour last reply was rejected: {error}' if error else '')      # the STEP line: as `next` shows it
         if card['image']:
             text += f'\nBefore answering, load the image file {card["image"]} with your file reading tool. Reply with ONE JSON object only.'
         try:
@@ -58,3 +59,16 @@ class CLI:
         if isinstance(out, dict) and 'result' in out:
             return parse(out['result'])
         return parse(r.stdout)                    # a bare reply: think blocks and fences stripped
+
+
+class Expert:
+    """The no model exam (--backend blind, F3): every card is answered from the hand-read clicks in
+    examples/reference_answers.py, the source the tests' expert spec is built from, so the validators, the critic,
+    the build and the compare run with no model and no human. vision is False (it never opens a crop); blind tells
+    run() that it answers image cards all the same. A rejected reply has no other form, so `error` is ignored."""
+    vision = False
+    blind = True
+
+    def __call__(s, card, error=None):
+        from .examples.reference_answers import card_answer       # lazy: that module imports steps (and the camera)
+        return card_answer(card['step'], card['text'])

@@ -1,5 +1,5 @@
 """Blender side: spec -> scene, numeric critic, de-lighting. No screenshots are sent to any model."""
-import bpy, json, math, os, random
+import bpy, json, math, os, random, time
 import numpy as np
 from mathutils import Vector
 from . import prims, materials, parts
@@ -393,20 +393,33 @@ def delight(photo_path, clay_path, names, grid, step=4):
 
 
 def full_build(spec, photo, outdir, library=None, samples=32, save=True):
-    """clay pass -> colours -> final build. Returns the report. The one reset the CLI needs is here."""
+    """clay pass -> colours -> final build -> the compare with the photo. Returns the report: findings, scores,
+    room_m, objects, errors, compare (compare.compare_render_to_reference), compare_image (compare.png: photo,
+    render and their edges side by side) and seconds (build = build + critic, clay = the clay render, rebuild = the
+    de-light and the coloured build, render = the final render). The one reset the CLI needs is here."""
+    from . import compare
+    t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
     cam, R, errors = build(spec, library=library, reset=True)
     findings, scores, (names, grid) = critic(cam, spec, errors, photo)
+    t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100)
+    t.append(time.time())
     colors = delight(photo, os.path.join(outdir, 'clay.png'), names, grid)
     for k, v in spec.get('colors', {}).items():          # human override, linear RGB
         colors[k] = ([*v[0], 1], [*v[-1], 1])
     spec['last_colors'] = colors
     cam, R, errors = build(spec, colors, library)
-    render(os.path.join(outdir, 'render.png'), samples)
+    t.append(time.time())
+    shot = os.path.join(outdir, 'render.png')
+    render(shot, samples)
+    t.append(time.time())
     if save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(outdir, 'scene.blend')))
     report = dict(findings=findings, scores=scores, room_m={k: round(v, 2) for k, v in R.items()},
-                  objects=len(spec['items']))
+                  objects=len(spec['items']), errors=errors,
+                  compare=compare.compare_render_to_reference(photo, shot),
+                  compare_image=compare.compare_image(photo, shot, os.path.join(outdir, 'compare.png')),
+                  seconds={k: round(b - a, 1) for k, a, b in zip('build clay rebuild render'.split(), t, t[1:])})
     json.dump(report, open(os.path.join(outdir, 'report.json'), 'w'), indent=1)
     return report

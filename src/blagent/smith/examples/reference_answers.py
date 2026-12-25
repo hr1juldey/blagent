@@ -1,5 +1,5 @@
 """Hand-read answers for the stairwell photo (what a careful human would click). Exercises every step."""
-import sys, json
+import re, sys, json
 from blagent.smith import steps
 CAL = {"lines": [[612,806,546,710], [60,202,168,278]]}
 ROOM = {"back_floor_row": 660, "left_wall": [75,800], "right_wall": [640,838], "ceiling": [60,703]}
@@ -38,6 +38,33 @@ ITEMS = [
  I('rope','rod',points=[[512,0],[392,196]],thick=4,on='back_wall',nudge=0),
 ]
 MATS = {'ledge':'plaster','pillar':'plaster','broom':'wood','red_sari':'fabric_print','orange_print':'fabric_print'}
+
+
+def card_answer(step, text):
+    """the expert's reply to ONE card: the same clicks as the __main__ driver below, read by models.Expert (the
+    no model exam) and by tests/smith/expert_cli.sh (the cli: path), so every backend proves the same chain.
+    The inventory card names its tile ('Part n of 6'); a fix card gets the expert's own fields again (there is no
+    second reading of the photo), so the item keeps its place and the repair rounds run their course."""
+    if step == 'calibrate':
+        return dict(CAL)
+    if step == 'room':
+        return dict(ROOM, back_wall_material='wallpaper')
+    if step == 'inventory':
+        part = int(re.search(r'Part (\d+) of', text).group(1)) - 1
+        return {'objects': [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
+                                 i.get('top_left') or i['points'][0])[:2]) for i in ITEMS[part::6]]}
+    if step.startswith('locate:'):
+        it = next(i for i in ITEMS if i['id'] == step[7:])
+        a = {k: v for k, v in it.items() if k not in ('id', 'kind')}
+        if it['id'] in MATS:
+            a['material'] = MATS[it['id']]          # the driver sets it on the stored item; a reply may carry it
+        return a
+    if step == 'fix':
+        fid = json.loads(re.search(r'Item (\{.*?\}) is wrong', text).group(1))['id']
+        return card_answer('locate:' + fid, text)
+    raise ValueError(f'the expert has no answer for a {step!r} card')
+
+
 if __name__ == '__main__':
     p = steps.Project.new(sys.argv[1], sys.argv[2])
     steps.answer(p, 'calibrate', CAL); steps.answer(p, 'room', dict(ROOM))
