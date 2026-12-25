@@ -204,8 +204,13 @@ def bulb(o, cam, it, ctx, m, c1, c2):
 
 @part({'first_step_box': '[left,top,right,bottom] of the front face (riser) of the LOWEST step',
        'steps': 'integer number of steps visible'}, 'concrete',
-      'a staircase climbing away from the camera', place='stairs')
+      'a staircase climbing away from the camera', {'seen_side': '"left" or "right": the flank the camera sees open'},
+      place='stairs')
 def stairs(o, cam, it, ctx, m, c1, c2):
+    from . import stairs_graph            # lazy: build imports parts, stairs_graph fetches build's tag lazily
+    side = it.get('seen_side')            # optional: the flank the camera sees open (the damage task reads it)
+    if side not in (None, 'left', 'right'):
+        raise ValueError('seen_side must be "left" or "right"')
     u0, v0, u1, v1 = it['first_step_box']
     d = cam.floor_depth(v1)
     x0, _, _ = cam.world(u0, v1, d)
@@ -213,10 +218,18 @@ def stairs(o, cam, it, ctx, m, c1, c2):
     if ctx['room'].get('right_wall') and x1 > 0:
         x1 = max(x1, ctx['room']['right_wall'] - 0.1)
     h = max(0.12, min(0.22, cam.size(v1 - v0, d)))
-    back = ctx['room']['back'] + 0.9
+    n = int(it['steps'])
+    back = ctx['room']['back'] + 0.9       # kept for parity: the flight's reach is the graph's own (n * tread)
     ctx['depth'][it['id']] = d
-    ctx.setdefault('steps', {})[it['id']] = (d, h, int(it['steps']))
-    for i in range(int(it['steps'])):
-        ya, top = d + 0.25 * i, h * (i + 1)
-        o.box(((x0 + x1) / 2, (ya + back) / 2, top / 2), (x1 - x0, back - ya, top), m, c1, c2,
-              r=0.012, wob=0.01, res=16)
+    ctx.setdefault('steps', {})[it['id']] = (d, h, n)
+    # Flanks and signs. The graph's Left X Bottom/Top is the open, seen flank (the damage lands on it) and Right X
+    # the closed one at the wall. Owner's ruling 25 Dec: in our photo the open flank is the one nearer the camera
+    # axis. x0 < 0: open = x0, closed = x1. x0 > 0 (our photo: the flight climbs along the right wall): the same
+    # roles, so the open flank is still the smaller |x|, and it leans 0.1 m towards the wall going up.
+    g = stairs_graph.build_graph(step_count=n, rise=h, tread=0.25, first_nosing_y=d,
+                                 right_x=x1, left_x_bottom=x0, left_x_top=x0 + 0.1)
+    ob = stairs_graph.stair_object(g, it['id'], location=(0, 0, 0))
+    ob['smith_item'] = it['id']
+    if side:
+        ob['smith_seen_side'] = side
+    o.extra(ob)

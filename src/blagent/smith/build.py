@@ -28,7 +28,7 @@ def purge():
 
 class Obj:
     def __init__(s, name):
-        s.name, s.parts = name, []
+        s.name, s.parts, s.objs = name, [], []        # objs: ready objects a part hands over with extra()
         s.t = _tag(bpy.data.node_groups.new('GN_' + name, 'GeometryNodeTree'))
         s.t.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
 
@@ -61,7 +61,22 @@ class Obj:
     def blob(s, loc, scale, mat, col, col2=None, lumps=0.0, ls=3.0, rot=(0, 0, 0)):
         s.add('blob', mat, col, col2, Location=loc, Scale=scale, Lumps=lumps, Lump_Scale=ls, Rotation=rot)
 
+    def extra(s, ob):
+        """a part made its object itself (the stairs graph builds its own): it becomes this item's object.
+        projected_box and critic look an item up as bpy.data.objects[item id] and idmap ray casts the scene, so
+        the object must carry the item id as its name and sit in a collection of the scene."""
+        if ob.name != s.name:
+            raise ValueError(f'object named {ob.name!r}, not {s.name!r}: something else holds that name')
+        if not ob.users_collection:
+            bpy.context.collection.objects.link(ob)
+        s.objs.append(ob)
+
     def build(s):
+        if s.objs:                                    # ready objects only: no prim tree, the empty GN_ group goes
+            if s.parts:
+                raise ValueError('a part cannot mix extra(ob) with prims: the prims would get a second object')
+            bpy.data.node_groups.remove(s.t)
+            return s.objs[0]
         j = s.t.nodes.new('GeometryNodeJoinGeometry')
         out = s.t.nodes.new('NodeGroupOutput')
         for n in s.parts:
