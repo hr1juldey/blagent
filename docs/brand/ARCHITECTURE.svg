@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 650" width="1280" height="650" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" role="img" aria-labelledby="t d">
+<title id="t">One card at a time: the model answers small typed questions, the code builds and measures</title>
+<desc id="d">Photo, cards, validators, parts, critic with numbers, gates, render, compare, human. Arrows show the order of one build and the two loops back to the cards.</desc>
+<defs>
+<marker id="22D3EE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#22D3EE"/></marker>
+<marker id="34D399" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34D399"/></marker>
+<marker id="7DD3FC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7DD3FC"/></marker>
+<marker id="94A3B8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94A3B8"/></marker>
+<marker id="E07A4F" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#E07A4F"/></marker>
+<marker id="FB7185" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FB7185"/></marker>
+<marker id="FB923C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FB923C"/></marker>
+<marker id="FBBF24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FBBF24"/></marker>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1B2029" stroke-width="0.6"/></pattern>
+</defs>
+<rect width="1280" height="650" fill="#0F1115"/><rect width="1280" height="650" fill="url(#grid)"/>
+<text x="30" y="52" fill="#ECEAE4" font-size="20">One card at a time: the model answers small typed questions, the code builds and measures</text>
+<text x="30" y="78" fill="#A9ADA6" font-size="12">Today's numbers: 14 parts, 6 inventory crops per photo, cards under 2400 characters, 2 repair rounds per item, approval pause under identity confidence 0.55.</text>
+<text x="30" y="96" fill="#A9ADA6" font-size="12">Measured on the stairwell photo (675 x 899): 31 items built in 110 s on CPU, edge F1 0.377 against the photo, the first baseline.</text>
+<line x1="200" y1="284" x2="240" y2="284" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#94A3B8)"/>
+<line x1="410" y1="284" x2="450" y2="284" stroke="#FB7185" stroke-width="1.5" marker-end="url(#FB7185)"/>
+<line x1="620" y1="284" x2="660" y2="284" stroke="#34D399" stroke-width="1.5" marker-end="url(#34D399)"/>
+<line x1="830" y1="284" x2="870" y2="284" stroke="#FBBF24" stroke-width="1.5" marker-end="url(#FBBF24)"/>
+<line x1="1040" y1="284" x2="1080" y2="284" stroke="#FB923C" stroke-width="1.5" marker-end="url(#FB923C)"/>
+<line x1="325" y1="196" x2="325" y2="236" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#94A3B8)"/>
+<line x1="325" y1="236" x2="325" y2="196" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#94A3B8)"/>
+<line x1="1165" y1="332" x2="1165" y2="476" stroke="#FB923C" stroke-width="1.5" marker-end="url(#FB923C)"/>
+<line x1="1080" y1="524" x2="1040" y2="524" stroke="#7DD3FC" stroke-width="1.5" marker-end="url(#7DD3FC)"/>
+<line x1="870" y1="524" x2="200" y2="524" stroke="#7DD3FC" stroke-width="1.5" marker-end="url(#7DD3FC)"/>
+<path d="M955 332V386H370V332" fill="none" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#FBBF24)"/>
+<path d="M150 476V426H300V332" fill="none" stroke="#E07A4F" stroke-width="1.5" marker-end="url(#E07A4F)"/>
+<rect x="438" y="224" width="824" height="372" rx="12" fill="none" stroke="#A9ADA6" stroke-width="1.2" stroke-dasharray="8,4"/>
+<text x="450" y="590" fill="#A9ADA6" font-size="12">the harness: code only. The model never enters this frame; the human judges from outside it.</text>
+<rect x="30" y="236" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="30" y="236" width="170" height="96" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="42" y="264" fill="#ECEAE4" font-size="15" font-weight="700">photo</text>
+<text x="42" y="286" fill="#A9ADA6" font-size="12">the one outside</text>
+<text x="42" y="302" fill="#A9ADA6" font-size="12">reference,</text>
+<text x="42" y="318" fill="#A9ADA6" font-size="12">675 x 899 px</text>
+<rect x="240" y="236" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="240" y="236" width="170" height="96" rx="6" fill="rgba(8,51,68,0.45)" stroke="#22D3EE" stroke-width="1.5"/>
+<text x="252" y="264" fill="#ECEAE4" font-size="15" font-weight="700">cards</text>
+<text x="252" y="286" fill="#A9ADA6" font-size="12">one typed question,</text>
+<text x="252" y="302" fill="#A9ADA6" font-size="12">under 2400 chars,</text>
+<text x="252" y="318" fill="#A9ADA6" font-size="12">one crop with a grid</text>
+<rect x="450" y="236" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="450" y="236" width="170" height="96" rx="6" fill="rgba(136,19,55,0.42)" stroke="#FB7185" stroke-width="1.5"/>
+<text x="462" y="264" fill="#ECEAE4" font-size="15" font-weight="700">validators</text>
+<text x="462" y="286" fill="#A9ADA6" font-size="12">a typed reply only;</text>
+<text x="462" y="302" fill="#A9ADA6" font-size="12">a rejection says</text>
+<text x="462" y="318" fill="#A9ADA6" font-size="12">what to change</text>
+<rect x="660" y="236" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="660" y="236" width="170" height="96" rx="6" fill="rgba(6,78,59,0.42)" stroke="#34D399" stroke-width="1.5"/>
+<text x="672" y="264" fill="#ECEAE4" font-size="15" font-weight="700">parts</text>
+<text x="672" y="286" fill="#A9ADA6" font-size="12">14 Geometry Nodes</text>
+<text x="672" y="302" fill="#A9ADA6" font-size="12">builders; no mesh</text>
+<text x="672" y="318" fill="#A9ADA6" font-size="12">comes from the model</text>
+<rect x="870" y="236" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="870" y="236" width="170" height="96" rx="6" fill="rgba(120,53,15,0.32)" stroke="#FBBF24" stroke-width="1.5"/>
+<text x="882" y="264" fill="#ECEAE4" font-size="15" font-weight="700">critic (numbers)</text>
+<text x="882" y="286" fill="#A9ADA6" font-size="12">box overlap vs</text>
+<text x="882" y="302" fill="#A9ADA6" font-size="12">the photo, visibility</text>
+<text x="882" y="318" fill="#A9ADA6" font-size="12">by ray; 0.55 to pass</text>
+<rect x="1080" y="236" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="1080" y="236" width="170" height="96" rx="6" fill="rgba(120,53,15,0.32)" stroke="#FB923C" stroke-width="1.5"/>
+<text x="1092" y="264" fill="#ECEAE4" font-size="15" font-weight="700">gates</text>
+<text x="1092" y="286" fill="#A9ADA6" font-size="12">7 rules on plaster</text>
+<text x="1092" y="302" fill="#A9ADA6" font-size="12">fall; each one can</text>
+<text x="1092" y="318" fill="#A9ADA6" font-size="12">fail the part</text>
+<rect x="240" y="112" width="170" height="84" rx="6" fill="#0F1115"/>
+<rect x="240" y="112" width="170" height="84" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="252" y="140" fill="#ECEAE4" font-size="15" font-weight="700">the model</text>
+<text x="252" y="162" fill="#A9ADA6" font-size="12">any model: local or</text>
+<text x="252" y="178" fill="#A9ADA6" font-size="12">frontier; one card</text>
+<text x="252" y="194" fill="#A9ADA6" font-size="12">at a time, no memory</text>
+<rect x="1080" y="476" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="1080" y="476" width="170" height="96" rx="6" fill="rgba(8,51,68,0.38)" stroke="#7DD3FC" stroke-width="1.5"/>
+<text x="1092" y="504" fill="#ECEAE4" font-size="15" font-weight="700">render</text>
+<text x="1092" y="526" fill="#A9ADA6" font-size="12">through the photo</text>
+<text x="1092" y="542" fill="#A9ADA6" font-size="12">camera; the clay</text>
+<text x="1092" y="558" fill="#A9ADA6" font-size="12">pass de-lights</text>
+<rect x="870" y="476" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="870" y="476" width="170" height="96" rx="6" fill="rgba(8,51,68,0.38)" stroke="#7DD3FC" stroke-width="1.5"/>
+<text x="882" y="504" fill="#ECEAE4" font-size="15" font-weight="700">compare</text>
+<text x="882" y="526" fill="#A9ADA6" font-size="12">edge F1 against</text>
+<text x="882" y="542" fill="#A9ADA6" font-size="12">the photo, 2 px</text>
+<text x="882" y="558" fill="#A9ADA6" font-size="12">tolerance: 0.377</text>
+<rect x="30" y="476" width="170" height="96" rx="6" fill="#0F1115"/>
+<rect x="30" y="476" width="170" height="96" rx="6" fill="rgba(80,35,20,0.38)" stroke="#E07A4F" stroke-width="1.5"/>
+<text x="42" y="504" fill="#ECEAE4" font-size="15" font-weight="700">human</text>
+<text x="42" y="526" fill="#A9ADA6" font-size="12">judges: approves,</text>
+<text x="42" y="542" fill="#A9ADA6" font-size="12">corrects, answers;</text>
+<text x="42" y="558" fill="#A9ADA6" font-size="12">never writes prompts</text>
+<text x="315" y="210" fill="#A9ADA6" font-size="12" text-anchor="end">card: 2400 chars and one crop, up</text>
+<text x="315" y="228" fill="#A9ADA6" font-size="12" text-anchor="end">reply: one JSON object, down</text>
+<text x="480" y="380" fill="#A9ADA6" font-size="12">a finding becomes a fix card: at most 2 rounds, then the human</text>
+<text x="310" y="420" fill="#A9ADA6" font-size="12">answers the model's questions in plain words; approves or corrects; never writes a prompt</text>
+<text x="1175" y="398" fill="#A9ADA6" font-size="12">a failed gate</text>
+<text x="1175" y="414" fill="#A9ADA6" font-size="12">stops the part</text>
+<text x="300" y="516" fill="#A9ADA6" font-size="12">the render, the numbers and the open questions come back to the human</text>
+<line x1="30" y1="616" x2="70" y2="616" stroke="#A9ADA6" stroke-width="1.5" marker-end="url(#A9ADA6)"/>
+<text x="78" y="620" fill="#A9ADA6" font-size="12">the order of one build</text>
+<line x1="300" y1="616" x2="340" y2="616" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#FBBF24)"/>
+<text x="348" y="620" fill="#A9ADA6" font-size="12">a loop back to a card</text>
+<rect x="560" y="608" width="22" height="15" rx="3" fill="none" stroke="#A9ADA6" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="590" y="620" fill="#A9ADA6" font-size="12">the harness: code, no model inside</text>
+</svg>
