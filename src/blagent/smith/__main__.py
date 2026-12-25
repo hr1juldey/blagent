@@ -6,6 +6,7 @@
   build PROJECT [--library x.blend]
   say PROJECT "words" --url U --model M     change the scene by talking
   run PROJECT --url U --model M [--blind] [--eyes-url U --eyes-model M]
+  damage [--seed N]                the photo flight's plaster fall stats and gate list (D4)
 """
 import argparse, json, os, sys
 from . import steps
@@ -143,7 +144,7 @@ def run(p, brain, eyes, library):
 def main():
     ap = argparse.ArgumentParser(prog='scenesmith', description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices='new next answer human build say run check'.split())
+    ap.add_argument('cmd', choices='new next answer human build say run check damage'.split())
     ap.add_argument('project', nargs='?')
     ap.add_argument('arg', nargs='?')
     ap.add_argument('--url', default='http://localhost:11434/v1')
@@ -151,10 +152,17 @@ def main():
     ap.add_argument('--blind', action='store_true', help='model has no usable vision')
     ap.add_argument('--eyes-url'), ap.add_argument('--eyes-model')
     ap.add_argument('--library'), ap.add_argument('--samples', type=int, default=32)
+    ap.add_argument('--seed', type=int, default=1, help='damage: the plaster fall layout seed')
     a = ap.parse_args()
     if a.cmd == 'check':
         from .check import check
         sys.exit(check())
+    if a.cmd == 'damage':                                 # no project: the photo flight is damage.PHOTO
+        from .damage import fall_stats, gates
+        s = fall_stats(a.seed, reset=True)
+        for key, val in s.items(): print(f'{key} {val}')
+        print('gates', gates(s) or 'pass')
+        return
     if a.cmd == 'new':
         steps.Project.new(a.project, a.arg)
         return print('created', a.project)

@@ -1,4 +1,4 @@
-"""D2/D3: organic damage on the staircase: plaster falls where the skin is EXPOSED. An exposure field (nosing proximity x riser
+"""D2/D3/D4: organic damage on the staircase: plaster falls where the skin is EXPOSED. An exposure field (nosing proximity x riser
 height, the lower steps, the open flank) times a domain-warped value noise selects patches on the skin's exposed faces (the
 graph's Left X flank, the open seen one, and the risers); the patch faces become a thin shell, +cover outside to -depth
 inside, that an Exact boolean subtracts from the stair so the bricks behind show. The cutter carries sx_dtype FALL (6) and
@@ -12,6 +12,13 @@ from mathutils import Vector
 
 FALL = 6.0            # sx_dtype of a plaster fall pocket (stairs_graph's DAMAGE/LAYERS frames: 1 chip, 2 spall, 3 abrasion, 4 crack, 5 stone, 6 fall)
 SKIN = 0.0            # sx_part of the plaster skin (1 slab, 2 bricks)
+W_NOSE, W_LOW, W_FLANK = 0.85, 0.55, 0.03   # exposure weights (D4 tuning in 4 rounds from the plan's 0.45 / 0.35 / 0.20, see PITFALLS)
+THRESH, MIN_FACES, SPACING = 0.66, 12, 3    # the cutter's selection threshold (D4: 0.62 -> 0.66), island minimum (faces) and merge spacing (faces)
+MIN_AREA = 0.003      # a cutter island's outer footprint under this (a 6 cm disc, the size gate's floor) is not a patch
+PHOTO = dict(camera=dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35),        # the flight the gates are proved on (test_stairs' spec)
+             room=dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling='none'),
+             items=[dict(id='stairs', kind='stairs', first_step_box=[482, 756, 612, 806], steps=11, on='floor')])
+_STATS = {}           # fall_stats per seed: the build (14 s), the cutter (12 s) and the pockets (33 s) run once per seed
 
 
 def _tag(id_):
@@ -21,13 +28,14 @@ def _tag(id_):
 
 
 def exposure(y, z, step_index, n_steps, rise, nosing_ys, open_flank):
-    """how exposed a skin point is, 0..1, in the stair's frame (y along the flight from the first nosing, z up): 0.45 nosing
-    proximity (9 cm in y) x riser height (5 cm under the step's top), 0.35 lower-step weight, 0.20 the open flank."""
+    """how exposed a skin point is, 0..1, in the stair's frame (y along the flight from the first nosing, z up): nosing
+    proximity (9 cm in y) x riser height (5 cm under the step's top), the lower-step weight, the open flank, weighted
+    W_NOSE / W_LOW / W_FLANK (the plan's formula 0.45 / 0.35 / 0.20; D4 tuned the weights, see PITFALLS)."""
     y, z, step_index = (np.asarray(a, float) for a in (y, z, step_index))
     e_nose = np.exp(-((y[:, None] - np.asarray(nosing_ys)[None, :]) ** 2) / (2 * 0.09 ** 2)).max(1) * np.exp(-(z - rise * (step_index + 1)) ** 2 / (2 * 0.05 ** 2))
     e_low = 1.0 - step_index / max(n_steps - 1, 1)
     e_flank = np.asarray(open_flank).astype(float)
-    return 0.45 * e_nose + 0.35 * e_low + 0.20 * e_flank
+    return W_NOSE * e_nose + W_LOW * e_low + W_FLANK * e_flank
 
 
 def warped_noise(p, seed):
@@ -139,15 +147,15 @@ def _exposed(dg, centres, normals, reach=0.03):
     return out
 
 
-def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=0.62) -> bpy.types.Object:
+def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=THRESH, min_faces=MIN_FACES, spacing=SPACING, min_area=MIN_AREA) -> bpy.types.Object:
     """the plaster fall cutter for a stairs part object. (1) the stair is evaluated as it is and its mesh read; (2) intact
     skin faces: sx_part reads 0 on every vertex (1 slab, 2 bricks) and sx_dtype 0 (stones, chip/spall/crack floors and the
     graph's slot fall floors are not intact skin); (3) among them the open flank (the graph's Left X, normal away from
     the flight body) and the risers (normal -y) above 2 cm, where warped_noise + 0.9 * exposure > thresh and nothing
-    stands in front; (4) islands under 12 faces go, and an island with at most 3 faces between it and a larger one goes
-    too; (5) the border vertices move 6 mm along the surface by the same noise; (6) the selected faces become a new mesh
-    solidified from +cover outside to -depth inside; (7) sx_dtype FALL and sx_part skin on it, POINT domain. The cutter
-    sits in the stair's collection and frame, tagged and hidden; nothing is wired into the graph (D5 does that)."""
+    stands in front; (4) islands under min_faces faces go, and an island with at most `spacing` faces between it and a
+    larger one goes too; (5) the border vertices move 6 mm along the surface by the same noise; (6) the selected faces
+    become a new mesh solidified from +cover outside to -depth inside; (7) sx_dtype FALL and sx_part skin on it, POINT
+    domain. The cutter sits in the stair's collection and frame, tagged and hidden; nothing is wired into the graph (D5 does that)."""
     name = f'fall_cutter_{seed}'
     dg = bpy.context.evaluated_depsgraph_get(); ev = stair_obj.evaluated_get(dg); me = ev.to_mesh()
     try:
@@ -178,21 +186,21 @@ def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=0.62) ->
     e = exposure(M['fc'][cand, 1], M['fc'][cand, 2], k, n, rise, first + tread * np.arange(n), flank[cand])
     sel_c = n_face.mean(1) + 0.9 * e > thresh
     sel_c[sel_c] = _exposed(dg, M['fc'][cand][sel_c], M['fn'][cand][sel_c])
-    # (4) islands: under 12 faces go; an island with at most 3 faces between it and a larger one goes too (keep the larger)
+    # (4) islands: under min_faces faces go; an island with at most `spacing` faces between it and a larger one goes too (keep the larger)
     chosen = np.nonzero(sel_c)[0]
     if not len(chosen): raise ValueError(f'build_fall_cutter: seed {seed} selects no skin face at thresh {thresh}')
     lab = components(chosen, M['ls'], M['lt'], M['lv']); k_isl = int(lab.max()) + 1; sizes = np.bincount(lab, minlength=k_isl)
-    drop = sizes < 12
+    drop = sizes < min_faces
     if k_isl > 1:
         lab_c = np.full(len(cand), -1, int); lab_c[chosen] = lab
         a, b = _pairs(cand, M['ls'], M['lt'], M['lv']); aa = np.concatenate([a, b]); bb = np.concatenate([b, a])
         dist = np.full((k_isl, k_isl), 99, int); l = lab_c.copy(); hop = np.zeros(len(cand), int)
-        for rnd in range(1, 5):                               # fronts meet: dist[i, j] = hop distance between islands i and j
+        for rnd in range(1, spacing + 2):                   # fronts meet: dist[i, j] = hop distance between islands i and j
             la, lb = l[aa], l[bb]; mm = (la >= 0) & (lb >= 0) & (la != lb)
             if mm.any(): np.minimum.at(dist, (la[mm], lb[mm]), hop[aa[mm]] + hop[bb[mm]] + 1)
             mp = (la >= 0) & (lb < 0); l[bb[mp]] = la[mp]; hop[bb[mp]] = rnd
         for i in range(k_isl):
-            drop[i] |= any((sizes[j] > sizes[i] or (sizes[j] == sizes[i] and j < i)) and dist[i, j] <= 4 for j in range(k_isl) if j != i)
+            drop[i] |= any((sizes[j] > sizes[i] or (sizes[j] == sizes[i] and j < i)) and dist[i, j] <= spacing + 1 for j in range(k_isl) if j != i)
     sel_c[chosen[drop[lab]]] = False
     sel_faces = cand[sel_c]
     sel = np.zeros(F, bool); sel[sel_faces] = True
@@ -218,6 +226,17 @@ def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=0.62) ->
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     me3 = _tag(bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg))
     ob.modifiers.remove(sm); ob.data = me3; bpy.data.meshes.remove(me2)
+    # (6b) Solidify gives faces that touched only at a vertex a shell of their own, so a selected island of 12 faces can
+    # come out as 2-, 5- and 7-face shells, and the low panels' 2.5 mm faces make 12 faces 0.001 m2: the island minimum is
+    # enforced again on the cutter's own islands, as faces (a shell carries two per selected face plus its rim) and as
+    # outer area (the skin faces of the shell: flank along s x, risers along -y)
+    lab = islands(me3); F3 = len(me3.polygons); fn3 = _fg(me3.polygons, 'normal', F3, 3); fa3 = _fg(me3.polygons, 'area', F3)
+    k3 = int(lab.max()) + 1; outer3 = (fn3[:, 0] * s > 0.7) | (fn3[:, 1] < -0.7)
+    keep = (np.bincount(lab, minlength=k3) >= 2 * min_faces) & (np.bincount(lab, weights=outer3 * fa3, minlength=k3) >= min_area)
+    if not keep.all():
+        bm = bmesh.new(); bm.from_mesh(me3); bm.faces.ensure_lookup_table(); drop = set(np.nonzero(~keep)[0].tolist())
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if lab[f.index] in drop], context='FACES')
+        bm.to_mesh(me3); bm.free()
     # (7) the type rides on the cutter: a boolean hands sx_dtype FALL and sx_part skin to the pocket floors. The shell carries
     # copies of every stair attribute (the bmesh came from the evaluated mesh), so they are overwritten or stripped, not added
     # (attributes.new on an existing name makes a .001 twin and the boolean would still read the old one)
@@ -302,3 +321,129 @@ def fall_pockets(stair_obj, cutter, solver='EXACT'):
                     centres=fc[on], areas=fa[on], dup=dup)
     finally:
         ev.to_mesh_clear()
+
+
+def _patches(me, s):
+    """the cutter's islands as patches: per island (one closed shell per patch) its OUTER skin faces (the flank's point
+    along s x, the risers' along -y; the shell's inner copy points the other way and its rim sideways), their total area
+    (the plaster footprint), the area-weighted (y, z) centre, whether the patch lies on the open flank (else on a riser)
+    and, for a flank patch, its flank outer faces (where the brick rays start; a flank patch usually wraps a step's
+    corner and carries a few riser faces too)."""
+    F = len(me.polygons); lab = islands(me)
+    fn = _fg(me.polygons, 'normal', F, 3); fc = _fg(me.polygons, 'center', F, 3); fa = _fg(me.polygons, 'area', F)
+    fl = fn[:, 0] * s > 0.7; ri = fn[:, 1] < -0.7; out = fl | ri
+    res = []
+    for i in range(int(lab.max()) + 1):
+        m = (lab == i) & out
+        if not m.any(): continue
+        a = fa[m]; c = (fc[m] * a[:, None]).sum(0) / a.sum(); flank = fl[m].sum() > ri[m].sum()
+        res.append(dict(flank=bool(flank), area=float(a.sum()), centre=(float(c[1]), float(c[2])), faces=np.nonzero((lab == i) & (fl if flank else ri))[0]))
+    return res
+
+
+def _sample(me, faces, npts, seed):
+    """npts points spread uniformly over the area of the cutter's `faces` (area-weighted face, a triangle of its fan,
+    barycentric), in the cutter's frame: (npts, 3)."""
+    F, L, V = len(me.polygons), len(me.loops), len(me.vertices)
+    co = _fg(me.vertices, 'co', V, 3); lv = _fg(me.loops, 'vertex_index', L, dtype=np.int64)
+    ls = _fg(me.polygons, 'loop_start', F, dtype=np.int64); lt = _fg(me.polygons, 'loop_total', F, dtype=np.int64)
+    fa = _fg(me.polygons, 'area', F)
+    rng = np.random.default_rng(seed + 1000); pts = []
+    for f in rng.choice(faces, size=npts, p=fa[faces] / fa[faces].sum()):
+        vs = co[lv[ls[f]:ls[f] + lt[f]]]; tri = np.array([[vs[0], vs[j], vs[j + 1]] for j in range(1, len(vs) - 1)])
+        ta = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+        t = tri[rng.choice(len(tri), p=ta / ta.sum())]; u, v = rng.random(2)
+        if u + v > 1: u, v = 1 - u, 1 - v
+        pts.append(t[0] + u * (t[1] - t[0]) + v * (t[2] - t[0]))
+    return np.array(pts)
+
+
+def _brick_share(dup, pts, toward, reach=0.05):
+    """the share of `pts` whose ray from `reach` outside along `toward` (unit vector, into the flight from the open flank)
+    hits, on the boolean-evaluated duplicate, a face with a vertex reading sx_part brick (2). MAX over the face's
+    vertices: under EXACT the cutter's own vertices of a pocket floor read 0 by default (D3), only the vertices the
+    boolean placed on brick edges carry the 2, so the min would call a brick floor plaster."""
+    dg = bpy.context.evaluated_depsgraph_get(); ev = dup.evaluated_get(dg); me = ev.to_mesh()
+    try:
+        F, V, L = len(me.polygons), len(me.vertices), len(me.loops)
+        sp = _fg(me.attributes['sx_part'].data, 'value', V); lv = _fg(me.loops, 'vertex_index', L, dtype=np.int64)
+        mx = np.maximum.reduceat(sp[lv], _fg(me.polygons, 'loop_start', F, dtype=np.int64)); hit = 0
+        for q in pts:
+            ok, _, _, idx = ev.ray_cast(Vector(q.tolist()) - toward * reach, toward, distance=0.3)
+            hit += bool(ok and idx < len(mx) and mx[idx] > 1.5)
+        return hit / len(pts)
+    finally:
+        ev.to_mesh_clear()
+
+
+def _layout(seed, reset=False):
+    """the photo flight built (from the factory file when `reset`) and cut at `seed` with the module's knobs: (stair, cutter, inputs, all patches)."""
+    from .build import build
+    _, _, errors = build(PHOTO, reset=reset)
+    if errors: raise RuntimeError(f'fall_stats: the photo flight did not build: {errors}')
+    stair = bpy.data.objects['stairs']; cutter = build_fall_cutter(stair, seed, thresh=THRESH, min_faces=MIN_FACES, spacing=SPACING, min_area=MIN_AREA)
+    s = np.sign(float(_inputs(stair)['left_x_bottom']) - float(_inputs(stair)['right_x']))
+    return stair, cutter, _inputs(stair), _patches(cutter.data, s)
+
+
+def fall_stats(seed, reset=False):
+    """the D4 numbers for the photo flight at `seed`, built once per seed (cache). centroids / areas: the open flank's
+    patches = the cutter's islands whose outer faces are mostly the flank's (area and area-weighted (y, z) of the outer
+    faces); riser patches are only counted (riser_count). near_exposure: the share of flank patch area whose centre
+    lies within 0.15 m of a nosing corner (nosing y, the top of its riser) or on the lower third of the flight (exposure's
+    inputs: step count, rise, tread, first nosing y, the panel rule for a point's step). brick_share: of 40 random
+    points on the flank patches' outer faces, the share whose ray from outside toward the flight first hits a brick
+    face of the boolean-evaluated stair (fall_pockets' duplicate, EXACT)."""
+    if seed in _STATS: return _STATS[seed]
+    stair, cutter, p, allp = _layout(seed, reset=reset)
+    rows = [r for r in allp if r['flank']]
+    if not rows: raise ValueError(f'fall_stats: seed {seed} leaves no patch on the open flank')
+    cen = np.array([r['centre'] for r in rows]); areas = np.array([r['area'] for r in rows])
+    n = int(p['step_count']); rise = float(p['rise']); tread = float(p['tread']); first = float(p['first_nosing_y'])
+    k = np.clip(np.floor((cen[:, 0] - first - float(p.get('inset', 0.012))) / tread + 1e-5).astype(int), 0, n - 1)
+    d_nose = np.hypot(cen[:, 0:1] - (first + tread * np.arange(n))[None, :], cen[:, 1:2] - (rise * (np.arange(n) + 1))[None, :]).min(1)
+    near = (d_nose <= 0.15) | (k <= (n - 1) / 3)
+    near_exposure = float((areas * near).sum() / areas.sum())
+    pts = _sample(cutter.data, np.concatenate([r['faces'] for r in rows]), 40, seed)
+    s = np.sign(float(p['left_x_bottom']) - float(p['right_x']))
+    brick_share = _brick_share(fall_pockets(stair, cutter, 'EXACT')['dup'], pts, Vector((-float(s), 0.0, 0.0)))
+    _STATS[seed] = dict(centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in cen],
+                        areas=[round(float(a), 5) for a in areas], near_exposure=round(near_exposure, 4),
+                        brick_share=round(brick_share, 4), flank_count=len(rows), riser_count=len(allp) - len(rows))
+    return _STATS[seed]
+
+
+def _lattice(cen):
+    """the lattice rule over the flank centroids in (y, z): nearest neighbour vectors, more than 60 percent of them
+    within 10 degrees of the y or the z axis; or the std of z within any sorted row (3 or more centroids, rows split
+    at 4 cm gaps) under 1.5 cm."""
+    if len(cen) < 3: return []
+    dist = np.linalg.norm(cen[:, None, :] - cen[None, :, :], axis=2); np.fill_diagonal(dist, np.inf)
+    v = cen[dist.argmin(1)] - cen; ay = np.degrees(np.arctan2(np.abs(v[:, 1]), np.abs(v[:, 0]))); az = np.degrees(np.arctan2(np.abs(v[:, 0]), np.abs(v[:, 1])))
+    g = []
+    if ((ay <= 10) | (az <= 10)).mean() > 0.6:
+        g.append(f'lattice: {100 * ((ay <= 10) | (az <= 10)).mean():.0f} percent of the nearest neighbour vectors lie within 10 degrees of the y or z axis (want at most 60)')
+    zs = np.sort(cen[:, 1])
+    for r in np.split(zs, np.nonzero(np.diff(zs) > 0.04)[0] + 1):
+        if len(r) >= 3 and r.std() < 0.015:
+            g.append(f'lattice: {len(r)} patch centres in one row with z std {r.std():.4f} m (want 0.015 or more)')
+    return g
+
+
+def gates(stats):
+    """the plan's six damage gates over a fall_stats dict; one message per failed rule, naming it; [] when all pass.
+    A rule whose number the dict does not carry is not judged (the lattice fixture carries centroids and areas only)."""
+    g = []
+    cen = np.asarray(stats.get('centroids') or [], float).reshape(-1, 2); areas = np.asarray(stats.get('areas') or [], float)
+    n = int(stats.get('flank_count', len(cen)))
+    if not 6 <= n <= 14: g.append(f'count: {n} patches on the seen flank, want 6..14')
+    if len(areas) >= 2 and areas.mean() > 0 and areas.std() / areas.mean() < 0.5:
+        g.append(f'spread: coefficient of variation {areas.std() / areas.mean():.2f} of the patch areas, want 0.5 or more')
+    d = 2 * np.sqrt(areas / np.pi); bad = np.nonzero((d < 0.06) | (d > 0.22))[0]
+    if len(bad): g.append(f'size: {len(bad)} patch(es) outside 0.06..0.22 m equivalent diameter (patch {bad[0]}: {d[bad[0]]:.3f} m)')
+    g += _lattice(cen)
+    if stats.get('near_exposure') is not None and stats['near_exposure'] < 0.7:
+        g.append(f'exposure: near_exposure {stats["near_exposure"]:.2f} of the patch area near a nosing or on the lower third, want 0.7 or more')
+    if stats.get('brick_share') is not None and stats['brick_share'] < 0.8:
+        g.append(f'brick: brick_share {stats["brick_share"]:.2f} of the pocket floor samples show brick, want 0.8 or more')
+    return g
