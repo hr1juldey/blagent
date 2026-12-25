@@ -26,6 +26,13 @@ HINTS = {
     'BUILD_FAILED': 'A row at or above the horizon cannot rest on the floor: change "on" to a wall or item.',
     'HIDDEN': 'Something nearer covers it. Set "nudge": -0.2 (metres toward camera) or re-anchor "on".',
     'MISMATCH': 'Re-point the pixels carefully. If it hangs or sits on something, "on" must not be floor.',
+    # the geometry gate's codes (gates.py, report only until the recovery loop wires them; next_card reads
+    # HINTS[f['code']] for a fix card, so a code without a line is a KeyError)
+    'PENETRATES': 'It overlaps something solid: a wall, a step or another item. Move the box so it stands clear; '
+                  '"nudge" (metres, negative towards the camera) moves it in depth.',
+    'OUTSIDE_ROOM': 'It lies beyond a wall or the ceiling. Re-anchor "on" or re-point it inside the room.',
+    'FLOATING': 'Its bottom is above what it rests on. Put the box bottom exactly where it touches; if it stands '
+                'on something unlisted, set "on" to that thing or ask the human.',
 }
 
 
@@ -332,17 +339,21 @@ def with_notes(p, c):
 
 
 def after_build(p, report):
-    """queue at most 2 repair rounds per broken item, then give up and tell the human"""
+    """queue at most 2 repair rounds per broken item, then GIVE UP on it: the item goes to d['gave_up'] (do_build
+    prints it; never silent, F6) and stays there while it keeps failing; a build without a finding for it clears it"""
     items = {i['id']: i for i in p.spec['items']}
+    gave = {g['id']: g for g in p.d.get('gave_up', []) if g['id'] in {f['id'] for f in report['findings']}}
     for f in report['findings']:
         it = items.get(f['id'])
         if not it:
             continue
         prev = p.d['fixes'].get(f['id'], {'n': 0})
         if prev['n'] >= 2:
+            gave[f['id']] = dict(id=f['id'], code=f['code'], msg=f['msg'], rounds=prev['n'])
             continue
         t = next((t for t in p.d['todo'] if t['id'] == f['id']), None)
         p.d['fixes'][f['id']] = dict(pending=True, n=prev['n'] + 1, code=f['code'], msg=f['msg'],
                                      about=t['about'] if t else [p.d['w'] // 2, p.d['h'] // 2])
+    p.d['gave_up'] = list(gave.values())
     p.d['done'] = not any(f['pending'] for f in p.d['fixes'].values())
     p.save()

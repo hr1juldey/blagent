@@ -96,6 +96,11 @@ def do_build(p, library=None, samples=32):
           f'{sum(rep["seconds"].values()):.0f} s (render {rep["seconds"]["render"]} s)')
     for f in rep['findings']:
         print(f'  {f["id"]}: {f["code"]} {f["msg"]}')
+    print(rep.get('gate_line', 'gates: none (no gate ran)'))          # report only (R1): the geometry gate's rows
+    for g in rep.get('gates', []):
+        print(f'  {g["item"]}: {g["code"]} {g["value"]:.3f} m against {g["against"]} [{g["source"]}]')
+    for g in p.d.get('gave_up', []):                                   # F6: exhausted fix rounds are printed, never silent
+        print(f'  GAVE UP on {g["id"]} after {g["rounds"]} fix rounds, it needs the human: {g["code"]} {g["msg"]}')
     print('wrote', os.path.join(p.root, 'render.png'), 'scene.blend and', rep['compare_image'])
 
 

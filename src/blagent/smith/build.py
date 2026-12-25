@@ -395,13 +395,16 @@ def delight(photo_path, clay_path, names, grid, step=4):
 def full_build(spec, photo, outdir, library=None, samples=32, save=True):
     """clay pass -> colours -> final build -> the compare with the photo. Returns the report: findings, scores,
     room_m, objects, errors, compare (compare.compare_render_to_reference), compare_image (compare.png: photo,
-    render and their edges side by side) and seconds (build = build + critic, clay = the clay render, rebuild = the
-    de-light and the coloured build, render = the final render). The one reset the CLI needs is here."""
-    from . import compare
+    render and their edges side by side), seconds (build = build + critic, clay = the clay render, rebuild = the
+    de-light and the coloured build, render = the final render) and gates: the geometry gate's rows (gates.run,
+    PENETRATES / OUTSIDE_ROOM / FLOATING, report only) read on the first build BEFORE any render (F7) with
+    gate_line, their one line. The one reset the CLI needs is here."""
+    from . import compare, gates
     t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
     cam, R, errors = build(spec, library=library, reset=True)
     findings, scores, (names, grid) = critic(cam, spec, errors, photo)
+    gate_rows = gates.run(cam, spec, R, errors)      # pre-render (F7): the geometry gates read the built scene
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100)
     t.append(time.time())
@@ -418,6 +421,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True):
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(outdir, 'scene.blend')))
     report = dict(findings=findings, scores=scores, room_m={k: round(v, 2) for k, v in R.items()},
                   objects=len(spec['items']), errors=errors,
+                  gates=gate_rows, gate_line=gates.line(gate_rows),
                   compare=compare.compare_render_to_reference(photo, shot),
                   compare_image=compare.compare_image(photo, shot, os.path.join(outdir, 'compare.png')),
                   seconds={k: round(b - a, 1) for k, a, b in zip('build clay rebuild render'.split(), t, t[1:])})
