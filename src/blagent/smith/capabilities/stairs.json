@@ -1,0 +1,70 @@
+{
+ "id": "stairs",
+ "title": "Staircase: the staircase graph with bricks, nosing chips and the plaster fall",
+ "intent_tags": [
+  "stairs",
+  "staircase",
+  "stair",
+  "steps",
+  "flight",
+  "riser",
+  "tread",
+  "landing",
+  "climbing"
+ ],
+ "inputs": {
+  "needs": {
+   "first_step_box": "[left,top,right,bottom] of the front face (riser) of the LOWEST step",
+   "steps": "integer number of steps visible"
+  },
+  "opts": {
+   "seen_side": "\"left\" or \"right\": the flank the camera sees open"
+  },
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a wall recipe name",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "first_step_box: the front face (riser) of the LOWEST step only, its bottom row on the floor",
+  "steps: the number of steps visible",
+  "on: floor; the room is answered first (build_room reads stairs_layout for the recess)",
+  "built before items that rest on a step"
+ ],
+ "outputs": [
+  "object <id>: the SX_stairs_bricks graph at the first nosing depth d (the riser's pixel height, rise clamped 0.12..0.22 m), n steps, tread 0.25, landing 0.54",
+  "fall_cutter_<sum of the id's ords % 1000>: the hidden, tagged plaster fall cutter set on the graph's Fall Cutter input",
+  "ctx['steps'][<id>] = (d, h, n): other items may rest on a step (on: <id>)",
+  "the room's stair recess: when the flight's reach passes the back wall, build_room splits it and adds the recess (E2)"
+ ],
+ "executor": "stairs",
+ "validators": [
+  "build.idmap: visible from the camera (critic HIDDEN); no IoU, the item declares first_step_box, not box",
+  "damage.gates: count (6..14 patches, at least 2 on the flank)",
+  "damage.gates: spread (largest / smallest patch area ratio >= 2.5)",
+  "damage.gates: size (0.06..0.22 m equivalent diameter)",
+  "damage.gates: lattice (axis aligned nearest neighbours, or rows of centres)",
+  "damage.gates: exposure (near_exposure >= 0.7)",
+  "damage.gates: brick (brick_share >= 0.8)",
+  "damage.gates: chisel (chisel_std >= 1.5 mm)",
+  "tests/smith/test_stairs.py: 11 tread levels read from the evaluated mesh"
+ ],
+ "risk": "high",
+ "risk_note": "the flight's reach cuts the back wall (the recess): a wrong box or step count moves the room's geometry; the fall cutter costs 12 s on every build and its gates judge the damage, not the shape",
+ "creative_controls": [
+  "first_step_box and steps: the rise, the run and the flight reach (tread and landing are stairs_graph constants)",
+  "seen_side: left or right, the flank the camera sees open (the damage field reads it)",
+  "material: fixed, materials.PART['cement'] (SX_cement_v3); the graph reads sx_ attributes, a slot material evaluates empty",
+  "the damage seed: the sum of the item id characters, so the same pointing gives the same fall"
+ ],
+ "failure_modes": [
+  "EXACT drops POINT attributes off a cutter",
+  "sx_step unusable on the evaluated mesh",
+  "a plain material slot evaluates empty on a GN object",
+  "slot cutters make a lattice"
+ ],
+ "place": "stairs",
+ "default_material": "concrete"
+}

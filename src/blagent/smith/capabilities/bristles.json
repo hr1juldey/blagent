@@ -1,0 +1,52 @@
+{
+ "id": "bristles",
+ "title": "Broom, brush, bunch of sticks or dry grass",
+ "intent_tags": [
+  "broom",
+  "brush",
+  "straw",
+  "sticks",
+  "grass",
+  "bundle",
+  "dry",
+  "bristles",
+  "whisk"
+ ],
+ "inputs": {
+  "needs": {
+   "box": "tight bounding box [left,top,right,bottom] in pixels"
+  },
+  "opts": {},
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a wall recipe name",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "box: a tight [left,top,right,bottom] in photo pixels, left<right, top<bottom, inside the frame, from the tip to the base",
+  "on: an anchor (floor, left_wall, right_wall, back_wall or the id of an item built before it; build.order builds an anchored item after its anchor)",
+  "the room is answered first: a floor item is placed at the floor depth of its bottom row, clamped in front of the back wall"
+ ],
+ "outputs": [
+  "object <id>: 200 straws from the base (radius w / 2) to the tip (radius 0.1 w), seed 3",
+  "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
+ ],
+ "executor": "bristles",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN"
+ ],
+ "risk": "low",
+ "risk_note": "the same 200 straws for every item",
+ "creative_controls": [
+  "material: a wall recipe name from materials.wall_menu(), default {mat}",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "nudge: metres toward the camera (negative) or away from it",
+  "on: the anchor it rests on, hangs in front of or leans against"
+ ],
+ "failure_modes": [],
+ "place": "box",
+ "default_material": "wood"
+}

@@ -5,7 +5,9 @@
   human PROJECT "words"           answer a question the model asked
   build PROJECT [--library x.blend]
   say PROJECT "words" --url U --model M     change the scene by talking
-  run PROJECT --url U --model M [--blind] [--eyes-url U --eyes-model M]
+  run PROJECT --url U --model M [--blind] [--eyes-url U --eyes-model M] [--approve]   (--approve: stop before the
+      build while an item's identity confidence is under 0.55 or a fix is pending: prints APPROVAL NEEDED and exits 2,
+      the operator answers through `next` / `human` and runs again)
   damage [--seed N]                the photo flight's plaster fall stats and gate list (D4)
 """
 import argparse, json, os, sys
@@ -111,7 +113,7 @@ def say(p, text, model):
     return 'I could not do that. Can you name the object and the change?'
 
 
-def run(p, brain, eyes, library):
+def run(p, brain, eyes, library, approve=False):
     err, tries = None, 0
     while True:
         c = steps.with_notes(p, steps.next_card(p))
@@ -121,6 +123,9 @@ def run(p, brain, eyes, library):
         if c['step'] == 'build':
             if p.d['done']:
                 return print('done:', p.root)
+            if approve and steps.needs_approval(p):        # R2: the operator's pause before the build
+                print(steps.request_approval(p))
+                sys.exit(2)
             do_build(p, library)
             continue
         model = eyes if c['image'] else brain
@@ -150,6 +155,8 @@ def main():
     ap.add_argument('--url', default='http://localhost:11434/v1')
     ap.add_argument('--model', default='local')
     ap.add_argument('--blind', action='store_true', help='model has no usable vision')
+    ap.add_argument('--approve', action='store_true',
+                    help='run: stop before the build on an item with conf under 0.55 or a pending fix (exit 2)')
     ap.add_argument('--eyes-url'), ap.add_argument('--eyes-model')
     ap.add_argument('--library'), ap.add_argument('--samples', type=int, default=32)
     ap.add_argument('--seed', type=int, default=1, help='damage: the plaster fall layout seed')
@@ -186,7 +193,7 @@ def main():
     elif a.cmd == 'say':
         print(say(p, a.arg, brain))
     elif a.cmd == 'run':
-        run(p, brain, eyes, a.library)
+        run(p, brain, eyes, a.library, a.approve)
 
 
 if __name__ == '__main__':

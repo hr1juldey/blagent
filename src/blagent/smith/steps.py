@@ -6,6 +6,7 @@ from .camera import calibrate
 from .parts import PARTS
 
 MAX_CARD = 2400          # characters (~600 tokens). Enforced.
+APPROVE_MIN_CONF = 0.55  # `run --approve` stops before the build on an item whose identity confidence (conf) is under this
 
 # knowledge that appears ONLY when its trigger happens
 HINTS = {
@@ -144,6 +145,7 @@ def locate_card(p, t):
     u, v = t['about']
     R = 300 if k['place'] in ('stairs', 'line') else 190
     fields = dict(k['needs'], **k['opts'])
+    fields['conf'] = '0..1: how sure you are it is this kind'          # the approval pause reads it (R2)
     others = [i['id'] for i in p.spec['items']]
     anchors = ['floor', 'left_wall', 'right_wall', 'back_wall'] + others[-12:]
     task = (f'Point at "{t["id"]}" (a {t["kind"]}) near ({u},{v}). Fields: ' +
@@ -200,6 +202,8 @@ def check_item(p, it, kind):
     on = it.get('on', 'floor')
     if on not in ['floor', 'left_wall', 'right_wall', 'back_wall'] + [i['id'] for i in p.spec['items']]:
         raise ValueError(f'"on": {on!r} is not a known anchor')
+    if 'conf' in it and not (num(it['conf']) and 0 <= it['conf'] <= 1):
+        raise ValueError('conf must be a number 0..1: how sure you are of the kind')
 
 
 def answer(p, step, a):
@@ -256,6 +260,7 @@ def answer(p, step, a):
     elif step.startswith('locate:'):
         t = next(t for t in d['todo'] if t['id'] == step[7:])
         it = dict(a, id=t['id'], kind=t['kind'])
+        it.setdefault('conf', 1.0)           # identity confidence; a reply that gives none is sure (R2 approval pause)
         check_item(p, it, t['kind'])
         spec['items'].append(it)
     elif step == 'fix':
@@ -277,10 +282,33 @@ def answer(p, step, a):
     p.save()
 
 
+# ---------------------------------------------------------------- approval (R2)
+def needs_approval(p):
+    """item ids a `run --approve` must stop on before the build: identity confidence under APPROVE_MIN_CONF (the locate
+    reply's conf, 1.0 when it gave none; an id the human approved stays approved) and pending fixes"""
+    ok = set(p.d.get('approved', []))
+    ids = [it['id'] for it in p.spec['items'] if it.get('conf', 1.0) < APPROVE_MIN_CONF and it['id'] not in ok]
+    return ids + [fid for fid, f in p.d['fixes'].items() if f['pending'] and fid not in ids]
+
+
+def request_approval(p):
+    """the pause: queue the question for the human step (so `next` shows it and `human` answers it), save, and return
+    the line to print"""
+    ids = needs_approval(p)
+    p.d['questions'].append(dict(step='build', ids=ids,
+                                 q=f'APPROVAL NEEDED: {", ".join(ids)}. Reply to approve them as they are, or '
+                                   'correct them (next / answer) and run again.'))
+    p.save()
+    return f'APPROVAL NEEDED: {", ".join(ids)}'
+
+
 def human_reply(p, text):
-    """the human answers in plain words; the answer is attached to the step that asked"""
+    """the human answers in plain words; the answer is attached to the step that asked. To the approval question it
+    approves the listed items (d['approved']), so the next `run --approve` builds"""
     q = p.d['questions'].pop(0)
     p.d.setdefault('notes', {})[q['step']] = f'Human says (to "{q["q"]}"): {text}'
+    if q.get('ids'):
+        p.d['approved'] = sorted(set(p.d.get('approved', [])) | set(q['ids']))
     p.save()
 
 

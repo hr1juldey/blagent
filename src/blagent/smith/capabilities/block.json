@@ -1,0 +1,54 @@
+{
+ "id": "block",
+ "title": "Box: crate, meter box, tin, jerry can",
+ "intent_tags": [
+  "block",
+  "box",
+  "crate",
+  "carton",
+  "meter",
+  "tin",
+  "jerry",
+  "rectangular",
+  "rectangle",
+  "suitcase",
+  "container"
+ ],
+ "inputs": {
+  "needs": {
+   "box": "tight bounding box [left,top,right,bottom] in pixels"
+  },
+  "opts": {},
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a wall recipe name",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "box: a tight [left,top,right,bottom] in photo pixels, left<right, top<bottom, inside the frame",
+  "on: an anchor (floor, left_wall, right_wall, back_wall or the id of an item built before it; build.order builds an anchored item after its anchor)",
+  "the room is answered first: a floor item is placed at the floor depth of its bottom row, clamped in front of the back wall"
+ ],
+ "outputs": [
+  "object <id>: a rounded box w x depth x h (depth 0.8 w on the floor, else min(w, 0.2)), bevel 0.08 x the smaller side",
+  "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
+ ],
+ "executor": "block",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN"
+ ],
+ "risk": "low",
+ "risk_note": "a wrong box makes a wrong-sized box and nothing else",
+ "creative_controls": [
+  "material: a wall recipe name from materials.wall_menu(), default {mat}",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "nudge: metres toward the camera (negative) or away from it",
+  "on: the anchor it rests on, hangs in front of or leans against"
+ ],
+ "failure_modes": [],
+ "place": "box",
+ "default_material": "plastic"
+}
