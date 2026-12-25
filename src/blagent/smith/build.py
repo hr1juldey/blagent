@@ -213,10 +213,12 @@ def order(items):
     return out
 
 
-def build(spec, colors=None, library=None, reset=False, boxes=None):
+def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None):
     """returns (cam, room_metres, errors{id: message}). A bad item never stops the scene.
     Never resets the file: objects of an earlier build() are replaced by name, everything else stays.
-    `boxes`: a dict to fill with {item id: [analytic box per primitive]} (Obj.boxes, R2) for gates.run(boxes=)."""
+    `boxes`: a dict to fill with {item id: [analytic box per primitive]} (Obj.boxes, R2) for gates.run(boxes=).
+    `room_m`: the room in metres when the caller already has one with a wall the photo moved (R3's recalibrate
+    executor, full_build); None -> room_dims(cam, spec['room']). The spec's room card is never edited by a move."""
     if reset:                                          # the CLI starts from the startup file (default cube)
         bpy.ops.wm.read_factory_settings(use_empty=True)
     purge()
@@ -232,7 +234,7 @@ def build(spec, colors=None, library=None, reset=False, boxes=None):
         _tag(g)
     colors = colors or {}
     cam = Camera(**spec['camera'])
-    R = room_dims(cam, spec['room'])
+    R = dict(room_m) if room_m is not None else room_dims(cam, spec['room'])
     build_room(cam, spec, R, colors)
     ctx, errors = {'room': R, 'depth': {}}, {}
     for it in order(spec['items']):
@@ -404,7 +406,7 @@ def delight(photo_path, clay_path, names, grid, step=4):
     return out
 
 
-def full_build(spec, photo, outdir, library=None, samples=32, save=True):
+def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover=False):
     """clay pass -> colours -> final build -> the compare with the photo. Returns the report: findings, scores,
     room_m, objects, errors, compare (compare.compare_render_to_reference), compare_image (compare.png: photo,
     render and their edges side by side), seconds (build = build + critic, clay = the clay render, rebuild = the
@@ -413,17 +415,34 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True):
     boxes, source 'prim') plus the placement solver's findings (NO_FIT / NO_SUPPORT / BLOCKED_BY / SHIMMED /
     AMBIGUOUS, a shared WALL_MUST_MOVE), all read before any render (F7), with gate_line, their one line.
     The placement pass (place.solve, pure maths, about 40 ms) runs BEFORE the first build, so the builders obey
-    it['place'] and the gate reads what was built. The one reset the CLI needs is here."""
+    it['place'] and the gate reads what was built. The one reset the CLI needs is here.
+
+    recover=True (R3, the recalibrate executor's stub; off by default so the solver's findings on a spec stay
+    pinnable, F8): silhouette.walls reads both side walls against the photo's junction lines BEFORE place.solve; a
+    WALL_MUST_MOVE at conf >= 0.5 moves its wall in the room dict R for THIS build (room_m[side] is the moved
+    wall, room_m[side + '_adjusted'] the clicked one; the spec's room card is never edited), an unclear wall becomes a
+    question (report['questions'], do_build queues it through steps.ask); the solver runs on the moved R; the room
+    rows (WALL_MUST_MOVE / WALL_UNCLEAR / OCCLUDED_CLICK / BLOCKED_BY_WALL, cls 'room', source 'photo' or 'prim')
+    join report['gates'] and gate_line; report['walls'] and wall_line carry both verdicts, wall_moves the executed ones."""
     from . import compare, gates, place
     t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
     cam = Camera(**spec['camera'])
     R = room_dims(cam, spec['room'])
+    V, moves, room_rows, questions = None, {}, [], []
+    if recover:
+        from . import silhouette
+        V = silhouette.walls(cam, photo, R)             # the side walls against the photo's junction lines
+        R, moves = silhouette.apply_moves(R, V)         # a confident move lands in R for this build
+        room_rows = silhouette.verdict_rows(V) + silhouette.occluded_click(spec['room'], spec['items'], cam)
     spec, placed = place.solve(cam, R, spec)            # R2: supports, variants, the cheapest that fits; findings
+    if recover:
+        room_rows += silhouette.blocked_by_wall(spec, R, placed)   # the second trigger: items only a wall stops
+        questions = silhouette.questions(V)
     bx = {}
-    cam, R, errors = build(spec, library=library, reset=True, boxes=bx)
+    cam, R, errors = build(spec, library=library, reset=True, boxes=bx, room_m=R)
     findings, scores, (names, grid) = critic(cam, spec, errors, photo)
-    gate_rows = gates.run(cam, spec, R, errors, boxes=bx) + placed   # pre-render (F7): the geometry gate reads the built scene
+    gate_rows = gates.run(cam, spec, R, errors, boxes=bx) + placed + room_rows   # pre-render (F7)
     gate_rows.sort(key=lambda r: -r['value'])
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100)
@@ -432,19 +451,24 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True):
     for k, v in spec.get('colors', {}).items():          # human override, linear RGB
         colors[k] = ([*v[0], 1], [*v[-1], 1])
     spec['last_colors'] = colors
-    cam, R, errors = build(spec, colors, library)
+    cam, R, errors = build(spec, colors, library, room_m=R)
     t.append(time.time())
     shot = os.path.join(outdir, 'render.png')
     render(shot, samples)
     t.append(time.time())
     if save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(outdir, 'scene.blend')))
-    report = dict(findings=findings, scores=scores, room_m={k: round(v, 2) for k, v in R.items()},
+    room_m = {k: round(v, 2) for k, v in R.items()}
+    for s in moves:
+        room_m[s + '_adjusted'] = round(float(V[s]['lines'][0]['x_model']), 2)
+    report = dict(findings=findings, scores=scores, room_m=room_m,
                   objects=len(spec['items']), errors=errors,
                   place={it['id']: it['place'] for it in spec['items'] if 'place' in it},
                   gates=gate_rows, gate_line=gates.line(gate_rows),
                   compare=compare.compare_render_to_reference(photo, shot),
                   compare_image=compare.compare_image(photo, shot, os.path.join(outdir, 'compare.png')),
                   seconds={k: round(b - a, 1) for k, a, b in zip('build clay rebuild render'.split(), t, t[1:])})
+    if recover:
+        report.update(walls=V, wall_line=silhouette.line(V), wall_moves=moves, questions=questions)
     json.dump(report, open(os.path.join(outdir, 'report.json'), 'w'), indent=1)
     return report

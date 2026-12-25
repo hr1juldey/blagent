@@ -44,8 +44,19 @@ HINTS = {
                'brick, a stand)? If so, add that thing and set "on" to it; else re-point the bottom edge.',
     'AMBIGUOUS': 'Two surfaces could carry it equally well (the floor and a step, or two steps). Look again and put '
                  'the bottom edge on the one it really touches, or set "on".',
-    'WALL_MUST_MOVE': 'Several items need this wall further out than you placed it. Re-point where the wall meets '
-                      'the floor, clear of the objects in front of it.',
+    'WALL_MUST_MOVE': 'The photo\'s wall lines (or several items) need this wall further out than you placed it. '
+                      'Re-point where the wall meets the floor, following the line in from a visible part, clear of '
+                      'the objects in front of it.',
+    # the side wall silhouette (R3, silhouette.py): cls 'room', item = the surface; a confident move is applied to
+    # the room for one build, everything else comes back as a question or a re-ask (the re-ask with the occluding
+    # boxes SHADED on the crop is a later task: today the hint is text only)
+    'WALL_UNCLEAR': 'This wall\'s floor and ceiling lines disagree in the photo (tile joints or beams parallel to the '
+                    'junction make false peaks). Look again and re-point where the wall meets the floor, or ask the human.',
+    'OCCLUDED_CLICK': 'The point you gave for this wall lies inside an item\'s box (the finding names it), so the '
+                      'wall\'s floor line is hidden there. Follow the line in from a visible part and re-point the wall '
+                      'clear of that item.',
+    'BLOCKED_BY_WALL': 'This wall alone stops an item the solver could not place. Re-point where the wall meets the '
+                       'floor, or tell us if the wall has an opening or a recess there (a later card asks).',
 }
 
 
@@ -332,6 +343,15 @@ def request_approval(p):
                                    'correct them (next / answer) and run again.'))
     p.save()
     return f'APPROVAL NEEDED: {", ".join(ids)}'
+
+
+def ask(p, q):
+    """queue one question for the human (R3: the harness's own questions, e.g. silhouette.py's unclear wall): the same
+    question (same step and the same extra fields) is queued once, so a rebuild does not repeat it; next_card shows
+    it as the 'human' card and human_reply answers it"""
+    if not any(x['step'] == q['step'] and all(x.get(k) == v for k, v in q.items() if k != 'q') for x in p.d['questions']):
+        p.d['questions'].append(dict(q, q=str(q['q'])[:300]))
+        p.save()
 
 
 def human_reply(p, text):

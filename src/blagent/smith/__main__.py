@@ -88,7 +88,7 @@ def show(c, p):
 
 def do_build(p, library=None, samples=32):
     from . import build
-    rep = build.full_build(p.spec, p.d['photo'], p.root, library, samples)
+    rep = build.full_build(p.spec, p.d['photo'], p.root, library, samples, recover=True)   # R3: the walls are read
     steps.after_build(p, rep)       # also saves spec['last_colors'] for live edits
     s = rep['scores']
     print(f'built {rep["objects"]} items; mean overlap {sum(s.values()) / max(len(s), 1):.2f}; '
@@ -96,11 +96,19 @@ def do_build(p, library=None, samples=32):
           f'{sum(rep["seconds"].values()):.0f} s (render {rep["seconds"]["render"]} s)')
     for f in rep['findings']:
         print(f'  {f["id"]}: {f["code"]} {f["msg"]}')
+    if rep.get('wall_line'):                                          # R3: the side walls against the photo
+        print(rep['wall_line'])
+        for side, v in rep['wall_moves'].items():
+            print(f'  moved {side} for this build: x {v["lines"][0]["x_model"]:+.3f} -> {v["x"]:+.3f} '
+                  f'(conf {v["conf"]:.2f}); room_m[{side}_adjusted] keeps the clicked value')
     print(rep.get('gate_line', 'gates: none (no gate ran)'))          # report only (R1): the geometry gate's rows
     for g in rep.get('gates', []):
         print(f'  {g["item"]}: {g["code"]} {g["value"]:.3f} m against {g["against"]} [{g["source"]}]')
     for g in p.d.get('gave_up', []):                                   # F6: exhausted fix rounds are printed, never silent
         print(f'  GAVE UP on {g["id"]} after {g["rounds"]} fix rounds, it needs the human: {g["code"]} {g["msg"]}')
+    for q in rep.get('questions', []):                                 # R3: the harness's own questions
+        steps.ask(p, q)
+        print(f'  QUESTION queued for the human ({q["wall"]}): {q["q"]}')
     print('wrote', os.path.join(p.root, 'render.png'), 'scene.blend and', rep['compare_image'])
 
 

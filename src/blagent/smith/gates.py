@@ -270,10 +270,12 @@ def run(cam, spec, R, skip=(), boxes=None):
 
 
 def line(rows):
-    """one line for do_build and the exam: the count by code (the gate's, then the placement solver's), the box source"""
+    """one line for do_build and the exam: the count by code (the gate's, then the placement solver's, then the room's:
+    silhouette.py's and shared_cause's), the box source"""
     c = Counter(r['code'] for r in rows)
-    from . import place
-    extra = ', '.join(f'{k} {c[k]}' for k in place.CODES + (place.SHARED,) if c[k])
+    from . import place, silhouette
+    extra = ', '.join(f'{k} {c[k]}' for k in place.CODES if c[k])
+    room = ', '.join(f'{k} {c[k]}' for k in silhouette.CODES if c[k])
     return (f'{len(rows)} gate findings: ' + (', '.join(f'{k} {c[k]}' for k in CODES if c[k]) or 'none')
-            + (f'; placement {extra}' if extra else '')
+            + (f'; placement {extra}' if extra else '') + (f'; room {room}' if room else '')
             + f' (box source {", ".join(sorted({r["source"] for r in rows})) or "-"}; bar {SKIN * 1000:.0f} mm)')
