@@ -74,3 +74,48 @@ the README; the owner picks.
 
 Take: A. It is the subject (the proof is a stairwell), it is one shape at 16 px, and it does not read as
 an app icon.
+
+## 3. Type: a ramp for a technical product, free fonts only (SIL OFL)
+
+- Text and display: Inter (rsms.me/inter, github.com/rsms/inter): "carefully crafted & designed for
+  computer screens", a tall x-height, OpenType tabular numbers and a slashed zero; weights 400, 500 and
+  600, the Display optical size for headings; its README says to take it from its releases, not Google
+  Fonts (that copy is outdated).
+- Numbers and code: JetBrains Mono (jetbrains.com/lp/mono): "a free and open source typeface for
+  developers", a raised lowercase for small sizes, standard width letters so columns hold; the license
+  allows it in a logotype.
+- Pairing (Google Fonts Knowledge, "Pairing typefaces", Elliot Jay Stocks): a second face only for a
+  change of context, "display data alongside editorial text", which is our case, the critic's numbers
+  beside prose; pair as relatives by x-height and width (Jessica Hische); "different enough, but not too
+  different" (Jason Santa Maria). Inter's tall x-height and JetBrains Mono's raised lowercase make them
+  siblings.
+- Tabular figures: every measured number in Inter with `tnum` on (0.86, 0.377, 110 s) so a column of
+  numbers does not jog; the mono is tabular by construction.
+- Ramp, px, 16 base: 12 label (mono, muted), 14 caption, 16 body at 1.5, 20 lead at 1.4, 24 heading 3,
+  32 heading 2, 48 heading 1 (Inter 600, Display cut), 32 stat (mono). One heading weight, one colour.
+
+## 4. Interaction and UI: the human as the judge
+
+- Apple HIG, Alerts: "Use alerts sparingly"; "Avoid using an alert merely to provide information";
+  "Avoid displaying alerts for common, undoable actions, even when they're destructive."
+- Apple HIG, Undo and redo: "Help people predict the results of undo and redo"; "Show the results of an
+  undo or redo."
+- Material 3, Dialogs: a dialog is "High importance" and "Required: dialogs block the main content until
+  an action is confirmed"; its headline is "a brief, clear statement or question" with no apology, alarm
+  ("Warning!") or ambiguity ("Are you sure?"); "The confirmation button is always closest to the edge";
+  "dedicated to completing a single task".
+- Blender HIG, Paradigms and Layouts, and the add-on guidelines (developer.blender.org): "Non Blocking:
+  Blender doesn't pop up requesters that require the user to fill in data before things execute"; the
+  most used widgets first, lesser ones below or in sub-panels; new panels "only when absolutely
+  necessary"; custom fonts and icons never mixed beside native components.
+- What we take: one pause, by rule and not by habit. `run --approve` stops before the build only when an
+  item's identity confidence is under 0.55 or a fix is pending; everything else runs unattended. The
+  pause is one task, stated as a fact ("blue_drum and jerrycan are not sure enough to build"), with the
+  button named for its consequence ("Approve 2 items"). Every correction is an undo in Apple's sense: a
+  later answer or a fix card replaces the reply and the compare shows the result. The add-on panel,
+  later: no modal requester, one sidebar tab, the answer and Approve first, samples and library in a
+  sub-panel, Blender's own type and icons.
+- Progressive disclosure: a card is one question; the part's manifest (needs, validators, failure modes)
+  is the second level; the code is the third.
+- Three screens, two controls on each, the answer field and Approve: wire_card.svg, wire_approval.svg,
+  wire_compare.svg.
