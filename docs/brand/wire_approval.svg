@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Inter, 'DejaVu Sans', 'Liberation Sans', sans-serif" role="img" aria-labelledby="t">
+<title id="t">Wireframe: the approval pause. The run stops before the build on an item whose identity confidence is under 0.55.</title>
+<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#2E333C" stroke-width="1"/></pattern><pattern id="grid50" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#3A4A2E" stroke-width="0.8"/></pattern></defs>
+<rect width="1200" height="720" fill="#0F1115"/>
+<rect width="1200" height="48" fill="#171A20"/><line x1="0" y1="48" x2="1200" y2="48" stroke="#2E333C"/>
+<text x="32" y="30" fill="#ECEAE4" font-size="14" font-weight="600">stairwell</text>
+<text x="130" y="30" fill="#A9ADA6" font-size="13">APPROVAL NEEDED  ·  the run is paused before the build</text>
+<text x="1168" y="30" fill="#A9ADA6" font-size="12" text-anchor="end">wireframe; two controls only: the answer and the approval</text>
+<text x="32" y="108" fill="#ECEAE4" font-size="24" font-weight="600">blue_drum and jerrycan are not sure enough to build.</text>
+<text x="32" y="136" fill="#A9ADA6" font-size="14" font-weight="400">Identity confidence 0.40 and 0.52, under the 0.55 line. The build waits for you. Nothing else is blocked.</text>
+<rect x="32" y="160" width="548" height="460" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="48" y="184" fill="#A9ADA6" font-size="12">the crop the model saw, with the box it gave: q_blue_drum.jpg</text>
+<rect x="48" y="192" width="516" height="416" fill="#20242C"/><rect x="48" y="192" width="516" height="416" fill="url(#grid50)"/>
+<rect x="108" y="262" width="300" height="200" fill="none" stroke="#E07A4F" stroke-width="2" stroke-dasharray="6,3"/>
+<text x="108" y="252" fill="#E07A4F" font-size="12" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">blue_drum, kind barrel, conf 0.40</text>
+<text x="56" y="596" fill="#A9ADA6" font-size="12" font-weight="400">Read it as the model read it. The question is one: is this the thing it says?</text>
+<rect x="604" y="160" width="564" height="250" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="184" fill="#A9ADA6" font-size="12">items waiting for you (identity confidence under 0.55)</text>
+<text x="620" y="206" fill="#A9ADA6" font-size="12" font-weight="400">id</text>
+<text x="760" y="206" fill="#A9ADA6" font-size="12" font-weight="400">kind</text>
+<text x="860" y="206" fill="#A9ADA6" font-size="12" font-weight="400">conf</text>
+<text x="920" y="206" fill="#A9ADA6" font-size="12" font-weight="400">box</text>
+<text x="1100" y="206" fill="#A9ADA6" font-size="12" font-weight="400">on</text>
+<line x1="620" y1="250" x2="1152" y2="250" stroke="#2E333C"/>
+<text x="620" y="236" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">blue_drum</text>
+<text x="760" y="236" fill="#ECEAE4" font-size="14" font-weight="400">barrel</text>
+<text x="860" y="236" fill="#E07A4F" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">0.40</text>
+<text x="920" y="236" fill="#ECEAE4" font-size="12" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">[314, 482, 425, 677]</text>
+<text x="1100" y="236" fill="#ECEAE4" font-size="14" font-weight="400">floor</text>
+<line x1="620" y1="294" x2="1152" y2="294" stroke="#2E333C"/>
+<text x="620" y="280" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">jerrycan</text>
+<text x="760" y="280" fill="#ECEAE4" font-size="14" font-weight="400">block</text>
+<text x="860" y="280" fill="#E07A4F" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">0.52</text>
+<text x="920" y="280" fill="#ECEAE4" font-size="12" font-weight="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace">[511, 580, 558, 648]</text>
+<text x="1100" y="280" fill="#ECEAE4" font-size="14" font-weight="400">floor</text>
+<text x="620" y="336" fill="#A9ADA6" font-size="12" font-weight="400">Every other item is at 0.55 or above (a reply that gave no conf counts as 1.0) and never pauses the run.</text>
+<rect x="604" y="430" width="564" height="190" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="454" fill="#A9ADA6" font-size="12">what your two controls do here</text>
+<text x="620" y="472" fill="#ECEAE4" font-size="13" font-weight="400">Approve: the two ids are marked approved; the run builds at once and does not ask</text>
+<text x="620" y="493" fill="#ECEAE4" font-size="13" font-weight="400">about them again.</text>
+<text x="620" y="514" fill="#ECEAE4" font-size="13" font-weight="400">Your answer: plain words, attached to the next card of that item as a note,</text>
+<text x="620" y="535" fill="#ECEAE4" font-size="13" font-weight="400">for example: "blue_drum is a crate, not a barrel". The model re-points;</text>
+<text x="620" y="556" fill="#ECEAE4" font-size="13" font-weight="400">the validators judge the new reply, then the build runs.</text>
+<rect y="640" width="1200" height="80" fill="#171A20"/><line x1="0" y1="640" x2="1200" y2="640" stroke="#2E333C"/>
+<text x="32" y="664" fill="#A9ADA6" font-size="12">Your answer (one line, plain words; it is attached to the card that asked)</text>
+<rect x="32" y="672" width="880" height="40" rx="6" fill="#20242C" stroke="#4A505B"/>
+<text x="46" y="697" fill="#A9ADA6" font-size="14" opacity="1">blue_drum is a crate, not a barrel</text>
+<rect x="944" y="672" width="224" height="40" rx="6" fill="#D4602F" opacity="1"/>
+<text x="1056.0" y="697" fill="#0F1115" font-size="14" font-weight="600" text-anchor="middle" opacity="1">Approve 2 items</text>
+</svg>
