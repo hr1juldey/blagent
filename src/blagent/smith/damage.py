@@ -7,6 +7,7 @@ slot is placed anywhere: the layout is the field's and the seed decides it (D4's
 cutter at a seed from the item id and sets it on the graph's Fall Cutter input, whose own EXACT boolean cuts it). The cutter is
 always selected on the flight BEFORE any fall cut; everything is read from the evaluated mesh before to_mesh_clear; every sx_
 attribute on it is POINT domain (C1, C2, C4)."""
+import json
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector
@@ -19,7 +20,7 @@ MIN_AREA = 0.003      # a cutter island's outer footprint under this (a 6 cm dis
 PHOTO = dict(camera=dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35),        # the flight the gates are proved on (test_stairs' spec)
              room=dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling='none'),
              items=[dict(id='stairs', kind='stairs', first_step_box=[482, 756, 612, 806], steps=11, on='floor')])
-_STATS = {}           # fall_stats per seed: the build (14 s), the cutter (12 s) and the pockets (33 s) run once per seed
+_STATS = {}           # fall_stats per (seed, spec) key (_key): the build (14 s), the cutter (12 s) and the pockets (33 s) run once per key
 
 
 def _tag(id_):
@@ -413,19 +414,32 @@ def _brick_share(dup, pts, toward, reach=0.05):
         ev.to_mesh_clear()
 
 
-def _layout(seed, reset=False):
-    """the photo flight built (from the factory file when `reset`) and cut at `seed` with the module's knobs: (stair, cutter, inputs, all patches)."""
+def _key(seed, spec):
+    """the fall_stats cache key: the seed and the spec, canonical JSON (the stairs item's id, first_step_box and steps,
+    with the camera and the room, decide the flight), None being the photo's. D6: the photo flight and a transfer flight
+    at one seed are two rows, never one another's cache hit."""
+    return seed, json.dumps(PHOTO if spec is None else spec, sort_keys=True, default=str)
+
+
+def _layout(seed, reset=False, spec=None):
+    """the flight of `spec` (the photo's by default) built through parts.stairs (from the factory file when `reset`) and
+    cut at `seed` with the module's knobs: (stair, cutter, inputs, all patches). The part's own cutter (seed from the item
+    id) comes off first (strip_fall_cutter) so the seed N cutter is selected on the uncut flight (D5)."""
+    spec = PHOTO if spec is None else spec
     from .build import build
-    _, _, errors = build(PHOTO, reset=reset)
-    if errors: raise RuntimeError(f'fall_stats: the photo flight did not build: {errors}')
-    stair = bpy.data.objects['stairs']; strip_fall_cutter(stair)
+    _, _, errors = build(spec, reset=reset)
+    if errors: raise RuntimeError(f'fall_stats: the flight did not build: {errors}')
+    name = next(it['id'] for it in spec['items'] if it['kind'] == 'stairs')
+    stair = bpy.data.objects[name]; strip_fall_cutter(stair)
     cutter = build_fall_cutter(stair, seed, thresh=THRESH, min_faces=MIN_FACES, spacing=SPACING, min_area=MIN_AREA)
     s = np.sign(float(_inputs(stair)['left_x_bottom']) - float(_inputs(stair)['right_x']))
     return stair, cutter, _inputs(stair), _patches(cutter.data, s)
 
 
-def fall_stats(seed, reset=False):
-    """the D4 numbers for the photo flight at `seed`, built once per seed (cache). centroids / areas: ALL patches, flank
+def fall_stats(seed, reset=False, spec=None):
+    """the D4 numbers for the flight of `spec` at `seed` (spec None = the photo flight; any spec whose items hold a stairs
+    part builds through parts.stairs, D6's transfer test hands a 7 step flight with a taller riser box), built once per
+    (seed, spec) (cache, _key). centroids / areas: ALL patches, flank
     and riser (the risers are frontally seen plaster; D4b) = the cutter's islands (area and area-weighted (y, z) of each
     shell's outer faces); flank_centroids: the open flank's patches (a patch whose flank outer faces outnumber its riser
     ones), the lattice rule's input. near_exposure: the share of the total patch area whose centre lies within 0.15 m of
@@ -433,8 +447,9 @@ def fall_stats(seed, reset=False):
     rise, tread, first nosing y, the panel rule for a point's step). brick_share: of 40 random points on the flank
     patches' flank faces, the share whose ray from outside toward the flight first hits a brick face of the
     boolean-evaluated stair (fall_pockets' duplicate, EXACT)."""
-    if seed in _STATS: return _STATS[seed]
-    stair, cutter, p, allp = _layout(seed, reset=reset)
+    key = _key(seed, spec)
+    if key in _STATS: return _STATS[key]
+    stair, cutter, p, allp = _layout(seed, reset=reset, spec=spec)
     rows = [r for r in allp if r['flank']]
     if not rows: raise ValueError(f'fall_stats: seed {seed} leaves no patch on the open flank')
     cen = np.array([r['centre'] for r in allp]); areas = np.array([r['area'] for r in allp])
@@ -446,11 +461,11 @@ def fall_stats(seed, reset=False):
     pts = _sample(cutter.data, np.concatenate([r['faces'] for r in rows]), 40, seed)
     s = np.sign(float(p['left_x_bottom']) - float(p['right_x']))
     brick_share = _brick_share(fall_pockets(stair, cutter, 'EXACT')['dup'], pts, Vector((-float(s), 0.0, 0.0)))
-    _STATS[seed] = dict(centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in cen],
-                        areas=[round(float(a), 5) for a in areas], near_exposure=round(near_exposure, 4),
-                        brick_share=round(brick_share, 4), flank_count=len(rows), riser_count=len(allp) - len(rows),
-                        flank_centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in (r['centre'] for r in rows)])
-    return _STATS[seed]
+    _STATS[key] = dict(centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in cen],
+                       areas=[round(float(a), 5) for a in areas], near_exposure=round(near_exposure, 4),
+                       brick_share=round(brick_share, 4), flank_count=len(rows), riser_count=len(allp) - len(rows),
+                       flank_centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in (r['centre'] for r in rows)])
+    return _STATS[key]
 
 
 def _lattice(cen):
