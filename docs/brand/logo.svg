@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" color="#D4602F" role="img" aria-labelledby="t">
+  <title id="t">Mark: a stair of three steps with its post</title>
+  <!-- Construction: 32 unit grid. Risers 6, treads 7, post 3, margin 4. Nothing thinner than 3 units. -->
+  <!-- One colour, currentColor: the embedding page sets `color`; the default is the brick accent (4.96:1 on #0F1115, 3.59:1 on #FAF8F4). -->
+  <path fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M4.5 27V21.5H11V15.5H18V9.5H24.5V4.5H27.5V27Z"/>
+</svg>
