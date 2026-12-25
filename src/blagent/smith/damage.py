@@ -442,7 +442,8 @@ def fall_stats(seed, reset=False, spec=None):
     (seed, spec) (cache, _key). centroids / areas: ALL patches, flank
     and riser (the risers are frontally seen plaster; D4b) = the cutter's islands (area and area-weighted (y, z) of each
     shell's outer faces); flank_centroids: the open flank's patches (a patch whose flank outer faces outnumber its riser
-    ones), the lattice rule's input. near_exposure: the share of the total patch area whose centre lies within 0.15 m of
+    ones), the lattice rule's input. cv: the coefficient of variation of the patch areas, reported only (D6b: the spread
+    gate reads the largest / smallest area ratio). near_exposure: the share of the total patch area whose centre lies within 0.15 m of
     a nosing corner (nosing y, the top of its riser) or on the lower third of the flight (exposure's inputs: step count,
     rise, tread, first nosing y, the panel rule for a point's step). brick_share: of 40 random points on the flank
     patches' flank faces, the share whose ray from outside toward the flight first hits a brick face of the
@@ -462,7 +463,7 @@ def fall_stats(seed, reset=False, spec=None):
     s = np.sign(float(p['left_x_bottom']) - float(p['right_x']))
     brick_share = _brick_share(fall_pockets(stair, cutter, 'EXACT')['dup'], pts, Vector((-float(s), 0.0, 0.0)))
     _STATS[key] = dict(centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in cen],
-                       areas=[round(float(a), 5) for a in areas], near_exposure=round(near_exposure, 4),
+                       areas=[round(float(a), 5) for a in areas], cv=round(float(areas.std() / areas.mean()), 4), near_exposure=round(near_exposure, 4),
                        brick_share=round(brick_share, 4), flank_count=len(rows), riser_count=len(allp) - len(rows),
                        flank_centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in (r['centre'] for r in rows)])
     return _STATS[key]
@@ -487,17 +488,19 @@ def _lattice(cen):
 
 def gates(stats):
     """the plan's six damage gates over a fall_stats dict; one message per failed rule, naming it; [] when all pass.
-    count, spread (CV of the areas) and size read ALL patches, flank and riser (D4b: the risers are frontally seen
-    plaster), with at least 2 patches on the flank; the lattice rule reads flank_centroids (centroids when absent);
-    exposure and brick read near_exposure and brick_share. A rule whose number the dict does not carry is not judged
-    (the lattice fixture carries centroids and areas only)."""
+    count, spread and size read ALL patches, flank and riser (D4b: the risers are frontally seen plaster), with at least
+    2 patches on the flank; spread is the size ratio, largest / smallest patch area (D6b, the orchestrator's ruling: the
+    CV of the areas depends on how many patches there are, so it was the wrong statistic for a short flight; the CV is
+    reported in the stats as cv, not gated); the lattice rule reads flank_centroids (centroids when absent); exposure
+    and brick read near_exposure and brick_share. A rule whose number the dict does not carry is not judged (the lattice
+    fixture carries centroids and areas only)."""
     g = []
     cen = np.asarray(stats.get('centroids') or [], float).reshape(-1, 2); areas = np.asarray(stats.get('areas') or [], float)
     n_flank = int(stats.get('flank_count', len(cen))); n_riser = int(stats.get('riser_count', 0)); n = n_flank + n_riser
     if not 6 <= n <= 14 or n_flank < 2:
         g.append(f'count: {n} patches (flank {n_flank}, riser {n_riser}), want 6..14 with at least 2 on the flank')
-    if len(areas) >= 2 and areas.mean() > 0 and areas.std() / areas.mean() < 0.5:
-        g.append(f'spread: coefficient of variation {areas.std() / areas.mean():.2f} of the patch areas, want 0.5 or more')
+    if len(areas) >= 2 and areas.min() > 0 and areas.max() / areas.min() < 2.5:
+        g.append(f'spread: largest/smallest patch area ratio {areas.max() / areas.min():.2f}, want 2.5 or more')
     d = 2 * np.sqrt(areas / np.pi); bad = np.nonzero((d < 0.06) | (d > 0.22))[0]
     if len(bad): g.append(f'size: {len(bad)} patch(es) outside 0.06..0.22 m equivalent diameter (patch {bad[0]}: {d[bad[0]]:.3f} m)')
     g += _lattice(np.asarray(stats.get('flank_centroids', stats.get('centroids')) or [], float).reshape(-1, 2))
