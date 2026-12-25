@@ -66,8 +66,8 @@
 <text x="1092" y="286" fill="#A9ADA6" font-size="12">7 rules on plaster</text>
 <text x="1092" y="302" fill="#A9ADA6" font-size="12">fall; each one can</text>
 <text x="1092" y="318" fill="#A9ADA6" font-size="12">fail the part</text>
-<rect x="240" y="112" width="170" height="84" rx="6" fill="#0F1115"/>
-<rect x="240" y="112" width="170" height="84" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4"/>
+<rect x="240" y="112" width="170" height="104" rx="6" fill="#0F1115"/>
+<rect x="240" y="112" width="170" height="104" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="6,4"/>
 <text x="252" y="140" fill="#ECEAE4" font-size="15" font-weight="700">the model</text>
 <text x="252" y="162" fill="#A9ADA6" font-size="12">any model: local or</text>
 <text x="252" y="178" fill="#A9ADA6" font-size="12">frontier; one card</text>
