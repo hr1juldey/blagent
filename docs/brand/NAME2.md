@@ -62,3 +62,18 @@ brand, the pip package takes a suffix). Ranked:
    for the West.
 6. Vastu (pip free): the Indian science of ordering a room, where things rest and how a room is
    built; the harness's common sense is vastu in code. Deep for Indians, simple for others.
+
+## Fourth pass (owner: the harness is for a solo Blender user making whatever they want, not for
+## this scene; Indian names are for his models, not for harnesses). Non Indian, evocative, general
+
+1. Maquette: the sculptor's first model, the measured sketch of what you want; a blockout by another
+   name. Artful, general (any scene or study), loved word among artists. (A 2021 puzzle game has the
+   name; different trade, check before publishing.)
+2. Plumb: the builder's truth line; to plumb a depth; everything measured against gravity and the
+   photo. Short and punchy like Nuke; both crowds read it as measurement and control.
+3. Diorama: a scene built true to life; a word the Blender community already loves. Says scenes.
+4. Kiln: where soft clay becomes solid; soft answers fired into solid geometry by the gates.
+5. Gesso: the prepared ground every painting stands on; the harness as the ground, the artist on top.
+6. Vitruvius: the canon of building rules, the harness's common sense; artists know the Vitruvian man.
+
+Recommendation: Maquette first, Plumb second.
