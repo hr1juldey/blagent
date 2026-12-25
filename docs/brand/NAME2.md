@@ -77,3 +77,15 @@ brand, the pip package takes a suffix). Ranked:
 6. Vitruvius: the canon of building rules, the harness's common sense; artists know the Vitruvian man.
 
 Recommendation: Maquette first, Plumb second.
+
+## DECIDED (owner, 26 Dec 2026): the name is HITCH
+
+Shortlist he chose from: Hitch, Lore, Scena. The story: the coupling. The model pulls, the human
+drives; a hitch is also what the gates catch, and "without a hitch" is the goal. The snag meaning
+is the brand's own joke, not a weakness: "No scene without a hitch; no hitch without a fix."
+Line for both crowds: Hitch: any scene you want, built under your approval. For Superhive: a
+blockout from your photo, approved step by step; the model is a README detail. For the harness
+crowd: the model only answers questions; geometry, gates and common sense are code; the human
+holds the approval and the veto. Words kept out of every public line: AI, auto, automate, agent,
+gen, replace, hands free. Renames pending (G phase, after F5): repo blagent -> hitch, package
+smith -> hitch, logo redrawn as a coupling mark (two links, the human's larger).
