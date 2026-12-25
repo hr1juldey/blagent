@@ -1,7 +1,9 @@
 """THE STAIR AS ITS COMPONENTS, IN A READABLE GRAPH (owner, 25 Dec 2026: repeat zones, bigger instances, Indian bricks,
 efficiency, readable network). Five frames: STEP (a Repeat Zone, one iteration per step) -> PLASTER SHELL (the body's
 surface extruded inward 15 mm) + BRICK CORE (instances of ONE subdivided brick, modular 190 x 90 x 90 mm, 10 mm mortar,
-courses of 100 mm, alternate courses staggered half a brick, only within one brick of an exposed face) + SLAB (a dense
+courses of 100 mm, alternate courses staggered half a brick, only within one brick of an exposed face; D7: every brick is
+jittered per instance, size +-1.5 mm a axis, turned +-0.5 degree, its exposed face +-0.5 mm proud or recessed, sx_bj its
+random id, its corners chipped up to 0.5 mm by a 0.02 m noise) + SLAB (a dense
 block with the exact distance rounding on its edges, the two-part section, the lip) -> DAMAGE (chips on the nosing
 edges; the plaster fall is an OBJECT the stairs part hands in: the Fall Cutter input takes damage.build_fall_cutter's shell,
 cut by its own EXACT difference after the chips, its pockets typed 6 by proximity) -> LAYERS (sx_depth by proximity, sx_brick
@@ -95,6 +97,16 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     # ---- BRICK CORE: instances of ONE subdivided brick on a staggered lattice, only within one brick of an exposed face
     F_BRICK = frame(g, "3 BRICK CORE  (one subdivided brick, staggered courses, shell band only)", (-600, -900), (0.7, 0.45, 0.2))
     brick = N(g, "GeometryNodeMeshCube", (-2200, -1400)); brick.inputs["Size"].default_value = (1.0, 1.0, 1.0); brick.inputs["Vertices X"].default_value = 8; brick.inputs["Vertices Y"].default_value = 4; brick.inputs["Vertices Z"].default_value = 4
+    # D7 corner wear (the owner: the bricks are too perfect): sx_corner on the brick's vertices = -sign(p) x (2|x|)^2 (2|y|)^2 (2|z|)^2 on the
+    # unit cube, i.e. a unit vector toward the brick's centre times a weight that is 1 at the 8 corners, 0 at every face centre and
+    # falls along the edges; after the realize a 0.02 m noise moves each corner vertex INWARD (a chip, never a protrusion) by up to 0.5 mm
+    bp = N(g, "ShaderNodeSeparateXYZ", (-2200, -1750)); L(g, N(g, "GeometryNodeInputPosition", (-2350, -1750)).outputs["Position"], bp.inputs[0])
+    def sq(o, loc): return math(g, "POWER", math(g, "MULTIPLY", math(g, "ABSOLUTE", o, loc=(loc[0] - 300, loc[1])), 2.0, loc=(loc[0] - 150, loc[1])), 2.0, loc=loc)
+    tx, ty, tz = sq(bp.outputs[0], (-1900, -1600)), sq(bp.outputs[1], (-1900, -1700)), sq(bp.outputs[2], (-1900, -1800))
+    cw = math(g, "MULTIPLY", math(g, "MULTIPLY", tx, ty, loc=(-1750, -1650)), tz, loc=(-1600, -1650))
+    def negsign(o, loc): return math(g, "MULTIPLY", math(g, "SIGN", o, loc=(loc[0] - 150, loc[1])), -1.0, loc=loc)
+    cvec = xyz(g, math(g, "MULTIPLY", negsign(bp.outputs[0], (-1450, -1500)), cw, loc=(-1300, -1550)), math(g, "MULTIPLY", negsign(bp.outputs[1], (-1450, -1600)), cw, loc=(-1300, -1650)), math(g, "MULTIPLY", negsign(bp.outputs[2], (-1450, -1700)), cw, loc=(-1300, -1750)), (-1150, -1600))
+    bcw = N(g, "GeometryNodeStoreNamedAttribute", (-1000, -1600), F_BRICK, data_type="FLOAT_VECTOR", domain="POINT"); bcw.inputs["Name"].default_value = "sx_corner"; L(g, brick.outputs["Mesh"], bcw.inputs["Geometry"]); L(g, cvec, bcw.inputs["Value"])
     course = math(g, "ADD", G["Brick H"], G["Mortar"], loc=(-1500, -1000), frame=F_BRICK)
     nx = math(g, "MAXIMUM", math(g, "FLOOR", math(g, "DIVIDE", width, math(g, "ADD", G["Brick L"], G["Mortar"], loc=(-1500, -1100), frame=F_BRICK), loc=(-1400, -1100), frame=F_BRICK), loc=(-1300, -1100), frame=F_BRICK), 1, loc=(-1200, -1100), frame=F_BRICK)
     ny = math(g, "MAXIMUM", math(g, "FLOOR", math(g, "DIVIDE", math(g, "ADD", depth, G["Inset"], loc=(-1500, -1200), frame=F_BRICK), math(g, "ADD", G["Brick W"], G["Mortar"], loc=(-1400, -1200), frame=F_BRICK), loc=(-1300, -1200), frame=F_BRICK), loc=(-1200, -1200), frame=F_BRICK), 1, loc=(-1100, -1200), frame=F_BRICK)
@@ -102,6 +114,21 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     count = math(g, "MULTIPLY", math(g, "MULTIPLY", nx, ny, loc=(-1000, -1150), frame=F_BRICK), nz, loc=(-900, -1150), frame=F_BRICK)
     lat = N(g, "GeometryNodeMeshLine", (-800, -1000), F_BRICK, mode="OFFSET"); L(g, count, lat.inputs["Count"])
     i = N(g, "GeometryNodeInputIndex", (-1000, -1400), F_BRICK).outputs[0]
+    # D7 per brick jitter (the owner: the bricks are too perfect, variations wanted). One random value per point, keyed by the point's index
+    # and STORED before the keep/delete below (a delete renumbers the index; a stored value stays with its brick): sx_bjv = the size jitter,
+    # +-1.5 mm per axis; sx_bj = the brick's random id 0..1, which also sets its exposed face +-0.5 mm proud or recessed
+    # the ID carries the step index: the repeat zone rebuilds this frame per step with the same lattice indices, so the index alone
+    # would give every step's bricks the same jitter (135 distinct ids over 296 bricks)
+    bid = math(g, "ADD", i, math(g, "MULTIPLY", k, 100000.0, loc=(-1150, -2350), frame=F_BRICK), loc=(-1050, -2350), frame=F_BRICK)
+    rv = N(g, "FunctionNodeRandomValue", (-1000, -2400), F_BRICK, data_type="FLOAT_VECTOR"); L(g, bid, rv.inputs["ID"]); rv.inputs["Seed"].default_value = 71
+    rv.inputs["Min"].default_value = (-0.0015, -0.0015, -0.0015); rv.inputs["Max"].default_value = (0.0015, 0.0015, 0.0015)
+    sv = N(g, "GeometryNodeStoreNamedAttribute", (-800, -2300), F_BRICK, data_type="FLOAT_VECTOR", domain="POINT"); sv.inputs["Name"].default_value = "sx_bjv"; L(g, lat.outputs["Mesh"], sv.inputs["Geometry"]); L(g, next(o for o in rv.outputs if o.type == "VECTOR"), sv.inputs["Value"])
+    rj = N(g, "FunctionNodeRandomValue", (-1000, -2550), F_BRICK, data_type="FLOAT"); L(g, bid, rj.inputs["ID"]); rj.inputs["Seed"].default_value = 73
+    next(x for x in rj.inputs if x.name == "Min" and x.type == "VALUE").default_value = 0.0; next(x for x in rj.inputs if x.name == "Max" and x.type == "VALUE").default_value = 1.0
+    sj = N(g, "GeometryNodeStoreNamedAttribute", (-600, -2300), F_BRICK, data_type="FLOAT", domain="POINT"); sj.inputs["Name"].default_value = "sx_bj"; L(g, sv.outputs["Geometry"], sj.inputs["Geometry"]); L(g, next(o for o in rj.outputs if o.type == "VALUE"), sj.inputs["Value"])
+    bjv = N(g, "GeometryNodeInputNamedAttribute", (-400, -2400), F_BRICK, data_type="FLOAT_VECTOR"); bjv.inputs["Name"].default_value = "sx_bjv"
+    bjxyz = N(g, "ShaderNodeSeparateXYZ", (-250, -2400), F_BRICK); L(g, bjv.outputs["Attribute"], bjxyz.inputs[0])
+    bjd = N(g, "GeometryNodeInputNamedAttribute", (-400, -2550), F_BRICK, data_type="FLOAT"); bjd.inputs["Name"].default_value = "sx_bj"
     ix = math(g, "MODULO", i, nx, loc=(-850, -1300), frame=F_BRICK)
     iy = math(g, "MODULO", math(g, "FLOOR", math(g, "DIVIDE", i, nx, loc=(-1000, -1450), frame=F_BRICK), loc=(-900, -1450), frame=F_BRICK), ny, loc=(-800, -1450), frame=F_BRICK)
     iz = math(g, "FLOOR", math(g, "DIVIDE", i, math(g, "MULTIPLY", nx, ny, loc=(-1000, -1600), frame=F_BRICK), loc=(-900, -1600), frame=F_BRICK), loc=(-800, -1600), frame=F_BRICK)
@@ -125,12 +152,31 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     halflen = math(g, "SUBTRACT", math(g, "MULTIPLY", G["Brick L"], 0.5, loc=(-500, -1700), frame=F_BRICK), math(g, "MULTIPLY", first_odd, math(g, "MULTIPLY", G["Brick L"], 0.25, loc=(-600, -1750), frame=F_BRICK), loc=(-450, -1750), frame=F_BRICK), loc=(-350, -1700), frame=F_BRICK)   # the half brick's half length
     by = math(g, "ADD", math(g, "ADD", math(g, "ADD", y0, G["Inset"], loc=(-800, -1400), frame=F_BRICK), recess, loc=(-700, -1400), frame=F_BRICK), math(g, "MULTIPLY", math(g, "ADD", iy, 0.5, loc=(-600, -1400), frame=F_BRICK), math(g, "ADD", G["Brick W"], G["Mortar"], loc=(-500, -1400), frame=F_BRICK), loc=(-400, -1400), frame=F_BRICK), loc=(-300, -1400), frame=F_BRICK)
     bz = math(g, "MULTIPLY", math(g, "ADD", iz, 0.5, loc=(-600, -1500), frame=F_BRICK), course, loc=(-450, -1500), frame=F_BRICK)
-    pts = N(g, "GeometryNodeSetPosition", (-200, -1000), F_BRICK); L(g, lat.outputs["Mesh"], pts.inputs["Geometry"]); L(g, xyz(g, bx, by, bz, (-300, -1200), F_BRICK), pts.inputs["Position"])
+    pts = N(g, "GeometryNodeSetPosition", (-200, -1000), F_BRICK); L(g, sj.outputs["Geometry"], pts.inputs["Geometry"]); L(g, xyz(g, bx, by, bz, (-300, -1200), F_BRICK), pts.inputs["Position"])
     dl = N(g, "GeometryNodeDeleteGeometry", (0, -1000), F_BRICK, domain="POINT"); L(g, pts.outputs["Geometry"], dl.inputs["Geometry"]); L(g, math(g, "LESS_THAN", keep2.outputs[0], 0.5, loc=(-100, -1100), frame=F_BRICK), dl.inputs["Selection"])
-    pts2 = N(g, "GeometryNodeStoreNamedAttribute", (200, -1000), F_BRICK, data_type="FLOAT", domain="POINT"); pts2.inputs["Name"].default_value = "sx_layer"; L(g, dl.outputs["Geometry"], pts2.inputs["Geometry"]); L(g, val(g, 0.5, (100, -1150), F_BRICK), pts2.inputs["Value"])   # 0.5 = the brick band
-    ins = N(g, "GeometryNodeInstanceOnPoints", (400, -1000), F_BRICK); L(g, pts2.outputs["Geometry"], ins.inputs["Points"]); L(g, brick.outputs["Mesh"], ins.inputs["Instance"]); L(g, xyz(g, math(g, "ADD", halflen, halflen, loc=(250, -1250), frame=F_BRICK), G["Brick W"], G["Brick H"], (300, -1200), F_BRICK), ins.inputs["Scale"])
+    # D7: the brick's exposed (X negative) face stays at left + recess whatever its size jitter (the bricklayer sets the face; the far end and
+    # the other two axes take the size change, so the mortar joints vary +-0.75 mm) and sits (sx_bj - 0.5) mm proud or recessed; the
+    # exposed face is 18.5..19.5 mm behind the skin, under the chiselled pocket floor's 19.7 mm (damage.CHISEL_FLOOR), so it always shows
+    ptsj = N(g, "GeometryNodeSetPosition", (100, -1100), F_BRICK); L(g, dl.outputs["Geometry"], ptsj.inputs["Geometry"])
+    fjit = math(g, "ADD", math(g, "MULTIPLY", bjxyz.outputs[0], 0.5, loc=(-100, -2400), frame=F_BRICK), math(g, "MULTIPLY", math(g, "SUBTRACT", bjd.outputs["Attribute"], 0.5, loc=(-100, -2550), frame=F_BRICK), 0.001, loc=(50, -2550), frame=F_BRICK), loc=(200, -2475), frame=F_BRICK)
+    L(g, xyz(g, fjit, 0.0, 0.0, (350, -2450), F_BRICK), ptsj.inputs["Offset"])
+    pts2 = N(g, "GeometryNodeStoreNamedAttribute", (200, -1000), F_BRICK, data_type="FLOAT", domain="POINT"); pts2.inputs["Name"].default_value = "sx_layer"; L(g, ptsj.outputs["Geometry"], pts2.inputs["Geometry"]); L(g, val(g, 0.5, (100, -1150), F_BRICK), pts2.inputs["Value"])   # 0.5 = the brick band
+    ins = N(g, "GeometryNodeInstanceOnPoints", (400, -1000), F_BRICK); L(g, pts2.outputs["Geometry"], ins.inputs["Points"]); L(g, bcw.outputs["Geometry"], ins.inputs["Instance"])
+    # D7: the size takes the +-1.5 mm jitter per axis; the brick turns +-0.5 degree (0.0087266 rad) about its own z, random per point
+    sadd = N(g, "ShaderNodeVectorMath", (400, -1250), F_BRICK, operation="ADD"); L(g, xyz(g, math(g, "ADD", halflen, halflen, loc=(250, -1250), frame=F_BRICK), G["Brick W"], G["Brick H"], (300, -1200), F_BRICK), sadd.inputs[0]); L(g, bjv.outputs["Attribute"], sadd.inputs[1])
+    L(g, sadd.outputs["Vector"], ins.inputs["Scale"])
+    rr = N(g, "FunctionNodeRandomValue", (100, -2700), F_BRICK, data_type="FLOAT"); L(g, bid, rr.inputs["ID"]); rr.inputs["Seed"].default_value = 72
+    next(x for x in rr.inputs if x.name == "Min" and x.type == "VALUE").default_value = -0.0087266; next(x for x in rr.inputs if x.name == "Max" and x.type == "VALUE").default_value = 0.0087266
+    reul = N(g, "ShaderNodeCombineXYZ", (250, -2700), F_BRICK); L(g, next(o for o in rr.outputs if o.type == "VALUE"), reul.inputs[2])
+    rrot = N(g, "FunctionNodeEulerToRotation", (400, -2700), F_BRICK); L(g, reul.outputs[0], rrot.inputs[0]); L(g, rrot.outputs[0], ins.inputs["Rotation"])
     real = N(g, "GeometryNodeRealizeInstances", (600, -1000), F_BRICK); L(g, ins.outputs["Instances"], real.inputs["Geometry"])
-    core = N(g, "GeometryNodeStoreNamedAttribute", (800, -1000), F_BRICK, data_type="FLOAT", domain="POINT"); core.inputs["Name"].default_value = "sx_part"; L(g, real.outputs["Geometry"], core.inputs["Geometry"]); L(g, val(g, 2.0, (700, -1150), F_BRICK), core.inputs["Value"])
+    # D7 corner wear, per brick different (the noise reads the realized position): Offset = sx_corner x noise colour x 0.5 mm, a chip toward the centre
+    cattr = N(g, "GeometryNodeInputNamedAttribute", (600, -1400), F_BRICK, data_type="FLOAT_VECTOR"); cattr.inputs["Name"].default_value = "sx_corner"
+    wn = N(g, "ShaderNodeTexNoise", (600, -1600), F_BRICK); wn.inputs["Scale"].default_value = 50.0; wn.inputs["Detail"].default_value = 2.0; L(g, N(g, "GeometryNodeInputPosition", (450, -1600), F_BRICK).outputs["Position"], wn.inputs["Vector"])   # 50 per metre = 0.02 m
+    wm = N(g, "ShaderNodeVectorMath", (800, -1500), F_BRICK, operation="MULTIPLY"); L(g, cattr.outputs["Attribute"], wm.inputs[0]); L(g, wn.outputs["Color"], wm.inputs[1])
+    ws = N(g, "ShaderNodeVectorMath", (950, -1500), F_BRICK, operation="SCALE"); L(g, wm.outputs["Vector"], ws.inputs[0]); ws.inputs["Scale"].default_value = 0.0005
+    wear = N(g, "GeometryNodeSetPosition", (1100, -1000), F_BRICK); L(g, real.outputs["Geometry"], wear.inputs["Geometry"]); L(g, ws.outputs["Vector"], wear.inputs["Offset"])
+    core = N(g, "GeometryNodeStoreNamedAttribute", (800, -1000), F_BRICK, data_type="FLOAT", domain="POINT"); core.inputs["Name"].default_value = "sx_part"; L(g, wear.outputs["Geometry"], core.inputs["Geometry"]); L(g, val(g, 2.0, (700, -1150), F_BRICK), core.inputs["Value"])
     # ---- SLAB: one dense block with the exact distance rounding (q = clamp(pos, +-(half - r)); new = q + normalize(pos - q) * r)
     F_SLAB = frame(g, "4 SLAB  (dense block, exact distance rounding, the two-part section, the lip)", (-600, -2400), (0.2, 0.6, 0.3))
     slab_w = math(g, "ADD", width, G["Lip"], loc=(-1500, -2300), frame=F_SLAB)

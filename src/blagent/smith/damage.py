@@ -6,17 +6,26 @@ sx_part skin (0) as POINT attributes (EXACT carries neither off the cutter, so t
 slot is placed anywhere: the layout is the field's and the seed decides it (D4's gates read it; D5: the stairs part builds the
 cutter at a seed from the item id and sets it on the graph's Fall Cutter input, whose own EXACT boolean cuts it). The cutter is
 always selected on the flight BEFORE any fall cut; everything is read from the evaluated mesh before to_mesh_clear; every sx_
-attribute on it is POINT domain (C1, C2, C4)."""
+attribute on it is POINT domain (C1, C2, C4). D7 (the owner's verdict on D5: the cut depth must be chiselled, not marble):
+after Solidify the cutter's faces are subdivided once and its floor and walls displaced in depth by warped noise (chisel()),
+the outer copy staying put; the chisel gate reads every pocket's floor depth std."""
 import json
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 FALL = 6.0            # sx_dtype of a plaster fall pocket (stairs_graph's DAMAGE/LAYERS frames: 1 chip, 2 spall, 3 abrasion, 4 crack, 5 stone, 6 fall)
 SKIN = 0.0            # sx_part of the plaster skin (1 slab, 2 bricks)
 W_NOSE, W_LOW, W_FLANK = 0.65, 0.45, 0.03   # exposure weights (D4b tuning round 1 from D4's 0.85 / 0.55 / 0.03 with the 20 x 10 cm nosing footprint, see PITFALLS)
 THRESH, MIN_FACES, SPACING = 0.66, 12, 3    # the cutter's selection threshold (D4: 0.62 -> 0.66), island minimum (faces) and merge spacing (faces)
 MIN_AREA = 0.003      # a cutter island's outer footprint under this (a 6 cm disc, the size gate's floor) is not a patch
+CHISEL_OCTAVES = ((0.06, 0.35), (0.03, 0.4), (0.015, 0.25))   # D7: the chisel's noise, 3 cm principal scale (finer than the selection field's 5 cm)
+CHISEL_WALL = 0.003   # D7: the pocket walls' tangential displacement (along the wall's own normal), 3 mm at most
+CHISEL_FLOOR = (-0.0013, 0.004)   # D7: the floor's displacement along the skin normal, shallower .. deeper; never above 19.7 mm behind the skin so the bricks (19 mm +- the jitter, 18.5..19.5) stay proud (brick gate)
+CHISEL_FADE, CHISEL_CLIP = 0.005, 1.0   # the wall displacement fades to 0 over the first 5 mm below the skin (the rim stays clean); the walls' noise is clipped at CLIP sigma per pocket
+CHISEL_TARGET = 0.75   # the floor: each pocket's floor FACES' depth std is designed at TARGET x half the CHISEL_FLOOR range (2.0 mm), whatever the field does there (chisel()'s bisection)
+CHISEL_MIN_STD = 0.0015   # D7 gate: every pocket's floor depth std (the cut is chiselled, not a plane)
 PHOTO = dict(camera=dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35),        # the flight the gates are proved on (test_stairs' spec)
              room=dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling='none'),
              items=[dict(id='stairs', kind='stairs', first_step_box=[482, 756, 612, 806], steps=11, on='floor')])
@@ -41,11 +50,12 @@ def exposure(y, z, step_index, n_steps, rise, nosing_ys, open_flank):
     return W_NOSE * e_nose + W_LOW * e_low + W_FLANK * e_flank
 
 
-def warped_noise(p, seed):
+def warped_noise(p, seed, octaves=((0.30, 0.5), (0.12, 0.3), (0.05, 0.2))):
     """fBm value noise at 0.30 / 0.12 / 0.05 m with a 0.20 m domain warp of 0.08 m; p: (N, 3) metres. Returns (N, 3), one value
     per axis per point (standard-normal lattices, trilinear, smoothstep). The lattices are sized by the points' bounds (the
     plan's 4 m cube cannot reach y 6), so one call must carry every point that has to agree: build_fall_cutter passes the
-    face centres and the candidate faces' vertices together."""
+    face centres and the candidate faces' vertices together. `octaves` ((scale m, weight) ...) overrides the three scales
+    (D7's chisel uses a 3 cm field; the selection keeps the default, a D4 knob)."""
     p = np.asarray(p, float); rng = np.random.default_rng(seed)
     def lattice(q, scale):                                    # a standard-normal value per cell the points touch, 3 axes
         lo = np.floor(q.min(0) / scale).astype(int) - 1; hi = np.floor(q.max(0) / scale).astype(int) + 1
@@ -62,7 +72,7 @@ def warped_noise(p, seed):
     g, lo = lattice(p, 0.20)                                  # the warp: three independent 0.20 m fields, one per axis
     q = p + 0.08 * smooth(p, 0.20, g, lo)                     # every octave is evaluated at the warped points
     out = np.zeros_like(p)
-    for scale, w in ((0.30, 0.5), (0.12, 0.3), (0.05, 0.2)):
+    for scale, w in octaves:
         g, lo = lattice(q, scale); out += w * smooth(q, scale, g, lo)
     return out
 
@@ -184,6 +194,122 @@ def _exposed(dg, centres, normals, reach=0.03):
     return out
 
 
+def _bm_islands(bm):
+    """connected components of a bmesh's faces through shared edges: a label per face in first-seen order (the shells are
+    manifold, so this is islands()' grouping; only the LABEL ORDER differs, which is why chisel_depth() re-reads the final
+    mesh with islands())."""
+    lab = np.full(len(bm.faces), -1, int); k = 0
+    for f0 in bm.faces:
+        if lab[f0.index] >= 0: continue
+        lab[f0.index] = k; stack = [f0]
+        while stack:
+            f = stack.pop()
+            for e in f.edges:
+                for g in e.link_faces:
+                    if lab[g.index] < 0: lab[g.index] = k; stack.append(g)
+        k += 1
+    return lab
+
+
+def chisel_depth(me, cls, skin):
+    """per island (islands()' order, the order _patches uses): the depth of the pocket's floor faces behind the skin they
+    were cut from (the signed distance to the nearest skin face, which is a plane for a flat patch): n, mean, std, min, max.
+    cls: the face classes chisel() found (0 outer, 1 floor, 2 wall); skin: (verts, polys, normals)."""
+    bvh = BVHTree.FromPolygons(skin[0], skin[1]); lab = islands(me)
+    F = len(me.polygons); fc = _fg(me.polygons, 'center', F, 3)
+    res = []
+    for i in range(int(lab.max()) + 1):
+        m = np.nonzero((lab == i) & (cls == 1))[0]
+        d = []
+        for c in fc[m]:
+            loc, _, idx, _ = bvh.find_nearest(Vector(c)); d.append(-(Vector(c) - loc).dot(Vector(skin[2][idx])))
+        d = np.array(d) if d else np.zeros(1)
+        res.append(dict(n=int(len(m)), mean=float(d.mean()), std=float(d.std()), min=float(d.min()), max=float(d.max())))
+    return res
+
+
+def chisel(me, skin, seed, depth, cover, wall=CHISEL_WALL, floor=CHISEL_FLOOR, fade=CHISEL_FADE, clip=CHISEL_CLIP, target=CHISEL_TARGET, octaves=CHISEL_OCTAVES):
+    """D7, the owner's verdict on D5 (the pocket walls read as marble: a cut plane): the cutter's faces are subdivided once
+    (every edge, grid fill) and its vertices displaced in DEPTH so no cut face is a clean plane, position based so the shell
+    stays closed (the vertices are shared: a wall's inner edge IS the floor's border). `me` is the solidified cutter (closed
+    shells), `skin` the faces it was made from ((verts, polys, normals), before Solidify). Classes against the skin face
+    each face came from: the OUTER copy (the skin, +cover outside) does not move, so the rim's outline stays the clean
+    plane the owner allowed; the FLOOR (the inner copy, -depth inside) moves along the skin normal over floor[0] ..
+    floor[1] (shallower .. deeper: never above 19.7 mm behind the skin, or the bricks at 19 mm +- their jitter would hide
+    and the brick gate fail); the WALLS (the rims) move along their own normal, in the skin's tangent plane, +-wall, fading
+    from 0 at the skin to full `fade` below it. A vertex shared by a wall and the floor takes both. The offsets are warped_noise
+    at 3 cm (the same seed, one call for every vertex), about each pocket's mean and clipped at +-1 PER POCKET: the walls at
+    `clip` sigma of the pocket's wall vertices; the floor's vertex noise is scaled (a bisection) so that the pocket's FLOOR
+    FACES' clipped means have the std `target` x half the range, the very number the chisel gate reads, so every pocket gets
+    the designed depth spread whatever the field's correlation there (normalised on the vertex std alone, the face centres
+    came out at 1.40..2.61 mm over seeds 1 and 3 and the 7 step flight, under the 1.5 gate).
+    Where the field is flat the clipping terraces the floor at the two extremes (chisel bites). Writes the mesh in place;
+    returns dict(pockets=chisel_depth(), moved=vertices moved, edges=the edges per face count after [loose, boundary,
+    manifold, 3 faces, 4+], nonmanifold_before); raises when the shell opened (a loose or boundary edge) or the subdivide
+    made non-manifold edges where there were none (edges on 3+ faces that the selection left, two shells touching along an
+    edge, are reported, not an error: the EXACT boolean took them before D7)."""
+    bm = bmesh.new(); bm.from_mesh(me)
+    def edge_counts():
+        c = np.zeros(5, int)
+        for e in bm.edges: c[min(len(e.link_faces), 4)] += 1
+        return c                                                  # [loose, boundary, manifold, 3 faces, 4+ faces]
+    before = edge_counts()
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
+    bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.normal_update()
+    bvh = BVHTree.FromPolygons(skin[0], skin[1])
+    V = [v.co.copy() for v in bm.verts]; N = len(V)
+    near = [bvh.find_nearest(p) for p in V]; nq = [Vector(skin[2][r[2]]) for r in near]
+    h = np.array([(p - r[0]).dot(n) for p, r, n in zip(V, near, nq)])          # signed distance to the skin: + cover outside, - inside
+    cls = np.zeros(len(bm.faces), int)                                          # 0 outer, 1 floor, 2 wall
+    for f in bm.faces:
+        d = f.normal.dot(Vector(skin[2][bvh.find_nearest(f.calc_center_median())[2]]))
+        cls[f.index] = 0 if d > 0.75 else (1 if d < -0.75 else 2)
+    lab = _bm_islands(bm)
+    Fl, Wl = np.zeros(N, bool), np.zeros(N, bool); vlab = np.full(N, -1, int); wdir = [Vector((0.0, 0.0, 0.0)) for _ in bm.verts]
+    for f in bm.faces:
+        for v in f.verts:
+            vlab[v.index] = lab[f.index]
+            if cls[f.index] == 1: Fl[v.index] = True
+            elif cls[f.index] == 2: Wl[v.index] = True; wdir[v.index] += f.normal
+    nz = warped_noise(np.array([tuple(p) for p in V]), seed, octaves=octaves)
+    cf, cw = nz[:, 0], nz[:, 1]
+    uf, uw = np.zeros(N), np.zeros(N)
+    f_fl = np.concatenate([np.full(len(f.verts), f.index) for f in bm.faces if cls[f.index] == 1])      # the floor faces' loops: face, vertex
+    f_v = np.concatenate([[v.index for v in f.verts] for f in bm.faces if cls[f.index] == 1])
+    for k in range(int(lab.max()) + 1):
+        mk = vlab == k
+        mw = Wl & mk; sd = cw[mw].std() if mw.any() else 0.0                  # the walls: +-wall about the pocket's mean, clipped at `clip` sigma of its wall vertices
+        if sd > 1e-9: uw[mw] = np.clip((cw[mw] - cw[mw].mean()) / (clip * sd), -1.0, 1.0)
+        m = lab[f_fl] == k
+        if m.any():                                                          # the floor: the vertex noise about the pocket's mean, scaled so the FLOOR FACES' clipped means have std target
+            mf = Fl & mk; base = cf[mf].mean()
+            lf, lv = f_fl[m], f_v[m]; lf, nf = np.unique(lf, return_inverse=True)[1], int(len(np.unique(f_fl[m])))
+            cnt = np.bincount(lf, minlength=nf)
+            def face_std(s): return (np.bincount(lf, weights=np.clip((cf[lv] - base) / s, -1.0, 1.0), minlength=nf) / cnt).std()
+            a, b = 1e-4, 1e3                                                 # face_std falls with the scale: all vertices clipped at a, nothing clipped at b
+            if face_std(a) <= target: s = a
+            else:
+                for _ in range(40):
+                    s = np.sqrt(a * b)
+                    if face_std(s) > target: a = s
+                    else: b = s
+            uf[mf] = np.clip((cf[mf] - base) / s, -1.0, 1.0)
+    t = np.clip((-h - cover) / fade, 0.0, 1.0)                                  # the wall's fade: 0 at the rim, 1 from `fade` below the skin
+    lo, hi = floor; mid, half = (lo + hi) / 2, (hi - lo) / 2; moved = 0
+    for v in bm.verts:
+        i = v.index; d = Vector((0.0, 0.0, 0.0))
+        if Fl[i]: d -= nq[i] * (mid + half * uf[i])
+        if Wl[i]:
+            wd = wdir[i] - wdir[i].dot(nq[i]) * nq[i]
+            if wd.length > 1e-9: d += wd.normalized() * (wall * t[i] * uw[i])
+        if d.length > 1e-9: v.co += d; moved += 1
+    after = edge_counts()
+    if after[0] or after[1]: raise RuntimeError(f'chisel: the cutter shell opened: edges per face count before {before.tolist()} after {after.tolist()} (loose, boundary, manifold, 3 faces, 4+ faces)')
+    if (before[3:] == 0).all() and after[3:].any(): raise RuntimeError(f'chisel: the subdivide made non-manifold edges: before {before.tolist()} after {after.tolist()}')
+    bm.to_mesh(me); bm.free(); me.update()
+    return dict(pockets=chisel_depth(me, cls, skin), moved=int(moved), edges=after.tolist(), nonmanifold_before=int(before[3:].sum()))
+
+
 def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=THRESH, min_faces=MIN_FACES, spacing=SPACING, min_area=MIN_AREA) -> bpy.types.Object:
     """the plaster fall cutter for a stairs part object. (1) the stair is evaluated as it is and its mesh read; (2) intact
     skin faces: sx_part reads 0 on every vertex (1 slab, 2 bricks) and sx_dtype 0 (stones, chip/spall/crack floors and the
@@ -257,6 +383,7 @@ def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=THRESH, 
     # (6) the cutter: only the selected faces survive, borders jittered, then one Solidify: +cover outside to -depth inside
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not sel[f.index]], context='FACES')
     for v, dj in moves: v.co += dj
+    bm.normal_update(); bm.verts.index_update(); skin = ([tuple(v.co) for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], [tuple(f.normal) for f in bm.faces])   # the chisel's reference (6c)
     me2 = bpy.data.meshes.new(name); bm.to_mesh(me2); bm.free()
     ob = _tag(bpy.data.objects.new(name, _tag(me2))); stair_obj.users_collection[0].objects.link(ob); ob.matrix_world = stair_obj.matrix_world.copy()
     ob['smith_item'] = stair_obj.get('smith_item', stair_obj.name); ob['smith_seed'] = int(seed)
@@ -275,6 +402,13 @@ def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=THRESH, 
         bm = bmesh.new(); bm.from_mesh(me3); bm.faces.ensure_lookup_table(); drop = set(np.nonzero(~keep)[0].tolist())
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if lab[f.index] in drop], context='FACES')
         bm.to_mesh(me3); bm.free()
+    # (6c) D7, the owner's verdict on D5 (the pocket walls read as marble): the chisel. Every face is subdivided once and the
+    # vertices move in depth by warped noise at 3 cm (the same seed): the floor -1.3 .. +4 mm along the skin normal, the walls
+    # +-3 mm in the skin's tangent plane (fading to 0 at the rim, which stays clean), the outer copy not at all. The shell
+    # stays closed (chisel() raises on a loose or boundary edge). The floor faces' depth per pocket is kept on the
+    # object for fall_stats (chisel_std gate); the outer copy does not move, so the layout gates read the same patch set (the
+    # D4 'outer' area also counts rim faces that face -y, so the areas move by a few percent, see PITFALLS 'D7:')
+    ch = chisel(me3, skin, seed, depth, cover); ob['chisel'] = ch['pockets']; ob['chisel_moved'] = ch['moved']; ob['chisel_edges'] = ch['edges']
     # (7) the type rides on the cutter: a boolean hands sx_dtype FALL and sx_part skin to the pocket floors. The shell carries
     # copies of every stair attribute (the bmesh came from the evaluated mesh), so they are overwritten or stripped, not added
     # (attributes.new on an existing name makes a .001 twin and the boolean would still read the old one)
@@ -447,7 +581,8 @@ def fall_stats(seed, reset=False, spec=None):
     a nosing corner (nosing y, the top of its riser) or on the lower third of the flight (exposure's inputs: step count,
     rise, tread, first nosing y, the panel rule for a point's step). brick_share: of 40 random points on the flank
     patches' flank faces, the share whose ray from outside toward the flight first hits a brick face of the
-    boolean-evaluated stair (fall_pockets' duplicate, EXACT)."""
+    boolean-evaluated stair (fall_pockets' duplicate, EXACT). chisel: per pocket (the same order as areas), the std of
+    its floor faces' depth behind the skin (D7, build_fall_cutter step 6c); chisel_std: the minimum over the pockets."""
     key = _key(seed, spec)
     if key in _STATS: return _STATS[key]
     stair, cutter, p, allp = _layout(seed, reset=reset, spec=spec)
@@ -462,10 +597,13 @@ def fall_stats(seed, reset=False, spec=None):
     pts = _sample(cutter.data, np.concatenate([r['faces'] for r in rows]), 40, seed)
     s = np.sign(float(p['left_x_bottom']) - float(p['right_x']))
     brick_share = _brick_share(fall_pockets(stair, cutter, 'EXACT')['dup'], pts, Vector((-float(s), 0.0, 0.0)))
+    chisel = [c['std'] for c in cutter.get('chisel', [])]            # D7: per pocket, the floor faces' depth std (6c; islands() order = allp's)
+    if len(chisel) != len(allp): raise RuntimeError(f'fall_stats: {len(chisel)} chisel rows for {len(allp)} patches')
     _STATS[key] = dict(centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in cen],
                        areas=[round(float(a), 5) for a in areas], cv=round(float(areas.std() / areas.mean()), 4), near_exposure=round(near_exposure, 4),
                        brick_share=round(brick_share, 4), flank_count=len(rows), riser_count=len(allp) - len(rows),
-                       flank_centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in (r['centre'] for r in rows)])
+                       flank_centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in (r['centre'] for r in rows)],
+                       chisel=[round(float(x), 5) for x in chisel], chisel_std=round(float(min(chisel)), 5) if chisel else None)
     return _STATS[key]
 
 
@@ -492,8 +630,9 @@ def gates(stats):
     2 patches on the flank; spread is the size ratio, largest / smallest patch area (D6b, the orchestrator's ruling: the
     CV of the areas depends on how many patches there are, so it was the wrong statistic for a short flight; the CV is
     reported in the stats as cv, not gated); the lattice rule reads flank_centroids (centroids when absent); exposure
-    and brick read near_exposure and brick_share. A rule whose number the dict does not carry is not judged (the lattice
-    fixture carries centroids and areas only)."""
+    and brick read near_exposure and brick_share; chisel reads chisel_std (D7: every pocket's floor depth std, the
+    minimum over the pockets, CHISEL_MIN_STD or more). A rule whose number the dict does not carry is not judged (the
+    lattice fixture carries centroids and areas only)."""
     g = []
     cen = np.asarray(stats.get('centroids') or [], float).reshape(-1, 2); areas = np.asarray(stats.get('areas') or [], float)
     n_flank = int(stats.get('flank_count', len(cen))); n_riser = int(stats.get('riser_count', 0)); n = n_flank + n_riser
@@ -508,4 +647,6 @@ def gates(stats):
         g.append(f'exposure: near_exposure {stats["near_exposure"]:.2f} of the patch area near a nosing or on the lower third, want 0.7 or more')
     if stats.get('brick_share') is not None and stats['brick_share'] < 0.8:
         g.append(f'brick: brick_share {stats["brick_share"]:.2f} of the pocket floor samples show brick, want 0.8 or more')
+    if stats.get('chisel_std') is not None and stats['chisel_std'] < CHISEL_MIN_STD:
+        g.append(f'chisel: chisel_std {stats["chisel_std"] * 1000:.2f} mm, the smallest pocket floor depth std, want {CHISEL_MIN_STD * 1000:.1f} mm or more (a clean cut plane)')
     return g
