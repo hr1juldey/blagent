@@ -12,7 +12,7 @@ from mathutils import Vector
 
 FALL = 6.0            # sx_dtype of a plaster fall pocket (stairs_graph's DAMAGE/LAYERS frames: 1 chip, 2 spall, 3 abrasion, 4 crack, 5 stone, 6 fall)
 SKIN = 0.0            # sx_part of the plaster skin (1 slab, 2 bricks)
-W_NOSE, W_LOW, W_FLANK = 0.85, 0.55, 0.03   # exposure weights (D4 tuning in 4 rounds from the plan's 0.45 / 0.35 / 0.20, see PITFALLS)
+W_NOSE, W_LOW, W_FLANK = 0.65, 0.45, 0.03   # exposure weights (D4b tuning round 1 from D4's 0.85 / 0.55 / 0.03 with the 20 x 10 cm nosing footprint, see PITFALLS)
 THRESH, MIN_FACES, SPACING = 0.66, 12, 3    # the cutter's selection threshold (D4: 0.62 -> 0.66), island minimum (faces) and merge spacing (faces)
 MIN_AREA = 0.003      # a cutter island's outer footprint under this (a 6 cm disc, the size gate's floor) is not a patch
 PHOTO = dict(camera=dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35),        # the flight the gates are proved on (test_stairs' spec)
@@ -29,10 +29,11 @@ def _tag(id_):
 
 def exposure(y, z, step_index, n_steps, rise, nosing_ys, open_flank):
     """how exposed a skin point is, 0..1, in the stair's frame (y along the flight from the first nosing, z up): nosing
-    proximity (9 cm in y) x riser height (5 cm under the step's top), the lower-step weight, the open flank, weighted
-    W_NOSE / W_LOW / W_FLANK (the plan's formula 0.45 / 0.35 / 0.20; D4 tuned the weights, see PITFALLS)."""
+    proximity (sigma 20 cm in y, 10 cm in z: a fall around a step corner spreads along the tread/riser junction; the
+    plan's 9 x 5 cm was under a patch, D4b) x riser height (the step's top), the lower-step weight, the open flank,
+    weighted W_NOSE / W_LOW / W_FLANK."""
     y, z, step_index = (np.asarray(a, float) for a in (y, z, step_index))
-    e_nose = np.exp(-((y[:, None] - np.asarray(nosing_ys)[None, :]) ** 2) / (2 * 0.09 ** 2)).max(1) * np.exp(-(z - rise * (step_index + 1)) ** 2 / (2 * 0.05 ** 2))
+    e_nose = np.exp(-((y[:, None] - np.asarray(nosing_ys)[None, :]) ** 2) / (2 * 0.20 ** 2)).max(1) * np.exp(-(z - rise * (step_index + 1)) ** 2 / (2 * 0.10 ** 2))
     e_low = 1.0 - step_index / max(n_steps - 1, 1)
     e_flank = np.asarray(open_flank).astype(float)
     return W_NOSE * e_nose + W_LOW * e_low + W_FLANK * e_flank
@@ -387,18 +388,19 @@ def _layout(seed, reset=False):
 
 
 def fall_stats(seed, reset=False):
-    """the D4 numbers for the photo flight at `seed`, built once per seed (cache). centroids / areas: the open flank's
-    patches = the cutter's islands whose outer faces are mostly the flank's (area and area-weighted (y, z) of the outer
-    faces); riser patches are only counted (riser_count). near_exposure: the share of flank patch area whose centre
-    lies within 0.15 m of a nosing corner (nosing y, the top of its riser) or on the lower third of the flight (exposure's
-    inputs: step count, rise, tread, first nosing y, the panel rule for a point's step). brick_share: of 40 random
-    points on the flank patches' outer faces, the share whose ray from outside toward the flight first hits a brick
-    face of the boolean-evaluated stair (fall_pockets' duplicate, EXACT)."""
+    """the D4 numbers for the photo flight at `seed`, built once per seed (cache). centroids / areas: ALL patches, flank
+    and riser (the risers are frontally seen plaster; D4b) = the cutter's islands (area and area-weighted (y, z) of each
+    shell's outer faces); flank_centroids: the open flank's patches (a patch whose flank outer faces outnumber its riser
+    ones), the lattice rule's input. near_exposure: the share of the total patch area whose centre lies within 0.15 m of
+    a nosing corner (nosing y, the top of its riser) or on the lower third of the flight (exposure's inputs: step count,
+    rise, tread, first nosing y, the panel rule for a point's step). brick_share: of 40 random points on the flank
+    patches' flank faces, the share whose ray from outside toward the flight first hits a brick face of the
+    boolean-evaluated stair (fall_pockets' duplicate, EXACT)."""
     if seed in _STATS: return _STATS[seed]
     stair, cutter, p, allp = _layout(seed, reset=reset)
     rows = [r for r in allp if r['flank']]
     if not rows: raise ValueError(f'fall_stats: seed {seed} leaves no patch on the open flank')
-    cen = np.array([r['centre'] for r in rows]); areas = np.array([r['area'] for r in rows])
+    cen = np.array([r['centre'] for r in allp]); areas = np.array([r['area'] for r in allp])
     n = int(p['step_count']); rise = float(p['rise']); tread = float(p['tread']); first = float(p['first_nosing_y'])
     k = np.clip(np.floor((cen[:, 0] - first - float(p.get('inset', 0.012))) / tread + 1e-5).astype(int), 0, n - 1)
     d_nose = np.hypot(cen[:, 0:1] - (first + tread * np.arange(n))[None, :], cen[:, 1:2] - (rise * (np.arange(n) + 1))[None, :]).min(1)
@@ -409,7 +411,8 @@ def fall_stats(seed, reset=False):
     brick_share = _brick_share(fall_pockets(stair, cutter, 'EXACT')['dup'], pts, Vector((-float(s), 0.0, 0.0)))
     _STATS[seed] = dict(centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in cen],
                         areas=[round(float(a), 5) for a in areas], near_exposure=round(near_exposure, 4),
-                        brick_share=round(brick_share, 4), flank_count=len(rows), riser_count=len(allp) - len(rows))
+                        brick_share=round(brick_share, 4), flank_count=len(rows), riser_count=len(allp) - len(rows),
+                        flank_centroids=[(round(float(c[0]), 4), round(float(c[1]), 4)) for c in (r['centre'] for r in rows)])
     return _STATS[seed]
 
 
@@ -432,16 +435,20 @@ def _lattice(cen):
 
 def gates(stats):
     """the plan's six damage gates over a fall_stats dict; one message per failed rule, naming it; [] when all pass.
-    A rule whose number the dict does not carry is not judged (the lattice fixture carries centroids and areas only)."""
+    count, spread (CV of the areas) and size read ALL patches, flank and riser (D4b: the risers are frontally seen
+    plaster), with at least 2 patches on the flank; the lattice rule reads flank_centroids (centroids when absent);
+    exposure and brick read near_exposure and brick_share. A rule whose number the dict does not carry is not judged
+    (the lattice fixture carries centroids and areas only)."""
     g = []
     cen = np.asarray(stats.get('centroids') or [], float).reshape(-1, 2); areas = np.asarray(stats.get('areas') or [], float)
-    n = int(stats.get('flank_count', len(cen)))
-    if not 6 <= n <= 14: g.append(f'count: {n} patches on the seen flank, want 6..14')
+    n_flank = int(stats.get('flank_count', len(cen))); n_riser = int(stats.get('riser_count', 0)); n = n_flank + n_riser
+    if not 6 <= n <= 14 or n_flank < 2:
+        g.append(f'count: {n} patches (flank {n_flank}, riser {n_riser}), want 6..14 with at least 2 on the flank')
     if len(areas) >= 2 and areas.mean() > 0 and areas.std() / areas.mean() < 0.5:
         g.append(f'spread: coefficient of variation {areas.std() / areas.mean():.2f} of the patch areas, want 0.5 or more')
     d = 2 * np.sqrt(areas / np.pi); bad = np.nonzero((d < 0.06) | (d > 0.22))[0]
     if len(bad): g.append(f'size: {len(bad)} patch(es) outside 0.06..0.22 m equivalent diameter (patch {bad[0]}: {d[bad[0]]:.3f} m)')
-    g += _lattice(cen)
+    g += _lattice(np.asarray(stats.get('flank_centroids', stats.get('centroids')) or [], float).reshape(-1, 2))
     if stats.get('near_exposure') is not None and stats['near_exposure'] < 0.7:
         g.append(f'exposure: near_exposure {stats["near_exposure"]:.2f} of the patch area near a nosing or on the lower third, want 0.7 or more')
     if stats.get('brick_share') is not None and stats['brick_share'] < 0.8:
