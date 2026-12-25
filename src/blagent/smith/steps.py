@@ -162,9 +162,10 @@ def num(x):
 
 
 def wall_menu():
-    """the material names materials.py registers; imported here so steps.py needs no bpy until a card is drawn"""
-    from .materials import REG
-    return list(REG)
+    """the wall recipes materials.py registers (its part materials, such as cement, stay off it); imported here so steps.py
+    needs no bpy until a card is drawn"""
+    from .materials import wall_menu
+    return wall_menu()
 
 
 def vec(x, n, name):

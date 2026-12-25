@@ -116,11 +116,15 @@ def room_dims(cam, room):
 
 
 def wall_material(room, name=None):
-    """per-wall '<name>_material', else room['wall_material'], else the first wall recipe materials.py has"""
+    """per-wall '<name>_material', else room['wall_material'], else the first wall recipe materials.py has. A part material
+    (cement reads the stair graph's sx_ attributes, a wall has none) is refused by name instead of silently becoming plaster."""
+    menu = materials.wall_menu()
     for want in ([room.get(name + '_material')] if name else []) + [room.get('wall_material')]:
-        if want in materials.REG:
+        if want in menu:
             return want
-    return next(w for w in WALLS if w in materials.REG)
+        if want in materials.PART:
+            raise ValueError(f'wall_material {want!r} is a part material, not a wall recipe; use one of {menu}')
+    return next(w for w in WALLS if w in menu)
 
 
 def build_room(cam, spec, R, col):

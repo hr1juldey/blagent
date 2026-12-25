@@ -8,10 +8,12 @@ block with the exact distance rounding on its edges, the two-part section, the l
 edges; the plaster fall is an OBJECT the stairs part hands in: the Fall Cutter input takes damage.build_fall_cutter's shell,
 cut by its own EXACT difference after the chips, its pockets typed 6 by proximity) -> LAYERS (sx_depth by proximity, sx_brick
 grid, sx_step, sx_part). Nothing intermediate is displayed.
-Ported from sketch-bpy scripts/stairs_bricks_gn.py into a module: build_graph() makes the node group (with its
-cement material) and stair_object() puts it on an object. The file, camera, viewport, save and render lines are not here.
+Ported from sketch-bpy scripts/stairs_bricks_gn.py into a module: build_graph() makes the node group (its material is
+materials.cement's SX_cement_v3, set on the geometry through Set Material) and stair_object() puts it on an object. The file,
+camera, viewport, save and render lines are not here.
 Usage: g = build_graph(step_count=11); ob = stair_object(g, "stairs", (0, 0, 0))."""
 import bpy
+from . import materials
 
 
 def _tag(id_):
@@ -362,65 +364,13 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     return g
 
 
-# ================= THE MATERIAL: SX_cement_v3, reads the parts and the damage types (the owner, 25 Dec: the seen flank must carry the content) =================
+# ================= THE MATERIAL: SX_cement_v3 has ONE definition, materials.cement (E1); this wrapper is what build_graph sets =================
 def cement_material():
-    """SX_cement_v3: a fresh tagged material every call (task E1 moves this builder into materials.py)"""
-    m = _tag(bpy.data.materials.new("SX_cement_v3")); m.use_nodes = True; nt = m.node_tree; bsdf = nt.nodes["Principled BSDF"]
-    def MN(kind, loc, **kw):
-        n = nt.nodes.new(kind); n.location = loc
-        for k, v in kw.items(): setattr(n, k, v)
-        return n
-    def ML(a, b): nt.links.new(a, b)
-    def mixc(fac, a, b, loc):                                                         # colour mix: fac 0 = a, 1 = b
-        n = MN("ShaderNodeMix", loc, data_type="RGBA"); ML(fac, n.inputs[0])
-        for slot, v in ((6, a), (7, b)):
-            if isinstance(v, tuple): n.inputs[slot].default_value = v
-            else: ML(v, n.inputs[slot])
-        return n.outputs[2]
-    def mixf(fac, a, b, loc):
-        n = MN("ShaderNodeMix", loc, data_type="FLOAT"); ML(fac, n.inputs[0])
-        for slot, v in ((2, a), (3, b)):
-            if isinstance(v, (int, float)): n.inputs[slot].default_value = v
-            else: ML(v, n.inputs[slot])
-        return n.outputs[0]
-    def A(nm, loc): n = MN("ShaderNodeAttribute", loc, attribute_name=nm); return n.outputs["Fac"]
-    def mth(op, a, b, loc):
-        n = MN("ShaderNodeMath", loc, operation=op)
-        for i, v in enumerate((a, b)):
-            if isinstance(v, (int, float)): n.inputs[i].default_value = v
-            else: ML(v, n.inputs[i])
-        return n.outputs[0]
-    posn = MN("ShaderNodeNewGeometry", (-2400, 0)).outputs["Position"]
-    def noise(scale, loc, detail=2.0):
-        n = MN("ShaderNodeTexNoise", loc); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail; ML(posn, n.inputs["Vector"]); return n.outputs["Fac"]
-    blotch = noise(2.6, (-2200, 300), 3.0); grain = noise(260.0, (-2200, -300), 2.0); brickvar = noise(5.5, (-2200, 500), 1.0)
-    vor = MN("ShaderNodeTexVoronoi", (-2200, -600), feature="F1"); vor.inputs["Scale"].default_value = 125.0; ML(posn, vor.inputs["Vector"]); agg = vor.outputs["Distance"]
-    part = A("sx_part", (-2200, 900)); dtype = A("sx_dtype", (-2200, 1100)); depth = A("sx_depth", (-2200, 1300))
-    # base: plaster, blotched toward a dirt tone
-    plaster = mixc(blotch, (0.29, 0.27, 0.24, 1), (0.21, 0.19, 0.165, 1), (-1900, 300))
-    slab = mixc(grain, (0.26, 0.255, 0.25, 1), (0.2, 0.195, 0.19, 1), (-1900, 100))
-    brick = mixc(brickvar, (0.33, 0.16, 0.10, 1), (0.24, 0.12, 0.085, 1), (-1900, -100))
-    is_slab = mth("GREATER_THAN", part, 0.5, (-2000, 800)); is_brick = mth("GREATER_THAN", part, 1.5, (-2000, 700))
-    col = mixc(is_slab, plaster, slab, (-1700, 300)); col = mixc(is_brick, col, brick, (-1500, 300))
-    rough = mixf(is_slab, 0.86, 0.88, (-1700, -200)); rough = mixf(is_brick, rough, 0.93, (-1500, -200))
-    bumpf = grain
-    # damage types, in order: 6 fall rim (raw plaster), 1 chip (aggregate), 2 spall (mortar tone), 4 crack (dark), 3 abrasion (worn, lighter, smooth), 5 stones (grey grit)
-    def is_t(t, loc): return mth("GREATER_THAN", dtype, t - 0.25, loc) if t == 6 else mth("COMPARE", dtype, t, loc) if False else MN("ShaderNodeMath", loc, operation="COMPARE").outputs[0]
-    def type_mask(t, loc):
-        n = MN("ShaderNodeMath", loc, operation="COMPARE"); ML(dtype, n.inputs[0]); n.inputs[1].default_value = t; n.inputs[2].default_value = 0.3; return n.outputs[0]
-    t6, t1, t2, t4, t3, t5 = type_mask(6, (-2000, 600)), type_mask(1, (-2000, 500)), type_mask(2, (-2000, 400)), type_mask(4, (-2000, 300)), type_mask(3, (-2000, 200)), type_mask(5, (-2000, 100))
-    col = mixc(t6, col, (0.34, 0.315, 0.28, 1), (-1300, 300))
-    aggregate = mixc(mth("GREATER_THAN", agg, 0.22, (-1900, -600)), (0.17, 0.165, 0.16, 1), (0.3, 0.28, 0.25, 1), (-1700, -600))
-    col = mixc(t1, col, aggregate, (-1100, 300)); rough = mixf(t1, rough, 0.92, (-1300, -200)); bumpf = mixf(t1, bumpf, mixf(mth("GREATER_THAN", agg, 0.22, (-1700, -800)), 0.0, 1.0, (-1500, -800)), (-1100, -600))
-    col = mixc(t2, col, mixc(grain, (0.25, 0.2, 0.16, 1), (0.2, 0.16, 0.13, 1), (-1500, -900)), (-900, 300)); rough = mixf(t2, rough, 0.94, (-1100, -200))
-    col = mixc(t4, col, (0.055, 0.05, 0.045, 1), (-700, 300)); rough = mixf(t4, rough, 0.95, (-900, -200))
-    col = mixc(t3, col, mixc(grain, (0.3, 0.285, 0.26, 1), (0.27, 0.255, 0.23, 1), (-1500, -1000)), (-500, 300)); rough = mixf(t3, rough, 0.7, (-700, -200))
-    col = mixc(t5, col, mixc(grain, (0.2, 0.19, 0.18, 1), (0.31, 0.295, 0.27, 1), (-1500, -1100)), (-300, 300)); rough = mixf(t5, rough, 0.55, (-500, -200))
-    # a fresh cut is a touch darker at its floor (depth reads how far in we are)
-    col = mixc(mth("MULTIPLY", mth("MINIMUM", mth("MULTIPLY", depth, 25.0, (-1900, -1200)), 1.0, (-1800, -1200)), mth("GREATER_THAN", dtype, 0.5, (-1800, -1300)), (-1700, -1250)), col, (0.19, 0.18, 0.16, 1), (-100, 300))
-    ML(col, bsdf.inputs["Base Color"]); ML(rough, bsdf.inputs["Roughness"]); bsdf.inputs["Specular IOR Level"].default_value = 0.35
-    bmp = MN("ShaderNodeBump", (-100, -300)); bmp.inputs["Strength"].default_value = 0.25; bmp.inputs["Distance"].default_value = 0.0015; ML(bumpf, bmp.inputs["Height"]); ML(bmp.outputs["Normal"], bsdf.inputs["Normal"])
-    return m
+    """SX_cement_v3: a fresh tagged material every call (a second call without purge() gives SX_cement_v3.001), built by
+    materials.cement on an S without the tint nodes; build_graph's Set Material assigns it to the geometry."""
+    s = materials.S(materials.PART['cement'], tint=False)
+    materials.cement(s)
+    return _tag(s.m)
 
 
 # ---- the object: a tagged carrier mesh carrying the graph as a NODES modifier; the geometry is whatever the graph makes

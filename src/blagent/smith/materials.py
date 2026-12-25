@@ -3,7 +3,9 @@ Add your own: write  def mymat(s): ...  decorated with @material, or pass a .ble
 material names match (they replace ours; read the 'col'/'col2' attributes to stay tintable)."""
 import bpy
 
-REG = {}
+REG = {}                               # name -> builder, in file order: the wall recipes and the part materials (PART)
+PART = {'cement': 'SX_cement_v3'}      # a material a part assigns itself (the stairs graph's Set Material): registry name ->
+                                       # Blender material name; never on the wall menu, never built by make_all
 
 
 def material(fn):
@@ -11,8 +13,14 @@ def material(fn):
     return fn
 
 
+def wall_menu():
+    """the room card's wall recipes: every registered material except the part materials"""
+    return [n for n in REG if n not in PART]
+
+
 class S:
-    def __init__(s, name):
+    def __init__(s, name, tint=True):
+        """tint: add the col / col2 attributes and the position node the wall recipes read (a part material brings its own)"""
         s.m = bpy.data.materials.new(name)
         s.m.use_nodes = True
         s.t = s.m.node_tree
@@ -20,8 +28,9 @@ class S:
         out = s.n('ShaderNodeOutputMaterial')
         s.b = s.n('ShaderNodeBsdfPrincipled')
         s.t.links.new(s.b.outputs[0], out.inputs['Surface'])
-        s.col, s.col2 = (s.n('ShaderNodeAttribute', attribute_name=a).outputs['Color'] for a in ('col', 'col2'))
-        s.pos = s.n('ShaderNodeNewGeometry').outputs['Position']
+        if tint:
+            s.col, s.col2 = (s.n('ShaderNodeAttribute', attribute_name=a).outputs['Color'] for a in ('col', 'col2'))
+            s.pos = s.n('ShaderNodeNewGeometry').outputs['Position']
 
     def n(s, kind, inputs=None, **props):
         n = s.t.nodes.new(kind)
@@ -107,15 +116,80 @@ def wallpaper(s):
     s.finish(s.mix(ring, s.col, s.col2), 0.85)
 
 
+@material
+def cement(s):
+    """SX_cement_v3, the stair's ONE material (the owner, 25 Dec: the seen flank must carry the content): reads the graph's
+    sx_part (0 plaster skin, 1 slab, 2 brick), sx_dtype (6 fall rim, 1 chip, 2 spall, 4 crack, 3 abrasion, 5 stones) and
+    sx_depth through Attribute nodes. The node lines are sketch-bpy's stairs_bricks_gn.py unchanged; build it through
+    stairs_graph.cement_material (S(PART['cement'], tint=False)), which the graph's Set Material assigns (E1)."""
+    m, nt, bsdf = s.m, s.t, s.b
+    def MN(kind, loc, **kw):
+        n = nt.nodes.new(kind); n.location = loc
+        for k, v in kw.items(): setattr(n, k, v)
+        return n
+    def ML(a, b): nt.links.new(a, b)
+    def mixc(fac, a, b, loc):                                                         # colour mix: fac 0 = a, 1 = b
+        n = MN("ShaderNodeMix", loc, data_type="RGBA"); ML(fac, n.inputs[0])
+        for slot, v in ((6, a), (7, b)):
+            if isinstance(v, tuple): n.inputs[slot].default_value = v
+            else: ML(v, n.inputs[slot])
+        return n.outputs[2]
+    def mixf(fac, a, b, loc):
+        n = MN("ShaderNodeMix", loc, data_type="FLOAT"); ML(fac, n.inputs[0])
+        for slot, v in ((2, a), (3, b)):
+            if isinstance(v, (int, float)): n.inputs[slot].default_value = v
+            else: ML(v, n.inputs[slot])
+        return n.outputs[0]
+    def A(nm, loc): n = MN("ShaderNodeAttribute", loc, attribute_name=nm); return n.outputs["Fac"]
+    def mth(op, a, b, loc):
+        n = MN("ShaderNodeMath", loc, operation=op)
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: ML(v, n.inputs[i])
+        return n.outputs[0]
+    posn = MN("ShaderNodeNewGeometry", (-2400, 0)).outputs["Position"]
+    def noise(scale, loc, detail=2.0):
+        n = MN("ShaderNodeTexNoise", loc); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail; ML(posn, n.inputs["Vector"]); return n.outputs["Fac"]
+    blotch = noise(2.6, (-2200, 300), 3.0); grain = noise(260.0, (-2200, -300), 2.0); brickvar = noise(5.5, (-2200, 500), 1.0)
+    vor = MN("ShaderNodeTexVoronoi", (-2200, -600), feature="F1"); vor.inputs["Scale"].default_value = 125.0; ML(posn, vor.inputs["Vector"]); agg = vor.outputs["Distance"]
+    part = A("sx_part", (-2200, 900)); dtype = A("sx_dtype", (-2200, 1100)); depth = A("sx_depth", (-2200, 1300))
+    # base: plaster, blotched toward a dirt tone
+    plaster = mixc(blotch, (0.29, 0.27, 0.24, 1), (0.21, 0.19, 0.165, 1), (-1900, 300))
+    slab = mixc(grain, (0.26, 0.255, 0.25, 1), (0.2, 0.195, 0.19, 1), (-1900, 100))
+    brick = mixc(brickvar, (0.33, 0.16, 0.10, 1), (0.24, 0.12, 0.085, 1), (-1900, -100))
+    is_slab = mth("GREATER_THAN", part, 0.5, (-2000, 800)); is_brick = mth("GREATER_THAN", part, 1.5, (-2000, 700))
+    col = mixc(is_slab, plaster, slab, (-1700, 300)); col = mixc(is_brick, col, brick, (-1500, 300))
+    rough = mixf(is_slab, 0.86, 0.88, (-1700, -200)); rough = mixf(is_brick, rough, 0.93, (-1500, -200))
+    bumpf = grain
+    # damage types, in order: 6 fall rim (raw plaster), 1 chip (aggregate), 2 spall (mortar tone), 4 crack (dark), 3 abrasion (worn, lighter, smooth), 5 stones (grey grit)
+    def type_mask(t, loc):
+        n = MN("ShaderNodeMath", loc, operation="COMPARE"); ML(dtype, n.inputs[0]); n.inputs[1].default_value = t; n.inputs[2].default_value = 0.3; return n.outputs[0]
+    t6, t1, t2, t4, t3, t5 = type_mask(6, (-2000, 600)), type_mask(1, (-2000, 500)), type_mask(2, (-2000, 400)), type_mask(4, (-2000, 300)), type_mask(3, (-2000, 200)), type_mask(5, (-2000, 100))
+    col = mixc(t6, col, (0.34, 0.315, 0.28, 1), (-1300, 300))
+    aggregate = mixc(mth("GREATER_THAN", agg, 0.22, (-1900, -600)), (0.17, 0.165, 0.16, 1), (0.3, 0.28, 0.25, 1), (-1700, -600))
+    col = mixc(t1, col, aggregate, (-1100, 300)); rough = mixf(t1, rough, 0.92, (-1300, -200)); bumpf = mixf(t1, bumpf, mixf(mth("GREATER_THAN", agg, 0.22, (-1700, -800)), 0.0, 1.0, (-1500, -800)), (-1100, -600))
+    col = mixc(t2, col, mixc(grain, (0.25, 0.2, 0.16, 1), (0.2, 0.16, 0.13, 1), (-1500, -900)), (-900, 300)); rough = mixf(t2, rough, 0.94, (-1100, -200))
+    col = mixc(t4, col, (0.055, 0.05, 0.045, 1), (-700, 300)); rough = mixf(t4, rough, 0.95, (-900, -200))
+    col = mixc(t3, col, mixc(grain, (0.3, 0.285, 0.26, 1), (0.27, 0.255, 0.23, 1), (-1500, -1000)), (-500, 300)); rough = mixf(t3, rough, 0.7, (-700, -200))
+    col = mixc(t5, col, mixc(grain, (0.2, 0.19, 0.18, 1), (0.31, 0.295, 0.27, 1), (-1500, -1100)), (-300, 300)); rough = mixf(t5, rough, 0.55, (-500, -200))
+    # a fresh cut is a touch darker at its floor (depth reads how far in we are)
+    col = mixc(mth("MULTIPLY", mth("MINIMUM", mth("MULTIPLY", depth, 25.0, (-1900, -1200)), 1.0, (-1800, -1200)), mth("GREATER_THAN", dtype, 0.5, (-1800, -1300)), (-1700, -1250)), col, (0.19, 0.18, 0.16, 1), (-100, 300))
+    ML(col, bsdf.inputs["Base Color"]); ML(rough, bsdf.inputs["Roughness"]); bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    bmp = MN("ShaderNodeBump", (-100, -300)); bmp.inputs["Strength"].default_value = 0.25; bmp.inputs["Distance"].default_value = 0.0015; ML(bumpf, bmp.inputs["Height"]); ML(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
 def make_all(library=None):
+    """the wall recipes (REG minus PART: a part builds its own material), from the library when it has them"""
     out = {}
+    wall = wall_menu()
     if library:
         with bpy.data.libraries.load(library) as (src, dst):
-            dst.materials = [n for n in src.materials if n in REG]
+            dst.materials = [n for n in src.materials if n in wall]
         out = {m.name: m for m in dst.materials if m}
-    for name, fn in REG.items():
+    for name in wall:
         if name not in out:
             s = S(name)
-            fn(s)
+            REG[name](s)
             out[name] = s.m
     return out
