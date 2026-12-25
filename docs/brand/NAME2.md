@@ -1,0 +1,45 @@
+# Name, second pass (owner's brief, 25 Dec 2026)
+
+The brief: a name that sells like FLIP Fluids on Superhive; it must not alienate Blender users
+(most of them broke or paid less, anti AI, afraid for their jobs: no AI, no auto, no agent, no gen,
+never "it does your work"); and it must also speak to the harness and agent people (they believe
+agents and LLMs solve problems while Blender stays relevant and the user keeps the ultimate control).
+
+## What sells on Superhive (pattern, from the known bestseller list: FLIP Fluids, Hard Ops, BoxCutter,
+## DecalMachine, Animation Nodes, UVPackmaster, Auto-Rig Pro, Asset Browser; verify the list before publishing)
+
+1. The name says the RESULT in the artist's own words (Fluids, Box, Decal, Rig). Two words at most.
+2. The name is a TOOL the artist holds, never a worker who replaces them (Cutter, Ops, Nodes).
+3. No technology words in the name (no AI, GPT, neural, diffusion): the bestsellers have none.
+4. The promise is control and speed for the person at the mouse.
+
+## The one sentence that works for both crowds
+
+Built to your approval: the artist judges, the tool builds, every number is measured.
+
+For Superhive: a blockout from your photo, approved step by step; nothing generated behind your
+back, every piece is geometry, every claim a measured number. The model is never mentioned on the
+product page; it is a detail in the README ("any model answers the questions; the harness owns the
+geometry, the gates and the common sense").
+For the harness crowd: the model only answers questions; geometry, gates and common sense are code;
+the human holds the approval and the veto.
+
+## Shortlist (PyPI checked 25 Dec 2026; 404 = the pip name is free)
+
+1. Stagehand (pip name taken by an unrelated package; Superhive and GitHub free by search): the
+   model is your stagehand, you direct and approve every piece. Film and theatre word every Blender
+   user knows; says who serves whom; nothing about AI. Strongest story for both crowds.
+2. Snapline (free): the chalk line snapped before anything is built; measure first, then build; the
+   photo check snaps boxes to the photo's edges. A tool in the hand; the line is yours.
+3. Mistri (free): the craftsman in Hindi; warm, humble, Indian; the model is the mistri, you own the
+   house. Strong for the Indian majority of Blender users; weaker in the West.
+4. Refblock (free): reference to blockout, FLIP Fluids style: the result in the artist's words.
+   Plain, descriptive, sellable; no story by itself.
+5. Photofit (pip name taken; Superhive free): the scene fitted to the photo, every box measured
+   against it.
+
+Dropped: Reins, Foreman, Gaffer, Crew, Blockout, Veto (pip names taken; Veto is the user's power
+but reads negative as a product name; keep "veto" for the harness page).
+
+Recommendation: Stagehand first (the story carries both crowds), Snapline second.
+Words to keep out of every public line: AI, auto, automate, agent, gen, replace, hands free.
