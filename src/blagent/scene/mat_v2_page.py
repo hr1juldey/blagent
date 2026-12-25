@@ -38,8 +38,15 @@ def strip(box, scale):
 
 whole = strip((0, 0, W, H), 0.75)
 parts = [strip(b, 2.0) for b in crops.values()]
+
+
+def inline(p):                                                            # Firefox gives every local file its own origin: a
+    import base64                                                          # file:// page cannot load file:// images, so inline them
+    return "data:image/png;base64," + base64.b64encode(open(p, "rb").read()).decode()
+
+
 html = """<!doctype html><html><head><meta charset="utf-8"><title>%s</title><style>body{background:#111;color:#ddd;font:15px sans-serif;margin:14px}img{display:block;max-width:100%%;margin:6px 0 18px;border:1px solid #333}h1{font-size:18px;margin:0 0 6px}h2{font-size:15px;color:#9a9}</style></head><body>
 <h1>%s</h1><div>Left to right in every strip: the photo, the first cut, the v2 stack. No image texture anywhere in v2: every layer is noise, Voronoi, bevel, ambient occlusion or geometry, with its amount and scale as sliders the loop fits to the photo's statistics at three scales.</div>
-<img src="file://%s">%s</body></html>""" % (title, title, whole, "".join('<h2>%s</h2><img src="file://%s">' % (k, p) for k, p in zip(crops.keys(), parts)) + curves)
+<img src="%s">%s</body></html>""" % (title, title, inline(whole), "".join('<h2>%s</h2><img src="%s">' % (k, inline(p)) for k, p in zip(crops.keys(), parts)) + curves)
 open(os.path.join(out, "materials.html"), "w").write(html)
 print("PAGE", os.path.join(out, "materials.html"))

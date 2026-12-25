@@ -1042,9 +1042,21 @@ def main():
             ref = (lin * wb[None, None, :])
             return sh_c, float(np.median(comp[..., 1])) / max(float(np.median(ref[..., 1])), 1e-6)
         gl_terms = {}                                                            # the light gradients' three terms, logged for attribution
+        # 26 Dec R8a: --freeze-wb holds the camera (gains and exposure solved once; the flag's own contract, ~line 357:
+        # "no gains or exposure response in the gradients" - the material side already honours it, resp=None at the
+        # twin). The response terms below model adaptations that no longer answer a light change; their job is to
+        # CANCEL a global light change's direct term, so under the freeze the surviving gradient was a near-zero,
+        # arbitrarily-signed residual that Adam's scale-free step (m/sqrt(v) = +-1 for any consistent gradient, however
+        # tiny) marched at full lr every iteration: bulb +12 percent of itself a step (1.74 -> 9.79 W), strength
+        # 0.77 -> 0.52 against its own direct term (-10.22 by step 15), kelvin -45 K a step on a gradient rounding to
+        # 0.000, the sky-lit saturated regions starving while the bulb-lit whites improved, held-out +0.0665 a step.
+        # Held camera: the direct term alone is the gradient (t_wb and t_ev zeroed, logged as 0.0 so the jsonl shows it).
+        cam_held = bool(a.freeze_wb)
         if bulb_part[0] is not None:
             sh_c, sh_ev = wb_response(bulb_part[0])
-            t_direct, t_wb, t_ev = float(np.sum(glin * bulb_part[0])), float(np.sum(dL_dg * sh_c)), dL_dev * sh_ev
+            t_direct = float(np.sum(glin * bulb_part[0]))
+            t_wb = 0.0 if cam_held else float(np.sum(dL_dg * sh_c))
+            t_ev = 0.0 if cam_held else dL_dev * sh_ev
             grad[("l", "bulb")] = (t_direct - t_wb - t_ev) / max(light_p["bulb"], 1e-3)
             gl_terms["bulb"] = [round(t_direct, 3), round(t_wb, 3), round(t_ev, 3), [round(float(x), 3) for x in sh_c], round(sh_ev, 3)]
             if "kelvin" in light_p:                                              # the bulb's colour: its frame scales per channel with the tint, so the chain rule is exact
@@ -1054,7 +1066,9 @@ def main():
                 gl_terms["kelvin"] = round(grad[("l", "kelvin")], 3)
         if sky_part is not None:
             sh_c, sh_ev = wb_response(sky_part, is_sky=True)
-            t_direct, t_wb, t_ev = float(np.sum(glin * sky_part)), float(np.sum(dL_dg * sh_c)), dL_dev * sh_ev
+            t_direct = float(np.sum(glin * sky_part))
+            t_wb = 0.0 if cam_held else float(np.sum(dL_dg * sh_c))               # held camera: direct term only (see cam_held above)
+            t_ev = 0.0 if cam_held else dL_dev * sh_ev
             grad[("l", "strength")] = (t_direct - t_wb - t_ev) / max(light_p["strength"], 1e-3)
             gl_terms["strength"] = [round(t_direct, 3), round(t_wb, 3), round(t_ev, 3), [round(float(x), 3) for x in sh_c], round(sh_ev, 3)]
         Lp = Lm = None
