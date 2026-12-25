@@ -1,7 +1,10 @@
 """R3: the photo check for declared boxes, the outside reference the critic lacked (its IoU compared the build
-with the model's own pointing). snap_box moves each side of a box onto the photo's own edges: the mean Sobel
+with the model's own pointing). snap() moves each side of a box onto the photo's own edges: the mean Sobel
 magnitude along the side plus the Lab colour difference across it (BAND px bands on each side), every STEP px
-within +-search, and a move is kept only when the side's score improves by 15 percent or more. Numbers only."""
+within +-search, and a move is kept only when the side's score improves by 15 percent or more. R3b: the snap is a
+CHECK for untrusted boxes only; build.critic applies it to the IoU of an item with conf below build.SNAP_UNTRUSTED_CONF
+when no side hit the search rail and the score clears build.SNAP_MIN_SCORE, and keeps the record on every item.
+Numbers only."""
 import numpy as np
 import cv2
 from PIL import Image
@@ -35,18 +38,22 @@ def _score(edge, lab, p, lo, hi, inside_after):
     return float(edge[lo:hi + 1, p].mean()) + float(delta)
 
 
-def snap_box(photo_path, box_px, search=14):
-    """(new_box, score): box_px = [left, top, right, bottom] in photo pixels; each side moves within +-search px
-    (every STEP px) to the position with the best edge support plus colour difference, kept only when the score
-    improves by 15 percent or more (a side already on an edge stays; one at the photo's border is not scored and
-    stays; none moves past the opposite side). search is the radius at the 675 px photo and scales with the image's
-    width (search_px); score is the mean side score of the box returned."""
+def snap(photo_path, box_px, search=14):
+    """dict(new_box, score, delta, rail, search), the full record of one snap. box_px = [left, top, right, bottom]
+    in photo pixels; each side moves within +-search px (every STEP px) to the position with the best edge
+    support plus colour difference, kept only when the score improves by 15 percent or more (a side already on an
+    edge stays; one at the photo's border is not scored and stays; none moves past the opposite side). search is
+    the radius at the 675 px photo and scales with the image's width (search_px). delta = new_box - box_px as
+    [dx_left, dy_top, dx_right, dy_bottom]; rail is True when a side landed at the search limit (the largest
+    multiple of STEP within +-search): its edge, if any, lies beyond the search, a hit rather than a correction.
+    score is the mean side score of the box returned (edge support + Lab delta, 0..2 or so)."""
     img = np.asarray(Image.open(photo_path).convert('RGB'))
     h, w = img.shape[:2]
     r = search_px(w, search)
-    l, t, rr, b = [int(round(float(x))) for x in box_px]
+    orig = [int(round(float(x))) for x in box_px]
+    l, t, rr, b = orig
     if rr < l or b < t or rr < 0 or b < 0 or l >= w or t >= h:
-        return [l, t, rr, b], 0.0
+        return dict(new_box=list(orig), score=0.0, delta=[0, 0, 0, 0], rail=False, search=r)
     l, t, rr, b = max(l, 0), max(t, 0), min(rr, w - 1), min(b, h - 1)
     m = r + BAND + 2                                   # crop margin: the farthest band plus Sobel's pixel
     x0, y0 = max(0, l - m), max(0, t - m)
@@ -78,4 +85,13 @@ def snap_box(photo_path, box_px, search=14):
         else:
             scores.append(s0)
     new = [box[0] + x0, box[1] + y0, box[2] + x0, box[3] + y0]
-    return new, float(np.mean(scores))
+    delta = [n - o for n, o in zip(new, orig)]
+    reach = r - r % STEP                              # the farthest a side can move: the search limit
+    return dict(new_box=new, score=float(np.mean(scores)), delta=delta,
+                rail=any(abs(d) >= reach for d in delta), search=r)
+
+
+def snap_box(photo_path, box_px, search=14):
+    """(new_box, score): the plan's R3 signature, snap() without its record"""
+    d = snap(photo_path, box_px, search)
+    return d['new_box'], d['score']

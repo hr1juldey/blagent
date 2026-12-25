@@ -12,6 +12,8 @@ FRONT = -0.5              # inner face of the front wall, behind the camera
 WALLS = ('plaster', 'concrete', 'wallpaper', 'wood')   # recipes a wall can be made of
 RECESS_GAP = 0.10         # the stair recess: the recessed wall stands this far behind the flight's end (the evaluated
                           # photo mesh runs 3.7 cm past its analytic reach, parts.stairs_layout, so the gap covers it)
+SNAP_UNTRUSTED_CONF = 0.9 # the photo snap (R3b) corrects a MODEL's pointing only: an item with conf below this
+SNAP_MIN_SCORE = 0.25     # ...whose snapped sides found edges at least this strong (photocheck score: edge + Lab)
 
 
 def _tag(id_):
@@ -321,9 +323,11 @@ def iou(a, b):
 
 
 def critic(cam, spec, errors, photo=None):
-    """list of one-line findings. Numbers, not pictures. With `photo`, every declared box is first snapped onto
-    the photo's own edges (photocheck.snap_box, the outside reference this critic lacked) and the IoU is taken
-    against the snapped box; the move is kept on the item as it['snap'] = [dx_left, dy_top, dx_right, dy_bottom]."""
+    """list of one-line findings. Numbers, not pictures. With `photo`, every declared box is checked against the
+    photo's own edges (photocheck.snap, the outside reference this critic lacked) and the item keeps the record:
+    snap = [dx_left, dy_top, dx_right, dy_bottom], snap_score, snap_rail, snap_applied. The snapped box replaces
+    the declared one for the IoU only for an UNTRUSTED box (R3b): conf below SNAP_UNTRUSTED_CONF, no side at the
+    search rail, score at least SNAP_MIN_SCORE; an expert box keeps its declared IoU either way."""
     out = [dict(id=k, code='BUILD_FAILED', msg=v) for k, v in errors.items()]
     names, grid = idmap(cam)
     scores = {}
@@ -339,10 +343,13 @@ def critic(cam, spec, errors, photo=None):
         if want:
             if photo:
                 from . import photocheck
-                snapped, _ = photocheck.snap_box(photo, want)
-                it['snap'] = [int(round(s - w)) for s, w in zip(snapped, want)]
-                it['snap_method'] = 'edge_snap'
-                want = snapped
+                sn = photocheck.snap(photo, want)
+                it['snap'], it['snap_score'], it['snap_rail'] = sn['delta'], round(sn['score'], 3), sn['rail']
+                it['snap_method'] = 'edge_snap'            # the evidence record's method (R2), when it is built
+                it['snap_applied'] = bool(it.get('conf', 1.0) < SNAP_UNTRUSTED_CONF and not sn['rail']
+                                          and sn['score'] >= SNAP_MIN_SCORE)
+                if it['snap_applied']:
+                    want = sn['new_box']
             s = scores[it['id']] = round(iou(want, got), 2)
             if s < 0.55:
                 out.append(dict(id=it['id'], code='MISMATCH', msg=f'drawn at {[round(x) for x in got]} '
