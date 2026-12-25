@@ -36,8 +36,8 @@ cards through any OpenAI compatible endpoint, pauses for approval when it must, 
 |---|---|---|
 | Items built from the photo | 31 in 110 s on CPU | `build` |
 | Drawn box against its declared box, mean overlap | 0.86 over 30 boxes, 0 findings | `build` |
-| Edge F1, render against the photo, 2 px tolerance | 0.377, the first baseline | `tests/smith/test_compare.py` |
-| Plaster fall gates, seed 1 | 7 pass: count, spread, size, lattice, exposure, brick, chisel | `damage --seed 1` |
+| Edge F1 against the photo, 2 px tolerance | 0.377, first baseline | `tests/smith/test_compare.py` |
+| Plaster fall gates | 7: count, spread, size, lattice, exposure, brick, chisel | `damage --seed 1` |
 | Parts, tests | 14 parts, 19 tests | `check`, `pytest tests/smith` |
 
 ![The plaster fall on the staircase, close up](renders/plaster_fall.jpg)
