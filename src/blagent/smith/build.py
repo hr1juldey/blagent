@@ -320,8 +320,10 @@ def iou(a, b):
     return inter / max((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter, 1e-9)
 
 
-def critic(cam, spec, errors):
-    """list of one-line findings. Numbers, not pictures."""
+def critic(cam, spec, errors, photo=None):
+    """list of one-line findings. Numbers, not pictures. With `photo`, every declared box is first snapped onto
+    the photo's own edges (photocheck.snap_box, the outside reference this critic lacked) and the IoU is taken
+    against the snapped box; the move is kept on the item as it['snap'] = [dx_left, dy_top, dx_right, dy_bottom]."""
     out = [dict(id=k, code='BUILD_FAILED', msg=v) for k, v in errors.items()]
     names, grid = idmap(cam)
     scores = {}
@@ -335,6 +337,12 @@ def critic(cam, spec, errors):
                             'something or outside the frame'))
             continue
         if want:
+            if photo:
+                from . import photocheck
+                snapped, _ = photocheck.snap_box(photo, want)
+                it['snap'] = [int(round(s - w)) for s, w in zip(snapped, want)]
+                it['snap_method'] = 'edge_snap'
+                want = snapped
             s = scores[it['id']] = round(iou(want, got), 2)
             if s < 0.55:
                 out.append(dict(id=it['id'], code='MISMATCH', msg=f'drawn at {[round(x) for x in got]} '
@@ -381,7 +389,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True):
     """clay pass -> colours -> final build. Returns the report. The one reset the CLI needs is here."""
     os.makedirs(outdir, exist_ok=True)
     cam, R, errors = build(spec, library=library, reset=True)
-    findings, scores, (names, grid) = critic(cam, spec, errors)
+    findings, scores, (names, grid) = critic(cam, spec, errors, photo)
     render(os.path.join(outdir, 'clay.png'), 12, 100)
     colors = delight(photo, os.path.join(outdir, 'clay.png'), names, grid)
     for k, v in spec.get('colors', {}).items():          # human override, linear RGB
