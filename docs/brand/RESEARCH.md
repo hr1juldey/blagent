@@ -47,3 +47,30 @@ Where we stand, in three lines:
 What fits a harness that lets any model build real scenes: monochrome first (Linear, Godot), a grey
 scale with roles (Vercel), four mark files (Godot), and a promise stated once with a number (Godot's
 license line is the model for ours: "31 items from one photo in 110 s on CPU").
+
+## 2. Logo: construction first, then three directions
+
+Construction rules, from the references and a 32 px test: a 32 unit grid, SVG first (Godot); nothing
+thinner than 3 units, so 3 px at 32 px; one colour through currentColor, set by the page (Linear's
+monochrome first); four files at the end, mono and accent, on dark and on light (Godot); clear space of
+one step of the mark on every side (Linear's "room to breathe"); the mark is never a letter of the name
+(Figma's brand page lists that as a misuse).
+
+The ideas came from the local Ideogram in ComfyUI (comfy-ideogram): three sheets, four marks each, flat
+vector, monochrome, no text, 1024 px at 12 steps, 72 to 80 s a sheet (docs/brand/ideas/). No text,
+gradient or 3D slipped into any sheet. What they showed: A, stair profile: the solid stepped silhouette
+with a post and the thick stepped stroke read at once, three climbing squares read as dots; B, frame
+into a room: the frame with corner diagonals to a centre square and the thick frame whose right side
+folds inward both read as a room, the thin version reads as an envelope; C, grid of gates: the 3 x 3 of
+solid and open cells reads as a generic app grid or a battery.
+
+The three directions redrawn as clean SVG. The generated image is never the logo and never appears in
+the README; the owner picks.
+
+- A, logo_a.svg: a solid stair of three steps with its post, the thing the treads hang on. Redrawn as
+  logo.svg, the default until the owner rules.
+- B, logo_b.svg: a crop frame whose opening folds back into a room corner, the photo becoming a scene.
+- C, logo_c.svg: a 3 x 3 of gates, seven cells solid and two open, the parts that pass and the gates that refuse.
+
+Take: A. It is the subject (the proof is a stairwell), it is one shape at 16 px, and it does not read as
+an app icon.
