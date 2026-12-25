@@ -232,4 +232,11 @@ def stairs(o, cam, it, ctx, m, c1, c2):
     ob['smith_item'] = it['id']
     if side:
         ob['smith_seen_side'] = side
+    # the plaster fall (D5): damage.build_fall_cutter reads the flight as evaluated WITHOUT a fall cut (the graph's Fall
+    # Cutter input is still unset), selects the exposed skin by an exposure field x warped noise, and returns a hidden,
+    # tagged shell in the stair's frame; the graph's own EXACT boolean subtracts it and types the pockets by proximity.
+    # The seed comes from the item id, so the same pointing gives the same damage and two stairs differ.
+    from . import damage
+    seed = sum(ord(c) for c in it['id']) % 1000 or 1
+    damage.set_fall_cutter(ob, damage.build_fall_cutter(ob, seed))
     o.extra(ob)

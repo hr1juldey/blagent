@@ -2,10 +2,11 @@
 height, the lower steps, the open flank) times a domain-warped value noise selects patches on the skin's exposed faces (the
 graph's Left X flank, the open seen one, and the risers); the patch faces become a thin shell, +cover outside to -depth
 inside, that an Exact boolean subtracts from the stair so the bricks behind show. The cutter carries sx_dtype FALL (6) and
-sx_part skin (0) as POINT attributes, so the boolean hands the type to the pocket floors. No slot is placed anywhere: the
-layout is the field's and the seed decides it (D4's gates read it; D5 wires the cutter into the graph's boolean). The
-boolean lives INSIDE the node graph (no Boolean modifier to disable), so the stair is evaluated as it is and everything is
-read from that mesh before to_mesh_clear; every sx_ attribute on it is POINT domain (C1, C2, C4)."""
+sx_part skin (0) as POINT attributes (EXACT carries neither off the cutter, so the graph types the pockets by proximity to it, D5). No
+slot is placed anywhere: the layout is the field's and the seed decides it (D4's gates read it; D5: the stairs part builds the
+cutter at a seed from the item id and sets it on the graph's Fall Cutter input, whose own EXACT boolean cuts it). The cutter is
+always selected on the flight BEFORE any fall cut; everything is read from the evaluated mesh before to_mesh_clear; every sx_
+attribute on it is POINT domain (C1, C2, C4)."""
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector
@@ -81,16 +82,50 @@ def _read(me):
     return r
 
 
+def _slot(md, key):
+    """the modifier's value slot of the group input socket whose snake_case name is `key`: bpy 5.3.1 keeps the values on
+    md.properties.inputs.<identifier>.value (ATTRIBUTE access by identifier). md[identifier] raises TypeError "this type
+    doesn't support IDProperties" and the string-key form md.properties.inputs[identifier] is a bare IDPropertyGroup with
+    no .value, so D3/D4's _inputs silently read the interface defaults (build_graph's **rest writes those, so nothing broke)."""
+    for item in md.node_group.interface.items_tree:
+        if item.item_type == 'SOCKET' and item.in_out == 'INPUT' and item.name.replace(' ', '_').lower() == key:
+            return getattr(md.properties.inputs, item.identifier), item
+    raise KeyError(key)
+
+
+def _nodes_modifier(ob):
+    return next(m for m in ob.modifiers if m.type == 'NODES' and m.node_group)
+
+
 def _inputs(ob):
-    """the stair's node group socket values read through its NODES modifier (by identifier), keyed like build_graph's **rest."""
-    md = next(m for m in ob.modifiers if m.type == 'NODES' and m.node_group)
+    """the stair's node group socket values read through its NODES modifier, keyed like build_graph's **rest: the value the
+    modifier holds, else the socket's interface default."""
+    md = _nodes_modifier(ob)
     out = {}
     for item in md.node_group.interface.items_tree:
-        if item.item_type != 'SOCKET' or item.in_out != 'INPUT' or item.bl_socket_idname == 'NodeSocketGeometry': continue
-        key = item.name.replace(' ', '_').lower()
-        try: out[key] = md[item.identifier]                 # the value the modifier holds (bpy 5.3: no .value on properties.inputs)
-        except (KeyError, TypeError): out[key] = item.default_value
+        if item.item_type != 'SOCKET' or item.in_out != 'INPUT' or item.bl_socket_idname in ('NodeSocketGeometry', 'NodeSocketObject'): continue
+        try: out[item.name.replace(' ', '_').lower()] = getattr(md.properties.inputs, item.identifier).value   # the value the modifier holds
+        except AttributeError: out[item.name.replace(' ', '_').lower()] = item.default_value
     return out
+
+
+def set_fall_cutter(stair_obj, cutter):
+    """the graph's Fall Cutter (object) and Has Cutter (bool) inputs on the stair's NODES modifier (_slot: bpy 5.3.1 writes
+    them as md.properties.inputs.<identifier>.value). None takes the no-cutter path. The stairs part calls this with
+    damage.build_fall_cutter's shell; the cutter stays hidden and tagged, so purge() removes it."""
+    md = _nodes_modifier(stair_obj)
+    _slot(md, 'fall_cutter')[0].value = cutter; _slot(md, 'has_cutter')[0].value = cutter is not None
+
+
+def strip_fall_cutter(stair_obj):
+    """take the part's own fall cutter off the stair (the object is removed; the modifier takes the no-cutter path) and return
+    it. fall_stats needs this: the part builds its cutter at a seed from the item id and sets it, while the cutter for
+    another seed must be selected on the flight as the part itself saw it, BEFORE any fall cut (a cutter built on an already
+    cut flight would lose candidate faces to the earlier pockets, which read as typed skin)."""
+    slot, _ = _slot(_nodes_modifier(stair_obj), 'fall_cutter'); cutter = slot.value
+    set_fall_cutter(stair_obj, None)
+    if cutter is not None: bpy.data.objects.remove(cutter)
+    return cutter
 
 
 def _loops_of(faces, ls, lt):
@@ -156,7 +191,8 @@ def build_fall_cutter(stair_obj, seed, depth=0.021, cover=0.002, thresh=THRESH, 
     stands in front; (4) islands under min_faces faces go, and an island with at most `spacing` faces between it and a
     larger one goes too; (5) the border vertices move 6 mm along the surface by the same noise; (6) the selected faces
     become a new mesh solidified from +cover outside to -depth inside; (7) sx_dtype FALL and sx_part skin on it, POINT
-    domain. The cutter sits in the stair's collection and frame, tagged and hidden; nothing is wired into the graph (D5 does that)."""
+    domain. The cutter sits in the stair's collection and frame, tagged and hidden; the stairs part sets it on the graph's
+    Fall Cutter input (set_fall_cutter; D5)."""
     name = f'fall_cutter_{seed}'
     dg = bpy.context.evaluated_depsgraph_get(); ev = stair_obj.evaluated_get(dg); me = ev.to_mesh()
     try:
@@ -298,8 +334,8 @@ def _on_cutter_group(cutter):
 def fall_pockets(stair_obj, cutter, solver='EXACT'):
     """the proof (D3) and the stats source (D4): a tagged duplicate of the stair with a Boolean DIFFERENCE against the cutter
     after its NODES modifier, then a proximity marker (sx_on_cutter: on the cutter's surface), evaluated. Returns a dict:
-    before / after = faces typed FALL inside the cutter's box without and with the cut (the graph's own slot fall floors
-    are typed the same, so `after - before` is what the cut added); on_cutter = faces lying on the cutter's surface (the
+    before / after = faces typed FALL inside the cutter's box without and with the cut (the graph's own pockets, typed 6 by
+    proximity, count the same, so `after - before` is what the cut added); on_cutter = faces lying on the cutter's surface (the
     pockets, whatever the typing), with their centres and areas; typed = of those, the ones reading sx_dtype FALL. bpy 5.3.1
     fact: the EXACT solver (node and modifier) never carries a POINT attribute off the cutter, so typed is 0 under EXACT and
     the pockets must be typed by proximity as the graph does; FLOAT and MANIFOLD carry them. The duplicate stays in the
@@ -382,7 +418,8 @@ def _layout(seed, reset=False):
     from .build import build
     _, _, errors = build(PHOTO, reset=reset)
     if errors: raise RuntimeError(f'fall_stats: the photo flight did not build: {errors}')
-    stair = bpy.data.objects['stairs']; cutter = build_fall_cutter(stair, seed, thresh=THRESH, min_faces=MIN_FACES, spacing=SPACING, min_area=MIN_AREA)
+    stair = bpy.data.objects['stairs']; strip_fall_cutter(stair)
+    cutter = build_fall_cutter(stair, seed, thresh=THRESH, min_faces=MIN_FACES, spacing=SPACING, min_area=MIN_AREA)
     s = np.sign(float(_inputs(stair)['left_x_bottom']) - float(_inputs(stair)['right_x']))
     return stair, cutter, _inputs(stair), _patches(cutter.data, s)
 

@@ -3,7 +3,9 @@ efficiency, readable network). Five frames: STEP (a Repeat Zone, one iteration p
 surface extruded inward 15 mm) + BRICK CORE (instances of ONE subdivided brick, modular 190 x 90 x 90 mm, 10 mm mortar,
 courses of 100 mm, alternate courses staggered half a brick, only within one brick of an exposed face) + SLAB (a dense
 block with the exact distance rounding on its edges, the two-part section, the lip) -> DAMAGE (chips on the nosing
-edges) -> LAYERS (sx_depth by proximity, sx_brick grid, sx_step, sx_part). Nothing intermediate is displayed.
+edges; the plaster fall is an OBJECT the stairs part hands in: the Fall Cutter input takes damage.build_fall_cutter's shell,
+cut by its own EXACT difference after the chips, its pockets typed 6 by proximity) -> LAYERS (sx_depth by proximity, sx_brick
+grid, sx_step, sx_part). Nothing intermediate is displayed.
 Ported from sketch-bpy scripts/stairs_bricks_gn.py into a module: build_graph() makes the node group (with its
 cement material) and stair_object() puts it on an object. The file, camera, viewport, save and render lines are not here.
 Usage: g = build_graph(step_count=11); ob = stair_object(g, "stairs", (0, 0, 0))."""
@@ -46,7 +48,7 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     g = _tag(bpy.data.node_groups.new("SX_stairs_bricks", "GeometryNodeTree"))
     def sock(nm, typ, dv):
         s = g.interface.new_socket(name=nm, in_out="INPUT", socket_type=typ)
-        if typ != "NodeSocketGeometry": s.default_value = dv
+        if typ not in ("NodeSocketGeometry", "NodeSocketObject"): s.default_value = dv
         return s
     sock("Geometry", "NodeSocketGeometry", None)
     sockets = (("Step Count", "NodeSocketInt", step_count), ("Rise", "NodeSocketFloat", rise), ("Tread", "NodeSocketFloat", tread), ("First Nosing Y", "NodeSocketFloat", first_nosing_y),
@@ -54,7 +56,7 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
                ("Inset", "NodeSocketFloat", 0.012), ("Lip", "NodeSocketFloat", 0.03), ("Nosing Radius", "NodeSocketFloat", 0.02), ("Landing", "NodeSocketFloat", 0.54),
                ("Cell", "NodeSocketFloat", 0.024), ("Skin", "NodeSocketFloat", 0.015), ("Brick L", "NodeSocketFloat", 0.19), ("Brick W", "NodeSocketFloat", 0.09),
                ("Brick H", "NodeSocketFloat", 0.09), ("Mortar", "NodeSocketFloat", 0.01), ("Chip Seed", "NodeSocketInt", 7), ("Chip Scale", "NodeSocketFloat", 1.0),
-               ("Chips per Nosing", "NodeSocketInt", 6))
+               ("Chips per Nosing", "NodeSocketInt", 6), ("Fall Cutter", "NodeSocketObject", None), ("Has Cutter", "NodeSocketBool", False))
     keys = {nm.replace(" ", "_").lower() for nm, _, _ in sockets}; unknown = sorted(set(rest) - keys)
     if unknown: raise ValueError(f"build_graph: unknown socket(s) {unknown}; the socket names are {sorted(keys)}")
     for nm, typ, dv in sockets: sock(nm, typ, rest.get(nm.replace(" ", "_").lower(), dv))
@@ -222,49 +224,14 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     dc = N(g, "GeometryNodeDeleteGeometry", (2650, -3500), F_DMG, domain="POINT"); L(g, P_crack, dc.inputs["Geometry"]); L(g, math(g, "SUBTRACT", 1.0, crack_keep, loc=(2550, -3750), frame=F_DMG), dc.inputs["Selection"])
     chip_keep = math(g, "GREATER_THAN", d_cs, math(g, "ADD", attr("sx_r", (2200, -3800)), 0.03, loc=(2350, -3800), frame=F_DMG), loc=(2500, -3800), frame=F_DMG)
     dch = N(g, "GeometryNodeDeleteGeometry", (2650, -1300), F_DMG, domain="POINT"); L(g, P_chip, dch.inputs["Geometry"]); L(g, math(g, "SUBTRACT", 1.0, chip_keep, loc=(2550, -3950), frame=F_DMG), dch.inputs["Selection"])
-    # ---- PLASTER FALL (type 6): the flank the camera sees loses patches of skin; the bricks behind show. Lower steps more, near the nosing line more.
-    def fall_points(loc):
-        per = 4; pc = math(g, "MULTIPLY", G["Step Count"], per, loc=loc, frame=F_DMG); pl = N(g, "GeometryNodeMeshLine", (loc[0] + 150, loc[1]), F_DMG, mode="OFFSET"); L(g, pc, pl.inputs["Count"])
-        pi = N(g, "GeometryNodeInputIndex", (loc[0], loc[1] - 300), F_DMG).outputs[0]
-        kk = math(g, "FLOOR", math(g, "DIVIDE", pi, per, loc=(loc[0] + 100, loc[1] - 300), frame=F_DMG), loc=(loc[0] + 200, loc[1] - 300), frame=F_DMG)
-        tt = math(g, "DIVIDE", kk, math(g, "MAXIMUM", math(g, "SUBTRACT", G["Step Count"], 1, loc=(loc[0] + 100, loc[1] - 400), frame=F_DMG), 1, loc=(loc[0] + 200, loc[1] - 400), frame=F_DMG), loc=(loc[0] + 300, loc[1] - 400), frame=F_DMG)
-        lk = math(g, "ADD", G["Left X Bottom"], math(g, "MULTIPLY", math(g, "SUBTRACT", G["Left X Top"], G["Left X Bottom"], loc=(loc[0] + 200, loc[1] - 500), frame=F_DMG), tt, loc=(loc[0] + 300, loc[1] - 500), frame=F_DMG), loc=(loc[0] + 400, loc[1] - 500), frame=F_DMG)
-        y0k = math(g, "ADD", G["First Nosing Y"], math(g, "MULTIPLY", kk, G["Tread"], loc=(loc[0] + 300, loc[1] - 600), frame=F_DMG), loc=(loc[0] + 400, loc[1] - 600), frame=F_DMG)
-        topk = math(g, "MULTIPLY", math(g, "ADD", kk, 1, loc=(loc[0] + 300, loc[1] - 700), frame=F_DMG), G["Rise"], loc=(loc[0] + 400, loc[1] - 700), frame=F_DMG)
-        # along the tread: biased to the front (sqrt pushes toward 0); up the body: biased to the top (the nosing line)
-        slot_f = math(g, "MODULO", pi, 2, loc=(loc[0] + 300, loc[1] - 800), frame=F_DMG); row_f = math(g, "MODULO", math(g, "FLOOR", math(g, "DIVIDE", pi, 2, loc=(loc[0] + 300, loc[1] - 750), frame=F_DMG), loc=(loc[0] + 400, loc[1] - 750), frame=F_DMG), 2, loc=(loc[0] + 500, loc[1] - 750), frame=F_DMG)   # 2 slots along the tread x 2 rows in height: patches can never overlap (Exact refuses a self-overlapping cutter set)
-        jit_y = math(g, "MULTIPLY", rnd(pi, 0.0, 1.0, 31, (loc[0] + 300, loc[1] - 800)), 0.5, loc=(loc[0] + 450, loc[1] - 800), frame=F_DMG)
-        slot_y = math(g, "ADD", slot_f, math(g, "ADD", 0.25, jit_y, loc=(loc[0] + 550, loc[1] - 800), frame=F_DMG), loc=(loc[0] + 650, loc[1] - 800), frame=F_DMG)
-        fy = math(g, "DIVIDE", slot_y, 2.0, loc=(loc[0] + 750, loc[1] - 800), frame=F_DMG)
-        py = math(g, "ADD", y0k, math(g, "ADD", G["Inset"], math(g, "MULTIPLY", fy, G["Tread"], loc=(loc[0] + 500, loc[1] - 800), frame=F_DMG), loc=(loc[0] + 600, loc[1] - 800), frame=F_DMG), loc=(loc[0] + 700, loc[1] - 800), frame=F_DMG)
-        jit_z = rnd(pi, 0.0, 1.0, 32, (loc[0] + 300, loc[1] - 900))
-        pz_low = math(g, "ADD", 0.05, math(g, "MULTIPLY", jit_z, 0.03, loc=(loc[0] + 450, loc[1] - 900), frame=F_DMG), loc=(loc[0] + 550, loc[1] - 900), frame=F_DMG)   # row 0: the lowest course, where every body has brick
-        pz_mid = math(g, "ADD", math(g, "MULTIPLY", 0.5, math(g, "SUBTRACT", topk, math(g, "ADD", G["Slab"], 0.14, loc=(loc[0] + 400, loc[1] - 1000), frame=F_DMG), loc=(loc[0] + 500, loc[1] - 1000), frame=F_DMG), loc=(loc[0] + 600, loc[1] - 1000), frame=F_DMG), math(g, "ADD", 0.05, math(g, "MULTIPLY", jit_z, 0.08, loc=(loc[0] + 450, loc[1] - 1050), frame=F_DMG), loc=(loc[0] + 550, loc[1] - 1050), frame=F_DMG), loc=(loc[0] + 650, loc[1] - 1000), frame=F_DMG)   # row 1: mid-body (exists only on tall bodies; a short body clamps it into the low course)
-        pz = math(g, "ADD", math(g, "MULTIPLY", math(g, "SUBTRACT", 1.0, row_f, loc=(loc[0] + 600, loc[1] - 1100), frame=F_DMG), pz_low, loc=(loc[0] + 700, loc[1] - 1100), frame=F_DMG), math(g, "MULTIPLY", row_f, pz_mid, loc=(loc[0] + 700, loc[1] - 1150), frame=F_DMG), loc=(loc[0] + 800, loc[1] - 1125), frame=F_DMG)
-        rad = rnd(pi, 0.045, 0.07, 33, (loc[0] + 300, loc[1] - 1100))   # one to two bricks wide
-        side_r = math(g, "GREATER_THAN", rnd(pi, 0.0, 1.0, 35, (loc[0] + 300, loc[1] - 1400)), 0.5, loc=(loc[0] + 450, loc[1] - 1400), frame=F_DMG)   # which flank: left (open, seen) or right
-        px_l = math(g, "ADD", lk, 0.0095, loc=(loc[0] + 500, loc[1] - 1100), frame=F_DMG); px_r = math(g, "SUBTRACT", G["Right X"], 0.0095, loc=(loc[0] + 500, loc[1] - 1150), frame=F_DMG)
-        px = math(g, "ADD", math(g, "MULTIPLY", math(g, "SUBTRACT", 1.0, side_r, loc=(loc[0] + 600, loc[1] - 1450), frame=F_DMG), px_l, loc=(loc[0] + 650, loc[1] - 1100), frame=F_DMG), math(g, "MULTIPLY", side_r, px_r, loc=(loc[0] + 650, loc[1] - 1150), frame=F_DMG), loc=(loc[0] + 750, loc[1] - 1125), frame=F_DMG)   # the cutter spans 4 mm outside to 19 mm inside the flank: through the 15 mm skin, exactly to the brick faces
-        sp = N(g, "GeometryNodeSetPosition", (loc[0] + 850, loc[1]), F_DMG); L(g, pl.outputs["Mesh"], sp.inputs["Geometry"]); L(g, xyz(g, px, py, pz, (loc[0] + 700, loc[1] - 600), F_DMG), sp.inputs["Position"])
-        # the context: the lower the step, the more likely; the top steps keep their skin
-        share = math(g, "SUBTRACT", 0.95, math(g, "MULTIPLY", tt, 0.65, loc=(loc[0] + 400, loc[1] - 1200), frame=F_DMG), loc=(loc[0] + 500, loc[1] - 1200), frame=F_DMG)
-        keep = math(g, "LESS_THAN", rnd(kk, 0.0, 1.0, 34, (loc[0] + 300, loc[1] - 1300)), share, loc=(loc[0] + 600, loc[1] - 1300), frame=F_DMG)
-        dl = N(g, "GeometryNodeDeleteGeometry", (loc[0] + 1000, loc[1]), F_DMG, domain="POINT"); L(g, sp.outputs["Geometry"], dl.inputs["Geometry"]); L(g, math(g, "SUBTRACT", 1.0, keep, loc=(loc[0] + 800, loc[1] - 1300), frame=F_DMG), dl.inputs["Selection"])
-        pts = dl.outputs["Geometry"]
-        for nm, v in (("sx_r", rad), ("sx_z", math(g, "ADD", 0.6, rnd(pi, 0.0, 0.3, 36, (loc[0] + 300, loc[1] - 1500)), loc=(loc[0] + 500, loc[1] - 1500), frame=F_DMG)), ("sx_t", val(g, 6.0, (loc[0] + 600, loc[1] - 1600), F_DMG)), ("sx_m", math(g, "ADD", -0.3, rnd(pi, 0.0, 0.6, 37, (loc[0] + 300, loc[1] - 1700)), loc=(loc[0] + 500, loc[1] - 1700), frame=F_DMG)), ("sx_xs", math(g, "SUBTRACT", 0.0115, rad, loc=(loc[0] + 600, loc[1] - 1800), frame=F_DMG))):
-            st = N(g, "GeometryNodeStoreNamedAttribute", (loc[0] + 1150, loc[1] - 300 - 120 * len(nm)), F_DMG, data_type="FLOAT", domain="POINT"); st.inputs["Name"].default_value = nm; L(g, pts, st.inputs["Geometry"]); L(g, v, st.inputs["Value"]); pts = st.outputs["Geometry"]
-        return pts
-    P_fall = fall_points((1000, -4600))
-    # ---- ONE merged cutter set: spheres per point with the mixed radius and shape, then ONE difference (no overlaps)
-    # the fall patches own the flank: no chip, spall or crack within 60 mm of a fall patch (they would cut the bricks)
-    d_af = near_pts(P_fall, (2200, -4300)); near_fall = math(g, "LESS_THAN", d_af, 0.06, loc=(2350, -4300), frame=F_DMG)
-    P_chip2 = N(g, "GeometryNodeDeleteGeometry", (2650, -1500), F_DMG, domain="POINT"); L(g, dch.outputs["Geometry"], P_chip2.inputs["Geometry"]); L(g, near_fall, P_chip2.inputs["Selection"])
-    P_spall2 = N(g, "GeometryNodeDeleteGeometry", (2650, -2700), F_DMG, domain="POINT"); L(g, P_spall, P_spall2.inputs["Geometry"]); L(g, near_fall, P_spall2.inputs["Selection"])
-    P_crack2 = N(g, "GeometryNodeDeleteGeometry", (2650, -3900), F_DMG, domain="POINT"); L(g, dc.outputs["Geometry"], P_crack2.inputs["Geometry"]); L(g, near_fall, P_crack2.inputs["Selection"])
-    allp = N(g, "GeometryNodeJoinGeometry", (2850, -2200), F_DMG); L(g, P_chip2.outputs["Geometry"], allp.inputs["Geometry"]); L(g, P_spall2.outputs["Geometry"], allp.inputs["Geometry"]); L(g, P_crack2.outputs["Geometry"], allp.inputs["Geometry"]); L(g, P_fall, allp.inputs["Geometry"])
+    # ---- ONE merged cutter set: spheres per point with the mixed radius and shape, then ONE difference (no overlaps).
+    # The plaster fall (type 6) is not placed here any more (D5): the stairs part builds it as an OBJECT (damage.build_fall_cutter:
+    # the exposed skin where an exposure field x warped noise passes the threshold) and hands it to the group's Fall Cutter input;
+    # it gets its own EXACT difference after the chips' and the LAYERS frame types its pockets by proximity to it.
+    allp = N(g, "GeometryNodeJoinGeometry", (2850, -2200), F_DMG); L(g, dch.outputs["Geometry"], allp.inputs["Geometry"]); L(g, P_spall, allp.inputs["Geometry"]); L(g, dc.outputs["Geometry"], allp.inputs["Geometry"])
     ico = N(g, "GeometryNodeMeshIcoSphere", (2850, -2500), F_DMG); ico.inputs["Radius"].default_value = 1.0; ico.inputs["Subdivisions"].default_value = 2
-    ins = N(g, "GeometryNodeInstanceOnPoints", (3000, -2200), F_DMG); L(g, allp.outputs["Geometry"], ins.inputs["Points"]); L(g, ico.outputs["Mesh"], ins.inputs["Instance"]); xs_r = math(g, "ADD", attr("sx_r", (2850, -2400)), attr("sx_xs", (2850, -2350)), loc=(3050, -2380), frame=F_DMG)   # sx_xs is 0 on every other context (an absent attribute reads 0), so only fall patches go thin in x
-    L(g, xyz(g, xs_r, math(g, "MULTIPLY", attr("sx_r", (2900, -2500)), math(g, "ADD", 1.0, attr("sx_m", (2900, -2450)), loc=(3000, -2450), frame=F_DMG), loc=(3050, -2480), frame=F_DMG), math(g, "MULTIPLY", attr("sx_r", (2900, -2600)), attr("sx_z", (2900, -2700)), loc=(3000, -2650), frame=F_DMG), (2950, -2600), F_DMG), ins.inputs["Scale"])
+    ins = N(g, "GeometryNodeInstanceOnPoints", (3000, -2200), F_DMG); L(g, allp.outputs["Geometry"], ins.inputs["Points"]); L(g, ico.outputs["Mesh"], ins.inputs["Instance"]); r_x = attr("sx_r", (2900, -2500))
+    L(g, xyz(g, r_x, math(g, "MULTIPLY", r_x, math(g, "ADD", 1.0, attr("sx_m", (2900, -2450)), loc=(3000, -2450), frame=F_DMG), loc=(3050, -2480), frame=F_DMG), math(g, "MULTIPLY", r_x, attr("sx_z", (2900, -2700)), loc=(3000, -2650), frame=F_DMG), (2950, -2600), F_DMG), ins.inputs["Scale"])   # sx_m reads 0 on every remaining context: y = sx_r
     rot = N(g, "FunctionNodeRandomValue", (3000, -2800), F_DMG, data_type="FLOAT_VECTOR"); L(g, N(g, "GeometryNodeInputIndex", (2900, -2800), F_DMG).outputs[0], rot.inputs["ID"]); rot.inputs["Seed"].default_value = 38
     rot.inputs["Min"].default_value = (0.0, 0.0, 0.0); rot.inputs["Max"].default_value = (6.283, 0.0, 0.0)   # an irregular turn about the flank normal
     ri = N(g, "GeometryNodeRotateInstances", (3100, -2500), F_DMG); L(g, ins.outputs["Instances"], ri.inputs["Instances"]); L(g, rot.outputs["Value"], ri.inputs["Rotation"]); ri.inputs["Local Space"].default_value = True
@@ -275,8 +242,15 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
         d.inputs["Self Intersection"].default_value = True; d.inputs["Hole Tolerant"].default_value = True; return d.outputs["Mesh"]
     sep = N(g, "GeometryNodeSeparateGeometry", (2350, -300), F_DMG, domain="POINT"); L(g, zout.outputs["Steps"], sep.inputs["Geometry"]); L(g, math(g, "GREATER_THAN", attr("sx_part", (2250, -200)), 1.5, loc=(2350, -150), frame=F_DMG), sep.inputs["Selection"])   # bricks out of the boolean: they are only revealed, never cut
     diff = cut(sep.outputs[1], cutters, (2500, -400))   # output 1 = skin + slab; output 0 = the brick core
+    # THE PLASTER FALL (type 6): the cutter is an OBJECT on the group's Fall Cutter input (set by the stairs part: damage.build_fall_cutter,
+    # a shell +2 mm outside the skin to 21 mm inside, in the stair's frame). Its own EXACT difference sits after the chips'; the bricks
+    # were separated out above, so they stand proud in the pockets and are never cut. Has Cutter False passes the chips' result through
+    # unchanged: the Object Info of None is empty geometry, and the proximity that types the pockets would read 0 without the switch.
+    oi = N(g, "GeometryNodeObjectInfo", (2450, -150), F_DMG); L(g, G["Fall Cutter"], oi.inputs["Object"]); oi.transform_space = "RELATIVE"
+    fc = cut(diff, oi.outputs["Geometry"], (2650, -400))
+    fsw = N(g, "GeometryNodeSwitch", (2800, -400), F_DMG, input_type="GEOMETRY"); L(g, G["Has Cutter"], fsw.inputs["Switch"]); L(g, diff, fsw.inputs["False"]); L(g, fc, fsw.inputs["True"])
     # ABRASION: no cutter; the trodden front band of every tread is dished 2 mm and typed 3
-    ab = N(g, "GeometryNodeSetPosition", (2950, -400), F_DMG); L(g, diff, ab.inputs["Geometry"])
+    ab = N(g, "GeometryNodeSetPosition", (2950, -400), F_DMG); L(g, fsw.outputs["Output"], ab.inputs["Geometry"])
     sxy = N(g, "ShaderNodeSeparateXYZ", (2850, -600), F_DMG); L(g, N(g, "GeometryNodeInputPosition", (2750, -600), F_DMG).outputs["Position"], sxy.inputs[0])
     fr = math(g, "FRACT", math(g, "DIVIDE", math(g, "SUBTRACT", sxy.outputs[1], G["First Nosing Y"], loc=(2750, -700), frame=F_DMG), G["Tread"], loc=(2850, -700), frame=F_DMG), loc=(2950, -700), frame=F_DMG)
     bandm = math(g, "MULTIPLY", math(g, "LESS_THAN", fr, 0.28, loc=(3050, -700), frame=F_DMG), math(g, "GREATER_THAN", fr, 0.0, loc=(3050, -650), frame=F_DMG), loc=(3150, -700), frame=F_DMG)   # the first 70 mm behind each nosing
@@ -301,23 +275,28 @@ def build_graph(step_count=11, rise=0.175, tread=0.25, first_nosing_y=0.0, right
     def near_valid(geo, loc):                                                      # proximity to an EMPTY set returns 0, which would read as 'nearest'; an empty context is pushed to infinity
         d = near(geo, loc); ok = math(g, "GREATER_THAN", d, 0.0, loc=(loc[0] + 150, loc[1] - 120), frame=F_LAY)
         return math(g, "ADD", math(g, "MULTIPLY", d, ok, loc=(loc[0] + 300, loc[1] - 60), frame=F_LAY), math(g, "MULTIPLY", math(g, "SUBTRACT", 1.0, ok, loc=(loc[0] + 300, loc[1] - 160), frame=F_LAY), 1000.0, loc=(loc[0] + 450, loc[1] - 160), frame=F_LAY), loc=(loc[0] + 600, loc[1] - 100), frame=F_LAY)
-    d1, d2, d4, d6 = near_valid(P_chip2.outputs["Geometry"], (2700, 1900)), near_valid(P_spall2.outputs["Geometry"], (2700, 2200)), near_valid(P_crack2.outputs["Geometry"], (2700, 2500)), near_valid(P_fall, (2700, 2800))
+    d1, d2, d4 = near_valid(dch.outputs["Geometry"], (2700, 1900)), near_valid(P_spall, (2700, 2200)), near_valid(dc.outputs["Geometry"], (2700, 2500))
     m12 = math(g, "LESS_THAN", d1, d2, loc=(2850, 1950), frame=F_LAY); dmin = math(g, "ADD", math(g, "MULTIPLY", m12, d1, loc=(2950, 1950), frame=F_LAY), math(g, "MULTIPLY", math(g, "SUBTRACT", 1.0, m12, loc=(2950, 2000), frame=F_LAY), d2, loc=(3050, 2000), frame=F_LAY), loc=(3150, 1975), frame=F_LAY)
     t12 = math(g, "ADD", math(g, "MULTIPLY", m12, 1.0, loc=(2950, 2050), frame=F_LAY), math(g, "MULTIPLY", math(g, "SUBTRACT", 1.0, m12, loc=(2950, 2100), frame=F_LAY), 2.0, loc=(3050, 2100), frame=F_LAY), loc=(3150, 2075), frame=F_LAY)
     m4 = math(g, "LESS_THAN", d4, dmin, loc=(3250, 1975), frame=F_LAY)
     typ34 = math(g, "ADD", math(g, "MULTIPLY", m4, 4.0, loc=(3350, 2025), frame=F_LAY), math(g, "MULTIPLY", math(g, "SUBTRACT", 1.0, m4, loc=(3350, 1925), frame=F_LAY), t12, loc=(3450, 1975), frame=F_LAY), loc=(3550, 2000), frame=F_LAY)
-    m6 = math(g, "LESS_THAN", d6, math(g, "MINIMUM", d1, math(g, "MINIMUM", d2, d4, loc=(3300, 2850), frame=F_LAY), loc=(3450, 2800), frame=F_LAY), loc=(3600, 2800), frame=F_LAY)
-    typ = math(g, "ADD", math(g, "MULTIPLY", m6, 6.0, loc=(3750, 2800), frame=F_LAY), math(g, "MULTIPLY", math(g, "SUBTRACT", 1.0, m6, loc=(3750, 2700), frame=F_LAY), typ34, loc=(3850, 2750), frame=F_LAY), loc=(3950, 2700), frame=F_LAY)
-    typ_exposed = math(g, "MULTIPLY", typ, cut_only, loc=(3650, 1900), frame=F_LAY)
+    typ_exposed = math(g, "MULTIPLY", typ34, cut_only, loc=(3650, 1900), frame=F_LAY)
     dtype = math(g, "MAXIMUM", typ_exposed, attr("sx_dtype", (3650, 1800)), loc=(3750, 1850), frame=F_LAY)   # 3 abrasion (stored earlier), 1/2/4 the cut context
+    # the plaster fall pockets: typed 6 and sx_part 0 (plaster) where the cut result lies on the Fall Cutter's faces (within 0.5 mm),
+    # the graph's own mechanism for its cutters and the only typing that survives EXACT (it carries no POINT attribute off the
+    # cutter). Proximity to an EMPTY cutter reads 0 everywhere, so Has Cutter gates it.
+    pr_fall = N(g, "GeometryNodeProximity", (2700, 1100), F_LAY, target_element="FACES"); L(g, oi.outputs["Geometry"], pr_fall.inputs["Geometry"]); L(g, pos, pr_fall.inputs["Sample Position"])
+    on_fall = N(g, "FunctionNodeBooleanMath", (3000, 1100), F_LAY, operation="AND"); L(g, math(g, "LESS_THAN", pr_fall.outputs["Distance"], 0.0005, loc=(2850, 1100), frame=F_LAY), on_fall.inputs[0]); L(g, G["Has Cutter"], on_fall.inputs[1])
+    dtype = math(g, "MAXIMUM", dtype, math(g, "MULTIPLY", on_fall.outputs[0], 6.0, loc=(3750, 1750), frame=F_LAY), loc=(3850, 1850), frame=F_LAY)
     st = N(g, "GeometryNodeStoreNamedAttribute", (3100, 1700), F_LAY, data_type="FLOAT", domain="POINT"); st.inputs["Name"].default_value = "sx_dtype"; L(g, sd.outputs["Geometry"], st.inputs["Geometry"]); L(g, dtype, st.inputs["Value"])
+    sp0 = N(g, "GeometryNodeStoreNamedAttribute", (3200, 1700), F_LAY, data_type="FLOAT", domain="POINT"); sp0.inputs["Name"].default_value = "sx_part"; L(g, st.outputs["Geometry"], sp0.inputs["Geometry"]); sp0.inputs["Value"].default_value = 0.0; L(g, on_fall.outputs[0], sp0.inputs["Selection"])   # the pocket faces are plaster (sx_part 0)
     sxyz = N(g, "ShaderNodeSeparateXYZ", (2700, 2300), F_LAY); L(g, pos, sxyz.inputs[0])
     stg = math(g, "MULTIPLY", math(g, "FLOOR", math(g, "DIVIDE", sxyz.outputs[2], 0.1, loc=(2800, 2450), frame=F_LAY), loc=(2900, 2450), frame=F_LAY), 0.1, loc=(3000, 2450), frame=F_LAY)
     fx = math(g, "FRACT", math(g, "DIVIDE", math(g, "ADD", sxyz.outputs[0], stg, loc=(3100, 2350), frame=F_LAY), 0.2, loc=(3200, 2350), frame=F_LAY), loc=(3300, 2350), frame=F_LAY)
     fz = math(g, "FRACT", math(g, "DIVIDE", sxyz.outputs[2], 0.1, loc=(3100, 2250), frame=F_LAY), loc=(3200, 2250), frame=F_LAY)
     def ins(f, loc): return math(g, "MULTIPLY", math(g, "GREATER_THAN", f, 0.05, loc=loc, frame=F_LAY), math(g, "LESS_THAN", f, 0.95, loc=(loc[0], loc[1] - 80), frame=F_LAY), loc=(loc[0] + 150, loc[1]), frame=F_LAY)
     brickf = math(g, "MULTIPLY", ins(fx, (3350, 2350)), ins(fz, (3350, 2250)), loc=(3700, 2300), frame=F_LAY)
-    sb = N(g, "GeometryNodeStoreNamedAttribute", (3300, 1700), F_LAY, data_type="FLOAT", domain="POINT"); sb.inputs["Name"].default_value = "sx_brick"; L(g, st.outputs["Geometry"], sb.inputs["Geometry"]); L(g, brickf, sb.inputs["Value"])
+    sb = N(g, "GeometryNodeStoreNamedAttribute", (3300, 1700), F_LAY, data_type="FLOAT", domain="POINT"); sb.inputs["Name"].default_value = "sx_brick"; L(g, sp0.outputs["Geometry"], sb.inputs["Geometry"]); L(g, brickf, sb.inputs["Value"])
     # DETAIL ONLY WHERE THE DAMAGE IS REAL: stones instanced on the exposed faces, density by depth; nowhere else
     dps = N(g, "GeometryNodeDistributePointsOnFaces", (3500, 1700), F_LAY, distribute_method="RANDOM"); L(g, sb.outputs["Geometry"], dps.inputs["Mesh"])
     not_brick = math(g, "LESS_THAN", N(g, "GeometryNodeInputNamedAttribute", (3450, 1280), F_LAY, data_type="FLOAT").outputs["Attribute"] if False else attr("sx_part", (3450, 1280)), 1.5, loc=(3600, 1280), frame=F_LAY)
