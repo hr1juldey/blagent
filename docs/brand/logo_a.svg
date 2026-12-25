@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" width="520" height="300" font-family="JetBrains Mono, DejaVu Sans Mono, monospace" font-size="10" role="img" aria-labelledby="t">
+  <title id="t">Logo sketch A: the stair profile, a solid stair with its post, at 128, 64, 32 and 16 px, on dark and light</title>
+  <defs>
+    <symbol id="m" viewBox="0 0 32 32">
+      <path fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M4.5 27V21.5H11V15.5H18V9.5H24.5V4.5H27.5V27Z"/>
+    </symbol>
+  </defs>
+  <rect width="520" height="150" fill="#0F1115"/>
+  <rect y="150" width="520" height="150" fill="#FAF8F4"/>
+  <text x="16" y="18" fill="#A9ADA6">A  stair profile: a stair of three steps and its post. Sizes in px.</text>
+  <text x="16" y="168" fill="#5C6068">A  stair profile on light. Last column: the brick accent.</text>
+  <g color="#ECEAE4">
+    <use href="#m" x="16" y="26" width="128" height="128"/>
+    <use href="#m" x="168" y="58" width="64" height="64"/>
+    <use href="#m" x="256" y="74" width="32" height="32"/>
+    <use href="#m" x="312" y="82" width="16" height="16"/>
+  </g>
+  <g color="#E07A4F"><use href="#m" x="368" y="58" width="64" height="64"/></g>
+  <g fill="#A9ADA6"><text x="168" y="140">64</text><text x="252" y="140">32</text><text x="308" y="140">16</text><text x="368" y="140">accent</text></g>
+  <g color="#1A1C20">
+    <use href="#m" x="16" y="166" width="128" height="128"/>
+    <use href="#m" x="168" y="198" width="64" height="64"/>
+    <use href="#m" x="256" y="214" width="32" height="32"/>
+    <use href="#m" x="312" y="222" width="16" height="16"/>
+  </g>
+  <g color="#D4602F"><use href="#m" x="368" y="198" width="64" height="64"/></g>
+  <g fill="#5C6068"><text x="168" y="280">64</text><text x="252" y="280">32</text><text x="308" y="280">16</text><text x="368" y="280">accent</text></g>
+</svg>
