@@ -55,9 +55,30 @@ ITEMS = [
  I('upper_door','panel',box=[424,135,484,315],on='back_wall'),
  I('bulb','bulb',box=[383,60,402,95],on='back_wall',nudge=-1.3),
  I('rope','rod',points=[[512,0],[392,196]],thick=4,on='back_wall',nudge=0),
+ # owner 26 Dec 2026, fault 3: "there are two doors: one door's panel is shown, another 10 percent is shown. You did
+ # not model that." Read on a 8x/12x gridded crop of cols 415..500, rows 150..320 and the pixel columns: the closed
+ # leaf is upper_door's face (cols 433..475, two panels, a slot at rows 242..245), its jambs 428..430 and 478..480
+ # (tan), the head at row 161 under the lintel. The SECOND leaf stands open into the room and shows as a dark wood
+ # strip at cols 423..427 between the teal post (ends 422) and the left jamb, its mouldings at the closed leaf's
+ # heights (rows 235..241 and 300..312), its bottom at the same floor row 313: 5 of 43 px, the owner's 10 percent.
+ # PROBABLE the second leaf of a double door; a fixed architrave with matching mouldings cannot be ruled out at this
+ # resolution. Its top is hidden behind the navy garment (rows 160..234) and is taken level with the closed leaf.
+ I('upper_door_2','panel',box=[423,161,428,313],on='back_wall'),
+ # owner 26 Dec 2026, fault 6: "the plates and other assets on the table with corrugated sheet beside the blue drum
+ # are not there, they are missing." Read on a 8x gridded crop of cols 200..330, rows 410..490 and the pixel columns:
+ # the table top is the dark surface at rows 446..462 behind the tray's pink rim (rows 462..474); the teal above it
+ # (rows 421..447) is the alcove's back under a pale shelf board (rows 410..421), not the table. The dark green band
+ # at rows 456..463 (cols 233..312) is the tray's inside or the table top catching light: not an item of its own.
+ # A plate or cup is round and shallow: the closest existing kind is bucket (an open round container built from the
+ # pointed box's own proportions; slab is a 30 cm deep board); what cannot be told to be a vessel is a lump.
+ I('white_cup','bucket',box=[208,445,218,459],on='table'),      # a white tapered cup or small pot, back left of the table top: PROBABLE; its left side may hide behind the dark cloth
+ I('black_pot','lump',box=[212,437,240,459],on='table'),        # two black rounded tops (row 437, cols 213..221 and 229..237) merging into one dark mass: black pots or a crumpled black cloth: UNSURE
+ I('brown_plate','bucket',box=[238,447,271,460],on='table'),    # a round brown plate or lid, lit tan on its right (cols 254..270): PROBABLE; the pale edge in front of it may be a second plate under it, not resolved
+ I('grey_pot','lump',box=[270,447,300,460],on='table'),         # a dark grey mottled rounded mass right of the plate: an aluminium pot or a folded grey cloth: UNSURE
+ I('steel_tumbler','bucket',box=[279,460,289,474],on='table'),  # a stainless steel tumbler standing in front of the tray's pink rim (it hides the rim at cols 280..288): SURE
 ]
 MATS = {'ledge':'plaster','pillar':'plaster','broom':'wood','red_sari':'fabric_print','orange_print':'fabric_print',
-        'alcove_sari_top':'fabric_print','alcove_sari_low':'fabric_print'}
+        'alcove_sari_top':'fabric_print','alcove_sari_low':'fabric_print','steel_tumbler':'metal'}
 ITEMS_BY = {i['id']: i for i in ITEMS}
 
 
@@ -83,6 +104,11 @@ TILES = _tiles()
 # clicks the tests build their specs from, so the detector's proposals (features.masonry) are exercised there.
 MASONRY = {'ledge': dict(type='ledge', wall='back_wall', box=[55,338,424,362]),
            'pillar': dict(type='post', wall='back_wall', box=[406,150,424,500])}
+# The BEAM the owner named ("the beam that is integrated inside the right/left side wall is missing") is NOT declared:
+# he has not said which band it is. The two candidates on the right wall stay commented out until he does (the rows
+# are the owner's candidates as given; the columns were not read and stay open):
+#   'beam_right_low':  dict(type='beam', wall='right_wall', box=[<col0>, 325, <col1>, 370]),
+#   'beam_right_high': dict(type='beam', wall='right_wall', box=[<col0>, 150, <col1>, 170]),
 # the expert's second reading when a card shows an anchor is wrong: the dark cloth hangs in front of the back wall's
 # left part (the alcove's left jamb), not on the left wall 1.5 m behind it
 ANCHORS = {'dark_cloth': dict(on='back_wall')}
