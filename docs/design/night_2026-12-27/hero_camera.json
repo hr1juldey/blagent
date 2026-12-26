@@ -1,0 +1,14 @@
+{
+ "frame": "scratch/medieval/key1080/k_1380.jpg (23:00 of the video, 1920x1080)",
+ "viewport_region": [60, 100, 1560, 990],
+ "cx": 810.0, "cy": 545.0,
+ "f_px": 633.0,
+ "vy": 545.0,
+ "pitch_deg": 0.0,
+ "yaw_deg": 35.9,
+ "H_m": 5.0,
+ "cell_m": 1.0,
+ "house": {"width_m": 14.0, "door_m": 2.5, "camera_distance_m": 10.0},
+ "method": "human calibration on the frame: the navigation gizmo's X and Y dots on its centre row (a level view), its dot distances (yaw 36 deg); the bright Y-axis line (three colour samples, slope 0.225) and the detector's steep family (5 lines) on the centre row (f 633, range 570 to 700); the porch footings' foreshortening (80 px near, 50 px far) picks the wide lens over the 50 mm default; the grid cells at the deck's base (about 62 px) give H = 5 m with 1 m cells; the door (160 px) then reads 2.5 m. Uncertainty: f 10 percent, H 15 percent, yaw 3 degrees.",
+ "what_failed": "the automatic solver: the faint rendered-mode grid (contrast +5..+20 gray levels, JPEG) gives the Hough one false family (porch and stair edges, 11 to 30 degrees) and four lines of the true steep family; the near-horizontal family is not detected at t=6 and the mask floods at t=4; the coverage measure does not discriminate (0.29 to 0.44, rising with H) because too few line pixels exist. On clean grids (synthetic) the solve is exact; on this frame the human calibrates."
+}
