@@ -387,7 +387,7 @@ def with_obb(boxes, obb):
     return b
 
 
-def plan(cam, R, spec, feats=None):
+def plan(cam, R, spec, feats=None, stairs_slop=True):
     """the solver's full account -> dict(before, placed, place, rel, findings, needs, S, lay): today's boxes, the
     chosen boxes, it['place'] per placed item, {id: (parent, relation or tag)}, the findings as dicts, the wall needs.
     `feats`: the room's features (features.py, R4; None -> derived from the layout: the landing and the flank
@@ -571,7 +571,7 @@ def plan(cam, R, spec, feats=None):
         else:                                                       # the floor or the stairs
             v1 = it['box'][3] if 'box' in it else max(p[1] for p in it['points'])
             sup = supports(cam, v1, lambda q: (u[0], u[3]), stairs,
-                           tau=12 if on == sid else TAU_PX)
+                           tau=12 if stairs_slop and on == sid and kind == 'bucket' else TAU_PX)
             if on == sid:
                 sup = [s for s in sup if s[1] != 'floor']
             if kind == 'shoes':                                     # a group: its depth span thins about its front row (parts.shoes)
@@ -673,7 +673,7 @@ def rows_of(P):
     return rows
 
 
-def solve(cam, R, spec, feats=None, boxes=None):
+def solve(cam, R, spec, feats=None, boxes=None, stairs_slop=True):
     """full_build's entry: spec, rows = place.solve(cam, R, spec), run before the first build(). A stale 'place' is
     removed from every item first (a fix reply merges into the old item, steps.answer), so the pointed boxes the
     solver reads are the pointed ones (R5: the recovery's rounds re-solve a spec that was placed before); items the
@@ -684,7 +684,7 @@ def solve(cam, R, spec, feats=None, boxes=None):
     else the pointed ones: the same maths the builders record, R2), for a gate run without Blender (recover.replay)."""
     for it in spec['items']:
         it.pop('place', None)
-    P = plan(cam, R, spec, feats)
+    P = plan(cam, R, spec, feats, stairs_slop=stairs_slop)
     by = {it['id']: it for it in spec['items']}
     for n, pl in P['place'].items():
         by[n]['place'] = dict(pl)

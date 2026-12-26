@@ -443,12 +443,47 @@ def critic(cam, spec, errors, photo=None):
     return out, scores, (names, grid, depth)
 
 
-def render(path, samples=24, percent=100):
+EXPOSE_MAX_ITERS = 3
+EXPOSE_TOL = 0.30          # stop when |EV step| < 0.30 EV
+CLAY_MEAN_LINEAR = 0.5     # delight() assumes albedo = 0.5 * photo / clay: the clay render's mean linear luminance IS 0.5
+CLIP_MAX = 0.02            # never burn: at most 2% of pixels may sit at sRGB >= 0.98 (owner 26 Dec: 0.5 linear shows as 0.735 sRGB)
+
+
+def render(path, samples=24, percent=100, clay=False, target_mean=None):
+    """Render exposed so it never burns (owner 26 Dec 2026: value 0.5 linear is 0.735 sRGB output; do not set lights or
+    exposure to 100%). clay=True renders the lighting reference (Standard view transform, mean linear = 0.5, what
+    delight() divides by). Beauty renders use AgX and converge on target_mean (the photo's mean LINEAR luminance)."""
+    from PIL import Image
     sc = bpy.context.scene
     sc.cycles.samples, sc.cycles.use_denoising = samples, True
     sc.render.resolution_percentage = percent
     sc.render.filepath = os.path.abspath(path)
-    bpy.ops.render.render(write_still=True)
+    sc.view_settings.view_transform = 'Standard' if clay else 'AgX'
+    sc.render.image_settings.file_format = 'PNG'
+    ev = float(sc.view_settings.exposure)
+    for _ in range(EXPOSE_MAX_ITERS + 1):
+        sc.view_settings.exposure = ev
+        bpy.ops.render.render(write_still=True)
+        a = np.asarray(Image.open(path).convert('RGB'), np.float32) / 255.0
+        mean_lin = float(lin(a).mean())
+        clip = float((a.max(axis=2) >= 0.98).mean())
+        if clay:
+            tgt = CLAY_MEAN_LINEAR
+        elif target_mean is not None:
+            tgt = float(target_mean)
+        else:
+            tgt = mean_lin
+        if abs(clip) and clip > CLIP_MAX and (not clay or mean_lin >= CLAY_MEAN_LINEAR * 0.9):
+            ev -= 0.5                       # overexposed highlights: bring exposure down half a stop at a time
+            continue
+        step_ev = 2.0 * math.log2(max(tgt, 1e-4) / max(mean_lin, 1e-4)) if not clay else math.log2(tgt / max(mean_lin, 1e-4))
+        step_ev = max(-2.0, min(2.0, step_ev))
+        tol = 0.08 if clay else EXPOSE_TOL
+        if abs(step_ev) < tol:
+            break
+        ev = max(-6.0, min(4.0, ev + step_ev))
+    sc.view_settings.exposure = ev
+    return dict(exposure_ev=round(ev, 2), mean_linear=round(mean_lin, 3), clipped_fraction=round(clip, 4))
 
 
 def lin(a):
@@ -499,7 +534,7 @@ def pregate(spec, photo, recover=False):
     else:
         lay = parts.stairs_layout(cam, st, R) if st else None
         feats, fq = features.derive(cam, R, dict(spec, room=spec.get('room') or {}), lay)
-    spec, placed = place.solve(cam, R, spec, feats, boxes)   # R2: supports, variants, the cheapest that fits; findings
+    spec, placed = place.solve(cam, R, spec, feats, boxes, stairs_slop=not recover)   # R2: supports, variants, the cheapest that fits; findings
     if recover:
         room_rows += silhouette.blocked_by_wall(spec, R, placed)   # the second trigger: items only a wall stops
         questions = silhouette.questions(V)
@@ -551,7 +586,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     findings, scores, (names, grid, depth) = critic(cam, spec, errors, photo)
     gate_rows = gate_rows_of(spec, pre, errors, bx, recover)   # pre-render (F7): the gate on the builders' boxes
     t.append(time.time())
-    render(os.path.join(outdir, 'clay.png'), 12, 100)
+    render(os.path.join(outdir, 'clay.png'), 12, 100, clay=True)
     t.append(time.time())
     colors = delight(photo, os.path.join(outdir, 'clay.png'), names, grid)
     for k, v in spec.get('colors', {}).items():          # human override, linear RGB
@@ -560,7 +595,9 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     cam, R, errors = build(spec, colors, library, room_m=R, feats=feats)
     t.append(time.time())
     shot = os.path.join(outdir, 'render.png')
-    render(shot, samples)
+    from PIL import Image as _Im
+    photo_mean_lin = float(lin(np.asarray(_Im.open(photo).convert('RGB'), np.float32) / 255.0).mean())
+    exp_report = render(shot, samples, 100, target_mean=photo_mean_lin)
     t.append(time.time())
     from . import evidence
     item_scores, shift_distribution = evidence.item_scores(spec, photo, os.path.join(outdir, 'clay.png'), shot, names, grid, depth)
