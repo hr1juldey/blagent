@@ -414,6 +414,29 @@ def recognisable(want, got, keep=IOU_MIN):
     return False
 
 
+def inside(p, b, tau=2):
+    """a pixel point strictly inside a pixel box"""
+    return b[0] + tau < p[0] < b[2] - tau and b[1] + tau < p[1] < b[3] - tau
+
+
+def extend_behind(points, box, pad=2):
+    """a rod's end that lies INSIDE a box is hidden by that thing (the PVC pipe behind the first bucket: owner 26 Dec
+    2026, fault 1): the hidden end runs on along the rod's direction to the far side of the box. The visible end stays."""
+    pts = [list(p) for p in points]
+    for i, j in ((0, 1), (-1, -2)):
+        p, q = pts[i], pts[j]
+        if not inside(p, box):
+            continue
+        dx, dy = p[0] - q[0], p[1] - q[1]
+        ts = [(box[2] + pad - p[0]) / dx if dx > 0 else (box[0] - pad - p[0]) / dx if dx < 0 else None,
+              (box[3] + pad - p[1]) / dy if dy > 0 else (box[1] - pad - p[1]) / dy if dy < 0 else None]
+        ts = [t for t in ts if t is not None and t > 0]
+        if ts:
+            t = min(ts)
+            pts[i] = [p[0] + t * dx, p[1] + t * dy]
+    return pts
+
+
 def anchors_of(it):
     """everything an item hangs on: its "on" and its typed attach targets (R6)"""
     return {it.get('on', 'floor')} | {a.get('target') for a in it.get('attach', []) if isinstance(a, dict) and a.get('target')}
@@ -631,9 +654,17 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
         if on in by and on != sid:                                  # a child
             parent = by[on]
             r = relation(decl(it), decl(parent), parent['kind'], kind)
+            if kind == 'rod' and parent['kind'] in CONTAINERS and any(inside(p, decl(parent)) for p in (it['points'][0], it['points'][-1])):
+                r = 'behind'                                         # the rod passes BEHIND its container: an end hidden inside
+                it['points_ext'] = extend_behind(it['points'], decl(parent))   # its box (owner 26 Dec 2026, fault 1)
             rel[n] = (on, r)
             P = gates.union(placed[on])
-            if r == 'inside':
+            if r == 'behind':                                        # its near face just past the container's far face
+                d_ = P[4] + cam.size(it['thick'], dd) / 2 + SKIN
+                for _ in range(2):                                   # the tube's radius grows with the depth
+                    d_ = P[4] + cam.size(it['thick'], d_) / 2 + SKIN
+                add(.3, r, dict(d=d_, z=u[2], t=1.0))
+            elif r == 'inside':
                 # re-seat the child's real built bottom to min(parent support top, pointed bottom): bristles builder
                 # lifts its straw base by z+0.02, which left brooms floating above their support without re-seat
                 z_seat = min(float(P[5]), float(u[2]))

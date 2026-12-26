@@ -218,7 +218,7 @@ def cloth(o, cam, it, ctx, m, c1, c2):
       'pipe, rope, wire, stick, rod, rail', {'depth_on': 'item id or wall whose distance it shares'},
       place='line')
 def rod(o, cam, it, ctx, m, c1, c2):
-    pts, on = it['points'], it.get('on', 'floor')
+    pts, on = it.get('points_ext') or it['points'], it.get('on', 'floor')   # points_ext: a hidden end runs on behind its
     pl = it.get('place')                   # the solver's plane x, depth or lift dz (R2); absent -> as before
     if on == 'floor':                     # lowest point touches the floor
         d = cam.floor_depth(max(p[1] for p in pts))
@@ -240,6 +240,8 @@ def rod(o, cam, it, ctx, m, c1, c2):
     if len(w) == 2 and it['thick'] <= ROPE_THICK:      # a rope or a cord (thin: flexible) sags between its ends; a
         span = sum((w[1][i] - w[0][i]) ** 2 for i in range(3)) ** 0.5   # pipe or a beam (thick) stays straight
         w = [w[0], tuple((w[0][i] + w[1][i]) / 2 - (ROPE_SAG * span if i == 2 else 0.0) for i in range(3)), w[1]]
+    if it.get('points_ext'):                            # a hidden end runs on behind its occluder and stops at the floor
+        w = [(q[0], q[1], max(q[2], 0.0)) for q in w]
     mid = None
     if len(w) == 3:                       # bezier control point so the curve passes through point 2
         mid = tuple(2 * w[1][i] - (w[0][i] + w[2][i]) / 2 for i in range(3))

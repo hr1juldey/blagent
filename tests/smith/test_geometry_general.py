@@ -272,6 +272,25 @@ def test_a_line_declared_in_front_of_its_wall_is_measured_from_there():
     assert rows and 0.14 < rows[0]['value'] < 0.16, rows
 
 
+def test_a_rod_whose_end_is_hidden_inside_its_parent_passes_behind_it():
+    """owner 26 Dec 2026 (fault 1): the PVC pipe runs on BEHIND the first bucket and is hidden by it; the render
+    stopped it at the rim (the solver read it as standing on the bucket). A rod declared on a container whose end
+    point lies inside the container's box goes behind it: its plane just past the container's far face, and its
+    hidden end runs on to the far side of the box"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    bucket = dict(id='grey_bucket', kind='bucket', box=[4, 715, 136, 874])
+    pipe = dict(id='pipe', kind='rod', points=[[24, 390], [92, 720]], thick=27, on='grey_bucket')
+    spec = dict(camera=CAM, items=[bucket, pipe])
+    P = place.plan(c, R2, spec, feats=[])
+    assert P['place']['pipe']['tag'] == 'behind', P['place'].get('pipe')
+    pb, pp = gates.union(P['placed']['grey_bucket']), gates.union(P['placed']['pipe'])
+    assert pp[1] >= pb[4] - gates.SKIN, (pb, pp)                   # the pipe's near face is behind the bucket's far face (a touch within the skin)
+    ext = spec['items'][1].get('points_ext')
+    assert ext and ext[1][1] >= 872, ext                          # its hidden end runs to the bucket's bottom row
+    assert _gate_rows(c, R2, [bucket, pipe], P) == [], _gate_rows(c, R2, [bucket, pipe], P)
+
+
 def test_a_bulb_is_pear_glass_with_a_screw_cap_not_a_sphere():
     """owner 26 Dec 2026 (fault 4): "the bulb is just a sphere; bulbs don't look like that": the glass is a pear
     (its lower part the widest), then a neck, then a metal screw cap that reaches the top of its box; the cord
