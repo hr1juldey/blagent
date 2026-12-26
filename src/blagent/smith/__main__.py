@@ -1,4 +1,4 @@
-"""python -m scenesmith <cmd> PROJECT ...
+"""python -m blagent.smith <cmd> PROJECT ...
   new PROJECT photo.jpg           start
   next PROJECT                    show the one open question (card + image path)
   answer PROJECT 'JSON'           reply to it (use @file.json to read a file)
@@ -247,7 +247,7 @@ def run(p, brain, eyes, library, approve=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(prog='scenesmith', description=__doc__,
+    ap = argparse.ArgumentParser(prog='python -m blagent.smith', description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('cmd', choices='new next answer human build say run check damage shots'.split())
     ap.add_argument('project', nargs='?')
