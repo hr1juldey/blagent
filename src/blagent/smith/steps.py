@@ -226,6 +226,13 @@ def num(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
+def id_ok(i):
+    """an id names a thing: a string with at least one letter or digit. '', None, '*' and '_' are no name (the inventory
+    maps every other character to '_', so an id of signs alone became the item '_' and a locate card no backend could
+    answer, R4b)"""
+    return isinstance(i, str) and any(c.isalnum() for c in i)
+
+
 def wall_menu():
     """the wall recipes materials.py registers (its part materials, such as cement, stay off it); imported here so steps.py
     needs no bpy until a card is drawn"""
@@ -248,6 +255,8 @@ def vec(x, n, name):
 
 def check_item(p, it, kind):
     k, w, h = PARTS[kind], p.d['w'], p.d['h']
+    if not id_ok(it.get('id')):          # R4b: an empty or '_' id is rejected where the reply lands, with a reason
+        raise ValueError('id must be a short name')
     for f in k['needs']:
         if f not in it:
             raise ValueError(f'missing field "{f}"')
@@ -328,6 +337,8 @@ def answer(p, step, a):
                 raise ValueError(f'unknown kind {o.get("kind")!r}; use one of {list(PARTS)}')
             vec(o.get('about'), 2, 'about')
             base = ''.join(c if c.isalnum() else '_' for c in str(o.get('id') or o['kind']))[:30]
+            if not id_ok(base):           # R4b: an id of signs alone ('*') became the item '_'; reject it at its card
+                raise ValueError('id must be a short name')
             # duplicates only come from overlapping tiles, so never merge within one reply
             dist = lambda t: abs(t['about'][0] - o['about'][0]) + abs(t['about'][1] - o['about'][1])
             if any(t['kind'] == o['kind'] and dist(t) < (90 if t['id'] == base else 20) for t in d['todo']):
@@ -339,13 +350,17 @@ def answer(p, step, a):
         d['todo'] += new
         d['tile'] += 1
     elif step.startswith('locate:'):
-        t = next(t for t in d['todo'] if t['id'] == step[7:])
+        t = next((t for t in d['todo'] if t['id'] == step[7:]), None)
+        if t is None:                     # R4b: a bare next() raised StopIteration, whose str is '' (a silent rejection)
+            raise ValueError(f'no item {step[7:]!r} is waiting to be pointed at')
         it = dict(a, id=t['id'], kind=t['kind'])
         it.setdefault('conf', 1.0)           # identity confidence; a reply that gives none is sure (R2 approval pause)
         check_item(p, it, t['kind'])
         spec['items'].append(it)
     elif step == 'fix':
-        fid, f = next((k, v) for k, v in d['fixes'].items() if v['pending'])
+        fid, f = next(((k, v) for k, v in d['fixes'].items() if v['pending']), (None, None))
+        if f is None:                     # R4b: never a silent StopIteration
+            raise ValueError('no item is waiting for a fix')
         i = next(n for n, it in enumerate(spec['items']) if it['id'] == fid)
         if a.get('drop'):
             spec['items'].pop(i)

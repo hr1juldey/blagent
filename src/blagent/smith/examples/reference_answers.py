@@ -59,7 +59,9 @@ def card_answer(step, text):
         return {'objects': [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
                                  i.get('top_left') or i['points'][0])[:2]) for i in ITEMS[part::6]]}
     if step.startswith('locate:'):
-        it = next(i for i in ITEMS if i['id'] == step[7:])
+        it = next((i for i in ITEMS if i['id'] == step[7:]), None)
+        if it is None:                     # R4b: a bare next() raised StopIteration, whose str is '' (a silent rejection)
+            raise ValueError(f'the expert has no item {step[7:]!r}: the inventory reply named an item the clicks do not hold')
         a = {k: v for k, v in it.items() if k not in ('id', 'kind')}
         if it['id'] in MATS:
             a['material'] = MATS[it['id']]          # the driver sets it on the stored item; a reply may carry it

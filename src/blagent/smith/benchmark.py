@@ -121,7 +121,9 @@ def answer(step, text):
         if c['parts'][0] != step:
             continue
         keys = [l for l in c['parts'][1].splitlines() if l.startswith(('TASK: ', 'REQUEST: '))]
-        if all(k in lines for k in keys):
+        if not keys:                       # a card built from a task (not a say): the task's first line is its TASK line
+            keys = ['TASK: ' + c['parts'][1].splitlines()[0]]
+        if all(k in lines for k in keys):  # R4b: an empty key list matched EVERY card of the step (the run's inventory cards took the crate case's reply)
             return copy.deepcopy(c['reply'])
     return None
 

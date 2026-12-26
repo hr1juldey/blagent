@@ -211,7 +211,10 @@ def run(p, brain, eyes, library, approve=False):
             print('ok', c['step'])
             err, tries = None, 0
         except (ValueError, KeyError, TypeError, StopIteration) as e:
-            err, tries = str(e), tries + 1
+            # R4b: the reason is never empty (a bare StopIteration's str is ''; a KeyError names its key only)
+            err = (f'missing field {e}' if isinstance(e, KeyError) else str(e)) \
+                or f'{type(e).__name__}: the reply was refused without a reason'
+            tries += 1
             print('rejected', c['step'], err)
             if tries >= 3:
                 p.d['questions'].append(dict(step=c['step'], q=f'I failed 3 times ({err}). Help me?'))
@@ -271,7 +274,7 @@ def main():
             left = len([t for t in p.d['todo'] if not any(i['id'] == t['id'] for i in p.spec['items'])])
             print(f'accepted. photo parts scanned {p.d["tile"]}/6; objects still to point at: {left}')
         except (ValueError, KeyError, TypeError, StopIteration) as e:
-            sys.exit(f'REJECTED: {e}')
+            sys.exit(f'REJECTED: {str(e) or type(e).__name__}')      # R4b: never a silent rejection
     elif a.cmd == 'human':
         steps.human_reply(p, a.arg)
     elif a.cmd == 'build':
