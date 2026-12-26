@@ -307,9 +307,15 @@ def panel(o, cam, it, ctx, m, c1, c2):
 
 @part(BOX, 'plastic', 'light bulb or small glass ball')
 def bulb(o, cam, it, ctx, m, c1, c2):
+    """pear glass (its lower part the widest), a shoulder, a neck, and a metal screw cap that reaches the top of the
+    box (an E27 cap is 4 cm tall and 2 cm wide: the cap's radius is half the glass's); the cord above is its own rod
+    (owner 26 Dec 2026, fault 4: "the bulb is just a sphere; bulbs don't look like that")"""
     x, d, z, w, h = frame(cam, it, ctx)
-    o.blob((x, d, z + w / 2), (w / 2, w / 2, w / 2), 'plastic', c1)
-    o.cone((x, d, z + w + h * 0.1), w * 0.3, w * 0.3, h * 0.2, 'metal', c2)
+    r = w / 2
+    o.blob((x, d, z + 0.95 * r), (r, r, r), 'plastic', c1)                       # the glass, widest low
+    o.blob((x, d, z + 1.75 * r), (0.74 * r, 0.74 * r, 0.8 * r), 'plastic', c1)   # its shoulder narrowing to the neck
+    o.tube((x, d, z + 2.4 * r), (x, d, z + 2.75 * r), 0.42 * r, 'plastic', c1)   # the neck
+    o.tube((x, d, z + 2.7 * r), (x, d, z + h), 0.5 * r, 'metal', c2)             # the screw cap, up to the box's top
 
 
 def stairs_layout(cam, it, room):

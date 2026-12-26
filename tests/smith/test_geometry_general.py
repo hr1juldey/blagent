@@ -194,7 +194,7 @@ def test_a_bulb_just_under_the_ceiling_hangs_from_it_at_its_pointed_depth():
     P = place.plan(c, R2, dict(camera=CAM, items=[bulb]), feats=[])
     assert P['place']['bulb']['tag'] == 'hang', P['place'].get('bulb')
     u = gates.union(P['placed']['bulb'])
-    assert abs(u[5] - gates.union(P['before']['bulb'])[5]) < 1e-3, 'a corded bulb stays where it was pointed'
+    assert abs(u[5] - gates.union(P['before']['bulb'])[5]) < 0.004, 'a corded bulb stays where it was pointed (within 4 mm: the cap tube\'s box is padded by its radius)'
     assert R2['ceiling'] - place.CORD_MAX <= u[5] <= R2['ceiling'], u
     assert abs(u[1] - gates.union(P['before']['bulb'])[1]) < 0.05, 'it left the depth it was pointed at'
     assert _gate_rows(c, R2, [bulb], P) == [], _gate_rows(c, R2, [bulb], P)
@@ -270,6 +270,23 @@ def test_a_line_declared_in_front_of_its_wall_is_measured_from_there():
     P['placed']['line'] = [[b[0], b[1] - 0.15, b[2], b[3], b[4] - 0.15, b[5]] for b in P['placed']['line']]
     rows = [r for r in _gate_rows(c, R2, [line], P) if r['code'] == 'FLOATING' and r.get('against') == 'back_wall']
     assert rows and 0.14 < rows[0]['value'] < 0.16, rows
+
+
+def test_a_bulb_is_pear_glass_with_a_screw_cap_not_a_sphere():
+    """owner 26 Dec 2026 (fault 4): "the bulb is just a sphere; bulbs don't look like that": the glass is a pear
+    (its lower part the widest), then a neck, then a metal screw cap that reaches the top of its box; the cord
+    above it is its own rod"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    bulb = dict(id='bulb', kind='bulb', box=[383, 60, 402, 95], on='back_wall', nudge=-1.3)
+    spec, _, bx = build_boxes_of(c, dict(camera=CAM, items=[bulb]), R2)
+    b = sorted(bx['bulb'], key=lambda q: q[2])
+    assert len(b) >= 4, b                                       # glass, shoulder, neck, cap: four parts at least
+    widths = [q[3] - q[0] for q in b]
+    assert widths[0] >= 0.9 * max(widths) and widths[-1] < 0.6 * widths[0], widths   # the glass widest, the cap narrow
+    d = spec['items'][0]['place']['d']
+    top = b[0][2] + 0.05 * widths[0] / 2 + c.size(35, d)        # the glass's true bottom (its sphere dips 0.05 r) + the box height
+    assert top - 0.01 <= b[-1][5] <= top + 0.025, (b[-1][5], top)   # the cap ends at the box's top (its tube box is padded by its radius)
 
 
 def test_a_thin_rope_sags_between_its_ends_and_a_thick_pipe_stays_straight():
