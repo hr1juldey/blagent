@@ -16,10 +16,12 @@ HINTS = {
                  'side wall, a step edge, a shelf edge. One on the left half and one on the right half.',
     'room': 'Rows grow downwards. A point further away on the floor has a SMALLER row number. If an object '
             'hides the floor line, follow the line from a visible part. '
-            'If the top of the picture shows sky, answer ceiling: none. Name the wall surface: plaster, '
-            'concrete, wallpaper or wood.',
+            'If the top of the picture shows sky, answer ceiling: none. Name the wall\'s OWN surface under anything '
+            'hanging on it: plaster, concrete, wallpaper or wood. A cloth, a curtain or a sari covering a wall is an '
+            'object (name it in the inventory), never the wall\'s material.',
     'inventory': 'Name separate physical things. Skip floor, walls and ceiling. A row of different cloths '
-                 'is several items. Shoes close together are ONE item of kind shoes.',
+                 'is several items. A cloth or a sari covering a wall is an item of kind cloth, not the wall. '
+                 'Shoes close together are ONE item of kind shoes.',
     'block': '', 'cloth': 'top_left and top_right lie on the rope. One cloth per colour.',
     'rod': 'Use 3 points only if it sags or bends.',
     'stairs': 'Box only the lowest vertical face, not the whole staircase.',
@@ -193,7 +195,9 @@ def next_card(p):
                     'left_wall / right_wall: one point [u,v] where that side wall meets the floor (null if that wall '
                     'is out of frame: it is then placed at the edge of the room). ceiling: [row of the front edge of '
                     'the ceiling, floor row directly below that edge], or the string "none" if there is no ceiling '
-                    '(open sky). wall_material: what the walls are made of. '
+                    '(open sky). wall_material: what the walls THEMSELVES are made of, the surface under anything '
+                    'hanging on them; a cloth, a curtain or a sari covering a wall is an object (name it in the '
+                    'inventory), never the wall\'s material. '
                     f'Horizon row is {spec["camera"]["vy"]:.0f}. '
                     'features (optional, a list): an opening in a wall (a window, an alcove, a doorway) as '
                     '{"type":"opening","wall":"back_wall","box":[u0,v0,u1,v1]} with the box on that wall; a door as '

@@ -34,6 +34,11 @@ ITEMS = [
  I('peach_cloth','cloth',top_left=[353,163],top_right=[385,161],bottom=287,on='back_wall'),
  I('orange_cloth','cloth',top_left=[287,343],top_right=[308,340],bottom=420,on='back_wall'),
  I('white_cloth','cloth',top_left=[306,338],top_right=[327,338],bottom=436,on='back_wall'),
+ # owner 26 Dec 2026 18:52, on the audit's "wallpaper": "the room does not have a wallpaper at all: that is a cloth to
+ # cover the alcove, 2 pieces of a torn saree". The brown print with red motifs across the back wall is one piece
+ # hanging from up high down to the teal lintel; the same print inside the opening below the lintel is the other.
+ I('alcove_sari_top','cloth',top_left=[197,150],top_right=[410,150],bottom=333,on='back_wall'),
+ I('alcove_sari_low','cloth',top_left=[315,357],top_right=[372,357],bottom=383,on='back_wall'),
  I('ledge','slab',box=[55,338,424,362],on='back_wall',nudge=-0.12),
  I('pillar','slab',box=[406,150,424,500],on='back_wall',nudge=-0.12),
  I('shoes','shoes',box=[184,652,350,727],count=7),
@@ -42,7 +47,8 @@ ITEMS = [
  I('bulb','bulb',box=[383,60,402,95],on='back_wall',nudge=-1.3),
  I('rope','rod',points=[[512,0],[392,196]],thick=4,on='back_wall',nudge=0),
 ]
-MATS = {'ledge':'plaster','pillar':'plaster','broom':'wood','red_sari':'fabric_print','orange_print':'fabric_print'}
+MATS = {'ledge':'plaster','pillar':'plaster','broom':'wood','red_sari':'fabric_print','orange_print':'fabric_print',
+        'alcove_sari_top':'fabric_print','alcove_sari_low':'fabric_print'}
 ITEMS_BY = {i['id']: i for i in ITEMS}
 # R5: the expert's ledge and pillar are MASONRY of the alcove's frame (a slab cast into the jambs, a post in the right
 # jamb), declared as room features with the expert's boxes, cast in flush (features.PROUD). The blind exam's ROOM reply
@@ -72,7 +78,8 @@ def card_answer(step, text):
     if step == 'calibrate':
         return dict(CAL)
     if step == 'room':
-        return dict(ROOM, back_wall_material='wallpaper', features=[dict(f) for f in list(MASONRY.values()) + [WINDOW]])   # R5
+        # the back wall is PAINTED PLASTER (owner 26 Dec 2026: no wallpaper; the print is two torn sari pieces, items)
+        return dict(ROOM, back_wall_material='plaster', features=[dict(f) for f in list(MASONRY.values()) + [WINDOW]])   # R5
     if step == 'inventory':
         part = int(re.search(r'Part (\d+) of', text).group(1)) - 1
         return {'objects': [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
@@ -110,7 +117,7 @@ def card_answer(step, text):
 if __name__ == '__main__':
     p = steps.Project.new(sys.argv[1], sys.argv[2])
     steps.answer(p, 'calibrate', CAL); steps.answer(p, 'room', dict(ROOM))
-    p.spec['room']['back_wall_material'] = 'wallpaper'
+    p.spec['room']['back_wall_material'] = 'plaster'          # owner 26 Dec 2026: the wall is painted plaster, no wallpaper
     for t in range(6):
         objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
                  i.get('top_left') or i['points'][0])[:2]) for i in ITEMS[t::6]]
