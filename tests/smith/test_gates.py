@@ -81,7 +81,8 @@ def test_synthetic_boxes_read_the_three_codes():
 
 def test_expert_spec_reads_its_pairs_and_names_treads(tmp_path):
     """today's expert spec through build.build (no render): the mesh-box fallback reads at least 25 findings, every
-    stairs pair names a tread, the F2 float (blue_drum, table 9 cm) reads FLOATING"""
+    stairs pair names a tread; the F2 float (blue_drum, table 9 cm) is gone with the frame() clamp (R5): the FLOATING rows
+    are the children of unplaced parents and the two on the stairs (owner 26 Dec 2026: re-pinned to the measured room)"""
     spec = expert_spec(tmp_path / 'expert')
     cam, R, errors = build.build(spec, reset=True)
     assert not errors, errors
@@ -96,14 +97,16 @@ def test_expert_spec_reads_its_pairs_and_names_treads(tmp_path):
     assert sum(codes.values()) >= 25 and codes['PENETRATES'] >= 25, codes
     need = {'cls', 'item', 'code', 'value', 'bar', 'conf', 'source', 'against', 'sig', 'evidence'}
     assert all(need <= set(r) for r in rows)
-    assert all(r['cls'] == 'placement' and r['bar'] == 0.005 and r['value'] > r['bar'] and len(r['sig']) == 10
-               for r in rows)
+    assert all(r['cls'] == 'placement' and r['value'] > r['bar'] and len(r['sig']) == 10
+               and r['bar'] in (gates.SKIN, gates.WALL_OFF_MAX) for r in rows)
     assert all(r['source'] == 'mesh' for r in rows), 'today\'s builders record no analytic boxes: the fallback says so'
     st = [r for r in rows if r['against'].startswith('stairs')]
     assert st and all(re.fullmatch(r'stairs:tread \d+', r['against']) for r in st), st
     assert {r['item'] for r in st} >= {'white_bucket', 'jerrycan'}
     assert not any(r['item'] == 'stairs' for r in rows)
     fl = {r['item']: r['value'] for r in rows if r['code'] == 'FLOATING'}
-    assert abs(fl['blue_drum'] - 0.09) < 0.01 and abs(fl['table'] - 0.09) < 0.01, fl    # F2
+    assert fl == pytest.approx(dict(bulb=1.321, peach_cloth=0.258, red_sari=0.254, orange_cloth=0.251,
+                                    grey_towel=0.249, white_cloth=0.244, orange_print=0.229, pink_scarf=0.229,
+                                    dark_cloth=0.148, pipe=0.110, basin=0.058, jerrycan=0.047, broom=0.037), abs=0.002), fl
     assert ms < 30000, 'F7: a geometry gate costs milliseconds, not a build'
     json.dumps(report)

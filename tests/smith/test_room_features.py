@@ -8,7 +8,8 @@ ceiling line, one continuing past the wall's end and one that is an item, and as
 inside the opening stands in the recess, a panel inside it is a door. Then the exam photo: the landing opening and
 the alcove opening are found, the back wall is cut (jambs, lintel, sill, the recess's back wall), the
 alcove's items have no back_wall row, and every PENETRATES pair left is a listed cause (the design's bar, <= 2, is not met:
-the pairs and their causes are printed)."""
+the pairs and their causes are printed). The exam pins are the MEASURED room's (owner 26 Dec 2026: re-pinned to the measured
+room: back wall 4.88 m, left wall -0.98 m, rise 0.178)."""
 import json, time
 from collections import Counter
 import numpy as np, pytest
@@ -22,26 +23,25 @@ CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 ROOM = dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling=[60, 703])
 RM = dict(left_wall=-0.823, right_wall=0.949, back=4.25, ceiling=2.773)       # build.room_dims of ROOM
 OPEN = [265, 340, 385, 500]            # x -0.30..0.30 m, z 0.80..1.60 m on the back wall's plane (200 px per metre)
-# the pairs the exam still reads after R4, each with its cause (none is an opening the photo shows)
-LEFT = {('dark_cloth', 'back_wall'): 'a left-wall cloth whose pointed panel runs 1.5 m behind the back wall: its '
-                                     'anchor is wrong (it hangs at the corner, in front of the alcove): a re-anchor '
-                                     'question for R5, not an opening',
-        ('jerrycan', 'stairs:tread 3'): 'the model flight misses the photo by 9.5 px (NO_SUPPORT): a stair silhouette task',
-        ('ledge', 'back_wall'): 'the ledge\'s right end (x 0.47) sits in the right jamb of the alcove (0.39..0.57): a '
+# the pairs the exam reads at the MEASURED room (back wall 4.88 m, left wall -0.98 m; owner 26 Dec 2026: re-pinned to
+# the measured room), each with its cause (none is an opening the photo shows)
+LEFT = {('dark_cloth', 'back_wall'): 'a left-wall cloth whose pointed panel runs 2.1 m behind the back wall: its anchor '
+                                     'is wrong (it hangs at the corner, in front of the alcove): the re-anchor card (R5)',
+        ('dark_cloth', 'table'): 'the unplaced dark_cloth (as pointed, NO_FIT) against the table',
+        ('dark_cloth', 'tin_sheet'): 'the same cloth against the sheet on the table',
+        ('dark_cloth', 'orange_print'): 'the same cloth against its neighbour cloth (both on the left wall)',
+        ('white_bucket', 'stairs:tread 2'): 'its bottom row misses tread 1 by 11 px and tread 2 by a hand (NO_SUPPORT): '
+                                            'built as pointed, it enters tread 2',
+        ('white_bucket', 'right_wall'): 'the same unplaced bucket, 3.6 cm into the right wall',
+        ('ledge', 'back_wall'): 'the ledge\'s right end (x 0.54) sits in the right jamb of the alcove (0.44..0.58): a '
                                 'shelf cast into the jamb, masonry the vocabulary has no type for',
         ('ledge', 'dark_cloth'): 'the unplaced dark_cloth (as pointed) against the ledge',
-        ('ledge', 'left_wall'): 'the ledge\'s box starts 53 px left of the back-left corner (hidden behind the cloths): '
+        ('ledge', 'left_wall'): 'the ledge\'s box starts 100 px left of the back-left corner (hidden behind the cloths): '
                                 'a pointing error a fix card owns',
-        ('pillar', 'back_wall'): 'the pillar is a pilaster from the floor to the beam: its back is in the lintel and '
-                                 'sill of the alcove, masonry',
-        ('pillar', 'ledge'): 'the ledge\'s right end inside the pillar: one masonry structure modelled as two items',
-        ('pillar', 'blue_drum'): 'the drum\'s bottom row (677) is 17 rows in front of the wall: it is shimmed 10 cm '
-                                 'to fit and then meets the pillar\'s front face: a pointing error',
-        ('pillar', 'basin'): 'the basin sits on that drum',
-        ('tray', 'table'): 'the tray\'s bottom row is 4 px below the table\'s top: the atop seating moves it 4 px and '
+        ('tray', 'table'): 'the tray\'s bottom row is 2 px below the table\'s top: the atop seating moves it and '
                            'the IoU filter drops it (Q1 Degenerate cases)',
-        ('white_cloth', 'basin'): 'the cloth\'s right edge overlaps the basin\'s left by 2 cm as pointed, and the '
-                                  'unplaced ledge blocks every deeper variant'}
+        ('white_pipe', 'meter_box'): 'the pipe enters its box by 3.2 cm (the design\'s attached example), over the 2 cm '
+                                     'an attachment may touch'}
 
 
 def spec_with(feats, items=()):
@@ -230,21 +230,21 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     kinds = Counter(f['type'] for f in feats)
     assert kinds == dict(landing=1, opening=2, door=1), kinds
     flank = next(f for f in feats if f.get('derived') == 'stairs' and f['type'] == 'opening')
-    assert flank['depth'] == 'to_stairs' and flank['box'] == pytest.approx([438.9, 105.3, 514.8, 660.0], abs=0.6)
+    assert flank['depth'] == 'to_stairs' and flank['box'] == pytest.approx([427.6, 142.2, 490.2, 625.0], abs=0.6)   # # owner 26 Dec 2026: re-pinned to the measured room
     land = next(f for f in feats if f['type'] == 'landing')
-    assert land['z'] == pytest.approx(lay['n'] * lay['h'], abs=1e-3) and abs(land['row'] - 319.7) < 1
+    assert land['z'] == pytest.approx(lay['n'] * lay['h'], abs=1e-3) and abs(land['row'] - 291.7) < 1   # # owner 26 Dec 2026: re-pinned to the measured room (rise 0.178)
     alc = next(f for f in feats if f.get('derived') == 'photo')
     assert alc['depth'] == 'shallow' and alc['conf'] >= 0.5 and alc['open_edges'] == ['left', 'bottom']
     assert 200 <= alc['region'][0] <= 230 and 350 <= alc['region'][1] <= 366 and 395 <= alc['region'][2] <= 410 and 460 <= alc['region'][3] <= 480
     m = features.box_m(cam, R, 'back_wall', alc['box'])
-    assert m[0] == pytest.approx(-0.565, abs=0.02) and m[1] == pytest.approx(0.95, abs=0.02) and m[2] == pytest.approx(0.385, abs=0.02) and m[3] == pytest.approx(1.61, abs=0.02)
+    assert m[0] == pytest.approx(-0.649, abs=0.02) and m[1] == pytest.approx(0.890, abs=0.02) and m[2] == pytest.approx(0.442, abs=0.02) and m[3] == pytest.approx(1.649, abs=0.02)   # # owner 26 Dec 2026: re-pinned to the measured room
     door = next(f for f in feats if f['type'] == 'door')
     assert door['item'] == 'upper_door' and feats[door['in_']]['derived'] == 'stairs'
     assert features.validate(cam, R, feats, spec['items'], lay) == []
     C = features.cut(cam, R, feats, lay)
     pieces = [[round(v, 3) for v in q_] for q_ in C['back_wall']['pieces']]
     assert len(pieces) == 4, pieces                                                        # jambs, lintel, sill
-    assert [round(R['left_wall'], 3), 0.0, -0.565, 2.773] in pieces and [-0.565, 1.61, 0.385, 2.773] in pieces
+    assert [round(R['left_wall'], 3), 0.0, -0.649, 2.773] in pieces and [-0.649, 1.649, 0.442, 2.773] in pieces   # # owner 26 Dec 2026: re-pinned to the measured room
     t = time.time()
     rep = build.full_build(spec, PHOTO, str(tmp_path / 'out'), samples=2, save=False, recover=True)
     print(f'full_build {time.time() - t:.0f} s')
@@ -256,7 +256,7 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     assert rep['feature_questions'] == [] and [f['type'] for f in rep['features']] == ['landing', 'opening', 'opening', 'door']
     assert rep['features'][2]['derived'] == 'photo' and rep['features'][2]['grown'] == ['ledge']
     assert rep['place']['upper_door']['tag'] == 'door' and rep['place']['orange_cloth']['tag'] == 'alcove'
-    assert rep['place']['table']['tag'].startswith('shim')                 # the sill stands: the table is shimmed as before
+    assert rep['place']['table']['tag'] == 'floor'                         # # owner 26 Dec 2026: re-pinned to the measured room: at 4.88 m the table stands on the floor, no shim
     assert rep['features'][2]['open_edges'] == ['left', 'bottom']        # darkness continues left and below the visible
     assert rep['gates'] and rep['scores']                                 # region: recorded as evidence, not extended
     import bpy
@@ -269,14 +269,14 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
         print(f'  {pr}: {LEFT.get(pr, "UNLISTED")}')
     assert pairs - set(LEFT) == set(), sorted(pairs - set(LEFT))        # every pair left has a listed cause
     assert len(pairs) <= len(LEFT)                                        # the design's bar (<= 2) is NOT met: 11 remain
-    assert pairs >= {('jerrycan', 'stairs:tread 3'), ('tray', 'table'), ('ledge', 'left_wall')}
+    assert pairs >= {('white_bucket', 'stairs:tread 2'), ('tray', 'table'), ('ledge', 'left_wall')}   # # owner 26 Dec 2026: re-pinned to the measured room
     room = Counter(r['code'] for r in rep['gates'] if r['cls'] == 'room')
-    assert room['WALL_MUST_MOVE'] == 1 and room['WALL_UNCLEAR'] == 1 and room['OCCLUDED_CLICK'] == 1 and room['BLOCKED_BY_WALL'] >= 1
+    assert room == dict(BLOCKED_BY_WALL=3)                                # # owner 26 Dec 2026: re-pinned to the measured room: every line hidden, no question
     assert 'ALCOVE_UNCLEAR' not in room and 'ITEM_OUTSIDE_ROOM' not in room
-    assert '; room WALL_MUST_MOVE 1, WALL_UNCLEAR 1, OCCLUDED_CLICK 1' in rep['gate_line'], rep['gate_line']
-    assert len(rep['questions']) == 1 and rep['questions'][0]['wall'] == 'right_wall'
+    assert '; room BLOCKED_BY_WALL 3' in rep['gate_line'], rep['gate_line']   # # owner 26 Dec 2026: re-pinned to the measured room
+    assert rep['questions'] == []
     s = rep['scores']
-    assert len(s) == 29 and sum(s.values()) / len(s) >= 0.75 and all(v >= 0.55 for v in s.values())
+    assert len(s) == 30 and sum(s.values()) / len(s) >= 0.75 and all(v >= 0.55 for v in s.values())   # # owner 26 Dec 2026: re-pinned to the measured room
     assert all(r['cls'] in ('placement', 'room') and len(r['sig']) == 10 for r in rep['gates'])
     assert len(rep['gates']) == len(set(json.dumps(r, sort_keys=True) for r in rep['gates']))
     json.dumps(rep)

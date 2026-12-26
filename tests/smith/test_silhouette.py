@@ -2,9 +2,10 @@
 A synthetic photo whose left wall junctions are drawn at -1.00 m is moved back within 2 cm, a wall drawn where the
 model has it is ok, two lines that disagree give ask, a blank photo gives no opinion, a wall point inside an item's box
 is OCCLUDED_CLICK, a NO_FIT whose only blockers are walls is BLOCKED_BY_WALL, both walls shifting one way is the
-camera's. Then the exam photo: the left wall moves by about -0.26 m at conf >= 0.5, the right wall asks, and through
-full_build (recover=True) the moved wall is built, the gate reads <= 11 distinct PENETRATES pairs and one question
-about the right wall is listed."""
+camera's. Then the exam photo at the measured room (owner 26 Dec 2026: re-pinned to the measured room): the left
+wall's lines ask (the corner is the room card's lock, nothing moves), the right wall's floor line alone asks, and through
+full_build (recover=True) every line is hidden by the items (no opinion), the gate reads <= 11 distinct PENETRATES
+pairs and three BLOCKED_BY_WALL rows, no question."""
 import json, time
 from collections import Counter
 import cv2, numpy as np, pytest
@@ -132,18 +133,24 @@ def test_synthetic_walls_clicks_and_blockers(tmp_path):
     assert p.d['questions'] == [q] and len(steps.Project(p.root).d['questions']) == 1
 
 
-def test_exam_photo_moves_the_left_wall_and_asks_about_the_right(tmp_path):
+def test_exam_photo_at_the_measured_room_asks_about_both_walls(tmp_path):
+    """owner 26 Dec 2026: re-pinned to the measured room (back wall floor row 625 = 4.88 m, corner column 155 = left wall
+    -0.98 m, rise 0.178, f assumed): the left wall's two lines are visible again and one of them disagrees with the card
+    (ask, never a move: the corner is locked by the room card), the right wall's floor line alone asks; through full_build
+    the item boxes hide every line (no opinion, nothing moves, no question), the corner click is clear of every box and
+    the gate reads <= 11 distinct PENETRATES pairs with the three walls the solver's misfits blame"""
     spec = exam_spec(tmp_path / 'exam')
     cam = Camera(**spec['camera'])
     R = build.room_dims(cam, spec['room'])
+    assert R['back'] == pytest.approx(4.88, abs=0.01) and R['left_wall'] == pytest.approx(-0.98, abs=0.01)   # the measured room
     V = silhouette.walls(cam, PHOTO, R)
     print(silhouette.line(V))
     L, Rr = V['left_wall'], V['right_wall']
-    assert L['verdict'] == 'move' and L['dx'] == pytest.approx(-0.26, abs=0.05) and L['conf'] >= 0.5, L
-    assert L['x'] == pytest.approx(-1.083, abs=0.05) and all(l['disagrees'] for l in L['lines'])
+    assert L['verdict'] == 'ask' and L['conf'] == silhouette.ASK_CONF and L['x'] == pytest.approx(-0.977, abs=0.005), L
+    assert all(l['kept'] for l in L['lines']) and sum(l['disagrees'] for l in L['lines']) == 1, L['lines']
+    assert L['lines'][0]['x'] == pytest.approx(-1.097, abs=0.03) and L['lines'][1]['x'] == pytest.approx(-1.047, abs=0.03)
     assert Rr['verdict'] == 'ask' and Rr['conf'] < 0.5, Rr
-    rows = silhouette.occluded_click(spec['room'], spec['items'], cam)
-    assert [(r['item'], r['code'], r['against']) for r in rows] == [('left_wall', 'OCCLUDED_CLICK', 'grey_bucket')], rows
+    assert silhouette.occluded_click(spec['room'], spec['items'], cam) == [], 'the corner click [155,625] lies in no box'
     t = time.time()
     rep = build.full_build(spec, PHOTO, str(tmp_path / 'out'), samples=2, save=False, recover=True)
     print(f'full_build {time.time() - t:.0f} s')
@@ -157,24 +164,23 @@ def test_exam_photo_moves_the_left_wall_and_asks_about_the_right(tmp_path):
     print('scores', len(rep['scores']), 'mean', round(sum(rep['scores'].values()) / max(len(rep['scores']), 1), 3),
           'min', min(rep['scores'].values()))
     assert rep['errors'] == {}, rep['errors']
-    assert all(f['id'] == 'dark_cloth' for f in rep['findings']), rep['findings']   # the alcove's cloth (Q2, R4):
-    assert 'dark_cloth' not in rep['scores']                                      # unplaced, behind the back wall: HIDDEN
-    assert rep['walls']['left_wall']['moved'] and not rep['walls']['right_wall']['moved']
-    assert rep['room_m']['left_wall'] == round(L['x'], 2) and rep['room_m']['left_wall_adjusted'] == round(R['left_wall'], 2)
-    assert spec['room']['left_wall'] == [75, 800], 'the room card is not edited: the re-ask comes later'
-    assert set(rep['wall_moves']) == {'left_wall'}
+    assert rep['findings'] == [], rep['findings']                    # the dark_cloth is built as pointed and seen
+    assert len(rep['scores']) == 30 and 'dark_cloth' in rep['scores']
+    assert not rep['walls']['left_wall']['moved'] and not rep['walls']['right_wall']['moved']
+    assert all(not l['kept'] and l['hidden'] for v in rep['walls'].values() for l in v['lines'])   # the items hide every line
+    assert rep['room_m']['left_wall'] == -0.98 and rep['room_m']['back'] == 4.88 and 'left_wall_adjusted' not in rep['room_m']
+    assert spec['room']['left_wall'] == [155, 625], 'the room card is not edited'
+    assert rep['wall_moves'] == {}
     pairs = {(r['item'], r['against']) for r in rep['gates'] if r['code'] == 'PENETRATES'}
     print('pairs', len(pairs), sorted(pairs - JOIN))
     assert len(pairs - JOIN) <= 11, sorted(pairs - JOIN)                 # the design's bar, distinct pairs
     room = [r for r in rep['gates'] if r['cls'] == 'room']
     c = Counter(r['code'] for r in room)
-    assert c['WALL_MUST_MOVE'] == 1 and c['WALL_UNCLEAR'] == 1 and c['OCCLUDED_CLICK'] == 1, c
-    assert c['BLOCKED_BY_WALL'] >= 1 and next(r for r in room if r['code'] == 'WALL_MUST_MOVE')['item'] == 'left_wall'
-    assert next(r for r in room if r['code'] == 'WALL_UNCLEAR')['item'] == 'right_wall'
-    assert all(r['item'] != 'grey_bucket' for r in rep['gates']), 'the bucket fits once the wall is where the photo has it'
+    assert c == dict(BLOCKED_BY_WALL=3) and {r['item'] for r in room} == {'back_wall', 'recess_wall', 'left_wall'}, c
+    assert all(r['item'] != 'grey_bucket' for r in rep['gates']), 'the bucket fits at the measured wall'
     assert all(r['cls'] in ('placement', 'room') and len(r['sig']) == 10 for r in rep['gates'])
-    assert '; room WALL_MUST_MOVE 1, WALL_UNCLEAR 1, OCCLUDED_CLICK 1' in rep['gate_line'], rep['gate_line']
-    assert len(rep['questions']) == 1 and rep['questions'][0]['wall'] == 'right_wall' and 'right wall' in rep['questions'][0]['q']
+    assert '; room BLOCKED_BY_WALL 3' in rep['gate_line'], rep['gate_line']
+    assert rep['questions'] == [], rep['questions']                    # a hidden line is no opinion, not a question
     assert sum(rep['scores'].values()) / len(rep['scores']) >= 0.75 and all(s >= 0.55 for s in rep['scores'].values())
-    assert len(rep['scores']) == 29 and len(rep['gates']) == len(set(json.dumps(r, sort_keys=True) for r in rep['gates']))
+    assert len(rep['gates']) == len(set(json.dumps(r, sort_keys=True) for r in rep['gates']))
     json.dumps(rep)

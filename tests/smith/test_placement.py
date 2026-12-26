@@ -117,8 +117,10 @@ def test_supports_variants_and_relations():
 def test_expert_spec_through_full_build(tmp_path):
     """the 31 item expert spec through full_build (place.solve before the first build): the gate reads the builders'
     analytic boxes (source 'prim'), the distinct PENETRATES pairs are within the design's bar (13; the ledge x pillar
-    masonry join is reported, not allowed: Q2 owns it), the placement findings are listed with their HINTS, blue_drum
-    and table stand on shims with a SHIMMED finding (F2: they floated 9 cm), white_bucket no longer enters the stairs"""
+    masonry join is reported, not allowed: Q2 owns it), the placement findings are listed with their HINTS; at the
+    MEASURED back wall (4.82 m under ra.CAL) the drum and the table stand on the floor with no shim (the frame() clamp is
+    gone, R5), the jerrycan sits on tread 2, the white bucket misses its tread (NO_SUPPORT) and the broom on it is
+    BLOCKED_BY (owner 26 Dec 2026: re-pinned to the measured room)."""
     spec = expert_spec(tmp_path / 'expert')
     t = time.time()
     rep = build.full_build(spec, PHOTO, str(tmp_path / 'out'), samples=2, save=False)
@@ -133,22 +135,25 @@ def test_expert_spec_through_full_build(tmp_path):
     pairs = {(r['item'], r['against']) for r in rows if r['code'] == 'PENETRATES'}
     assert len(pairs - JOIN) <= 13, sorted(pairs - JOIN)                  # the design's bar, distinct pairs
     assert all(r['cls'] == 'placement' and r['source'] == 'prim' and len(r['sig']) == 10 for r in rows)
-    assert all(r['bar'] == gates.SKIN for r in rows if r['code'] != 'NO_SUPPORT')   # NO_SUPPORT's bar is 8 px in metres
+    assert all(r['bar'] in (gates.SKIN, gates.WALL_OFF_MAX) for r in rows
+               if r['code'] not in ('NO_SUPPORT', 'BLOCKED_BY'))  # wall FLOATING uses the 10 cm bar
     c = Counter(r['code'] for r in rows)
     print('codes', dict(c))
-    assert c['NO_FIT'] >= 6 and c['BLOCKED_BY'] == 1 and c['NO_SUPPORT'] == 1 and c['SHIMMED'] == 2, c
-    assert 'placement NO_FIT' in rep['gate_line'] and 'SHIMMED 2' in rep['gate_line']
+    assert c['NO_FIT'] >= 6 and c['BLOCKED_BY'] == 1 and c['NO_SUPPORT'] == 1 and c['SHIMMED'] == 0, c   # # owner 26 Dec 2026: re-pinned to the measured room: no shim
+    assert 'placement NO_FIT' in rep['gate_line'] and 'SHIMMED' not in rep['gate_line']
     by = {it['id']: it for it in spec['items']}
     for n in ('table', 'blue_drum'):
-        assert by[n]['place']['tag'].startswith('shim') and 0.08 <= by[n]['place']['z'] <= 0.11, by[n]['place']
-        assert not [r for r in rows if r['item'] == n and r['code'] == 'FLOATING'], 'a shim is its floor support'
+        assert by[n]['place']['tag'] == 'floor' and by[n]['place']['z'] == 0.0, by[n]['place']   # owner 26 Dec 2026: re-pinned to the measured room: on the floor, no shim
+        assert not [r for r in rows if r['item'] == n and r['code'] == 'FLOATING'], 'the floor carries them'
     sh = {r['item']: r for r in rows if r['code'] == 'SHIMMED'}
-    assert set(sh) == {'table', 'blue_drum'} and all(r['conf'] == 0.4 for r in sh.values())
-    assert next(r for r in rows if r['code'] == 'BLOCKED_BY')['item'] == 'pipe'
-    assert next(r for r in rows if r['code'] == 'NO_SUPPORT')['item'] == 'jerrycan'
-    assert by['white_bucket']['place']['tag'] == 'tread 1'
-    assert not [r for r in rows if r['item'] == 'white_bucket' and r['code'] == 'PENETRATES']   # 6 cm into tread 1 at R1
-    assert not [r for r in rows if r['item'] == 'rope'], 'the rope hangs from the ceiling, not through it'
+    assert sh == {}, sh                                                                 # owner 26 Dec 2026: re-pinned to the measured room
+    assert next(r for r in rows if r['code'] == 'BLOCKED_BY')['item'] == 'broom'      # owner 26 Dec 2026: re-pinned to the measured room: on the unplaced white bucket
+    assert next(r for r in rows if r['code'] == 'NO_SUPPORT')['item'] == 'white_bucket'
+    assert by['jerrycan']['place']['tag'] == 'tread 2' and 'place' not in by['white_bucket']   # owner 26 Dec 2026: re-pinned to the measured room
+    assert not [r for r in rows if r['item'] == 'jerrycan' and r['code'] == 'PENETRATES']     # the jerrycan sits clear on tread 2
+    rope = [r for r in rows if r['item'] == 'rope']
+    assert len(rope) == 1 and rope[0]['code'] == 'FLOATING' and rope[0]['against'] == 'back_wall'
+    assert rope[0]['evidence']['state'] == 'assumed'  # a wall miss is recorded, not called penetration
     assert sum(rep['scores'].values()) / len(rep['scores']) >= 0.78, 'the 8-corner projection reads 0.797 (design)'
     assert all(s >= 0.55 for s in rep['scores'].values()), rep['scores']
     json.dumps(rep)
