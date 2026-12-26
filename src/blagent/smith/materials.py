@@ -69,62 +69,16 @@ class S:
                                                               'Distance': dist}).outputs[0])
 
 
-WEAR_MASK = 'SX_WEAR_MASK'   # the union of the three wear masks, named so a test can read its coverage
-WEAR_MIN = 0.05              # m (wear.MIN_PATCH): a cell narrower or shorter than this is neither a streak nor a flake
-WEAR_EDGE = 0.10             # m: the damp band's upper edge fades over this height (symmetric, so its area is unchanged)
-WEAR_WOBBLE = 0.08           # m: the band's edge wanders +- this much around its height (a noise of zero mean)
-
-
-def wear(s, base):
-    """R7 (owner 26 Dec 2026, fault 7: the grime and the damage on both side walls were missing): the wear a side wall's
-    recipe spends, read off the photo once per build (smith.wear) and carried by the OBJECT as sx_wear_* properties
-    (build.full_build -> wear.props): vertical streaks (Voronoi cells as wide as sx_wear_w and as long as sx_wear_len;
-    a cell is a streak when its random tone is under sx_wear_streak), flakes where no streak is (cells of sx_wear_size;
-    under sx_wear_patch; they show sx_wear_under, the plaster under the paint), and a damp band from the floor up to
-    sx_wear_band_h, fading over WEAR_EDGE with an edge that wanders WEAR_WOBBLE; streaks and band are sx_wear_dark.
-    Their union covers sx_wear of the wall. An object without the properties (the back wall, an item) reads zeros and
-    gets `base` unchanged. Returns the coloured socket; the union is the node WEAR_MASK."""
-    def fac(name):
-        return s.n('ShaderNodeAttribute', attribute_name=name, attribute_type='OBJECT').outputs['Fac']
-
-    def col(name):
-        return s.n('ShaderNodeAttribute', attribute_name=name, attribute_type='OBJECT').outputs['Color']
-
-    def mth(op, a, b):
-        return s.n('ShaderNodeMath', {0: a, 1: b}, operation=op).outputs[0]
-
-    on = mth('GREATER_THAN', fac('sx_wear'), 0.0)          # no reading on this object: every mask is 0
-
-    def cells(width, length):                              # Voronoi cells width x length metres, a random tone per cell
-        inv = lambda v: mth('DIVIDE', 1.0, mth('MAXIMUM', v, WEAR_MIN))
-        xyz = s.n('ShaderNodeCombineXYZ', {0: inv(width), 1: inv(width), 2: inv(length)}).outputs[0]
-        vec = s.n('ShaderNodeVectorMath', {0: s.pos, 1: xyz}, operation='MULTIPLY').outputs[0]
-        vor = s.n('ShaderNodeTexVoronoi', {'Vector': vec, 'Scale': 1.0, 'Randomness': 1.0})
-        return s.n('ShaderNodeSeparateColor', {'Color': vor.outputs['Color']}).outputs['Red']
-
-    streak = mth('MULTIPLY', mth('LESS_THAN', cells(fac('sx_wear_w'), fac('sx_wear_len')), fac('sx_wear_streak')), on)
-    flake = mth('MULTIPLY', mth('MULTIPLY', mth('LESS_THAN', cells(fac('sx_wear_size'), fac('sx_wear_size')),
-                                                 fac('sx_wear_patch')), mth('SUBTRACT', 1.0, streak)), on)
-    z = s.n('ShaderNodeSeparateXYZ', {'Vector': s.pos}).outputs['Z']
-    edge = mth('ADD', z, mth('MULTIPLY', mth('SUBTRACT', s.noise(4.0, detail=3), 0.5), WEAR_WOBBLE))
-    h = fac('sx_wear_band_h')
-    band = mth('MULTIPLY', s.n('ShaderNodeMapRange', {'Value': edge, 'From Min': mth('ADD', h, WEAR_EDGE / 2),
-                                                       'From Max': mth('SUBTRACT', h, WEAR_EDGE / 2)}).outputs['Result'], on)
-    dark = s.n('ShaderNodeMath', {0: band, 1: streak}, operation='MAXIMUM')
-    s.n('ShaderNodeMath', {0: dark.outputs[0], 1: flake}, operation='MAXIMUM', name=WEAR_MASK)
-    return s.mix(flake, s.mix(dark.outputs[0], base, col('sx_wear_dark')), col('sx_wear_under'))
-
-
 @material
 def plaster(s):
     peel = s.mask(s.noise(2.5, detail=8), 0.52, 0.64, 0.6)
-    s.finish(wear(s, s.mix(peel, s.col, s.col2)), 0.88, s.noise(30), 0.4)
+    s.finish(s.mix(peel, s.col, s.col2), 0.88, s.noise(30), 0.4)
 
 
 @material
 def concrete(s):
     c = s.mix(s.mask(s.noise(6, detail=8), 0.45, 0.62, 0.7), s.col, s.col2)
-    s.finish(wear(s, c), 0.85, s.noise(45), 0.5, 0.012)
+    s.finish(c, 0.85, s.noise(45), 0.5, 0.012)
 
 
 @material
@@ -141,7 +95,7 @@ def metal(s):
 @material
 def wood(s):
     g = s.noise(1, (28, 4, 28))
-    s.finish(wear(s, s.mix(s.mask(g, 0.4, 0.62), s.col, s.col2)), 0.62, g, 0.2)
+    s.finish(s.mix(s.mask(g, 0.4, 0.62), s.col, s.col2), 0.62, g, 0.2)
 
 
 @material
@@ -168,7 +122,7 @@ def wallpaper(s):
     xz = s.n('ShaderNodeVectorMath', {0: s.pos, 1: (1, 0, 1)}, operation='MULTIPLY').outputs[0]
     v = s.n('ShaderNodeTexVoronoi', {'Vector': xz, 'Scale': 11.0, 'Randomness': 0.0}).outputs['Distance']
     ring = s.n('ShaderNodeMath', {0: v, 1: 0.38, 2: 0.09}, operation='COMPARE').outputs[0]
-    s.finish(wear(s, s.mix(ring, s.col, s.col2)), 0.85)
+    s.finish(s.mix(ring, s.col, s.col2), 0.85)
 
 
 @material
