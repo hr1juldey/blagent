@@ -490,18 +490,61 @@ def lin(a):
     return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 
 
-def delight(photo_path, clay_path, names, grid, step=4):
+EXCLUDE_PX = 6               # R7 (owner 26 Dec: the sari's print was the wall's colour): a shell's colour is read off
+                             # the photo outside every item's declared box grown by this many pixels
+
+
+def _decl_box(it):
+    """an item's declared extent in photo pixels [u0, v0, u1, v1]: its box, or the bounds of its points"""
+    if it.get('box'):
+        return list(it['box'])
+    pts = list(it.get('points') or []) + [it[k] for k in ('top_left', 'top_right') if it.get(k)]
+    if it.get('bottom') is not None and it.get('top_left'):
+        pts = pts + [[it['top_left'][0], it['bottom']], [it['top_right'][0], it['bottom']]]
+    if not pts:
+        return None
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def item_mask(spec, size):
+    """a photo-size bool array, True inside any item's declared extent dilated EXCLUDE_PX: the pixels a SHELL's
+    colour must not be read from (a cloth's print on the wall it hangs on)"""
+    import cv2
+    m = np.zeros(size, np.uint8)
+    for it in spec.get('items', []):
+        b = _decl_box(it)
+        if not b:
+            continue
+        x0, y0, x1, y1 = int(np.floor(b[0])), int(np.floor(b[1])), int(np.ceil(b[2])) + 1, int(np.ceil(b[3])) + 1
+        m[max(y0, 0):max(y1, 0), max(x0, 0):max(x1, 0)] = 255
+    if not m.any():
+        return m > 0
+    return cv2.dilate(m, np.ones((2 * EXCLUDE_PX + 1, 2 * EXCLUDE_PX + 1), np.uint8)) > 0
+
+
+def delight(photo_path, clay_path, names, grid, step=4, exclude=None, items=None):
     """albedo = 0.5 * photo / clay-render, per object. The clay render holds ONLY lighting, so
-    dividing removes the photo's shadows and colour cast from the material colours."""
+    dividing removes the photo's shadows and colour cast from the material colours. `exclude` (a photo-size bool
+    array from item_mask) with `items` (the item ids): a SHELL object's colour (a wall, the floor, the ceiling)
+    is read only off the pixels outside every item's declared box, so a hanging cloth's print never enters the
+    wall it hangs on (R7 first rule); an item's own colour keeps every pixel it is seen on."""
     from PIL import Image
     h, w = grid.shape
     load = lambda p: lin(np.asarray(Image.open(p).convert('RGB').resize((w * step, h * step)),
                                     np.float32) / 255.0)[step // 2::step, step // 2::step]
     photo, clay = load(photo_path), load(clay_path)
     alb = np.clip(0.5 * photo / np.maximum(clay, 0.03), 0.01, 0.9)
+    ex = None
+    if exclude is not None:
+        im = Image.fromarray((np.asarray(exclude, bool) * 255).astype(np.uint8)).resize((w * step, h * step), Image.NEAREST)
+        ex = np.asarray(im)[step // 2::step, step // 2::step] > 127
     out = {}
     for k, name in enumerate(names):
-        px = alb[grid == k]
+        sel = grid == k
+        if ex is not None and not (items and name in items):
+            sel = sel & ~ex
+        px = alb[sel]
         if len(px) < 3:
             continue
         lum = px @ np.array([0.2126, 0.7152, 0.0722])
@@ -588,7 +631,8 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100, clay=True)
     t.append(time.time())
-    colors = delight(photo, os.path.join(outdir, 'clay.png'), names, grid)
+    colors = delight(photo, os.path.join(outdir, 'clay.png'), names, grid,
+                     exclude=item_mask(spec, (cam.h, cam.w)), items={it['id'] for it in spec['items']})   # R7: the wall's
     for k, v in spec.get('colors', {}).items():          # human override, linear RGB
         colors[k] = ([*v[0], 1], [*v[-1], 1])
     spec['last_colors'] = colors
