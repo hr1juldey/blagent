@@ -2,7 +2,7 @@
 import bpy, json, math, os, random, time
 import numpy as np
 from mathutils import Vector
-from blagent.smith import prims, materials, parts, place
+from blagent.smith import prims, materials, parts, place, wear as wearlib
 from blagent.smith import materials_clear  # noqa: F401  the item-only families (plastic_clear) join materials.REG before make_all
 from blagent.smith.camera import Camera
 
@@ -39,6 +39,7 @@ class Obj:
     def __init__(s, name):
         s.name, s.parts, s.objs = name, [], []        # objs: ready objects a part hands over with extra()
         s.boxes = []                                  # one ANALYTIC box per primitive (place.py's maths, R2): the gate's
+        s.props = {}                                  # object properties set at build() (R7: a side wall's sx_wear_* reading)
         s.t = _tag(bpy.data.node_groups.new('GN_' + name, 'GeometryNodeTree'))   # 'prim' source, what the solver reads
         s.t.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
 
@@ -92,6 +93,8 @@ class Obj:
             if s.parts:
                 raise ValueError('a part cannot mix extra(ob) with prims: the prims would get a second object')
             bpy.data.node_groups.remove(s.t)
+            for k, v in s.props.items():
+                s.objs[0][k] = v
             return s.objs[0]
         j = s.t.nodes.new('GeometryNodeJoinGeometry')
         out = s.t.nodes.new('NodeGroupOutput')
@@ -101,6 +104,8 @@ class Obj:
         ob = _tag(bpy.data.objects.new(s.name, _tag(bpy.data.meshes.new(s.name))))
         bpy.context.collection.objects.link(ob)
         ob.modifiers.new('GN', 'NODES').node_group = s.t
+        for k, v in s.props.items():                  # R7: the wall's wear reading, read by the recipe (Attribute, OBJECT)
+            ob[k] = v
         return ob
 
 
@@ -144,7 +149,7 @@ def wall_material(room, name=None):
     return next(w for w in WALLS if w in menu)
 
 
-def build_room(cam, spec, R, col, feats=None):
+def build_room(cam, spec, R, col, feats=None, wear=None):
     """four walls, the floor between them, and a ceiling unless the room card said 'none' (open sky).
 
     The stair recess (E2): the photo's stairwell is not a box, the flight climbs along the right wall PAST the back
@@ -158,7 +163,11 @@ def build_room(cam, spec, R, col, feats=None):
     The room's FEATURES (features.py, R4; `feats`, or derived from the layout when None): an opening is CUT from its
     wall, which becomes up to four boxes around it (jambs, lintel, sill; one object per wall, one box per piece), and
     a shallow opening gets its recess's back wall (ALCOVE_T thick at back + depth; the jambs, lintel and sill are its
-    other sides). The flank opening (derived) is the gap E2 already leaves; the landing is the flight's own."""
+    other sides). The flank opening (derived) is the gap E2 already leaves; the landing is the flight's own.
+
+    R7 wear (owner 26 Dec 2026, fault 7): `wear` is {wall: the object properties of its wear reading} (full_build ->
+    wearlib.props); the SIDE walls carry theirs, so their recipe spends it (materials.wear); every other object of the
+    same recipe (the back wall, the floor, an item) carries nothing and is unchanged."""
     from blagent.smith import features
     room = spec['room']
     back, xl, xr = R['back'], R['left_wall'], R['right_wall']
@@ -167,6 +176,7 @@ def build_room(cam, spec, R, col, feats=None):
     r = random.Random(1)
     size = room.get('tile', 0.45)
     front = room.get('front_wall', True) is not False      # the wall behind the camera closes the room
+    wear = wear or {}
     flights = [parts.stairs_layout(cam, it, R) for it in spec['items'] if it['kind'] == 'stairs']
     recess = next((f for f in flights if f['reach'] > back), None)   # the flight climbs past the back wall's plane
     far = recess['reach'] + RECESS_GAP if recess else back            # the plane of the back wall behind the stairs
@@ -197,6 +207,7 @@ def build_room(cam, spec, R, col, feats=None):
         walls = []
         for name, sg in (('left_wall', -1), ('right_wall', 1)):
             o = Obj(name)
+            o.props = wear.get(name) or {}             # R7: the side wall's wear reading, for its recipe
             for a0, z0, a1, z1 in C[name]['pieces'] + ([[back, 0.0, far, top]] if recess else []):
                 z1 = z1 + WALL_CAP if z1 >= top - 1e-6 else z1           # a piece that meets the ceiling runs into its ridges
                 o.box((R[name] + sg * 0.08, (a0 + a1) / 2, (z0 + z1) / 2), (0.16, a1 - a0 + 0.02, z1 - z0),
@@ -210,6 +221,7 @@ def build_room(cam, spec, R, col, feats=None):
         walls.append(('stair_end_wall', ((stair_x + xr) / 2, back + 1.15, (top + WALL_CAP) / 2), (xr - stair_x, 0.1, top + WALL_CAP)))
     for name, loc, sz in walls:
         o = Obj(name)
+        o.props = wear.get(name) or {}                 # R7: a side wall's wear reading, for its recipe
         o.box(loc, sz, wall_material(room, 'back_wall' if name == 'recess_wall' else name), *c(name), res=30, wob=0.008)
         o.build()
     o = Obj('back_wall')                             # the back wall left of the flight: one box per piece around
@@ -284,14 +296,15 @@ def order(items):
     return out
 
 
-def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None, feats=None):
+def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None, feats=None, wear=None):
     """returns (cam, room_metres, errors{id: message}). A bad item never stops the scene.
     Never resets the file: objects of an earlier build() are replaced by name, everything else stays.
     `boxes`: a dict to fill with {item id: [analytic box per primitive]} (Obj.boxes, R2) for gates.run(boxes=).
     `room_m`: the room in metres when the caller already has one with a wall the photo moved (R3's recalibrate
     executor, full_build); None -> room_dims(cam, spec['room']). The spec's room card is never edited by a move.
     `feats`: the room's features (features.py, R4): the openings build_room cuts; None -> derived from the spec
-    (the landing and the flank opening of a flight past the back wall; no photo, so no alcove)."""
+    (the landing and the flank opening of a flight past the back wall; no photo, so no alcove).
+    `wear` (R7): {wall: object properties} from read_wears: the side walls carry their wear reading."""
     if reset:                                          # the CLI starts from the startup file (default cube)
         bpy.ops.wm.read_factory_settings(use_empty=True)
     purge()
@@ -309,7 +322,7 @@ def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None,
     from blagent.smith import features
     cam = Camera(**spec['camera'])
     R = dict(room_m) if room_m is not None else room_dims(cam, spec['room'])
-    build_room(cam, spec, R, colors, feats)
+    build_room(cam, spec, R, colors, feats, wear)
     mas = features.masonry_items(feats)                # R5: built by the room above, never as loose items
     doors = {f.get('item') for f in (feats or []) if isinstance(f, dict) and f.get('type') == 'door'}
     ctx, errors = {'room': R, 'depth': {}}, {}
@@ -543,10 +556,7 @@ def delight(photo_path, clay_path, names, grid, step=4, exclude=None, items=None
     wall it hangs on (R7 first rule); an item's own colour keeps every pixel it is seen on."""
     from PIL import Image
     h, w = grid.shape
-    load = lambda p: lin(np.asarray(Image.open(p).convert('RGB').resize((w * step, h * step)),
-                                    np.float32) / 255.0)[step // 2::step, step // 2::step]
-    photo, clay = load(photo_path), load(clay_path)
-    alb = np.clip(0.5 * photo / np.maximum(clay, 0.03), 0.01, 0.9)
+    alb = wearlib.albedo(wearlib.load_step(photo_path, w, h, step), wearlib.load_step(clay_path, w, h, step))
     ex = None
     if exclude is not None:
         im = Image.fromarray((np.asarray(exclude, bool) * 255).astype(np.uint8)).resize((w * step, h * step), Image.NEAREST)
@@ -565,6 +575,72 @@ def delight(photo_path, clay_path, names, grid, step=4, exclude=None, items=None
         a = np.median(a, 0)
         b = np.median(b, 0) if len(b) else a
         out[name] = ([*map(float, a), 1.0], [*map(float, b), 1.0])
+    return out
+
+
+WEAR_WALLS = (('left_wall', 'x'), ('right_wall', 'x'), ('back_wall', 'y'))   # the walls read for wear; a side wall is the
+                                                                           # plane x = const, the back wall y = const
+SIDE_WALLS = ('left_wall', 'right_wall')                                     # the ones that carry it (owner, fault 7)
+
+
+def read_wears(photo, clay, names, grid, exclude, cam, R, colors):
+    """R7 (owner 26 Dec 2026, fault 7): the wear reading of each wall, ONCE per build, off the de-lighted photo at the
+    ID pass's own pixels (grid, step 1) outside the item mask: the same pixels delight() takes the wall's colour from.
+    -> {wall: the reading (wearlib.read_wall) with 'budget' (what its recipe spends, for a wall R['ceiling'] tall) and
+    'photo_share' (the rule on the raw photo, lighting included, for the record)}; a wall the ID pass barely shows
+    is absent. Stored in report['wear']; the side walls' budgets become object properties (wearlib.props)."""
+    h, w = grid.shape
+    photo_lin = wearlib.load_step(photo, w, h, 1)
+    alb = wearlib.albedo(photo_lin, wearlib.load_step(clay, w, h, 1))
+    top = R.get('ceiling', 3.2)
+    out = {}
+    for name, axis in WEAR_WALLS:
+        if name not in names or (axis == 'y' and 'back' not in R):
+            continue
+        plane = (axis, R['back'] if axis == 'y' else R[name])     # the back wall's inner face is the plane y = back
+        sel = wearlib.owned(grid, names, name, exclude)
+        r = wearlib.read_wall(alb, sel, cam, plane, top, colors.get(name))
+        if r is None:
+            continue
+        r['photo_share'] = wearlib.read_wall(photo_lin, sel, cam, plane, top)['share']
+        r['budget'] = wearlib.budget(r, top)
+        out[name] = r
+    return out
+
+
+def wear_props(wears):
+    """the object properties the side walls carry: a reading's budget, nothing for any other wall"""
+    return {k: wearlib.props(v['budget']) for k, v in (wears or {}).items() if k in SIDE_WALLS and v.get('budget', {}).get('share')}
+
+
+def wear_line(wears, rendered=None):
+    """one line: each wall's share (its lowest third's in brackets), its budget, and the render's own reading"""
+    if not wears:
+        return 'wear: none'
+    parts = []
+    for k, v in wears.items():
+        b = v['budget']
+        s = f"{k} {v['share']:.2f} (low {v['low'] if v['low'] is None else round(v['low'], 2)}: band {b['band_h']:.2f} m, " \
+            f"streaks {b['streak']:.2f}, flakes {b['patch']:.2f})"
+        if rendered and k in rendered:
+            s += f" -> render {rendered[k]['share']:.2f} dark, {rendered[k]['dev']:.2f} off its median"
+        parts.append(s)
+    return 'wear (photo share, pixels under 75 percent of the wall\'s median): ' + '; '.join(parts)
+
+
+def render_wears(path, names, grid, exclude):
+    """the same rules on the render (sRGB, lit): per wall the wear share and the share of pixels off the wall's median
+    colour by more than wearlib.RENDER_REL -> report['wear_render']"""
+    from PIL import Image
+    img = np.asarray(Image.open(path).convert('RGB'), np.float32) / 255.0
+    out = {}
+    for name, _ in WEAR_WALLS:
+        if name not in names:
+            continue
+        sel = wearlib.owned(grid, names, name, exclude)
+        s, d = wearlib.wear_share(img, sel), wearlib.render_share(img, sel)
+        if s is not None:
+            out[name] = dict(share=s, dev=d)
     return out
 
 
@@ -630,7 +706,11 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     The room's FEATURES (features.py, R4) are derived before the solver: the landing and the flank opening of a flight
     past the back wall (always), the alcove opening from the photo (recover=True: the back wall's dark region left of
     the stairs, else a question), a door per panel inside an opening; the solver and the gate read the walls cut
-    around them; the validator's rules join the room rows (recover=True); report carries features and feature_line."""
+    around them; the validator's rules join the room rows (recover=True); report carries features and feature_line.
+    R7 wear (owner 26 Dec 2026, fault 7): after the clay pass the walls' wear is READ ONCE (read_wears: each wall's
+    share of its own pixels under 75 percent of its median luminance, whole wall and lowest third, the dark and pale
+    tones, the runs) -> report['wear'] and wear_line; the side walls' budgets become object properties the wall recipe
+    spends (materials.wear); report['wear_render'] is the same reading on the render."""
     from blagent.smith import compare, gates, features, silhouette
     t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
@@ -643,12 +723,14 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100, clay=True)
     t.append(time.time())
+    ex = item_mask(spec, (cam.h, cam.w))                 # R7: the wall's colour (and its wear) are read outside every item
     colors = delight(photo, os.path.join(outdir, 'clay.png'), names, grid,
-                     exclude=item_mask(spec, (cam.h, cam.w)), items={it['id'] for it in spec['items']})   # R7: the wall's
+                     exclude=ex, items={it['id'] for it in spec['items']})
+    wears = read_wears(photo, os.path.join(outdir, 'clay.png'), names, grid, ex, cam, R, colors)   # R7, fault 7: once
     for k, v in spec.get('colors', {}).items():          # human override, linear RGB
         colors[k] = ([*v[0], 1], [*v[-1], 1])
     spec['last_colors'] = colors
-    cam, R, errors = build(spec, colors, library, room_m=R, feats=feats)
+    cam, R, errors = build(spec, colors, library, room_m=R, feats=feats, wear=wear_props(wears))
     t.append(time.time())
     shot = os.path.join(outdir, 'render.png')
     from PIL import Image as _Im
@@ -657,6 +739,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     t.append(time.time())
     from blagent.smith import evidence
     item_scores, shift_distribution = evidence.item_scores(spec, photo, os.path.join(outdir, 'clay.png'), shot, names, grid, depth)
+    wear_render = render_wears(shot, names, grid, ex)   # the same rules on the render: what the walls show
     if save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(outdir, 'scene.blend')))
     room_m = {k: round(v, 2) for k, v in R.items()}
@@ -671,6 +754,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
                       f'{spec["room"].get("corner", ["?"])[0]} {spec["room"].get("corner", ["", "assumed"])[1]})',
                   features=feats, feature_line=features.line(feats, fq), shell=pre['shell'],
                   feature_questions=([fq] if fq else []),
+                  wear=wears, wear_render=wear_render, wear_line=wear_line(wears, wear_render),   # R7, fault 7
                   compare=compare.compare_render_to_reference(photo, shot),
                   compare_image=compare.compare_image(photo, shot, os.path.join(outdir, 'compare.png')),
                   seconds={k: round(b - a, 1) for k, a, b in zip('build clay rebuild render'.split(), t, t[1:])})

@@ -122,6 +122,8 @@ def do_build(p, library=None, samples=32):
             print(f'  moved {side} for this build: x {v["lines"][0]["x_model"]:+.3f} -> {v["x"]:+.3f} '
                   f'(conf {v["conf"]:.2f}); room_m[{side}_adjusted] keeps the clicked value')
     print(rep.get('feature_line', 'features: none'))                  # R4: the room's features, derived and given
+    if rep.get('wear_line'):                                          # R7: the walls' wear, read once and spent
+        print(rep['wear_line'])
     print(rep.get('gate_line', 'gates: none (no gate ran)'))          # report only (R1): the geometry gate's rows
     for g in rep.get('gates', []):
         print(f'  {g["item"]}: {g["code"]} {g["value"]:.3f} m against {g["against"]} [{g["source"]}]')
