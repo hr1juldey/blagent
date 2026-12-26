@@ -53,6 +53,10 @@ HINTS = {
     'WALL_MUST_MOVE': 'The photo\'s wall lines (or several items) need this wall further out than you placed it. '
                       'Re-point where the wall meets the floor, following the line in from a visible part, clear of '
                       'the objects in front of it.',
+    'FLIGHT_OVERRUNS': 'The built flight crosses a wall past where its steps were pointed. Re-point the first step '
+                       'box and the top step (or the landing row): the flight must end where it was pointed.',
+    'WRONG_RUN': 'The flight was built at a going that disagrees with what you pointed at. Re-point the first step '
+                 'box and the top step (or the landing row) so the steps between them measure the going.',
     # the side wall silhouette (R3, silhouette.py): cls 'room', item = the surface; a confident move is applied to
     # the room for one build, everything else comes back as a question or a re-ask (the re-ask with the occluding
     # boxes SHADED on the crop is a later task: today the hint is text only)

@@ -44,6 +44,9 @@ from . import gates
 
 SKIN = gates.SKIN            # m: penetration allowed = the gate's bar
 TAU_PX = 8                   # px: how far a support may move the item's bottom row from the pointed row
+PUSH_MAX = 0.12              # m: the farthest a candidate may be shoved to a collision-free pose (a bigger move is a
+                             # NO_FIT, not a nudge) (26 Dec: the cheap collision prevention)
+PUSH_COST = 0.35             # the solver's cost penalty for a pushed pose
 TIE_PX = 4                   # px: two supports closer than this are ambiguous
 CONTAINERS = ('bucket', 'barrel')
 UNTHINNABLE = ('bucket', 'barrel', 'bulb', 'cloth', 'sheet', 'bristles')   # a cone, a panel, a bunch: the builder
@@ -245,21 +248,29 @@ class Boxes(list):
     obb = None
 
 
-def choose(variants, S, placed, skip=(), attached=None):
+def choose(variants, S, placed, skip=(), attached=None, shift=True):
     """variants: [(cost, tag, place, boxes)] by cost. S: gates.solids; placed: {item: boxes}; skip: solids the item
     may enter (an 'inside' child its parent); attached: the one placed item the candidate may TOUCH within CONTACT
     (R5's declared attachment: a cloth against what it hangs on; R6: a set of typed targets); obb: {index: (loc, size,
     rot)} of the leaning primitives. -> (cost, tag, place, boxes) of the cheapest that enters nothing by more than its
-    bar, else (None, None, None, {solid: least penetration any variant reached})."""
-    best, least = None, {}
+    bar, else the cheapest PUSHED clear within PUSH_MAX (26 Dec: place['push'] = the translation the builders apply;
+    shift=False for the pixel-geometry parts whose pose cannot be translated), else (None, None, None,
+    {solid: least penetration any variant reached})."""
+    best, least, pushed = None, {}, None
     for cost, tag, pl, boxes in sorted(variants, key=lambda v: v[0]):
         h = hits(boxes, S, placed, skip, attached)
         if not h:
             return cost, tag, pl, boxes
+        if pushed is None and shift:
+            delta, clear = push_clear(boxes, S, placed, skip, attached)
+            if delta is not None:
+                pl2 = dict(pl)
+                pl2['push'] = [round(v, 4) for v in delta]
+                pushed = (cost + PUSH_COST, tag, pl2, Boxes([list(b) for b in clear]))
         worst = max(h.values())
         if best is None or worst < best:
             best, least = worst, h
-    return None, None, None, least
+    return pushed if pushed else (None, None, None, least)
 
 
 def hits(boxes, S, placed, skip=(), attached=None):
@@ -286,6 +297,42 @@ def hits(boxes, S, placed, skip=(), attached=None):
         if d > (CONTACT if name in att else SKIN):
             out[name] = d
     return out
+
+
+def push_clear(boxes, S, placed, skip=(), attached=None, max_push=PUSH_MAX):
+    """the cheap collision prevention (26 Dec): translate a candidate along its contact normals until it enters
+    nothing by more than its bar (walls push along their axis, item pairs along the min-overlap axis away from the
+    other solid; a re-seat on the floor is a push like any other). -> (delta, boxes) of the nearest collision-free
+    pose, or (None, None) when none lies within max_push (then the variant is a NO_FIT, not a nudge). Runs in
+    milliseconds on the analytic solids the gate reads, before anything is rendered."""
+    if getattr(boxes, 'obb', None):
+        return None, None                    # a leaning primitive's oriented boxes: not translated here
+    cur = [list(b) for b in boxes]
+    total = [0.0, 0.0, 0.0]
+    for _ in range(8):
+        h = hits(cur, S, placed, skip, attached)
+        if not h:
+            return (total, cur) if any(total) else (None, None)
+        name = max(h, key=lambda k: h[k])
+        s = S.get(name)
+        if s is not None and s.get('kind') == 'half':
+            v = [0.0, 0.0, 0.0]
+            v[s['axis']] = 1.0 if s['sign'] > 0 else -1.0
+        else:
+            other = s['boxes'] if s is not None else (placed.get(name) or [])
+            d, i, j = gates.pen(cur, other)
+            if d <= 0:
+                return None, None
+            a = min(range(3), key=lambda k: min(cur[i][3 + k], other[j][3 + k]) - max(cur[i][k], other[j][k]))
+            v = [0.0, 0.0, 0.0]
+            v[a] = 1.0 if (cur[i][a] + cur[i][3 + a]) >= (other[j][a] + other[j][3 + a]) else -1.0
+        step = h[name] - SKIN + 0.002
+        new = [total[k] + step * v[k] for k in range(3)]
+        if sum(t * t for t in new) ** 0.5 > max_push:
+            return None, None
+        total = new
+        cur = [[q + step * v[i % 3] for i, q in enumerate(b)] for b in cur]
+    return None, None
 
 
 def shared_cause(needs, min_items=3, spread=0.20):
@@ -622,7 +669,8 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
             findings[n] = dict(code='BLOCKED_BY', value=p['value'], bar=p['bar'], conf=p.get('conf', 1.0),
                                evidence=dict(against=on, source='prim', parent_code=p['code']))
             continue
-        cost, tag, pl, boxes = choose(V, S, placed, skip, attached=it.get('attached')) if V else (None, None, None, {})
+        cost, tag, pl, boxes = choose(V, S, placed, skip, attached=it.get('attached'),
+                                      shift=kind not in ('cloth', 'shoes')) if V else (None, None, None, {})
         if tag is None:
             placed[n] = base
             worst = max(boxes.items(), key=lambda kv: kv[1]) if boxes else None

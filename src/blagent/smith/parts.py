@@ -28,7 +28,30 @@ def thick(it, dep):
     return dep
 
 
-def frame(cam, it, ctx, depth_ratio=0.0):
+def silhouette_fit(cam, box, y_near, z0, dep):
+    """the fitted face depths of a box-like item whose pointed SILHOUETTE box is `box` [u0,v0,u1,v1] (the true 3D box
+    projected), whose near face sits at depth y_near on the level z0, and whose depth extent is dep(width). The
+    silhouette of an off-axis 3D box mixes corners at the near and far faces (its left extreme is usually the NEAR
+    left corner and its right extreme the FAR right one), so unprojecting all four sides at the front-edge depth reads
+    the item ~20% too big (26 Dec generalisation): solve the near/far split jointly until the projected silhouette
+    matches the pointed box. -> (x0, x1, z1, w)."""
+    u0, v0, u1, v1 = box
+    f, vx, vy, cz = cam.f, cam.vx, cam.vy, cam.z
+    w = (u1 - u0) * y_near / f
+    xa, xb = (u0 - vx) * y_near / f, (u1 - vx) * y_near / f
+    z1 = cz - (v0 - vy) * y_near / f
+    for _ in range(8):
+        y_far = y_near + max(dep(w), 0.01)
+        ya = y_near if xa <= 0 else y_far          # the silhouette's left extreme: the near face when left of the axis
+        yb = y_far if xb <= 0 else y_near           # ...and the far face for the right extreme there (and mirrored)
+        xa = (u0 - vx) * ya / f
+        xb = (u1 - vx) * yb / f
+        w = xb - xa
+        z1 = cz - (v0 - vy) * (y_far if z1 <= cz else y_near) / f    # the topmost row: the far top edge below eye level
+    return xa, xb, z1, w
+
+
+def frame(cam, it, ctx, depth_ratio=0.0, depth_k=None):
     """box [u0,v0,u1,v1] + anchor -> (cx, depth, z_bottom, width, height) in metres.
     it['place'] (place.solve, R2; absent -> exactly as before, F8): d = place['d'] (F3: the support and the depth are
     chosen, never slid along the ray), z0 = place['z'] with the pointed height kept (or place['z1'], a wall variant's
@@ -53,10 +76,16 @@ def frame(cam, it, ctx, depth_ratio=0.0):
     pl = it.get('place')
     if pl:
         d = pl['d']
-    ctx['depth'][it['id']] = d
+    ctx['depth'][it['id']] = d + ((pl or {}).get('push') or (0.0, 0.0, 0.0))[1]
     x0, _, z1 = cam.world(u0, v0, d)
     x1, _, z0 = cam.world(u1, v1, d)
     w = x1 - x0
+    if pl and depth_k is not None and depth_ratio < 1 and 'x' not in pl and 'far' not in pl:
+        # the silhouette fit (26 Dec): the pointed box mixes this item's near and far corners, so solve the lateral
+        # size and the depth jointly with the builder's own depth convention; the as-pointed path (no place) is
+        # byte-identical (F8) and the round parts fit through their own k correction below
+        x0, x1, z1, w = silhouette_fit(cam, it['box'], d, pl['z'], lambda ww: depth_k(ww) * pl.get('t', 1.0))
+        z0 = pl['z']
     if depth_ratio and v0 > cam.vy:          # seen from above: the box top is the BACK edge
         z1 = cam.world(u0, v0, d + w * depth_ratio)[2]
         z1 = max(z1, z0 + 0.02)
@@ -71,8 +100,16 @@ def frame(cam, it, ctx, depth_ratio=0.0):
             w = x1 - x0
     if depth_ratio >= 1:                     # round: silhouette width is measured at the axis
         k = (d + w / 2) / d
-        return (x0 + x1) / 2 * k, d, z0, w * k, z1 - z0
-    return (x0 + x1) / 2, d, z0, w, z1 - z0
+        return _shifted(pl, ((x0 + x1) / 2 * k, d, z0, w * k, z1 - z0))
+    return _shifted(pl, ((x0 + x1) / 2, d, z0, w, z1 - z0))
+
+
+def _shifted(pl, out):
+    """place.solve's collision push (26 Dec): the built item is TRANSLATED by place['push'] — exactly the pose the
+    pre-check found clear — so the gate's solids and the built mesh move together"""
+    dx, dy, dz = (pl or {}).get('push', (0.0, 0.0, 0.0))
+    x, d, z0, w, h = out
+    return x + dx, d + dy, z0 + dz, w, h
 
 
 BOX = {'box': 'tight bounding box [left,top,right,bottom] in pixels'}
@@ -80,7 +117,8 @@ BOX = {'box': 'tight bounding box [left,top,right,bottom] in pixels'}
 
 @part(BOX, 'plastic', 'crate, meter box, tin, jerry can, any rectangular object')
 def block(o, cam, it, ctx, m, c1, c2):
-    x, d, z, w, h = frame(cam, it, ctx)
+    x, d, z, w, h = frame(cam, it, ctx,
+                         depth_k=(lambda ww: 0.8 * ww) if it.get('on', 'floor') == 'floor' else (lambda ww: min(ww, 0.2)))
     depth = thick(it, w * 0.8 if it.get('on', 'floor') == 'floor' else min(w, 0.2))
     o.box((x, d + depth / 2, z + h / 2), (w, depth, h), m, c1, c2, r=min(w, h) * 0.08, res=14)
 
@@ -109,7 +147,7 @@ def barrel(o, cam, it, ctx, m, c1, c2):
 
 @part(BOX, 'fabric', 'plastic bag, sack, heap of cloth, rock, any lumpy thing')
 def lump(o, cam, it, ctx, m, c1, c2):
-    x, d, z, w, h = frame(cam, it, ctx)
+    x, d, z, w, h = frame(cam, it, ctx, depth_k=lambda ww: 0.8 * ww)     # the blob spans d .. d + 2 x 0.4w
     dep = thick(it, w * 0.4)
     o.blob((x, d + dep, z + h / 2), (w / 2, dep, h / 2), m, c1, c2, lumps=0.35, ls=2.5)
 
@@ -178,9 +216,12 @@ def rod(o, cam, it, ctx, m, c1, c2):
         ds = [d] * len(pts)
     if pl and 'x' not in pl:
         ds = [pl['d']] * len(pts)
-    ctx['depth'][it['id']] = sum(ds) / len(ds)
+    ctx['depth'][it['id']] = sum(ds) / len(ds) + ((pl or {}).get('push') or (0.0, 0.0, 0.0))[1]
     dz = pl.get('dz', 0.0) if pl else 0.0
     w = [tuple(q + (dz if i == 2 else 0.0) for i, q in enumerate(cam.world(*p, d))) for p, d in zip(pts, ds)]
+    if pl and 'push' in pl:                  # place.solve's collision push (26 Dec): the built rod moves with it
+        px, py, pz = pl['push']
+        w = [(q[0] + px, q[1] + py, q[2] + pz) for q in w]
     mid = None
     if len(w) == 3:                       # bezier control point so the curve passes through point 2
         mid = tuple(2 * w[1][i] - (w[0][i] + w[2][i]) / 2 for i in range(3))
@@ -189,14 +230,14 @@ def rod(o, cam, it, ctx, m, c1, c2):
 
 @part(BOX, 'wood', 'flat board: shelf, ledge, step stone, table top')
 def slab(o, cam, it, ctx, m, c1, c2):
-    x, d, z, w, h = frame(cam, it, ctx)
+    x, d, z, w, h = frame(cam, it, ctx, depth_k=lambda ww: 0.3)
     dep = thick(it, 0.3)
     o.box((x, d + dep / 2, z + h / 2), (w, dep, h), m, c1, c2, r=0.006, res=12)
 
 
 @part(BOX, 'wood', 'table, stool, bench, stand with four legs')
 def table(o, cam, it, ctx, m, c1, c2):
-    x, d, z, w, h = frame(cam, it, ctx)
+    x, d, z, w, h = frame(cam, it, ctx, depth_k=lambda ww: 0.6 * ww)
     t, dep = max(w * 0.06, 0.02), thick(it, w * 0.6)
     o.box((x, d + dep / 2, z + h - t / 2), (w, dep, t), m, c1, c2)
     for sx in (-1, 1):
@@ -264,6 +305,7 @@ def stairs_layout(cam, it, room):
     the recess adds a gap for it); split: the open flank's x where the flight crosses the back wall's back face
     (room['back'] + 0.06), the line build_room splits the back wall on (x0 when the flight starts inside the wall)."""
     from . import stairs_graph
+    from .gates import SKIN
     u0, v0, u1, v1 = it['first_step_box']
     d = cam.floor_depth(v1)
     x0, _, _ = cam.world(u0, v1, d)
@@ -273,9 +315,30 @@ def stairs_layout(cam, it, room):
     h = float(it['rise']) if it.get('rise') else max(0.12, min(0.22, cam.size(v1 - v0, d)))   # R5: a measured rise wins
     n = int(it['steps'])
     xt = x0 + 0.1
-    k = min(n - 1, max(0, int((room['back'] + 0.06 - d) // stairs_graph.TREAD)))
-    return dict(d=d, h=h, n=n, x0=x0, x1=x1, xt=xt, tread=stairs_graph.TREAD, landing=stairs_graph.LANDING,
-                reach=d + n * stairs_graph.TREAD + stairs_graph.LANDING,
+    # (26 Dec generalisation) the run from the pointed first step and the flight's end constraint: a pointed end
+    # (top_step_box, the top riser; or a 'landing' row at z = n x rise) measures the run exactly; without one the room's
+    # back wall is the end constraint when the flight would cross it (the STEPS' far edge at the wall); a flight whose
+    # steps themselves cross the wall hugely (the exam's, climbing into its 'to_stairs' recess) keeps the graph's
+    # tread. cut: the run was derived, so the landing is trimmed to the room (it never enters a bare wall).
+    tread, cut, end = stairs_graph.TREAD, False, None
+    b = it.get('top_step_box')
+    row_end = b[1] if b else it.get('landing')
+    if row_end is not None and n > 1 and abs(cam.vy - float(row_end)) > 2:
+        end = (n * h - cam.z) * cam.f / (cam.vy - float(row_end))
+        run = (end - d) / (n - 1)
+        if 0.12 <= run <= 0.45:
+            tread, cut = run, True
+    back = room.get('back')
+    if not cut and back and d + n * stairs_graph.TREAD + stairs_graph.LANDING > back - SKIN >= d + n * stairs_graph.TREAD:
+        run = (back - SKIN - d) / n
+        if 0.15 <= run <= 0.45:
+            tread, cut = run, True
+    landing = stairs_graph.LANDING
+    if cut and back:
+        landing = max(0.0, back - SKIN - (d + n * tread))
+    k = min(n - 1, max(0, int((room['back'] + 0.06 - d) // tread)))
+    return dict(d=d, h=h, n=n, x0=x0, x1=x1, xt=xt, tread=tread, landing=landing,
+                reach=d + n * tread + landing, end=end, run_derived=cut,
                 split=x0 + (xt - x0) * k / max(n - 1, 1))
 
 

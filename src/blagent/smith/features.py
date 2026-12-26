@@ -453,17 +453,20 @@ def derive(cam, R, spec, lay, g=None):
     items = spec['items']
     st = next((it for it in items if it['kind'] == 'stairs'), None)
     feats, q = [dict(f) for f in spec['room'].get('features') or []], None
+    declared = list(feats)                             # the card's own features (before any derived ones)
     if lay and st and lay['reach'] > R['back'] and not any(f.get('type') == 'landing' for f in feats):
         feats.append(landing(cam, R, lay, st['id']))
     if lay and lay['reach'] > R['back'] and not any(f.get('type') == 'opening' and f.get('derived') == 'stairs' for f in feats):
         feats.append(flank_opening(cam, R, lay))
-    if g is not None:
+    if g is not None and not any(f.get('wall', 'back_wall') == 'back_wall' for f in declared):
         a = alcove(cam, g, R, items, lay)
         if a:
             feats.append(dict(type='opening', wall='back_wall', box=list(a['box']), depth='shallow', derived='photo',
                               region=a['region'], grown=a['grown'], dark=a['dark'], ref=a['ref'], dark_share=a['dark_share'],
                               edges=a['edges'], conf=a['conf'], open_edges=a['open_edges'], snaps=a['snaps']))
-        else:
+        elif not any(f.get('wall') in ('left_wall', 'right_wall') for f in declared):
+            # a room whose card already declares a side-wall window / opening has answered this question already:
+            # side-wall features are read on their own wall's plane and never produce ALCOVE_UNCLEAR (26 Dec)
             q = dict(step='room', feature='alcove', q='Is there an opening or a recess in the back wall left of the '
                   'stairs (a window, an alcove, a doorway)? If so, point at its four edges as a box [u0,v0,u1,v1] and '
                   'add it to "features"; if not, reply "none".')

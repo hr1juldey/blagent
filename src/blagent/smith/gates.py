@@ -375,6 +375,23 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
             cp, co = (q, p) if child == b else (p, q)
             add(child, 'PENETRATES', d, other, 'item', conf['item'], bar=bar, box=r4(bx[child][cp]), other_box=r4(bx[other][co]),
                 **(dict(attached=other) if bar > SKIN else {}))
+    if st and lay is not None and lay.get('run_derived'):
+        # (26 Dec generalisation) the flight's own overruns: the run was measured (a pointed end) or wall-constrained,
+        # so the built flight must fit what it was pointed at. Before this, a flight 29 cm too deep with a run of
+        # 0.31 against 0.25 passed silently (the stair_R bug): a flight crossing a bare wall by more than SKIN, or
+        # built at a run that disagrees with the pointed geometry, is a gate row now.
+        fu = [lay['x0'], lay['d'], 0.0, lay['x1'], lay['reach'], lay['n'] * lay['h']]
+        for name, s in S.items():
+            if s['kind'] == 'half':
+                v = beyond(fu, s)
+                if v > SKIN:
+                    add(sid, 'FLIGHT_OVERRUNS', v, name, 'half_space', conf['half'], box=r4(fu), plane=s['plane'],
+                        axis='xyz'[s['axis']], note='the built flight crosses a wall past where it was pointed')
+        if lay.get('end') is not None and lay['n'] > 1:
+            prun = (lay['end'] - lay['d']) / (lay['n'] - 1)
+            if 0.12 <= prun <= 0.45 and abs(lay['tread'] - prun) > 0.10 * prun:
+                add(sid, 'WRONG_RUN', abs(lay['tread'] - prun), 'pointed_end', 'prism', 1.0, bar=0.10 * prun,
+                    box=r4(fu), pointed_run=round(prun, 4), built_run=round(lay['tread'], 4))
     out.sort(key=lambda r: -r['value'])
     return out
 
