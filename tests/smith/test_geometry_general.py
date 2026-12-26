@@ -199,6 +199,23 @@ def test_back_wall_cloth_slides_along_the_wall_to_clear_what_stands_there():
     assert _gate_rows(c, R2, [slab, cl], P) == [], _gate_rows(c, R2, [slab, cl], P)
 
 
+def test_an_item_whose_bottom_row_is_a_ledges_top_stands_on_the_ledge():
+    """a masonry ledge is a horizontal support (R6's council list: supports without ledges): an item whose bottom
+    row meets the ledge's top at its depth stands on it, not NO_SUPPORT on a floor 22 m away"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    ledge = dict(type='ledge', wall='back_wall', box=[200, 452, 420, 470], proud=0.12, item='shelf_ledge')
+    top = c.world(300, 452, R2['back'])[2]                # the ledge's top row read on the wall's plane, as masonry_m does
+    v1 = round(c.pixel((0.0, 4.62, top))[1])              # the row an item standing on it shows: its FRONT bottom edge
+    it = dict(id='tin', kind='lump', box=pbox(c, box_corners(-0.42, -0.22, 4.62, 4.80, top, top + 0.16)), on='floor')
+    assert abs(it['box'][3] - v1) <= 2 and top < 1.2
+    P = place.plan(c, R2, dict(camera=CAM, items=[it]), feats=[ledge])
+    assert 'tin' in P['place'], P['findings'].get('tin')
+    assert abs(gates.union(P['placed']['tin'])[2] - top) < 0.01, P['place']['tin']
+    assert str(P['place']['tin']['tag']).startswith('ledge'), P['place']['tin']
+    assert _gate_rows(c, R2, [it], P) == [], _gate_rows(c, R2, [it], P)
+
+
 def test_two_cloths_layered_on_one_wall_both_hang_there():
     """three cloths on one line along a wall overlap in depth by a cloth's own 3.5 cm: layered fabric, not a
     penetration (26 Dec: orange_print NO_FIT by 5 mm against pink_scarf, squeezed between it and dark_cloth)"""

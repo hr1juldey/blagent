@@ -211,18 +211,23 @@ def relation(child_box, parent_box, parent_kind, child_kind=None, tau=TAU_PX):
     return 'in_front'
 
 
-def supports(cam, v1, x_of, stairs, tau=TAU_PX):
+def supports(cam, v1, x_of, stairs, tau=TAU_PX, ledges=(), x_cols=None):
     """candidate horizontal supports for a bottom row v1. x_of(d) -> (x0, x1) of the item at depth d.
     stairs: parts.stairs_layout's dict (d, h, n, tread, landing, x0, xt, x1) or None. -> [(err_px, name, z, d_lo, d_hi)]
-    by err. tau huge -> every plane that can show at the row, nearest first (NO_SUPPORT's number)."""
+    by err. tau huge -> every plane that can show at the row, nearest first (NO_SUPPORT's number).
+    ledges: [(name, [x0, y0, z0, x1, y1, z1])] the room's masonry ledges in metres (features.masonry_m): a ledge is a
+    plane too, for an item whose footprint lies over it (R6's list: supports without ledges; 26 Dec); x_cols(d) gives
+    that footprint from the item's own pixel columns at the depth (a box built on the floor far away is no footprint)."""
     out = []
-    planes = [('floor', 0.0, 0.3, 1e9)]
+    planes = [('floor', 0.0, 0.3, 1e9, None)]
     if stairs:
         for k in range(1, stairs['n'] + 1):
             y0 = stairs['d'] + (k - 1) * stairs['tread']
             y1 = y0 + stairs['tread'] + (stairs['landing'] if k == stairs['n'] else 0)
-            planes.append((f'tread {k}', k * stairs['h'], y0, y1))
-    for name, z, y0, y1 in planes:
+            planes.append((f'tread {k}', k * stairs['h'], y0, y1, None))
+    for name, b in ledges:
+        planes.append((f'ledge:{name}', b[5], b[1], b[4], (b[0], b[3])))
+    for name, z, y0, y1, xr in planes:
         drop = cam.z - z
         if abs(v1 - cam.vy) <= 2 or drop * (v1 - cam.vy) <= 0:
             continue                                  # this plane cannot show at this row
@@ -232,7 +237,11 @@ def supports(cam, v1, x_of, stairs, tau=TAU_PX):
         if err > tau:
             continue
         x0, x1 = x_of(near)
-        if stairs:
+        if xr:
+            cx0, cx1 = (x_cols or x_of)(near)
+            if min(cx1, xr[1]) - max(cx0, xr[0]) <= SKIN:
+                continue                                  # its footprint is not over this ledge
+        if stairs and (name == 'floor' or name.startswith('tread')):
             over = x1 > stairs['x0'] + SKIN and x0 < stairs['x1']
             top = stairs['d'] + stairs['n'] * stairs['tread'] + stairs['landing']
             if name != 'floor' and not over:
@@ -463,6 +472,14 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
              if isinstance(f, dict) and f.get('type') == 'opening' and f.get('wall', 'back_wall') == 'back_wall'
              and features.depth_m(f)]
     doors = {f.get('item') for f in feats if isinstance(f, dict) and f.get('type') == 'door'}
+    ledges = []                                           # the room's masonry ledges as support planes (26 Dec)
+    for k, f in enumerate(feats):
+        if isinstance(f, dict) and f.get('type') == 'ledge':
+            try:
+                b = features.masonry_m(cam, R, f, lay)
+            except Exception:
+                continue
+            ledges.append((f.get('item') or f'ledge{k}', [b[0], b[1], b[2], b[3], min(b[4], R['back'] - SKIN), b[5]]))
     top = R.get('ceiling')
     ctx = {'room': R, 'depth': {}, 'steps': {}}
     before, fails = {}, {}
@@ -675,8 +692,10 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                 hang('d')
         else:                                                       # the floor or the stairs
             v1 = it['box'][3] if 'box' in it else max(p[1] for p in it['points'])
+            dbox = decl(it)                              # a ledge judges the footprint from the item's own columns at
+            x_cols = (lambda q: (cam.world(dbox[0], v1, q)[0], cam.world(dbox[2], v1, q)[0])) if dbox else None   # that depth
             sup = supports(cam, v1, lambda q: (u[0], u[3]), stairs,
-                           tau=12 if stairs_slop and on == sid and kind == 'bucket' else TAU_PX)
+                           tau=12 if stairs_slop and on == sid and kind == 'bucket' else TAU_PX, ledges=ledges, x_cols=x_cols)
             if on == sid:
                 sup = [s for s in sup if s[1] != 'floor']
             if kind == 'shoes':                                     # a group: its depth span thins about its front row (parts.shoes)
@@ -703,7 +722,7 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                         if SHIM_MIN < zz <= SHIM_MAX:
                             add(1 + zz + .5 * (1 - s), f'shim {zz * 100:.0f}cm', dict(d=by_, z=zz, t=s), z=zz)
                 if not sup and not V:
-                    near = supports(cam, v1, lambda q: (u[0], u[3]), stairs, tau=1e9)
+                    near = supports(cam, v1, lambda q: (u[0], u[3]), stairs, tau=1e9, ledges=ledges, x_cols=x_cols)
                     if near:
                         e, name, z, lo, hi = near[0]
                         miss = e * lo / cam.f
