@@ -97,8 +97,8 @@ def test_expert_spec_reads_its_pairs_and_names_treads(tmp_path):
     assert sum(codes.values()) >= 25 and codes['PENETRATES'] >= 25, codes
     need = {'cls', 'item', 'code', 'value', 'bar', 'conf', 'source', 'against', 'sig', 'evidence'}
     assert all(need <= set(r) for r in rows)
-    assert all(r['cls'] == 'placement' and r['value'] > r['bar'] and len(r['sig']) == 10
-               and r['bar'] in (gates.SKIN, gates.WALL_OFF_MAX) for r in rows)
+    assert all(r['cls'] == 'placement' and r['bar'] == 0.005 and r['value'] > r['bar'] and len(r['sig']) == 10
+               for r in rows)
     assert all(r['source'] == 'mesh' for r in rows), 'today\'s builders record no analytic boxes: the fallback says so'
     st = [r for r in rows if r['against'].startswith('stairs')]
     assert st and all(re.fullmatch(r'stairs:tread \d+', r['against']) for r in st), st
