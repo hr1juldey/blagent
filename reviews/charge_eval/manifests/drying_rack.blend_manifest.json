@@ -1,0 +1,121 @@
+{
+  "asset": "drying_rack.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/drying_rack.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "CURVE-rope",
+    "CURVE-rope.001",
+    "CURVE-rope.002",
+    "CURVE-rope.003",
+    "CURVE-rope.004",
+    "CURVE-rope.005",
+    "CURVE-rope.006",
+    "CURVE-rope.007",
+    "CURVE-rope.008",
+    "CURVE-rope.009",
+    "CURVE-rope.011",
+    "GEO-wooden_branch_066.001",
+    "GEO-wooden_branch_104.001",
+    "GEO-wooden_branch_148.001",
+    "GEO-wooden_branch_148.002",
+    "GEO-wooden_branch_174.001",
+    "GEO-wooden_branch_174.002",
+    "GEO-wooden_branch_bend_220.001"
+  ],
+  "object_types": {
+    "CURVE": 11,
+    "MESH": 7
+  },
+  "object_count_total": 18,
+  "top_level_objects": [
+    "CURVE-rope",
+    "CURVE-rope.001",
+    "CURVE-rope.002",
+    "CURVE-rope.003",
+    "CURVE-rope.004",
+    "CURVE-rope.005",
+    "CURVE-rope.006",
+    "CURVE-rope.007",
+    "CURVE-rope.008",
+    "CURVE-rope.009",
+    "CURVE-rope.011",
+    "GEO-wooden_branch_066.001",
+    "GEO-wooden_branch_104.001",
+    "GEO-wooden_branch_148.001",
+    "GEO-wooden_branch_148.002",
+    "GEO-wooden_branch_174.001",
+    "GEO-wooden_branch_174.002",
+    "GEO-wooden_branch_bend_220.001"
+  ],
+  "node_groups_total": 13,
+  "node_group_names": [
+    "Auto Smooth"
+  ],
+  "materials_total": 2,
+  "material_names": [],
+  "vertex_total": 6118,
+  "armatures": [],
+  "expressibility": {
+    "total_top_level_objects": 18,
+    "expressible_count": 13,
+    "non_expressible_count": 5,
+    "expressible": [
+      "CURVE-rope",
+      "CURVE-rope.001",
+      "CURVE-rope.002",
+      "CURVE-rope.003",
+      "CURVE-rope.004",
+      "CURVE-rope.005",
+      "CURVE-rope.006",
+      "CURVE-rope.007",
+      "CURVE-rope.008",
+      "CURVE-rope.009",
+      "CURVE-rope.011",
+      "GEO-wooden_branch_104.001",
+      "GEO-wooden_branch_148.002"
+    ],
+    "non_expressible": [
+      {
+        "name": "GEO-wooden_branch_066.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_branch_148.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_branch_174.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_branch_174.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_branch_bend_220.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      }
+    ],
+    "fraction": 0.7222
+  }
+}

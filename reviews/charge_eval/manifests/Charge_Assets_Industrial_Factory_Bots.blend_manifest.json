@@ -1,0 +1,1519 @@
+{
+  "asset": "Charge_Assets_Industrial_Factory_Bots.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Industrial_Factory_Bots.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "DEF-cable_torso.001",
+    "Empty.002",
+    "Empty.004",
+    "GEO-arm_base_joint.001",
+    "GEO-arm_base_joint.004",
+    "GEO-arm_hand.001",
+    "GEO-arm_hand.004",
+    "GEO-arm_hand_wrist.001",
+    "GEO-arm_hand_wrist.004",
+    "GEO-arm_joint.001",
+    "GEO-arm_joint.004",
+    "GEO-arm_main.001",
+    "GEO-arm_main.004",
+    "GEO-arm_piston.001",
+    "GEO-arm_piston.004",
+    "GEO-arm_shoulder.001",
+    "GEO-arm_shoulder.004",
+    "GEO-arm_upper_housing.001",
+    "GEO-cable_torso.001",
+    "GEO-curve_uv_lights",
+    "GEO-eye.lower",
+    "GEO-eye.upper",
+    "GEO-finger1.base.001",
+    "GEO-finger1.base.004",
+    "GEO-finger1.link1.001",
+    "GEO-finger1.link1.004",
+    "GEO-finger1.link2.001",
+    "GEO-finger1.link2.004",
+    "GEO-finger1.middle1.001",
+    "GEO-finger1.middle1.004",
+    "GEO-finger1.middle2.001",
+    "GEO-finger1.middle2.004",
+    "GEO-finger1.tip.001",
+    "GEO-finger1.tip.004",
+    "GEO-finger2.base.001",
+    "GEO-finger2.base.004",
+    "GEO-finger2.link1.001",
+    "GEO-finger2.link1.004",
+    "GEO-finger2.link2.001",
+    "GEO-finger2.link2.004",
+    "GEO-finger2.middle1.001",
+    "GEO-finger2.middle1.004",
+    "GEO-finger2.middle2.001",
+    "GEO-finger2.middle2.004",
+    "GEO-finger2.tip.001",
+    "GEO-finger2.tip.004",
+    "GEO-finger3.base.001",
+    "GEO-finger3.base.004",
+    "GEO-finger3.link1.001",
+    "GEO-finger3.link1.004",
+    "GEO-finger3.link2.001",
+    "GEO-finger3.link2.004",
+    "GEO-finger3.middle1.001",
+    "GEO-finger3.middle1.004",
+    "GEO-finger3.middle2.001",
+    "GEO-finger3.middle2.004",
+    "GEO-finger3.tip.001",
+    "GEO-finger3.tip.004",
+    "GEO-glue_tank_clamp.001",
+    "GEO-glue_tank_clamp.002",
+    "GEO-glue_tank_clamp.003",
+    "GEO-glue_tube_clamp",
+    "GEO-glue_tube_clamp.001",
+    "GEO-glue_tube_clamp.002",
+    "GEO-glue_tube_clamp.003",
+    "GEO-glue_tube_clamp.004",
+    "GEO-gluer_arm_tube",
+    "GEO-gluer_base_hull",
+    "GEO-gluer_base_piston",
+    "GEO-gluer_belly_piston",
+    "GEO-gluer_extruder.002",
+    "GEO-gluer_extruder_base",
+    "GEO-gluer_extruder_hinge",
+    "GEO-gluer_extruder_sensor",
+    "GEO-gluer_hull",
+    "GEO-gluer_piston_arm",
+    "GEO-gluer_piston_arm.001",
+    "GEO-gluer_piston_arm.002",
+    "GEO-gluer_piston_arm.003",
+    "GEO-gluer_piston_arm.004",
+    "GEO-gluer_piston_arm.005",
+    "GEO-gluer_piston_arm.006",
+    "GEO-gluer_piston_arm.007",
+    "GEO-gluer_piston_arm.008",
+    "GEO-gluer_rear_tube",
+    "GEO-gluer_ring.001",
+    "GEO-gluer_rotation_plate",
+    "GEO-gluer_sensor",
+    "GEO-gluer_sensor_ring",
+    "GEO-gluer_tank",
+    "GEO-gluer_tank.001",
+    "GEO-gluer_tank.002",
+    "GEO-gun_arm_magnet.005",
+    "GEO-gun_arm_magnet.006",
+    "GEO-gun_arm_magnet.007",
+    "GEO-gun_arm_magnet.008",
+    "GEO-gun_arm_magnet.1",
+    "GEO-gun_arm_magnet.2",
+    "GEO-gun_arm_magnet.3",
+    "GEO-gun_arm_magnet.4",
+    "GEO-jaw.lower",
+    "GEO-jaw.upper",
+    "GEO-overhead_arm_belt",
+    "GEO-overhead_uv_hardening_clamps",
+    "GEO-presser_hull",
+    "GEO-presser_hull_circle",
+    "GEO-presser_hull_fill",
+    "GEO-presser_hydraulics.lower1.L",
+    "GEO-presser_hydraulics.lower1.R",
+    "GEO-presser_hydraulics.lower2.L",
+    "GEO-presser_hydraulics.lower2.R",
+    "GEO-presser_hydraulics.upper1.L",
+    "GEO-presser_hydraulics.upper1.R",
+    "GEO-presser_hydraulics.upper2.L",
+    "GEO-presser_hydraulics.upper2.R",
+    "GEO-presser_jaw_hinges",
+    "GEO-presser_jaw_hinges.001",
+    "GEO-presser_jaw_hinges.002",
+    "GEO-presser_jaw_hinges.003",
+    "GEO-presser_jaw_insert.lower",
+    "GEO-presser_jaw_insert.upper",
+    "GEO-presser_nose",
+    "GEO-presser_nose.001",
+    "GEO-tester_contact",
+    "GEO-tester_eye",
+    "GEO-tester_fill.001",
+    "GEO-tester_hand",
+    "GEO-tester_hull",
+    "GEO-tester_tube",
+    "GEO-top_support_uv_hardening_arm.005",
+    "GEO-uv_hardening_arm",
+    "GEO-uv_hardening_belt_arm",
+    "GEO-uv_hardening_bot_sensors",
+    "GEO-uv_hardening_equipment_base",
+    "GEO-uv_hardening_equipment_hinge",
+    "GEO-uv_hardening_equipment_motor",
+    "GEO-uv_hardening_joint",
+    "GEO-uv_hardening_joint.001",
+    "GEO-uv_hardening_joint.002",
+    "GEO-uv_hardening_joint.003",
+    "GEO-uv_hardening_lights",
+    "GEO-uv_hardening_lights.001",
+    "GEO-uv_hardening_lights.002",
+    "GEO-uv_hardening_static_equipment_clamp",
+    "GEO-weld_computer_hull",
+    "GEO-weld_ring.L",
+    "GEO-weld_ring.R",
+    "GEO-weld_ventilation_matt",
+    "GEO-welder_arm_base",
+    "GEO-welder_arm_base.001",
+    "GEO-welder_arm_disc",
+    "GEO-welder_arm_disc.001",
+    "GEO-welder_base.L",
+    "GEO-welder_base.L.001",
+    "GEO-welder_base.L.002",
+    "GEO-welder_base.L.003",
+    "GEO-welder_base.L.004",
+    "GEO-welder_base.L.005",
+    "GEO-welder_counter_arm",
+    "GEO-welder_counter_arm.001",
+    "GEO-welder_counter_arm_piston",
+    "GEO-welder_counter_arm_piston.001",
+    "GEO-welder_counter_base",
+    "GEO-welder_counter_base.001",
+    "GEO-welder_counter_cog",
+    "GEO-welder_counter_cog.001",
+    "GEO-welder_counter_disc",
+    "GEO-welder_counter_disc.001",
+    "GEO-welder_hull",
+    "GEO-welder_lower_arm_base",
+    "GEO-welder_lower_arm_base.001",
+    "GEO-welder_lower_arm_body",
+    "GEO-welder_lower_arm_body.001",
+    "GEO-welder_lower_arm_extruder",
+    "GEO-welder_lower_arm_extruder.001",
+    "GEO-welder_lower_arm_hinge",
+    "GEO-welder_lower_arm_hinge.001",
+    "GEO-welder_lower_arm_hose_curve",
+    "GEO-welder_lower_arm_hose_curve.001",
+    "GEO-welder_lower_arm_hose_socket",
+    "GEO-welder_lower_arm_hose_socket.001",
+    "GEO-welder_lower_arm_metal",
+    "GEO-welder_lower_arm_metal.001",
+    "GEO-welder_lower_arm_protective_hose",
+    "GEO-welder_lower_arm_protective_hose.001",
+    "GEO-welder_lower_arm_tip",
+    "GEO-welder_lower_arm_tip.001",
+    "GEO-welder_metal_hose",
+    "GEO-welder_metal_hose.001",
+    "GEO-welder_metal_hose_output",
+    "GEO-welder_metal_hose_output.001",
+    "GEO-welder_piston",
+    "GEO-welder_suspension",
+    "GEO-welder_upper_arm_body",
+    "GEO-welder_upper_arm_body.001",
+    "GEO-welder_upper_arm_piston",
+    "GEO-welder_upper_arm_piston.001",
+    "GEO-welder_upper_arm_piston_entry",
+    "GEO-welder_upper_arm_piston_entry.001",
+    "GEO-welder_upper_arm_piston_tube",
+    "GEO-welder_upper_arm_piston_tube.001",
+    "GEO-welder_upper_arm_socket",
+    "GEO-welder_upper_arm_socket.001",
+    "GEO-welder_upper_arm_support_ball",
+    "GEO-welder_upper_arm_support_ball.001",
+    "GEO-welder_upper_arm_support_ball_joint_hinge",
+    "GEO-welder_upper_arm_support_ball_joint_hinge.001",
+    "GEO-welder_upper_arm_support_base",
+    "GEO-welder_upper_arm_support_base.001",
+    "GEO-welder_upper_arm_support_body",
+    "GEO-welder_upper_arm_support_body.001",
+    "GEO-welder_upper_arm_support_body_attachments",
+    "GEO-welder_upper_arm_support_body_attachments.001",
+    "GEO-welding_ring_protector",
+    "GEO-welding_top_ring_protector",
+    "HLP-jaw.lower1.L",
+    "HLP-jaw.lower1.R",
+    "HLP-jaw.lower2.L",
+    "HLP-jaw.lower2.R",
+    "HLP-jaw.upper1.L",
+    "HLP-jaw.upper1.R",
+    "HLP-jaw.upper2.L",
+    "HLP-jaw.upper2.R",
+    "HLP-welder_track1.L",
+    "HLP-welder_track1.R",
+    "HLP-welder_track2.L",
+    "HLP-welder_track2.R",
+    "HLP-welder_track3.L",
+    "HLP-welder_track3.R",
+    "Radial Empty.043",
+    "RIG-arm_pickup",
+    "RIG-arm_presser",
+    "RIG-gluer_bot",
+    "RIG-presser",
+    "RIG-tester",
+    "RIG-uv_hardening_bot",
+    "WGT-Circle_Spiked_2",
+    "WGT-Circle_Spiked_2.001",
+    "WGT-Cube",
+    "WGT-Cube.001",
+    "WGT-Cube.002",
+    "WGT-Cube.003",
+    "WGT-Root",
+    "WGT-Root.001",
+    "WGT-Root.002",
+    "WGT-Root.003",
+    "WGT-Root.004",
+    "WGT-Root.005",
+    "WGT-Sphere",
+    "WGT-Sphere.001",
+    "WGT-Sphere.002"
+  ],
+  "object_types": {
+    "CURVE": 8,
+    "EMPTY": 17,
+    "MESH": 220,
+    "ARMATURE": 6
+  },
+  "object_count_total": 251,
+  "top_level_objects": [
+    "GEO-presser_hydraulics.lower1.L",
+    "GEO-presser_hydraulics.lower1.R",
+    "GEO-presser_hydraulics.lower2.L",
+    "GEO-presser_hydraulics.lower2.R",
+    "GEO-presser_hydraulics.upper1.L",
+    "GEO-presser_hydraulics.upper1.R",
+    "GEO-presser_hydraulics.upper2.L",
+    "GEO-presser_hydraulics.upper2.R",
+    "GEO-presser_jaw_hinges.002",
+    "GEO-weld_computer_hull",
+    "GEO-weld_ring.L",
+    "GEO-weld_ring.R",
+    "GEO-weld_ventilation_matt",
+    "GEO-welder_arm_base",
+    "GEO-welder_arm_base.001",
+    "GEO-welder_base.L",
+    "GEO-welder_base.L.001",
+    "GEO-welder_base.L.003",
+    "GEO-welder_base.L.004",
+    "GEO-welder_hull",
+    "GEO-welder_lower_arm_base",
+    "GEO-welder_lower_arm_base.001",
+    "GEO-welder_lower_arm_hinge",
+    "GEO-welder_lower_arm_hinge.001",
+    "GEO-welder_lower_arm_tip",
+    "GEO-welder_lower_arm_tip.001",
+    "GEO-welder_piston",
+    "GEO-welder_suspension",
+    "GEO-welder_upper_arm_body",
+    "GEO-welder_upper_arm_body.001",
+    "GEO-welding_ring_protector",
+    "GEO-welding_top_ring_protector",
+    "RIG-arm_pickup",
+    "RIG-arm_presser",
+    "RIG-gluer_bot",
+    "RIG-presser",
+    "RIG-tester",
+    "RIG-uv_hardening_bot",
+    "WGT-Circle_Spiked_2",
+    "WGT-Circle_Spiked_2.001",
+    "WGT-Cube",
+    "WGT-Cube.001",
+    "WGT-Cube.002",
+    "WGT-Cube.003",
+    "WGT-Root",
+    "WGT-Root.001",
+    "WGT-Root.002",
+    "WGT-Root.003",
+    "WGT-Root.004",
+    "WGT-Root.005"
+  ],
+  "node_groups_total": 20,
+  "node_group_names": [
+    "Auto Smooth",
+    "store_attributes.011",
+    "store_attributes.012",
+    "store_attributes.013",
+    "store_attributes.014"
+  ],
+  "materials_total": 7,
+  "material_names": [],
+  "vertex_total": 70064,
+  "armatures": [
+    {
+      "name": "RIG-arm_pickup",
+      "bones": 30
+    },
+    {
+      "name": "RIG-arm_presser",
+      "bones": 30
+    },
+    {
+      "name": "RIG-gluer_bot",
+      "bones": 8
+    },
+    {
+      "name": "RIG-presser",
+      "bones": 26
+    },
+    {
+      "name": "RIG-tester",
+      "bones": 25
+    },
+    {
+      "name": "RIG-uv_hardening_bot",
+      "bones": 4
+    }
+  ],
+  "expressibility": {
+    "total_top_level_objects": 251,
+    "expressible_count": 124,
+    "non_expressible_count": 127,
+    "expressible": [
+      "DEF-cable_torso.001",
+      "Empty.002",
+      "Empty.004",
+      "GEO-arm_base_joint.001",
+      "GEO-arm_base_joint.004",
+      "GEO-arm_hand.001",
+      "GEO-arm_hand_wrist.001",
+      "GEO-arm_hand_wrist.004",
+      "GEO-arm_joint.001",
+      "GEO-arm_joint.004",
+      "GEO-arm_main.001",
+      "GEO-arm_main.004",
+      "GEO-arm_piston.004",
+      "GEO-arm_shoulder.001",
+      "GEO-arm_shoulder.004",
+      "GEO-arm_upper_housing.001",
+      "GEO-cable_torso.001",
+      "GEO-curve_uv_lights",
+      "GEO-eye.upper",
+      "GEO-finger1.base.001",
+      "GEO-finger1.link1.001",
+      "GEO-finger1.link2.001",
+      "GEO-finger1.middle1.001",
+      "GEO-finger1.middle2.001",
+      "GEO-finger1.middle2.004",
+      "GEO-finger1.tip.001",
+      "GEO-finger2.base.001",
+      "GEO-finger2.link1.001",
+      "GEO-finger2.link2.001",
+      "GEO-finger2.middle1.001",
+      "GEO-finger2.middle2.001",
+      "GEO-finger2.middle2.004",
+      "GEO-finger2.tip.001",
+      "GEO-finger3.base.001",
+      "GEO-finger3.link1.001",
+      "GEO-finger3.link2.001",
+      "GEO-finger3.middle1.001",
+      "GEO-finger3.middle2.001",
+      "GEO-finger3.middle2.004",
+      "GEO-finger3.tip.001",
+      "GEO-glue_tank_clamp.003",
+      "GEO-glue_tube_clamp.002",
+      "GEO-glue_tube_clamp.003",
+      "GEO-glue_tube_clamp.004",
+      "GEO-gluer_arm_tube",
+      "GEO-gluer_rear_tube",
+      "GEO-presser_hydraulics.lower1.R",
+      "GEO-presser_hydraulics.lower2.R",
+      "GEO-presser_hydraulics.upper1.R",
+      "GEO-presser_hydraulics.upper2.R",
+      "GEO-presser_jaw_hinges.001",
+      "GEO-top_support_uv_hardening_arm.005",
+      "GEO-uv_hardening_joint.003",
+      "GEO-uv_hardening_lights.001",
+      "GEO-uv_hardening_lights.002",
+      "GEO-welder_arm_base.001",
+      "GEO-welder_arm_disc.001",
+      "GEO-welder_base.L.003",
+      "GEO-welder_base.L.004",
+      "GEO-welder_base.L.005",
+      "GEO-welder_counter_arm.001",
+      "GEO-welder_counter_arm_piston.001",
+      "GEO-welder_counter_base.001",
+      "GEO-welder_counter_cog.001",
+      "GEO-welder_counter_disc.001",
+      "GEO-welder_lower_arm_base.001",
+      "GEO-welder_lower_arm_body.001",
+      "GEO-welder_lower_arm_extruder.001",
+      "GEO-welder_lower_arm_hinge.001",
+      "GEO-welder_lower_arm_hose_curve",
+      "GEO-welder_lower_arm_hose_curve.001",
+      "GEO-welder_lower_arm_hose_socket.001",
+      "GEO-welder_lower_arm_metal.001",
+      "GEO-welder_lower_arm_protective_hose.001",
+      "GEO-welder_lower_arm_tip.001",
+      "GEO-welder_metal_hose",
+      "GEO-welder_metal_hose.001",
+      "GEO-welder_metal_hose_output.001",
+      "GEO-welder_upper_arm_body.001",
+      "GEO-welder_upper_arm_piston.001",
+      "GEO-welder_upper_arm_piston_entry.001",
+      "GEO-welder_upper_arm_piston_tube.001",
+      "GEO-welder_upper_arm_socket.001",
+      "GEO-welder_upper_arm_support_ball.001",
+      "GEO-welder_upper_arm_support_ball_joint_hinge.001",
+      "GEO-welder_upper_arm_support_base.001",
+      "GEO-welder_upper_arm_support_body.001",
+      "GEO-welder_upper_arm_support_body_attachments.001",
+      "HLP-jaw.lower1.L",
+      "HLP-jaw.lower1.R",
+      "HLP-jaw.lower2.L",
+      "HLP-jaw.lower2.R",
+      "HLP-jaw.upper1.L",
+      "HLP-jaw.upper1.R",
+      "HLP-jaw.upper2.L",
+      "HLP-jaw.upper2.R",
+      "HLP-welder_track1.L",
+      "HLP-welder_track1.R",
+      "HLP-welder_track2.L",
+      "HLP-welder_track2.R",
+      "HLP-welder_track3.L",
+      "HLP-welder_track3.R",
+      "Radial Empty.043",
+      "RIG-arm_pickup",
+      "RIG-arm_presser",
+      "RIG-gluer_bot",
+      "RIG-presser",
+      "RIG-tester",
+      "RIG-uv_hardening_bot",
+      "WGT-Circle_Spiked_2",
+      "WGT-Circle_Spiked_2.001",
+      "WGT-Cube",
+      "WGT-Cube.001",
+      "WGT-Cube.002",
+      "WGT-Cube.003",
+      "WGT-Root",
+      "WGT-Root.001",
+      "WGT-Root.002",
+      "WGT-Root.003",
+      "WGT-Root.004",
+      "WGT-Root.005",
+      "WGT-Sphere",
+      "WGT-Sphere.001",
+      "WGT-Sphere.002"
+    ],
+    "non_expressible": [
+      {
+        "name": "GEO-arm_hand.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-arm_piston.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-eye.lower",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-finger1.base.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger1.link1.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger1.link2.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger1.middle1.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger1.tip.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger2.base.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger2.link1.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger2.link2.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger2.middle1.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger2.tip.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger3.base.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger3.link1.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger3.link2.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger3.middle1.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-finger3.tip.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.014)",
+        "gn_groups": [
+          "store_attributes.014"
+        ]
+      },
+      {
+        "name": "GEO-glue_tank_clamp.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-glue_tank_clamp.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-glue_tube_clamp",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-glue_tube_clamp.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_base_hull",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_base_piston",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_belly_piston",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_extruder.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_extruder_base",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_extruder_hinge",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_extruder_sensor",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_hull",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.007",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_piston_arm.008",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_ring.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_rotation_plate",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_sensor",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_sensor_ring",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_tank",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_tank.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gluer_tank.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.013)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.006",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.013)",
+        "gn_groups": [
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.007",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.013)",
+        "gn_groups": [
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.008",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.013)",
+        "gn_groups": [
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.1",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.013)",
+        "gn_groups": [
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.2",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.013)",
+        "gn_groups": [
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.3",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.013)",
+        "gn_groups": [
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-gun_arm_magnet.4",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.013)",
+        "gn_groups": [
+          "store_attributes.013"
+        ]
+      },
+      {
+        "name": "GEO-jaw.lower",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.012)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.012"
+        ]
+      },
+      {
+        "name": "GEO-jaw.upper",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.012)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.012"
+        ]
+      },
+      {
+        "name": "GEO-overhead_arm_belt",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-overhead_uv_hardening_clamps",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_hull",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.012)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.012"
+        ]
+      },
+      {
+        "name": "GEO-presser_hull_circle",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_hull_fill",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_hydraulics.lower1.L",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_hydraulics.lower2.L",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_hydraulics.upper1.L",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_hydraulics.upper2.L",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.012)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.012"
+        ]
+      },
+      {
+        "name": "GEO-presser_jaw_hinges",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_jaw_hinges.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_jaw_hinges.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_jaw_insert.lower",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_jaw_insert.upper",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-presser_nose",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.012)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.012"
+        ]
+      },
+      {
+        "name": "GEO-presser_nose.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tester_contact",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tester_eye",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tester_fill.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tester_hand",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tester_hull",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tester_tube",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_arm",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_belt_arm",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_bot_sensors",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_equipment_base",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_equipment_hinge",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_equipment_motor",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_joint",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_joint.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_joint.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_lights",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-uv_hardening_static_equipment_clamp",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-weld_computer_hull",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-weld_ring.L",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-weld_ring.R",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-weld_ventilation_matt",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-welder_arm_base",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_arm_disc",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_base.L",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_base.L.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_base.L.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_counter_arm",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_counter_arm_piston",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_counter_base",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_counter_cog",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_counter_disc",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_hull",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_base",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_body",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_extruder",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_hinge",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_hose_socket",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_metal",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_protective_hose",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_lower_arm_tip",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_metal_hose_output",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_piston",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-welder_suspension",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_body",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_piston",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_piston_entry",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_piston_tube",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_socket",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_support_ball",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_support_ball_joint_hinge",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_support_base",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_support_body",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welder_upper_arm_support_body_attachments",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-welding_ring_protector",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      },
+      {
+        "name": "GEO-welding_top_ring_protector",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.011)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.011"
+        ]
+      }
+    ],
+    "fraction": 0.494
+  }
+}

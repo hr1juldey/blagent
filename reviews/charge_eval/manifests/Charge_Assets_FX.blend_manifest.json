@@ -1,0 +1,386 @@
+{
+  "asset": "Charge_Assets_FX.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_FX.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "FX Explosion Battery",
+    "FX Explosion Big",
+    "FX Lightning Bolts",
+    "FX Metal Shards Trajectories",
+    "FX Smoke",
+    "FX Smoke Puff Trajectories",
+    "FX Sparks Trajectories",
+    "FX-bullet_impact.bullet_burnmark",
+    "FX-bullet_impact.bullet_crater",
+    "FX-bullet_impact.light_flash",
+    "FX-bullet_impact.metal_shards",
+    "FX-bullet_impact.small_debris",
+    "FX-bullet_impact.smoke_puff",
+    "FX-bullet_impact.sparks",
+    "FX-fire.001",
+    "FX-fire.particles",
+    "GEO Candle Flame",
+    "GEO-metal_hull_shards",
+    "GEO-metal_hull_shards.001",
+    "GEO-metal_hull_shards.002",
+    "GEO-metal_hull_shards.003",
+    "GEO-metal_hull_shards.004",
+    "GEO-metal_hull_shards.005",
+    "GEO-metal_hull_shards.006",
+    "GEO-metal_hull_shards.007",
+    "GEO-metal_hull_shards.008",
+    "GEO-metal_hull_shards.009",
+    "GEO-metal_hull_shards.010",
+    "GEO-metal_hull_shards.011",
+    "GEO-metal_hull_shards.012",
+    "GEO-metal_hull_shards.013",
+    "GEO-smoke_plane",
+    "GEO-smoke_plane.001",
+    "GEO-spark",
+    "GEO-spark.001",
+    "HLP-bullet_impact.controller"
+  ],
+  "object_types": {
+    "CURVE": 9,
+    "MESH": 25,
+    "LIGHT": 1,
+    "EMPTY": 1
+  },
+  "object_count_total": 36,
+  "top_level_objects": [
+    "FX Explosion Battery",
+    "FX Explosion Big",
+    "FX Lightning Bolts",
+    "FX Metal Shards Trajectories",
+    "FX Smoke",
+    "FX Smoke Puff Trajectories",
+    "FX Sparks Trajectories",
+    "FX-fire.001",
+    "FX-fire.particles",
+    "GEO Candle Flame",
+    "GEO-metal_hull_shards",
+    "GEO-metal_hull_shards.001",
+    "GEO-metal_hull_shards.002",
+    "GEO-metal_hull_shards.003",
+    "GEO-metal_hull_shards.004",
+    "GEO-metal_hull_shards.005",
+    "GEO-metal_hull_shards.006",
+    "GEO-metal_hull_shards.007",
+    "GEO-metal_hull_shards.008",
+    "GEO-metal_hull_shards.009",
+    "GEO-metal_hull_shards.010",
+    "GEO-metal_hull_shards.011",
+    "GEO-metal_hull_shards.012",
+    "GEO-metal_hull_shards.013",
+    "GEO-smoke_plane",
+    "GEO-smoke_plane.001",
+    "GEO-spark",
+    "GEO-spark.001",
+    "HLP-bullet_impact.controller"
+  ],
+  "node_groups_total": 44,
+  "node_group_names": [
+    "Auto Smooth",
+    "FX-lightning_volume",
+    "GE-projectile_trajectories",
+    "GE-projectile_trajectories.001",
+    "GE-projectile_trajectories.002",
+    "GE-projectile_trajectories.003",
+    "GE-set_material.001",
+    "GE-set_material.002",
+    "GE-set_material.003",
+    "GE-set_material.004",
+    "GN-projectiles_on_trajectories",
+    "GN-projectiles_on_trajectories.001",
+    "GN-projectiles_on_trajectories.002",
+    "GN-projectiles_on_trajectories.003",
+    "Geometry Nodes.004",
+    "battery_explosion.particles",
+    "bullet_hole",
+    "explosion_planes",
+    "explosion_planes.001",
+    "point_to_camera",
+    "scale_smoke_puffs",
+    "scale_smoke_puffs.001",
+    "smoke_planes",
+    "smoke_planes.004",
+    "trim_random",
+    "trim_random.001"
+  ],
+  "materials_total": 10,
+  "material_names": [],
+  "vertex_total": 1117,
+  "armatures": [],
+  "expressibility": {
+    "total_top_level_objects": 36,
+    "expressible_count": 6,
+    "non_expressible_count": 30,
+    "expressible": [
+      "FX-bullet_impact.light_flash",
+      "GEO-smoke_plane",
+      "GEO-smoke_plane.001",
+      "GEO-spark",
+      "GEO-spark.001",
+      "HLP-bullet_impact.controller"
+    ],
+    "non_expressible": [
+      {
+        "name": "FX Explosion Battery",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-set_material.003,explosion_planes.001)",
+        "gn_groups": [
+          "GE-set_material.003",
+          "explosion_planes.001"
+        ]
+      },
+      {
+        "name": "FX Explosion Big",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-set_material.002,explosion_planes)",
+        "gn_groups": [
+          "GE-set_material.002",
+          "explosion_planes"
+        ]
+      },
+      {
+        "name": "FX Lightning Bolts",
+        "type": "MESH",
+        "reason": "GN-driven (FX-lightning_volume)",
+        "gn_groups": [
+          "FX-lightning_volume"
+        ]
+      },
+      {
+        "name": "FX Metal Shards Trajectories",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-projectile_trajectories.002,GN-projectiles_on_trajectories.002)",
+        "gn_groups": [
+          "GE-projectile_trajectories.002",
+          "GN-projectiles_on_trajectories.002"
+        ]
+      },
+      {
+        "name": "FX Smoke",
+        "type": "MESH",
+        "reason": "GN-driven (GE-set_material.001,smoke_planes)",
+        "gn_groups": [
+          "GE-set_material.001",
+          "smoke_planes"
+        ]
+      },
+      {
+        "name": "FX Smoke Puff Trajectories",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-projectile_trajectories.001,GN-projectiles_on_trajectories.001,scale_smoke_puffs)",
+        "gn_groups": [
+          "GE-projectile_trajectories.001",
+          "GN-projectiles_on_trajectories.001",
+          "scale_smoke_puffs"
+        ]
+      },
+      {
+        "name": "FX Sparks Trajectories",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-projectile_trajectories,GN-projectiles_on_trajectories,trim_random)",
+        "gn_groups": [
+          "GE-projectile_trajectories",
+          "GN-projectiles_on_trajectories",
+          "trim_random"
+        ]
+      },
+      {
+        "name": "FX-bullet_impact.bullet_burnmark",
+        "type": "MESH",
+        "reason": "GN-driven (bullet_hole)",
+        "gn_groups": [
+          "bullet_hole"
+        ]
+      },
+      {
+        "name": "FX-bullet_impact.bullet_crater",
+        "type": "MESH",
+        "reason": "GN-driven (Geometry Nodes.004,bullet_hole)",
+        "gn_groups": [
+          "Geometry Nodes.004",
+          "bullet_hole"
+        ]
+      },
+      {
+        "name": "FX-bullet_impact.metal_shards",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-projectile_trajectories.003,GN-projectiles_on_trajectories.003)",
+        "gn_groups": [
+          "GE-projectile_trajectories.003",
+          "GN-projectiles_on_trajectories.003"
+        ]
+      },
+      {
+        "name": "FX-bullet_impact.small_debris",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-projectile_trajectories.003,GN-projectiles_on_trajectories.003)",
+        "gn_groups": [
+          "GE-projectile_trajectories.003",
+          "GN-projectiles_on_trajectories.003"
+        ]
+      },
+      {
+        "name": "FX-bullet_impact.smoke_puff",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-projectile_trajectories.003,GN-projectiles_on_trajectories.003,scale_smoke_puffs.001)",
+        "gn_groups": [
+          "GE-projectile_trajectories.003",
+          "GN-projectiles_on_trajectories.003",
+          "scale_smoke_puffs.001"
+        ]
+      },
+      {
+        "name": "FX-bullet_impact.sparks",
+        "type": "CURVE",
+        "reason": "GN-driven (GE-projectile_trajectories.003,GN-projectiles_on_trajectories.003,trim_random.001)",
+        "gn_groups": [
+          "GE-projectile_trajectories.003",
+          "GN-projectiles_on_trajectories.003",
+          "trim_random.001"
+        ]
+      },
+      {
+        "name": "FX-fire.001",
+        "type": "MESH",
+        "reason": "GN-driven (GE-set_material.004,smoke_planes.004)",
+        "gn_groups": [
+          "GE-set_material.004",
+          "smoke_planes.004"
+        ]
+      },
+      {
+        "name": "FX-fire.particles",
+        "type": "MESH",
+        "reason": "GN-driven (battery_explosion.particles)",
+        "gn_groups": [
+          "battery_explosion.particles"
+        ]
+      },
+      {
+        "name": "GEO Candle Flame",
+        "type": "MESH",
+        "reason": "GN-driven (point_to_camera)",
+        "gn_groups": [
+          "point_to_camera"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.007",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.008",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.009",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.010",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.011",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.012",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_hull_shards.013",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      }
+    ],
+    "fraction": 0.1667
+  }
+}

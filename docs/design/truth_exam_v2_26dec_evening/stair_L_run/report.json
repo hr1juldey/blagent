@@ -1,0 +1,598 @@
+{
+ "findings": [],
+ "scores": {
+  "bucket1": 0.86,
+  "barrel1": 0.92,
+  "block1": 0.93,
+  "slab1": 0.98
+ },
+ "item_scores": {
+  "stairs": {
+   "route": "unscored",
+   "reasons": [
+    "no outline and no declared box"
+   ],
+   "visible_px": 44949,
+   "mask_px": 0,
+   "shift": [
+    0,
+    0
+   ]
+  },
+  "bucket1": {
+   "visible_px": 8569,
+   "mask_px": 10370,
+   "route": "fit",
+   "reasons": [
+    "parameter fit (iou 0.80, edge f 0.45)",
+    "pose: shifted 7.07 px, fix the pose and rescore first"
+   ],
+   "iou": 0.8204,
+   "edge_f": 0.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "de": 1.333,
+   "shift": [
+    -1,
+    -7
+   ],
+   "pose_px": 7.07,
+   "support_row": {
+    "id_pass": 848,
+    "declared": 848,
+    "dy": 0
+   }
+  },
+  "barrel1": {
+   "visible_px": 11297,
+   "mask_px": 21384,
+   "route": "fit",
+   "reasons": [
+    "parameter fit (iou 0.80, edge f 0.45)",
+    "pose: shifted 12.17 px, fix the pose and rescore first"
+   ],
+   "iou": 0.5283,
+   "edge_f": 0.2866,
+   "precision": 0.1678,
+   "recall": 0.9795,
+   "de": 3.0,
+   "shift": [
+    -12,
+    -2
+   ],
+   "pose_px": 12.17,
+   "support_row": {
+    "id_pass": 763,
+    "declared": 763,
+    "dy": 0
+   }
+  },
+  "block1": {
+   "visible_px": 5463,
+   "mask_px": 6192,
+   "route": "fit",
+   "reasons": [
+    "parameter fit (iou 0.80, edge f 0.45)",
+    "pose: shifted 3.61 px, fix the pose and rescore first"
+   ],
+   "iou": 0.8823,
+   "edge_f": 0.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "de": 1.667,
+   "shift": [
+    -2,
+    -3
+   ],
+   "pose_px": 3.61,
+   "support_row": {
+    "id_pass": 645,
+    "declared": 645,
+    "dy": 0
+   }
+  },
+  "slab1": {
+   "visible_px": 27568,
+   "mask_px": 28809,
+   "route": "fit",
+   "reasons": [
+    "parameter fit (iou 0.80, edge f 0.45)"
+   ],
+   "iou": 0.9569,
+   "edge_f": 0.0,
+   "precision": 0.0,
+   "recall": 0.0,
+   "de": 0.667,
+   "shift": [
+    -1,
+    -2
+   ],
+   "pose_px": 2.24,
+   "support_row": {
+    "id_pass": 844,
+    "declared": 844,
+    "dy": 0
+   }
+  }
+ },
+ "shift_distribution": {
+  "n": 4,
+  "dx_median": -1.5,
+  "dy_median": -2.5,
+  "mad": 2.62,
+  "share": 0.5,
+  "suspect": false
+ },
+ "id_pass": {
+  "width": 720,
+  "height": 960,
+  "ids": 48
+ },
+ "room_m": {
+  "back": 4.35,
+  "left_wall": -1.7,
+  "right_wall": 1.5,
+  "ceiling": 2.75
+ },
+ "objects": 5,
+ "errors": {},
+ "place": {
+  "bucket1": {
+   "d": 1.9809378177298185,
+   "z": 0.0,
+   "t": 1.0,
+   "tag": "floor",
+   "cost": 0.0005
+  },
+  "barrel1": {
+   "d": 2.5720514602934537,
+   "z": 0.0,
+   "t": 1.0,
+   "tag": "floor",
+   "cost": 0.0008
+  },
+  "block1": {
+   "d": 2.900975395430582,
+   "z": 0.48,
+   "t": 1.0,
+   "tag": "tread 3",
+   "cost": 0.0
+  },
+  "slab1": {
+   "d": 2.0009665337682736,
+   "z": 0.0,
+   "t": 1.0,
+   "tag": "floor",
+   "cost": 0.0005
+  }
+ },
+ "gates": [
+  {
+   "cls": "room",
+   "item": "right_wall",
+   "code": "OCCLUDED_CLICK",
+   "value": 0.2226,
+   "bar": 0.005,
+   "conf": 1.0,
+   "sig": "6952fcbf9c",
+   "against": "slab1",
+   "source": "photo",
+   "evidence": {
+    "against": "slab1",
+    "source": "photo",
+    "click": [
+     584.1379310344828,
+     689.1954022988506
+    ],
+    "box": [
+     520.5,
+     547.8,
+     617.4,
+     844.0
+    ],
+    "inside_px": 33.3,
+    "floor_depth": 3.48,
+    "unit": "m",
+    "items": [
+     "slab1"
+    ],
+    "note": "the point is on the item, not on the wall: re-ask the room with these boxes shaded"
+   }
+  }
+ ],
+ "gate_line": "1 gate findings: none; room OCCLUDED_CLICK 1 (box source photo; bar 5 mm) (f assumed; back wall 4.35 m measured; corner column ? assumed)",
+ "features": [
+  {
+   "type": "window",
+   "wall": "right_wall",
+   "box": [
+    620.0,
+    350.0,
+    714.5454545454545,
+    562.7272727272727
+   ]
+  },
+  {
+   "type": "window",
+   "wall": "back_wall",
+   "box": [
+    371.95402298850576,
+    402.2988505747127,
+    485.51724137931035,
+    647.3563218390805
+   ]
+  },
+  {
+   "type": "opening",
+   "wall": "back_wall",
+   "box": [
+    372,
+    403,
+    483,
+    644
+   ],
+   "depth": "shallow",
+   "derived": "photo",
+   "region": [
+    372,
+    403,
+    483,
+    644
+   ],
+   "grown": [],
+   "dark": 0.174,
+   "ref": 0.5961,
+   "dark_share": 0.972,
+   "edges": {
+    "top": [
+     0.174,
+     0.6229,
+     448
+    ],
+    "bottom": [
+     0.174,
+     0.3946,
+     273
+    ],
+    "left": [
+     0.174,
+     0.5596,
+     968
+    ],
+    "right": [
+     0.174,
+     0.5105,
+     652
+    ]
+   },
+   "conf": 1.0,
+   "open_edges": [],
+   "snaps": {
+    "top": [
+     403,
+     1.0
+    ],
+    "bottom": [
+     644,
+     1.0
+    ],
+    "left": [
+     372,
+     1.0
+    ],
+    "right": [
+     483,
+     1.0
+    ]
+   }
+  }
+ ],
+ "feature_line": "features: window right_wall [620.0, 350.0, 714.5454545454545, 562.7272727272727] in None; window back_wall [371.95402298850576, 402.2988505747127, 485.51724137931035, 647.3563218390805] in None; opening back_wall [372, 403, 483, 644] depth shallow (photo)",
+ "shell": [
+  {
+   "id": "floor",
+   "type": "wall",
+   "value": null,
+   "metres": null,
+   "state": "assumed",
+   "visible": null,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "assumed"
+  },
+  {
+   "id": "ceiling",
+   "type": "wall",
+   "value": 2.7499999999999996,
+   "metres": 2.75,
+   "state": "assumed",
+   "visible": null,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "assumed"
+  },
+  {
+   "id": "left_wall",
+   "type": "wall",
+   "value": [
+    105.97701149425288,
+    689.1954022988506
+   ],
+   "metres": -1.7,
+   "state": "assumed",
+   "visible": 1.0,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "card"
+  },
+  {
+   "id": "right_wall",
+   "type": "wall",
+   "value": [
+    584.1379310344828,
+    689.1954022988506
+   ],
+   "metres": 1.5,
+   "state": "assumed",
+   "visible": 0.652,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "card"
+  },
+  {
+   "id": "back_wall",
+   "type": "wall",
+   "value": 647.3563218390805,
+   "metres": 4.35,
+   "state": "measured",
+   "visible": null,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "card",
+   "f_state": "assumed"
+  },
+  {
+   "id": "window:0",
+   "type": "window",
+   "wall": "right_wall",
+   "box": [
+    620.0,
+    350.0,
+    714.5454545454545,
+    562.7272727272727
+   ],
+   "value": [
+    1.4700000000000002,
+    2.2000000000000006,
+    1.0499999999999998,
+    1.5000000000000002,
+    3.0000000000000004,
+    1.9500000000000002
+   ],
+   "state": "assumed",
+   "visible": 1.0,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "card",
+   "derived": null,
+   "conf": null
+  },
+  {
+   "id": "window:1",
+   "type": "window",
+   "wall": "back_wall",
+   "box": [
+    371.95402298850576,
+    402.2988505747127,
+    485.51724137931035,
+    647.3563218390805
+   ],
+   "value": [
+    0.10000000000000007,
+    4.319999999999999,
+    0.0,
+    1.05,
+    4.35,
+    2.05
+   ],
+   "state": "assumed",
+   "visible": 0.933,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "card",
+   "derived": null,
+   "conf": null
+  },
+  {
+   "id": "opening:2",
+   "type": "opening",
+   "wall": "back_wall",
+   "box": [
+    372,
+    403,
+    483,
+    644
+   ],
+   "value": [
+    0.10038461538461538,
+    0.02807692307692311,
+    1.0289423076923077,
+    2.0441346153846154
+   ],
+   "state": "measured",
+   "visible": 0.942,
+   "camera": {
+    "f": 520.0,
+    "vx": 360.0,
+    "vy": 480.0,
+    "h": 1.4
+   },
+   "epoch": "406361ce6d",
+   "stale": false,
+   "lock": null,
+   "source": "photo",
+   "derived": "photo",
+   "conf": 1.0
+  }
+ ],
+ "feature_questions": [],
+ "compare": {
+  "reference_dimensions_px": [
+   720,
+   960
+  ],
+  "render_dimensions_px": [
+   720,
+   960
+  ],
+  "edge_f1": 0.18426,
+  "luminance_ssim": 0.70751,
+  "luminance_ssim_local": 0.81013,
+  "mean_absolute_luminance_error": 0.05998,
+  "rgb_histogram_distance": [
+   0.21143,
+   0.22124,
+   0.21667
+  ],
+  "interpretation": "Photo-vs-render metrics. Pixel colour differences include illumination, camera, tone mapping and post effects; they are not direct albedo error."
+ },
+ "compare_image": "/home/riju279/Documents/code/blagent/docs/design/truth_exam_v2_26dec_evening/stair_L_run/compare.png",
+ "seconds": {
+  "build": 34.1,
+  "clay": 62.5,
+  "rebuild": 9.6,
+  "render": 109.3
+ },
+ "walls": {
+  "left_wall": {
+   "verdict": "no_opinion",
+   "x": -1.7,
+   "dx": 0.0,
+   "conf": 0.0,
+   "side": "left_wall",
+   "lines": [
+    {
+     "z": 0.0,
+     "x_model": -1.7,
+     "at": 0.0,
+     "x": -2.0,
+     "peak": 0.225,
+     "visible": 1.0,
+     "kept": false,
+     "hidden": false,
+     "disagrees": false
+    },
+    {
+     "z": 2.75,
+     "x_model": -1.7,
+     "at": 0.0,
+     "x": -2.0,
+     "peak": 0.0,
+     "visible": 1.0,
+     "kept": false,
+     "hidden": false,
+     "disagrees": false
+    }
+   ],
+   "moved": false,
+   "corner": null
+  },
+  "right_wall": {
+   "verdict": "no_opinion",
+   "x": 1.5,
+   "dx": 0.0,
+   "conf": 0.0,
+   "side": "right_wall",
+   "lines": [
+    {
+     "z": 0.0,
+     "x_model": 1.5,
+     "at": 0.0,
+     "x": 1.32,
+     "peak": 0.045,
+     "visible": 0.305,
+     "kept": false,
+     "hidden": false,
+     "disagrees": false
+    },
+    {
+     "z": 2.75,
+     "x_model": 1.5,
+     "at": 0.0,
+     "x": 1.2,
+     "peak": 0.0,
+     "visible": 1.0,
+     "kept": false,
+     "hidden": false,
+     "disagrees": false
+    }
+   ],
+   "moved": false,
+   "corner": {
+    "col": 646,
+    "share": 0.576,
+    "x": 2.3925,
+    "rows": [
+     328,
+     446
+    ],
+    "cols": [
+     439,
+     679
+    ]
+   }
+  }
+ },
+ "wall_line": "walls: left_wall no_opinion (conf 0.00; no line kept); right_wall no_opinion (conf 0.00; no line kept)",
+ "wall_moves": {},
+ "questions": []
+}

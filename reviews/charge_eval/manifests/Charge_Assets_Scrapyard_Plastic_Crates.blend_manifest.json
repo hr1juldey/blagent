@@ -1,0 +1,134 @@
+{
+  "asset": "Charge_Assets_Scrapyard_Plastic_Crates.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Scrapyard_Plastic_Crates.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "GEO-plastic_crate_040_024_008.smaller",
+    "GEO-plastic_crate_040_055_030.small_medium",
+    "GEO-plastic_crate_040_055_030.small_medium.001",
+    "GEO-plastic_crate_040_055_030.small_medium.002",
+    "GEO-plastic_crate_040_055_030.small_medium.003",
+    "GEO-plastic_crate_040_055_030.small_medium.004",
+    "GEO-plastic_crate_043_033_010",
+    "GEO-plastic_crate_055_038_028.medium",
+    "GEO-plastic_crate_064_043_026.medium-large",
+    "Plane.006"
+  ],
+  "object_types": {
+    "MESH": 9,
+    "CURVE": 1
+  },
+  "object_count_total": 10,
+  "top_level_objects": [
+    "GEO-plastic_crate_040_024_008.smaller",
+    "GEO-plastic_crate_040_055_030.small_medium",
+    "GEO-plastic_crate_040_055_030.small_medium.001",
+    "GEO-plastic_crate_040_055_030.small_medium.002",
+    "GEO-plastic_crate_040_055_030.small_medium.003",
+    "GEO-plastic_crate_040_055_030.small_medium.004",
+    "GEO-plastic_crate_043_033_010",
+    "GEO-plastic_crate_055_038_028.medium",
+    "GEO-plastic_crate_064_043_026.medium-large",
+    "Plane.006"
+  ],
+  "node_groups_total": 3,
+  "node_group_names": [
+    "Auto Smooth",
+    "store_attributes"
+  ],
+  "materials_total": 1,
+  "material_names": [],
+  "vertex_total": 8430,
+  "armatures": [],
+  "expressibility": {
+    "total_top_level_objects": 10,
+    "expressible_count": 1,
+    "non_expressible_count": 9,
+    "expressible": [
+      "Plane.006"
+    ],
+    "non_expressible": [
+      {
+        "name": "GEO-plastic_crate_040_024_008.smaller",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_040_055_030.small_medium",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_040_055_030.small_medium.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_040_055_030.small_medium.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_040_055_030.small_medium.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_040_055_030.small_medium.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_043_033_010",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_055_038_028.medium",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-plastic_crate_064_043_026.medium-large",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      }
+    ],
+    "fraction": 0.1
+  }
+}
