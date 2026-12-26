@@ -101,6 +101,7 @@ class Obj:
 
 G = {}
 GREY = (0.5, 0.5, 0.5, 1.0)
+DOOR_MATERIAL = 'painted_wood'   # R7: a door (a panel inside an opening) is painted wood by default, a plain panel is wood
 
 
 def room_dims(cam, room):
@@ -302,6 +303,7 @@ def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None,
     R = dict(room_m) if room_m is not None else room_dims(cam, spec['room'])
     build_room(cam, spec, R, colors, feats)
     mas = features.masonry_items(feats)                # R5: built by the room above, never as loose items
+    doors = {f.get('item') for f in (feats or []) if isinstance(f, dict) and f.get('type') == 'door'}
     ctx, errors = {'room': R, 'depth': {}}, {}
     for it in order(spec['items']):
         if it['id'] in mas:
@@ -310,7 +312,7 @@ def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None,
         o = Obj(it['id'])
         try:
             c1, c2 = colors.get(it['id'], (GREY, GREY))
-            p['fn'](o, cam, it, ctx, it.get('material') or p['mat'], c1, c2)
+            p['fn'](o, cam, it, ctx, it.get('material') or (DOOR_MATERIAL if it['id'] in doors else p['mat']), c1, c2)
             o.build()
             if boxes is not None:
                 boxes[it['id']] = o.boxes

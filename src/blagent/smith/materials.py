@@ -5,7 +5,8 @@ import bpy
 
 REG = {}                               # name -> builder, in file order: the wall recipes and the part materials (PART)
 PART = {'cement': 'SX_cement_v3'}      # a material a part assigns itself (the stairs graph's Set Material): registry name ->
-                                       # Blender material name; never on the wall menu, never built by make_all
+                                        # Blender material name; never on the wall menu, never built by make_all
+ITEM_ONLY = ('painted_wood',)          # materials only items use (a door's family): built by make_all, never a wall recipe
 
 
 def material(fn):
@@ -14,8 +15,8 @@ def material(fn):
 
 
 def wall_menu():
-    """the room card's wall recipes: every registered material except the part materials"""
-    return [n for n in REG if n not in PART]
+    """the room card's wall recipes: every registered material except the part materials and the item-only families"""
+    return [n for n in REG if n not in PART and n not in ITEM_ONLY]
 
 
 class S:
@@ -95,6 +96,14 @@ def metal(s):
 def wood(s):
     g = s.noise(1, (28, 4, 28))
     s.finish(s.mix(s.mask(g, 0.4, 0.62), s.col, s.col2), 0.62, g, 0.2)
+
+
+@material
+def painted_wood(s):
+    """a door's family (owner 26 Dec 2026: the landing door is painted wood, beige, plain): flat paint in the
+    object's colours, a faint orange-peel, sparse soft patches where the paint thins; no grain shows through"""
+    thin = s.mask(s.noise(0.6, detail=4), 0.60, 0.68, 0.35)
+    s.finish(s.mix(thin, s.col, s.col2), 0.5, s.noise(90), 0.08, 0.004)
 
 
 @material
@@ -187,7 +196,7 @@ def make_all(library=None):
         with bpy.data.libraries.load(library) as (src, dst):
             dst.materials = [n for n in src.materials if n in wall]
         out = {m.name: m for m in dst.materials if m}
-    for name in wall:
+    for name in wall_menu() + [n for n in ITEM_ONLY if n in REG]:
         if name not in out:
             s = S(name)
             REG[name](s)

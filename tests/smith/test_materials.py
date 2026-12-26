@@ -24,7 +24,7 @@ def test_cement_lives_in_materials_and_stays_off_the_wall_menu():
     assert setm.inputs['Material'].default_value.name.startswith('SX_cement_v3')
     assert out.inputs['Geometry'].links[0].from_node == setm
     menu = steps.wall_menu()
-    assert 'cement' not in menu and set(menu) == set(materials.REG) - {'cement'}
+    assert 'cement' not in menu and set(menu) == set(materials.REG) - {'cement'} - set(materials.ITEM_ONLY)   # R7: a door family is item-only
     assert build.wall_material({'wall_material': 'concrete'}, 'left') == 'concrete'
     for room, name in (({'wall_material': 'cement'}, None), ({'wall_material': 'plaster', 'left_material': 'cement'}, 'left')):
         with pytest.raises(ValueError, match='cement'):
