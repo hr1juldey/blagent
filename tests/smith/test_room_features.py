@@ -214,8 +214,16 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     lay = build.parts.stairs_layout(cam, st, R)
     g = silhouette.gray(PHOTO)
     tr = []
-    a = features.alcove(cam, g, R, spec['items'], lay, trace=tr)
-    assert a is not None, a; pin('alcove.grown', a['grown'])
+    # 26 Dec 2026 23:55: the owner's two torn saree pieces hang over the alcove, declared as wall cloths; the detector
+    # masks whatever hangs on the wall, so it is asked of the bare wall here. In the real flow the alcove is the
+    # Expert's declared feature (features.derive skips detection once an opening is declared); a detector that sees
+    # through declared cloths is open work.
+    bare = [it for it in spec['items'] if not (it.get('on') == 'back_wall' and it.get('kind') == 'cloth')]
+    a = features.alcove(cam, g, R, bare, lay, trace=tr)
+    assert a is not None, tr; pin('alcove.grown', a['grown'])
+    covered = features.alcove(cam, g, R, spec['items'], lay)
+    assert covered is None, covered        # with the saree pieces in the mask the detector alone sees nothing: the
+                                           # owner's ruling (26 Dec: "it should not ask again") is derive()'s, below
     print('alcove region', a['region'], 'box', a['box'], 'open edges', a['open_edges'], 'dark', a['dark'], 'ref', a['ref'],
           'share', a['dark_share'], 'edges', a['edges'], 'snaps', a['snaps'])
     feats, q = features.derive(cam, R, dict(spec, room=spec['room']), lay, g)
@@ -225,6 +233,8 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     assert kinds == dict(landing=1, opening=2, door=1), kinds
     flank = next(f for f in feats if f.get('derived') == 'stairs' and f['type'] == 'opening')
     assert flank['depth'] == 'to_stairs'; pin('flank.box', [round(v, 1) for v in flank['box']])   # the flank opening's box on the back wall
+    cov = next(f for f in feats if f.get('derived') == 'photo' and f['type'] == 'opening')
+    assert sorted(cov.get('covered_by') or []) == ['alcove_sari_low', 'alcove_sari_top'], cov     # found past the declared saree
     land = next(f for f in feats if f['type'] == 'landing')
     assert land['z'] == pytest.approx(lay['n'] * lay['h'], abs=1e-3); pin('landing.row', round(land['row'], 1))
     alc = next(f for f in feats if f.get('derived') == 'photo')

@@ -1,13 +1,16 @@
 {
  "alcove.frame_m": [
   -0.65,
-  0.03,
-  0.29,
-  1.55
+  0.94,
+  0.44,
+  1.65
  ],
- "alcove.grown": [],
+ "alcove.grown": [
+  "ledge"
+ ],
  "alcove.open_edges": [
-  "left"
+  "left",
+  "bottom"
  ],
  "alcove.pieces": [
   [
@@ -19,17 +22,17 @@
   [
    -0.649,
    0.0,
-   0.293,
-   0.034
+   0.442,
+   0.942
   ],
   [
    -0.649,
-   1.545,
-   0.293,
+   1.649,
+   0.442,
    2.773
   ],
   [
-   0.293,
+   0.442,
    0.0,
    0.589,
    2.773
@@ -37,11 +40,13 @@
  ],
  "alcove.region": [
   212,
-  356,
-  376,
-  619
+  358,
+  402,
+  461
  ],
- "features.grown": [],
+ "features.grown": [
+  "ledge"
+ ],
  "flank.box": [
   427.6,
   142.2,
@@ -52,21 +57,27 @@
   "alcove_sari_low": 0.2507,
   "alcove_sari_top": 0.2659,
   "basin": 0.0575,
+  "black_pot": 0.054,
   "broom": 0.0371,
+  "brown_plate": 0.0506,
   "dark_cloth": 0.1478,
+  "grey_pot": 0.0499,
   "jerrycan": 0.0473,
   "orange_print": 0.229,
   "pink_scarf": 0.2288,
-  "pipe": 0.1104
+  "pipe": 0.1104,
+  "white_cup": 0.0557
  },
  "landing.row": 291.7,
  "placement.codes": {
   "FLOATING": 2,
-  "NO_FIT": 3,
-  "PENETRATES": 9
+  "NO_FIT": 4,
+  "PENETRATES": 10
  },
  "placement.first_nofit": "dark_cloth",
- "rec.features_n": 6,
+ "placement.rope_rows": [],
+ "placement.rope_state": null,
+ "rec.features_n": 5,
  "rec.final_replay_same": true,
  "rec.fixes": [
   [
@@ -136,6 +147,16 @@
    }
   ],
   [
+   "room",
+   null,
+   null,
+   "fixed",
+   [],
+   {
+    "answered": "none"
+   }
+  ],
+  [
    "attached",
    null,
    null,
@@ -156,20 +177,17 @@
    }
   ]
  ],
- "rec.gate_line0": "20 gate findings: PENETRATES 11, FLOATING 3; placement NO_FIT 3, NO_SUPPORT 1, BLOCKED_BY 1; room BLOCKED_BY_WALL 1 (box source prim; bar 5 mm) (f assumed; back wall 4.88 m measured; corner column 155 human)",
+ "rec.gate_line0": "18 gate findings: PENETRATES 10, FLOATING 2; placement NO_FIT 3, NO_SUPPORT 1, BLOCKED_BY 1; room BLOCKED_BY_WALL 1 (box source prim; bar 5 mm) (f assumed; back wall 4.88 m measured; corner column 155 human)",
  "rec.kinds": {
   "anchor": 1,
   "attached": 1,
   "masonry": 2,
+  "room": 1,
   "support": 1
  },
  "rec.left_corner_col": null,
- "rec.objects": 35,
+ "rec.objects": 41,
  "rec.pairs0": [
-  [
-   "alcove_sari_low",
-   "white_cloth"
-  ],
   [
    "alcove_sari_top",
    "dark_cloth"
@@ -199,39 +217,48 @@
    "left_wall"
   ],
   [
+   "pipe",
+   "floor"
+  ],
+  [
    "white_bucket",
    "right_wall"
   ],
   [
    "white_bucket",
    "stairs:tread 2"
-  ],
-  [
-   "white_cloth",
-   "clothesline_low"
   ]
  ],
  "rec.pairs_after": [
+  [
+   "pipe",
+   "floor"
+  ],
   [
    "white_cloth",
    "basin"
   ]
  ],
- "rec.replay_gate_line_same": false,
- "rec.replay_same": false,
+ "rec.replay_gate_line_same": true,
+ "rec.replay_same": true,
  "rec.room_m": [
   -0.98,
   4.88
  ],
  "rec.unlisted_pairs": [
   [
+   "pipe",
+   "floor"
+  ],
+  [
    "white_cloth",
    "basin"
   ]
  ],
+ "rf.orange_cloth_tag": "in_front",
  "sil.findings": [
   [
-   "clothesline_high",
+   "pipe",
    "MISMATCH"
   ],
   [
@@ -262,5 +289,10 @@
   -0.98,
   4.88
  ],
- "sil.scores_n": 34
+ "sil.scores_n": 40,
+ "snap.oracle_findings": [
+  "orange_print:MISMATCH",
+  "pipe:MISMATCH"
+ ],
+ "snap.oracle_mean_overlap": 0.78
 }

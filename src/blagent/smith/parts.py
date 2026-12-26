@@ -402,10 +402,10 @@ def door(o, it, x, d, z, w, h, dep, m, c1, c2):
     w = float(it.get('leaf_w', w))          # a leaf seen edge-on is pointed at by a sliver: its true width is given
     hinge_left = it.get('handle', 'right') == 'right'
     fj = max(0.04, 0.09 * w)                                   # the frame's jamb width
-    if it.get('frame', True):
-        for sx in (-1, 1):
-            o.box((x + sx * (w / 2 + fj / 2), d + 0.012, z + h / 2), (fj, dep + 0.02, h + fj), m, c1, c2)
-        o.box((x, d + 0.012, z + h + fj / 2), (w + 2 * fj, dep + 0.02, fj), m, c1, c2)
+    if it.get('frame', True) and w >= 2.5 * fj:                 # no frame around a leaf seen edge-on (26 Dec: a 5 px
+        for sx in (-1, 1):                                       # sliver got jambs wider than itself: drawn 21 px where
+            o.box((x + sx * (w / 2 + fj / 2), d + 0.012, z + (h + fj) / 2), (fj, dep + 0.02, h + fj), m, c1, c2)   # 5 were pointed at)
+        o.box((x, d + 0.012, z + h + fj / 2), (w + 2 * fj, dep + 0.02, fj), m, c1, c2)   # the jambs run from the leaf's foot: a door on a ledge does not poke into it
     theta = -math.radians(float(it.get('open_deg', 0.0)))
     hx = x - w / 2 if hinge_left else x + w / 2                # the hinge edge, in world x
     ct, st = math.cos(theta), math.sin(theta)
@@ -417,6 +417,8 @@ def door(o, it, x, d, z, w, h, dep, m, c1, c2):
         o.box((wx, wy, z + lz), (sx, sy, sz), mat, col, col2, rot=(0, 0, theta * (1 if hinge_left else -1)))
 
     put(w / 2, dep / 2, h / 2, w, dep, h, m, c1, c2)           # the leaf itself
+    if w < 2.5 * fj:                                          # a leaf seen edge-on (26 Dec: a 5 px sliver): its true width is
+        return                                                # unknown, so it is the leaf alone, no frame, panels or handle
     sw = 0.06 * w                                              # the centre stile's width
     for b0, b1 in DOOR_ROWS[:nr]:
         ph = (b1 - b0) * h

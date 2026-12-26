@@ -315,6 +315,11 @@ def test_a_door_has_a_frame_six_panels_hinges_and_a_handle():
     assert any(abs(q[0] - leaf[0]) < 0.025 and abs(q[5] - q[2] - 0.06) < 0.01 for q in b), 'a hinge knuckle at the leaf\'s left edge'
     assert any(abs(q[3] - q[0] - 0.016) < 0.005 and abs((q[5] + q[2]) / 2 - (leaf[2] + 0.5 * lh)) < 0.02 for q in b), 'the pull at half height'
     assert any(abs(q[3] - q[0] - 0.025) < 0.005 and abs(q[5] - q[2] - 0.16) < 0.01 for q in b), 'the handle\'s backplate'
+    jambs = [q for q in b if (q[5] - q[2]) > lh and (q[3] - q[0]) < 0.2 * lw]
+    assert len(jambs) == 2 and all(q[2] >= leaf[2] - 1e-6 for q in jambs), [[round(v, 3) for v in q] for q in jambs]   # from the leaf's foot up: a door on a ledge does not poke into it
+    it3 = dict(id='sliver', kind='panel', box=[423, 161, 428, 313], on='back_wall')     # a leaf seen edge-on: 5 px
+    _, _, bx3 = build_boxes_of(c, dict(camera=CAM, items=[it3]), R2)
+    assert len(bx3['sliver']) == 1, len(bx3['sliver'])                                   # no frame wider than its leaf
     it2 = dict(it, open_deg=80)
     _, _, bx2 = build_boxes_of(c, dict(camera=CAM, items=[it2]), R2)
     leaf2 = max(bx2['door'], key=lambda q: (q[3] - q[0]) * (q[5] - q[2]))

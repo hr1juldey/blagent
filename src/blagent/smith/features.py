@@ -463,10 +463,20 @@ def derive(cam, R, spec, lay, g=None):
         # only a declared back-wall opening answers the alcove question; ledge/post masonry on back_wall never blocks
         # the photo detector (c1073ec skipped it on any back_wall feature and lost the exam alcove)
         a = alcove(cam, g, R, items, lay) if not has_back_open else None
+        covering = []
+        if a is None and not has_back_open:
+            # 26 Dec 2026 (owner, shown the question again: "it should not ask again"): cloths declared on the back
+            # wall may hang OVER the opening (the exam's two torn saree pieces). The detector masks whatever hangs on
+            # the wall, so once it is asked of the wall without the declared cloths; what it finds is kept with a
+            # record of what covered it, and no question is raised.
+            covering = [it for it in items if it.get('on') == 'back_wall' and it.get('kind') == 'cloth']
+            if covering:
+                a = alcove(cam, g, R, [it for it in items if it not in covering], lay)
         if a:
             feats.append(dict(type='opening', wall='back_wall', box=list(a['box']), depth='shallow', derived='photo',
                               region=a['region'], grown=a['grown'], dark=a['dark'], ref=a['ref'], dark_share=a['dark_share'],
-                              edges=a['edges'], conf=a['conf'], open_edges=a['open_edges'], snaps=a['snaps']))
+                              edges=a['edges'], conf=a['conf'], open_edges=a['open_edges'], snaps=a['snaps'],
+                              **(dict(covered_by=[it['id'] for it in covering]) if covering else {})))
         elif not has_back_open and not any(f.get('wall') in ('left_wall', 'right_wall') for f in declared):
             # a room whose card already declares a side-wall window / opening has answered this question already:
             # side-wall features are read on their own wall's plane and never produce ALCOVE_UNCLEAR (26 Dec)

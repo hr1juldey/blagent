@@ -67,7 +67,7 @@ ITEMS = [
  # the way a 5 px edge-on strip implies) runs into the peach cloth hanging 10 cm off the wall: upper_door_2 PENETRATES
  # peach_cloth 17 mm and the peach cloth goes NO_FIT (the exam bar, 3 rows over). One of the two readings is wrong:
  # the leaf opens less or the other way, or the cloths hang further into the room. Until the owner rules, it stays closed.
- I('upper_door_2','panel',box=[423,161,428,313],on='back_wall'),
+ I('upper_door_2','panel',box=[423,161,428,313],on='back_wall',frame=False),   # the main door's frame stands beside it; its own would be wider than the leaf
  # owner 26 Dec 2026, fault 6: "the plates and other assets on the table with corrugated sheet beside the blue drum
  # are not there, they are missing." Read on a 8x gridded crop of cols 200..330, rows 410..490 and the pixel columns:
  # the table top is the dark surface at rows 446..462 behind the tray's pink rim (rows 462..474); the teal above it
