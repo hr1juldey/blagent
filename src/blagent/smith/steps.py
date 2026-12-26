@@ -23,6 +23,9 @@ HINTS = {
                  'is several items. A cloth or a sari covering a wall is an item of kind cloth, not the wall. '
                  'Shoes close together are ONE item of kind shoes.',
     'block': '', 'cloth': 'top_left and top_right lie on the rope. One cloth per colour.',
+    'cabinet': 'The box is the whole cabinet, its open door included. inset is the cavity you can see into (the dark '
+               'recess with the equipment), not the door leaf standing open in front of it.',
+    'bag': 'contents = how many separate things you can make out through the film (jars, packets); 0 if none is distinct.',
     'rod': 'Use 3 points only if it sags or bends.',
     'stairs': 'Box only the lowest vertical face, not the whole staircase.',
     'floor': 'An item on the floor is placed by the BOTTOM of its box: put it exactly where it touches. If '

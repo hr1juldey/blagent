@@ -32,7 +32,7 @@ def _project(root, conf):
 
 def test_manifests_are_pinned_to_the_registry_and_approve_pauses_before_build(tmp_path, monkeypatch, capsys):
     ms = capabilities.load()
-    assert len(ms) == len(parts.PARTS) == 14 and set(ms) == set(parts.PARTS)
+    assert len(ms) == len(parts.PARTS) == 16 and set(ms) == set(parts.PARTS)
     for name, m in ms.items():
         assert m['id'] == name and all(f in m for f in FIELDS)
         assert m['inputs']['needs'] == parts.PARTS[name]['needs'] and m['inputs']['opts'] == parts.PARTS[name]['opts']

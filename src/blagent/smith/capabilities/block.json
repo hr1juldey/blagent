@@ -1,12 +1,11 @@
 {
  "id": "block",
- "title": "Box: crate, meter box, tin, jerry can",
+ "title": "Box: crate, tin, jerry can",
  "intent_tags": [
   "block",
   "box",
   "crate",
   "carton",
-  "meter",
   "tin",
   "jerry",
   "rectangular",

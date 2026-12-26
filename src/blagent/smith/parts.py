@@ -125,14 +125,72 @@ BOX = {'box': 'tight bounding box [left,top,right,bottom] in pixels'}
 ROPE_THICK = 8           # px: a rod pointed thinner than this is a rope or a cord and SAGS (owner 26 Dec 2026, fault 5:
 #                        #    the cord to the alcove was a straight line); a thick pipe or a beam stays straight
 ROPE_SAG = 0.06          # the dip at its middle, as a fraction of the span (a pointed third point still wins)
+RECESS_GAP = 0.10        # m: the stair recess: the recessed wall stands this far behind the flight's end (the evaluated
+                         # photo mesh runs 3.7 cm past its analytic reach, so the gap covers it). The single source:
+                         # build.RECESS_GAP is this value
+DOOR_H_STD = 2.0         # m: a door standing on a landing is this tall unless its foot is visible (owner 26 Dec 2026:
+                         #    the top door is deep; the harness had it at the back wall, capped: a plank)
+DOOR_FOOT_TOL = 40       # px: a door whose bottom row lies within this of the landing's row at the flight's end stands
+                         #    on the landing (its foot is then hidden by the top steps)
 
 
-@part(BOX, 'plastic', 'crate, meter box, tin, jerry can, any rectangular object')
+@part(BOX, 'plastic', 'crate, tin, jerry can, any closed rectangular object')
 def block(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx,
                          depth_k=(lambda ww: 0.8 * ww) if it.get('on', 'floor') == 'floor' else (lambda ww: min(ww, 0.2)))
     depth = thick(it, w * 0.8 if it.get('on', 'floor') == 'floor' else min(w, 0.2))
     o.box((x, d + depth / 2, z + h / 2), (w, depth, h), m, c1, c2, r=min(w, h) * 0.08, res=14)
+
+
+CABINET_WALL = 0.05      # the least of the box's width / height (6 mm at least) that stays a wall around the
+                         # opening on every side: the opening never eats a whole side of the box
+
+
+def _walls_around(lo, hi, blo, bhi, m):
+    """the opening [lo, hi] read inside the box's [blo, bhi]: clamped to leave at least m of wall on both sides"""
+    lo, hi = max(lo, blo + m), min(hi, bhi - m)
+    if hi - lo < m:
+        raise ValueError('inset must lie inside the box: the opening leaves no wall around it')
+    return lo, hi
+
+
+@part(BOX, 'plastic', 'meter box, fuse box, cabinet: a box with an opening in its front; give the opening as inset',
+      {'inset': '[u0,v0,u1,v1] of the opening in its front face (optional: without it a closed box)',
+       'inset_depth': 'how deep the opening goes into the box: a fraction of its depth, 0..1 (0.6 if not given)'})
+def cabinet(o, cam, it, ctx, m, c1, c2):
+    """owner 26 Dec 2026, fault 2: "the power box or the place where the meter stays is just a box in your render; it
+    has some inset inside which equipment or things can be kept": five walls around a cavity open on the face toward
+    the camera (back, two sides, top, bottom), so a point in the cavity lies in none of the analytic boxes. The
+    opening is where the card's inset falls inside the box's own pixel box, read on the built front (a solver-moved
+    or wall-hugging box keeps it where it was pointed), leaving CABINET_WALL of the box on every side. The cavity
+    takes inset_depth of the depth (0.6); the back is the rest. No inset: the closed block it was."""
+    on_floor = it.get('on', 'floor') == 'floor'
+    x, d, z, w, h = frame(cam, it, ctx, depth_k=(lambda ww: 0.8 * ww) if on_floor else (lambda ww: min(ww, 0.2)))
+    dep = thick(it, w * 0.8 if on_floor else min(w, 0.2))
+    try:
+        k = float(it.get('inset_depth', 0.6))
+    except (TypeError, ValueError):
+        k = -1.0
+    if not 0 < k < 1:
+        raise ValueError('inset_depth must be a fraction of the box\'s depth between 0 and 1 (0.6 if not given), '
+                         'never metres')
+    ins = it.get('inset')
+    if not ins:
+        o.box((x, d + dep / 2, z + h / 2), (w, dep, h), m, c1, c2, r=min(w, h) * 0.08, res=14)
+        return
+    if not (isinstance(ins, (list, tuple)) and len(ins) == 4 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in ins)
+            and ins[0] < ins[2] and ins[1] < ins[3]):
+        raise ValueError('inset must be [left,top,right,bottom] of the opening in the box, left<right and top<bottom')
+    u0, v0, u1, v1 = it['box']
+    x0, x1, mw, mh = x - w / 2, x + w / 2, max(0.006, CABINET_WALL * w), max(0.006, CABINET_WALL * h)
+    ox0, ox1 = _walls_around(x0 + (ins[0] - u0) / (u1 - u0) * w, x0 + (ins[2] - u0) / (u1 - u0) * w, x0, x1, mw)
+    oz0, oz1 = _walls_around(z + (v1 - ins[3]) / (v1 - v0) * h, z + (v1 - ins[1]) / (v1 - v0) * h, z, z + h, mh)
+    cd, r = k * dep, min(w, h, dep, 0.2) * 0.04          # the cavity's depth; a soft edge on every wall
+    o.box((x, d + dep - (dep - cd) / 2, z + h / 2), (w, dep - cd, h), m, c1, c2, r=r, res=12)    # the back
+    for a, b in ((x0, ox0), (ox1, x1)):                                                             # the two sides
+        o.box(((a + b) / 2, d + cd / 2, z + h / 2), (b - a, cd, h), m, c1, c2, r=r, res=12)
+    for a, b in ((z, oz0), (oz1, z + h)):                                                           # the bottom, the top
+        o.box(((ox0 + ox1) / 2, d + cd / 2, (a + b) / 2), (ox1 - ox0, cd, b - a), m, c1, c2, r=r, res=12)
 
 
 @part(BOX, 'plastic', 'bucket, pot, cup, basin: open round container, wider at the top')
@@ -157,11 +215,38 @@ def barrel(o, cam, it, ctx, m, c1, c2):
               Center=(x, d + r, 0.0), Radius=r + 0.006, Height=z + h * 0.52)
 
 
-@part(BOX, 'fabric', 'plastic bag, sack, heap of cloth, rock, any lumpy thing')
+@part(BOX, 'fabric', 'sack, heap of cloth, rock, any lumpy thing')
 def lump(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx, depth_k=lambda ww: 0.8 * ww)     # the blob spans d .. d + 2 x 0.4w
     dep = thick(it, w * 0.4)
     o.blob((x, d + dep, z + h / 2), (w / 2, dep, h / 2), m, c1, c2, lumps=0.35, ls=2.5)
+
+
+BAG_CONTENTS_MAX = 16    # things a card may count through one packet: each is a cylinder of its own
+
+@part(BOX, 'plastic_clear',
+      'plastic bag, packet, pouch: a translucent packet with a gathered top; count what shows through it as contents',
+      {'contents': 'count of things visible inside, 0 if none'})
+def bag(o, cam, it, ctx, m, c1, c2):
+    """owner 26 Dec 2026, fault 9: "the plastic packet that holds some junk on the top shelves on the left side is
+    just a round blob; it is not a proper packet and it is not transparent or translucent to show what is inside,
+    the jars and stuff is missing": a rounded body (0.92 of the pointed width, 86 percent of its height), a slight
+    bulge (an ellipsoid out to the full width, faint lumps), a gathered neck up to the top of the box, and
+    `contents` upright opaque cylinders (each about 0.4 of the width, a quarter of the height) standing in the
+    lower half of the body, seen through the translucent family (materials_clear.plastic_clear)"""
+    x, d, z, w, h = frame(cam, it, ctx, depth_k=lambda ww: 0.6 * ww)
+    dep = thick(it, w * 0.3)                           # the body's half depth: the packet spans d .. d + 0.6 w
+    yc, hb, bw = d + dep, 0.86 * h, 0.92 * w
+    o.box((x, yc, z + hb / 2), (bw, 2 * dep, hb), m, c1, c2, r=min(bw, 2 * dep, hb) * 0.3, res=16)   # the body
+    o.blob((x, yc, z + hb / 2), (w / 2, dep * 1.05, 0.40 * h), m, c1, c2, lumps=0.06, ls=1.2)         # the bulge
+    o.cone((x, yc, z + hb + (h - hb) / 2), 0.13 * w, 0.09 * w, h - hb, m, c1, c2, seg=24)             # the gathered neck
+    n = int(it.get('contents', 0) or 0)
+    if n < 0:
+        raise ValueError('contents must be a count: how many separate things show through the packet, 0 if none')
+    n = min(n, BAG_CONTENTS_MAX)
+    rc = min(0.2 * w, 0.44 * w / n) if n else 0.0
+    for i in range(n):                                 # a thing inside: opaque, in the packet's darker tone
+        o.cone((x - bw / 2 + (i + 0.5) * bw / n, yc, z + 0.125 * h), rc, rc, 0.25 * h, 'plastic', c2, c1, seg=24)
 
 
 @part(BOX, 'plastic', 'one box around a GROUP of shoes/sandals on the floor',
@@ -362,9 +447,14 @@ def stairs_layout(cam, it, room):
     landing = stairs_graph.LANDING
     if cut and back:
         landing = max(0.0, back - SKIN - (d + n * tread))
+    ld = it.get('landing_door')                       # a door standing on the landing sets its wall's depth (26 Dec 2026):
+    if ld and cam.vy - ld['row_top'] > 20:            #   DOOR_H_STD tall from the landing level, its head row read at that
+        wall = (DOOR_H_STD + n * h - cam.z) * cam.f / (cam.vy - ld['row_top'])   # depth; the landing runs to the wall
+        landing = max(landing, wall - RECESS_GAP - (d + n * tread))
     k = min(n - 1, max(0, int((room['back'] + 0.06 - d) // tread)))
     return dict(d=d, h=h, n=n, x0=x0, x1=x1, xt=xt, tread=tread, landing=landing,
                 reach=d + n * tread + landing, end=end, run_derived=cut,
+                landing_wall=(d + n * tread + landing + RECESS_GAP) if ld else None,
                 split=x0 + (xt - x0) * k / max(n - 1, 1))
 
 

@@ -1,8 +1,7 @@
 {
  "id": "lump",
- "title": "Lumpy mass: bag, sack, heap of cloth, rock",
+ "title": "Lumpy mass: sack, heap of cloth, rock",
  "intent_tags": [
-  "bag",
   "sack",
   "heap",
   "lumpy",
@@ -33,7 +32,7 @@
   "the room is answered first: a floor item is placed at the floor depth of its bottom row, clamped in front of the back wall"
  ],
  "outputs": [
-  "object <id>: a blob (lumpy sphere) w / 2 x 0.4 w x h / 2 with lumps 0.35",
+  "object <id>: a blob (lumpy sphere) w / 2 x 0.4 w x h / 2 with lumps 0.35 (a plastic packet with visible contents is the bag kind)",
   "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
  ],
  "executor": "lump",

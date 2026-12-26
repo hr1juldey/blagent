@@ -3,6 +3,7 @@ import bpy, json, math, os, random, time
 import numpy as np
 from mathutils import Vector
 from . import prims, materials, parts, place
+from . import materials_clear  # noqa: F401  the item-only families (plastic_clear) join materials.REG before make_all
 from .camera import Camera
 
 MT = {}
