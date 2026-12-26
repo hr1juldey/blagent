@@ -272,6 +272,23 @@ def test_a_line_declared_in_front_of_its_wall_is_measured_from_there():
     assert rows and 0.14 < rows[0]['value'] < 0.16, rows
 
 
+def test_a_thin_rope_sags_between_its_ends_and_a_thick_pipe_stays_straight():
+    """owner 26 Dec 2026 (fault 5): the cord from the ceiling toward the alcove is a straight line in the render; a
+    rope or a cord sags between its ends. Thin means flexible: a rod pointed thinner than parts.ROPE_THICK dips by
+    parts.ROPE_SAG of its span at its middle; a thick pipe or a beam stays straight"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    rope = dict(id='rope', kind='rod', points=[[228, 164], [398, 160]], thick=3, on='back_wall', nudge=-0.10)
+    pipe = dict(id='pipe', kind='rod', points=[[228, 300], [398, 300]], thick=25, on='back_wall')
+    spec, _, bx = build_boxes_of(c, dict(camera=CAM, items=[rope, pipe]), R2)
+    d = spec['items'][0]['place']['d']
+    z_ends = [c.world(p[0], p[1], d)[2] for p in rope['points']]
+    zr = [b[2] for b in bx['rope']]
+    assert len(zr) == 1 and zr[0] < min(z_ends) - 0.04, (zr, z_ends)   # the tube's lowest point dips below both ends
+    zp = [b[2] for b in bx['pipe']]
+    assert max(zp) - min(zp) < 0.012, zp                # the pipe is straight
+
+
 def test_two_cloths_layered_on_one_wall_both_hang_there():
     """three cloths on one line along a wall overlap in depth by a cloth's own 3.5 cm: layered fabric, not a
     penetration (26 Dec: orange_print NO_FIT by 5 mm against pink_scarf, squeezed between it and dark_cloth)"""

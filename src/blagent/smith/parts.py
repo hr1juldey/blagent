@@ -122,6 +122,9 @@ def _shifted(pl, out):
 
 
 BOX = {'box': 'tight bounding box [left,top,right,bottom] in pixels'}
+ROPE_THICK = 8           # px: a rod pointed thinner than this is a rope or a cord and SAGS (owner 26 Dec 2026, fault 5:
+#                        #    the cord to the alcove was a straight line); a thick pipe or a beam stays straight
+ROPE_SAG = 0.06          # the dip at its middle, as a fraction of the span (a pointed third point still wins)
 
 
 @part(BOX, 'plastic', 'crate, meter box, tin, jerry can, any rectangular object')
@@ -234,6 +237,9 @@ def rod(o, cam, it, ctx, m, c1, c2):
     if pl and 'push' in pl:                  # place.solve's collision push (26 Dec): the built rod moves with it
         px, py, pz = pl['push']
         w = [(q[0] + px, q[1] + py, q[2] + pz) for q in w]
+    if len(w) == 2 and it['thick'] <= ROPE_THICK:      # a rope or a cord (thin: flexible) sags between its ends; a
+        span = sum((w[1][i] - w[0][i]) ** 2 for i in range(3)) ** 0.5   # pipe or a beam (thick) stays straight
+        w = [w[0], tuple((w[0][i] + w[1][i]) / 2 - (ROPE_SAG * span if i == 2 else 0.0) for i in range(3)), w[1]]
     mid = None
     if len(w) == 3:                       # bezier control point so the curve passes through point 2
         mid = tuple(2 * w[1][i] - (w[0][i] + w[2][i]) / 2 for i in range(3))

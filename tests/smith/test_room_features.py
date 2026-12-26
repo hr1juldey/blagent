@@ -193,7 +193,7 @@ def test_synthetic_features_cut_build_and_validate(tmp_path):
     assert spec['items'][0]['place']['tag'] == 'alcove' and spec['items'][0]['place']['d'] == pytest.approx(4.245, abs=1e-6)
     assert spec['items'][1]['place']['tag'] == 'door' and rows == [], rows
     spec, rows = place.solve(cam, R, spec_with([opening()], [ledge, door]), feats)     # without the door feature: a leaf
-    assert spec['items'][1]['place']['tag'] == 'alcove' and spec['items'][1]['place']['d'] == pytest.approx(4.19, abs=1e-6)
+    assert spec['items'][1]['place']['tag'] == 'alcove' and spec['items'][1]['place']['d'] == pytest.approx(4.245, abs=1e-6)   # the leaf on the ledge's proud plane (was 4.19)
     # outside the opening the same slab is pushed before the wall as before (the port's family)
     spec = spec_with([opening()], [dict(ledge, box=[170, 345, 255, 360])])
     spec, rows = place.solve(cam, R, spec, feats)
