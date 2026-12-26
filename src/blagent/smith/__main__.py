@@ -17,6 +17,9 @@
   new / run [...] --calib F,VPX,VPY,H   the fixed camera (focal px, vanishing point px, camera height m);
       w and h come from the photo, so no calibrate card is asked (the staircase: 850,325,390,1.35)
   damage [--seed N]                the photo flight's plaster fall stats and gate list (D4)
+  shots PROJECT [hero,nosing,cloth,door] [--samples N]
+      the hero stills of a built project: full_build's coloured scene, motivated light, one fitted camera per beat,
+      every frame measured (fill, mean, range, clip) and gated -> PROJECT/shots/shot_<beat>.png, shots.json, shots.blend
 """
 import argparse, json, os, re, sys
 from . import steps
@@ -244,7 +247,7 @@ def run(p, brain, eyes, library, approve=False):
 def main():
     ap = argparse.ArgumentParser(prog='scenesmith', description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices='new next answer human build say run check damage'.split())
+    ap.add_argument('cmd', choices='new next answer human build say run check damage shots'.split())
     ap.add_argument('project', nargs='?')
     ap.add_argument('arg', nargs='?')
     ap.add_argument('--url', default='http://localhost:11434/v1')
@@ -299,6 +302,11 @@ def main():
         steps.human_reply(p, a.arg)
     elif a.cmd == 'build':
         do_build(p, a.library, a.samples)
+    elif a.cmd == 'shots':                                          # the hero stills, measured (smith/shots.py)
+        from . import shots as _shots
+        out = _shots.render_shots(p, os.path.join(p.root, 'shots'), samples=max(a.samples, 16),
+                                  only=[s for s in (a.arg or '').split(',') if s])
+        print(f"{out['passed']} of {out['beats']} hero shots pass the gate; {os.path.join(p.root, 'shots', 'shots.json')}")
     elif a.cmd == 'say':
         print(say(p, a.arg, brain))
     elif a.cmd == 'run':
