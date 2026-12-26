@@ -59,6 +59,160 @@ def size_of(boxes):
     return [u[3] - u[0], u[4] - u[1], u[5] - u[2]]
 
 
+def test_alcove_detector_still_runs_with_back_wall_ledge_or_post(monkeypatch):
+    """X1 regression (c1073ec): declaring a masonry ledge or post on back_wall skipped the photo alcove detector
+    entirely, losing the exam alcove. A ledge/post is not an opening: the photo detector must still run."""
+    hit = dict(box=[200, 340, 390, 470], region=[200, 340, 390, 470], grown=0.1, dark=0.2, ref=0.5,
+               dark_share=0.6, edges=4, conf=0.9, open_edges=[], snaps=[])
+    calls = []
+
+    def fake_alcove(cam_, g_, R_, items_, lay_):
+        calls.append(1)
+        return dict(hit)
+
+    monkeypatch.setattr(features, 'alcove', fake_alcove)
+    Rr = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    g = np.zeros((899, 675), dtype=np.uint8)
+    spec = dict(items=[], room=dict(features=[
+        dict(type='ledge', wall='back_wall', box=[55, 338, 300, 362]),
+        dict(type='post', wall='back_wall', box=[406, 150, 424, 500]),
+    ]))
+    feats, q = features.derive(cam(), Rr, spec, None, g=g)
+    assert len(calls) == 1, 'alcove detector must be called even when ledge/post are declared on back_wall'
+    assert any(f.get('type') == 'opening' and f.get('depth') == 'shallow' and f.get('derived') == 'photo' for f in feats)
+
+    # a card that already declares a back_wall opening does not re-run photo alcove and does not ask
+    calls.clear()
+    spec2 = dict(items=[], room=dict(features=[dict(type='opening', wall='back_wall', box=[200, 340, 390, 470])]))
+    feats2, q2 = features.derive(cam(), Rr, spec2, None, g=g)
+    assert len(calls) == 0 and q2 is None
+
+    # side-wall window still suppresses ALCOVE_UNCLEAR when photo alcove finds nothing
+    monkeypatch.setattr(features, 'alcove', lambda *a: None)
+    spec3 = dict(items=[], room=dict(features=[dict(type='window', wall='left_wall', box=[30, 300, 90, 430])]))
+    feats3, q3 = features.derive(cam(), Rr, spec3, None, g=g)
+    assert q3 is None
+
+
+def test_thin_tray_seats_on_table_top_without_penetration():
+    """A thin slab (13-20 px tall in projection) seated on a table top within TAU_PX of its pointed bottom row
+    must not be rejected by a scale-blind 0.55 IoU threshold and left to sink into the table."""
+    c = cam()
+    R2 = dict(back=5.0, left_wall=-1.5, right_wall=1.5, ceiling=2.8)
+    tab = dict(id='tbl', kind='table', box=pbox(c, box_corners(-0.65, 0.05, 4.0, 4.4, 0.0, 0.94)), on='floor')
+    P0 = place.plan(c, R2, dict(camera=CAM, items=[tab]), feats=[])
+    z_top = gates.union(P0['placed']['tbl'])[5]
+    # pointed bottom sits ~1.2 cm below table top at near-front depth -> a few px of pointing jitter, inside TAU_PX
+    tr = dict(id='tray', kind='slab', box=pbox(c, box_corners(-0.55, -0.05, 4.03, 4.33, z_top - 0.012, z_top + 0.06)), on='tbl')
+    P = place.plan(c, R2, dict(camera=CAM, items=[tab, tr]), feats=[])
+    assert 'tray' in P['place'], f'tray was not placed (findings={P["findings"].get("tray")})'
+    u_tr, u_tb = gates.union(P['placed']['tray']), gates.union(P['placed']['tbl'])
+    assert u_tr[2] >= u_tb[5] - gates.SKIN, f'tray bottom {u_tr[2]:.4f} sinks into table top {u_tb[5]:.4f}'
+    assert min(u_tr[3], u_tb[3]) - max(u_tr[0], u_tb[0]) > 0 and min(u_tr[4], u_tb[4]) - max(u_tr[1], u_tb[1]) > 0
+
+
+def test_wall_panel_under_ceiling_seats_flush_without_ceiling_hit():
+    """A door/panel on back_wall whose pointed height reaches above ceiling when pushed back to the wall must
+    fit under the ceiling and stand on the wall, never shoved 12 cm forward into FLOATING."""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.44)
+    door = dict(id='door', kind='panel', box=pbox(c, box_corners(0.35, 0.80, 4.55, 4.61, 1.60, 2.40)), on='back_wall')
+    P = place.plan(c, R2, dict(camera=CAM, items=[door]), feats=[])
+    assert 'door' in P['place'], f'door NO_FIT: {P["findings"].get("door")}'
+    u = gates.union(P['placed']['door'])
+    assert R2['back'] - u[4] <= gates.WALL_OFF_MAX, f'door pushed {R2["back"] - u[4]:.3f} m off the back wall (FLOATING)'
+    h = place.hits(P['placed']['door'], P['S'], {}, skip=())
+    assert 'ceiling' not in h, f'door penetrates ceiling: {h}'
+
+
+def test_inside_bristles_seated_at_support_without_float():
+    """bristles builder lifts Base to z+0.02; an inside child must be re-seated so its real bottom sits at its
+    parent's support reference rather than floating 2-4 cm above it."""
+    c = cam()
+    R2 = dict(back=5.0, left_wall=-1.5, right_wall=1.5, ceiling=2.8)
+    bk = dict(id='pail', kind='bucket', box=pbox(c, cyl_corners(-0.3, 2.5, 0.18, 0.0, 0.36)), on='floor')
+    br = dict(id='broom', kind='bristles', box=pbox(c, box_corners(-0.38, -0.22, 2.42, 2.58, 0.395, 0.85)), on='pail')
+    P = place.plan(c, R2, dict(camera=CAM, items=[bk, br]), feats=[])
+    assert 'broom' in P['place']
+    u_br, u_bk = gates.union(P['placed']['broom']), gates.union(P['placed']['pail'])
+    assert u_br[2] - u_bk[5] <= gates.SKIN, f'broom bottom {u_br[2]:.4f} floats above support {u_bk[5]:.4f}'
+
+
+def _gate_rows(c, R2, items, P):
+    spec = dict(camera=CAM, items=[dict(it, place=P['place'][it['id']]) if it['id'] in P['place'] else it for it in items])
+    return [r for r in gates.run(c, spec, R2, boxes=P['placed'], feats=[]) if r['code'] in ('PENETRATES', 'FLOATING')]
+
+
+def test_side_wall_cloth_spanning_past_the_back_wall_is_pulled_into_the_room():
+    """a cloth on a side wall whose far top corner sits near the vanishing column runs, on the wall's plane, far
+    behind the back wall (26 Dec: dark_cloth 5.2 to 7.1 m in a 4.9 m room, NO_FIT 2.13 m into the wall). It is a
+    cloth on a line parallel to the wall: the solver pulls it along the wall until its back face is inside."""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    cl = dict(id='dark_cloth', kind='cloth', top_left=[170, 305], top_right=[210, 322], bottom=497, on='left_wall')
+    P = place.plan(c, R2, dict(camera=CAM, items=[cl]), feats=[])
+    assert 'dark_cloth' in P['place'], P['findings'].get('dark_cloth')
+    u = gates.union(P['placed']['dark_cloth'])
+    assert u[4] <= R2['back'] + gates.SKIN, f'back face {u[4]:.2f} m still behind the wall {R2["back"]}'
+    assert u[0] - R2['left_wall'] <= gates.WALL_OFF_MAX, 'it left its wall'
+    assert _gate_rows(c, R2, [cl], P) == [], _gate_rows(c, R2, [cl], P)
+
+
+def test_a_rod_that_pierces_the_ceiling_hangs_from_it_and_is_not_a_floating_wall_item():
+    """the solver's hang puts a rod's top at the ceiling's underside; the gate read it as a wall item standing
+    1.8 m off the back wall (rope, FLOATING 1.78) although nothing else holds a rope up"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.6)
+    rope = dict(id='rope', kind='rod', points=[[512, 0], [392, 196]], thick=4, on='back_wall')
+    P = place.plan(c, R2, dict(camera=CAM, items=[rope]), feats=[])
+    assert P['place']['rope']['tag'] == 'hang'
+    u = gates.union(P['placed']['rope'])
+    assert abs(u[5] - (R2['ceiling'] - gates.SKIN)) < 1e-3, u
+    assert _gate_rows(c, R2, [rope], P) == [], _gate_rows(c, R2, [rope], P)
+
+
+def test_a_bulb_just_under_the_ceiling_hangs_from_it_at_its_pointed_depth():
+    """a bulb on the back wall pointed (or nudged) to hang 9 cm under the ceiling in mid air: the solver seats
+    its top on the ceiling's underside where it was pointed (26 Dec: every wall flush variant was refused and
+    it came out NO_FIT, then FLOATING 1.32 m)"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.75)
+    bulb = dict(id='bulb', kind='bulb', box=[383, 60, 402, 95], on='back_wall', nudge=-1.3)
+    P = place.plan(c, R2, dict(camera=CAM, items=[bulb]), feats=[])
+    assert P['place']['bulb']['tag'] == 'hang', P['place'].get('bulb')
+    u = gates.union(P['placed']['bulb'])
+    assert abs(u[5] - gates.union(P['before']['bulb'])[5]) < 1e-3, 'a corded bulb stays where it was pointed'
+    assert R2['ceiling'] - place.CORD_MAX <= u[5] <= R2['ceiling'], u
+    assert abs(u[1] - gates.union(P['before']['bulb'])[1]) < 0.05, 'it left the depth it was pointed at'
+    assert _gate_rows(c, R2, [bulb], P) == [], _gate_rows(c, R2, [bulb], P)
+
+
+def test_back_wall_cloth_slides_along_the_wall_to_clear_what_stands_there():
+    """a cloth flush on the back wall behind a slab that stands on it: pulling it forward keeps it inside the
+    slab's depth, so it must slide ALONG the wall (26 Dec: white_cloth 1.4 cm into the basin at every depth)"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    slab = dict(id='basin', kind='slab', box=pbox(c, box_corners(-0.25, 0.10, 4.75, 4.85, 0.9, 1.35)), on='back_wall')
+    cl = dict(id='white_cloth', kind='cloth', top_left=[295, 340], top_right=[315, 340], bottom=420, on='back_wall')
+    P = place.plan(c, R2, dict(camera=CAM, items=[slab, cl]), feats=[])
+    assert 'basin' in P['place'] and 'white_cloth' in P['place'], P['findings']
+    assert _gate_rows(c, R2, [slab, cl], P) == [], _gate_rows(c, R2, [slab, cl], P)
+
+
+def test_two_cloths_layered_on_one_wall_both_hang_there():
+    """three cloths on one line along a wall overlap in depth by a cloth's own 3.5 cm: layered fabric, not a
+    penetration (26 Dec: orange_print NO_FIT by 5 mm against pink_scarf, squeezed between it and dark_cloth)"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    a = dict(id='scarf_a', kind='cloth', top_left=[170, 300], top_right=[200, 312], bottom=480, on='left_wall')
+    b = dict(id='scarf_b', kind='cloth', top_left=[186, 290], top_right=[214, 304], bottom=520, on='left_wall')
+    P = place.plan(c, R2, dict(camera=CAM, items=[a, b]), feats=[])
+    assert 'scarf_a' in P['place'] and 'scarf_b' in P['place'], P['findings']
+    ua, ub = (gates.union(P['placed'][k]) for k in ('scarf_a', 'scarf_b'))
+    assert min(ua[4], ub[4]) - max(ua[1], ub[1]) > 0.05, 'the test means two cloths sharing a depth span'
+    assert _gate_rows(c, R2, [a, b], P) == [], _gate_rows(c, R2, [a, b], P)
+
+
 # ---------------------------------------------------------------- 1. item sizing from tight boxes
 def test_item_sizing_matches_the_pointed_silhouette():
     """an off-axis block and an on-axis cylinder on the floor: the built width and depth sit within 10% of the true

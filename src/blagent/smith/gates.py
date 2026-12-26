@@ -26,6 +26,8 @@ SKIN = 0.005             # m: how far a box may enter a solid before the gate re
 WALL_OFF_MAX = 0.10       # m: a wall item may stand this far off its wall (a hanger, a bracket, a cloth's 1..3 cm, a
 #                        #    rod's radius) before the gate reads FLOATING against the wall (R6)
 CONTACT = 0.02           # m: a DECLARED attachment (item['attached'], the fix card's reply, R5) may touch its solid this
+CLOTH_DEPTH = 0.04       # m: two cloths hanging against the same wall layer into each other by a cloth's own depth
+                         # (parts.cloth Depth 0.035): layered fabric, not a penetration
 #                        #    far: a cloth against what it hangs on, a tray on its table (Q1's degenerate pairs)
 FAR = 99.0               # m: how far a wall half-space reaches outward, so a box WHOLLY behind a wall collides too (F5)
 CLASSES = ('room', 'placement', 'geometry', 'material')
@@ -294,7 +296,8 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
     R6: every row's evidence carries `state`, the state of the solid it is against (a wall's or a feature's: assumed /
     measured / human from the shell's evidence, else 'item'), so a finding against an ASSUMED surface routes to a
     question and never to a fix card (recover.cards); a CONTAINED child (contained()) is no pair against its container;
-    a wall item FLOATS when it stands off its wall by more than CONTACT with nothing it is attached to."""
+    a wall item FLOATS when it stands off its wall by more than CONTACT    with nothing it is attached to; one the solver HUNG from the ceiling (place tag 'hang', its top at the ceiling's
+    underside) is not standing off a wall."""
     from . import parts, features
     mas = features.masonry_items(feats) if feats is not None else set()   # R5: masonry is a solid, never a subject
     items = [it for it in spec['items'] if it['id'] not in skip and it['id'] not in mas]
@@ -353,8 +356,9 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
         if sup and u[2] - sup[1] > SKIN:
             add(i, 'FLOATING', u[2] - sup[1], sup[0], 'support', conf['item'] if sup[0] in by else 1.0, box=r4(u),
                 support_z=round(float(sup[1]), 4))
-        elif sup is None and it.get('on') in ('left_wall', 'right_wall', 'back_wall') and not any(
-                isinstance(a, dict) and a.get('rel') in ('hangs_from', 'leans_on', 'rests_on', 'in_front_of', 'stands_in')
+        elif sup is None and it.get('on') in ('left_wall', 'right_wall', 'back_wall') \
+                and (it.get('place') or {}).get('tag') != 'hang' and not any(     # hung from the ceiling by the solver:
+                isinstance(a, dict) and a.get('rel') in ('hangs_from', 'leans_on', 'rests_on', 'in_front_of', 'stands_in')   # not off a wall
                 for a in it.get('attach', [])):
             w = it['on']                                    # R6: a wall item stands OFF its wall: it floats before it
             off = (u[0] - R[w] if w == 'left_wall' else R[w] - u[3] if w == 'right_wall'
@@ -369,7 +373,9 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
                 continue                                       # R6: containment (a rod inside its bucket) is no penetration
             d, p, q = pen_boxes(a, b)
             bar = CONTACT if (by[a].get('attached') == b or by[b].get('attached') == a) else SKIN   # R5: a declared
-            if d <= bar:                                       #    attachment may touch within CONTACT
+            if by[a]['kind'] == by[b]['kind'] == 'cloth' and by[a].get('on') == by[b].get('on'):   # attachment may touch
+                bar = max(bar, CLOTH_DEPTH)                      # cloths layered on one wall (26 Dec)
+            if d <= bar:                                       #    within CONTACT
                 continue
             child, other = (b, a) if by[b].get('on') == a else (a, b) if by[a].get('on') == b else (b, a)
             cp, co = (q, p) if child == b else (p, q)

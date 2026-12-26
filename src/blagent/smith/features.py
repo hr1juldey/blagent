@@ -458,13 +458,16 @@ def derive(cam, R, spec, lay, g=None):
         feats.append(landing(cam, R, lay, st['id']))
     if lay and lay['reach'] > R['back'] and not any(f.get('type') == 'opening' and f.get('derived') == 'stairs' for f in feats):
         feats.append(flank_opening(cam, R, lay))
-    if g is not None and not any(f.get('wall', 'back_wall') == 'back_wall' for f in declared):
-        a = alcove(cam, g, R, items, lay)
+    has_back_open = any(f.get('type') == 'opening' and f.get('wall', 'back_wall') == 'back_wall' for f in declared)
+    if g is not None:
+        # only a declared back-wall opening answers the alcove question; ledge/post masonry on back_wall never blocks
+        # the photo detector (c1073ec skipped it on any back_wall feature and lost the exam alcove)
+        a = alcove(cam, g, R, items, lay) if not has_back_open else None
         if a:
             feats.append(dict(type='opening', wall='back_wall', box=list(a['box']), depth='shallow', derived='photo',
                               region=a['region'], grown=a['grown'], dark=a['dark'], ref=a['ref'], dark_share=a['dark_share'],
                               edges=a['edges'], conf=a['conf'], open_edges=a['open_edges'], snaps=a['snaps']))
-        elif not any(f.get('wall') in ('left_wall', 'right_wall') for f in declared):
+        elif not has_back_open and not any(f.get('wall') in ('left_wall', 'right_wall') for f in declared):
             # a room whose card already declares a side-wall window / opening has answered this question already:
             # side-wall features are read on their own wall's plane and never produce ALCOVE_UNCLEAR (26 Dec)
             q = dict(step='room', feature='alcove', q='Is there an opening or a recess in the back wall left of the '

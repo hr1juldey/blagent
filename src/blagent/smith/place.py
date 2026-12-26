@@ -47,6 +47,10 @@ TAU_PX = 8                   # px: how far a support may move the item's bottom 
 PUSH_MAX = 0.12              # m: the farthest a candidate may be shoved to a collision-free pose (a bigger move is a
                              # NO_FIT, not a nudge) (26 Dec: the cheap collision prevention)
 PUSH_COST = 0.35             # the solver's cost penalty for a pushed pose
+CORD_MAX = 0.25              # m: an item whose top stops this close under the ceiling hangs from it on a cord
+PULL = (1.0, 1.15, 1.3, 1.5)  # a side-wall cloth spanning past the back wall is pulled along its wall by need x these
+SLIDE_X = (0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2, 0.25, -0.25)   # m: a wall cloth or rod slides along its wall
+WALL_OFF2 = (0.05, 0.07, 0.09)   # m: a second line off a side wall, for a cloth that cannot hang flush beside another
 TIE_PX = 4                   # px: two supports closer than this are ambiguous
 CONTAINERS = ('bucket', 'barrel')
 UNTHINNABLE = ('bucket', 'barrel', 'bulb', 'cloth', 'sheet', 'bristles')   # a cone, a panel, a bunch: the builder
@@ -248,21 +252,22 @@ class Boxes(list):
     obb = None
 
 
-def choose(variants, S, placed, skip=(), attached=None, shift=True):
+def choose(variants, S, placed, skip=(), attached=None, shift=True, soft=None):
     """variants: [(cost, tag, place, boxes)] by cost. S: gates.solids; placed: {item: boxes}; skip: solids the item
     may enter (an 'inside' child its parent); attached: the one placed item the candidate may TOUCH within CONTACT
-    (R5's declared attachment: a cloth against what it hangs on; R6: a set of typed targets); obb: {index: (loc, size,
+    (R5's declared attachment: a cloth against what it hangs on; R6: a set of typed targets); soft: {placed item:
+    depth} it may enter up to that depth (cloths on one wall, hits); obb: {index: (loc, size,
     rot)} of the leaning primitives. -> (cost, tag, place, boxes) of the cheapest that enters nothing by more than its
     bar, else the cheapest PUSHED clear within PUSH_MAX (26 Dec: place['push'] = the translation the builders apply;
     shift=False for the pixel-geometry parts whose pose cannot be translated), else (None, None, None,
     {solid: least penetration any variant reached})."""
     best, least, pushed = None, {}, None
     for cost, tag, pl, boxes in sorted(variants, key=lambda v: v[0]):
-        h = hits(boxes, S, placed, skip, attached)
+        h = hits(boxes, S, placed, skip, attached, soft)
         if not h:
             return cost, tag, pl, boxes
         if pushed is None and shift:
-            delta, clear = push_clear(boxes, S, placed, skip, attached)
+            delta, clear = push_clear(boxes, S, placed, skip, attached, soft=soft)
             if delta is not None:
                 pl2 = dict(pl)
                 pl2['push'] = [round(v, 4) for v in delta]
@@ -273,11 +278,14 @@ def choose(variants, S, placed, skip=(), attached=None, shift=True):
     return pushed if pushed else (None, None, None, least)
 
 
-def hits(boxes, S, placed, skip=(), attached=None):
+def hits(boxes, S, placed, skip=(), attached=None, soft=None):
     """what a candidate enters by more than its bar: {name: metres}. Walls are the gate's half-spaces (metres beyond the
     plane, so a box wholly behind one collides too, F5); prisms and items read the min-axis overlap (an ORIENTED box, R6,
-    as the oriented box it is); the attached items' bar is CONTACT (R5: a set of names or one)."""
+    as the oriented box it is); the attached items' bar is CONTACT (R5: a set of names or one); `soft` names placed
+    items this candidate may enter up to a given depth (two cloths hanging against the same wall interpenetrate by
+    a cloth's own depth: that is how layered fabric hangs, not a defect)."""
     out, obb = {}, getattr(boxes, 'obb', None)
+    soft = soft or {}
     att = set(attached) if isinstance(attached, (list, tuple, set)) else {attached} - {None}
     for name, s in S.items():
         if name in skip:
@@ -294,12 +302,12 @@ def hits(boxes, S, placed, skip=(), attached=None):
         if name in skip or not other:
             continue
         d = gates.pen(boxes, other, obb)[0]
-        if d > (CONTACT if name in att else SKIN):
+        if d > max(CONTACT if name in att else SKIN, soft.get(name, 0.0)):
             out[name] = d
     return out
 
 
-def push_clear(boxes, S, placed, skip=(), attached=None, max_push=PUSH_MAX):
+def push_clear(boxes, S, placed, skip=(), attached=None, max_push=PUSH_MAX, soft=None):
     """the cheap collision prevention (26 Dec): translate a candidate along its contact normals until it enters
     nothing by more than its bar (walls push along their axis, item pairs along the min-overlap axis away from the
     other solid; a re-seat on the floor is a push like any other). -> (delta, boxes) of the nearest collision-free
@@ -310,7 +318,7 @@ def push_clear(boxes, S, placed, skip=(), attached=None, max_push=PUSH_MAX):
     cur = [list(b) for b in boxes]
     total = [0.0, 0.0, 0.0]
     for _ in range(8):
-        h = hits(cur, S, placed, skip, attached)
+        h = hits(cur, S, placed, skip, attached, soft)
         if not h:
             return (total, cur) if any(total) else (None, None)
         name = max(h, key=lambda k: h[k])
@@ -521,8 +529,9 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
             except Exception:
                 return None
 
-        def add(cost, tag, pl, z=None):
-            """one candidate: the builder's boxes for `pl`, seated so the lowest box bottom is `z` when given"""
+        def add(cost, tag, pl, z=None, cap_top=False):
+            """one candidate: the builder's boxes for `pl`, seated so the lowest box bottom is `z` when given;
+            cap_top keeps its highest box top under the ceiling (z1 re-fit) so pushing back never pierces ceiling"""
             bs = run(pl)
             if not bs:
                 return
@@ -531,20 +540,55 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                 bs = run(pl)
                 if not bs:
                     return
+            if cap_top and top is not None:
+                for _ in range(3):
+                    zt = gates.union(bs)[5]
+                    if zt <= top - SKIN + 1e-6:
+                        break
+                    z1_est = pl.get('z1', zt)
+                    pl = dict(pl, z1=z1_est - (zt - (top - SKIN)))
+                    bs = run(pl)
+                    if not bs:
+                        return
             V.append((cost, tag, pl, bs))
 
-        def hang(plane):                                            # its top pierces the ceiling: it hangs from it
+        def hang(plane):                      # its top meets the ceiling: it hangs from it (piercing it, or on a short cord)
             """plane 'x': a side wall, the plane x where the TOP row meets the ceiling (z = cam.z - (v - vy) x / (u - vx));
-            'd': a back-wall item, the depth where it does (z = cam.z - (v - vy) d / f)"""
-            us, v = min(it['points'] if kind == 'rod' else [it['top_left'], it['top_right']], key=lambda p: p[1])
-            if top is None or u[5] <= top or v >= cam.vy:
+            'd': a back-wall item, the depth where it does (z = cam.z - (v - vy) d / f). A rod's tube radius comes
+            off the target so its SURFACE, not its axis, sits at the ceiling's underside. An item whose top stops
+            within CORD_MAX under the ceiling where it was pointed (a bulb on a cord) rises onto the ceiling at that
+            depth (26 Dec: every wall flush variant was refused, then it floated a metre off the wall)."""
+            if kind == 'rod':
+                us, v = min(it['points'], key=lambda p: p[1])
+                r_of = lambda d_: cam.size(it['thick'], d_) / 2
+            elif 'top_left' in it:
+                us, v = min([it['top_left'], it['top_right']], key=lambda p: p[1])
+                r_of = lambda d_: 0.0
+            elif 'box' in it:
+                us, v = (it['box'][0] + it['box'][2]) / 2, it['box'][1]
+                r_of = lambda d_: 0.0
+            else:
+                return
+            if top is None or v >= cam.vy:
+                return
+            if u[5] <= top:                                          # under the ceiling: on a cord, where it was pointed
+                rise = top - SKIN - r_of(dd) - u[5]
+                if plane == 'd' and 0.0 < rise <= CORD_MAX:
+                    add(HANG_COST, 'hang', dict(d=dd, z=u[2], t=1.0))
                 return
             if plane == 'x':
                 xh = (cam.z - top + SKIN) * (us - cam.vx) / (v - cam.vy)
                 if xh * wx > 0:
                     add(HANG_COST, 'hang', dict(d=dd, z=u[2], t=1.0, x=xh))
             else:
-                add(HANG_COST, 'hang', dict(d=(cam.z - top + SKIN) * cam.f / (v - cam.vy), z=u[2], t=1.0))
+                d = (cam.z - top + SKIN) * cam.f / (v - cam.vy)
+                for _ in range(2):                                  # the tube's radius grows with the depth
+                    d = (cam.z - top + SKIN + r_of(d)) * cam.f / (v - cam.vy)
+                pl = dict(d=d, z=u[2], t=1.0)
+                bs = run(pl)
+                if bs and 'box' in it:                              # a built box: seat its TOP on the ceiling's underside
+                    pl = dict(pl, z=pl['z'] - (gates.union(bs)[5] - (top - SKIN)))
+                add(HANG_COST, 'hang', pl)
 
         if on in by and on != sid:                                  # a child
             parent = by[on]
@@ -552,7 +596,10 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
             rel[n] = (on, r)
             P = gates.union(placed[on])
             if r == 'inside':
-                add(0.0, r, dict(d=dd + (P[1] + P[4]) / 2 - (u[1] + u[4]) / 2, z=u[2], t=1.0))
+                # re-seat the child's real built bottom to min(parent support top, pointed bottom): bristles builder
+                # lifts its straw base by z+0.02, which left brooms floating above their support without re-seat
+                z_seat = min(float(P[5]), float(u[2]))
+                add(0.0, r, dict(d=dd + (P[1] + P[4]) / 2 - (u[1] + u[4]) / 2, z=z_seat, t=1.0), z=z_seat)
                 skip = {on}
             elif r == 'atop':
                 v1 = it['box'][3]
@@ -588,8 +635,16 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                 rad = cam.size(it['thick'], cam.side_depth(it['points'][0][0], wx)) / 2
                 add(0.0, 'wall', dict(d=dd, z=u[2], t=1.0, x=wx + sg * (rad + SKIN)))
             else:                                                   # cloths on the wall: 1..3 cm inside its plane (R5)
-                for off in WALL_OFF:
-                    add(off, f'line off={off}', dict(d=dd, z=u[2], t=1.0, x=wx + sg * off))
+                for off in WALL_OFF + WALL_OFF2:                    # ...or on a second line 5..9 cm out (two cloths
+                    cost = off if off in WALL_OFF else off + 0.1     # on one wall cannot both hang flush)
+                    add(cost, f'line off={off}', dict(d=dd, z=u[2], t=1.0, x=wx + sg * off))
+                    bs0 = run(dict(d=dd, z=u[2], t=1.0, x=wx + sg * off))
+                    if bs0:                                        # its span on the wall's plane may run past the back wall
+                        need = gates.union(bs0)[4] - (R['back'] - SKIN)   # (a far corner near the vanishing column):
+                        for f in PULL:                             # pulled along the wall until its back face is inside
+                            if need * f > SKIN:
+                                add(cost + 0.2 * need * f, f'pull {need * f:.2f}',
+                                    dict(d=dd, z=u[2], t=1.0, x=wx + sg * off, push=(0.0, -need * f, 0.0)))
             hang('x')
         elif on == 'back_wall' or kind == 'cloth':
             back = R['back'] - SKIN
@@ -602,18 +657,21 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                     continue
                 span = gates.union(bs)[4] - gates.union(bs)[1]
                 for k in range(ALCOVE_STEPS + 1):
-                    d = dd + ALCOVE_STEP * k
-                    if d + span > R['back'] + depth - SKIN:
+                    d = max(dd, R['back'] - SKIN) + ALCOVE_STEP * k     # from the wall plane INTO the recess, never
+                    if d + span > R['back'] + depth - SKIN:           # in front of the wall (a cloth left 28 cm off it)
                         break
-                    add(.5 * (1 - s) + .02 * k, 'alcove', dict(d=d, z=u[2], t=s))
+                    add(.5 * (1 - s) + .02 * k, 'alcove', dict(d=d, z=u[2], t=s), cap_top=True)
             for s in sc:
                 bs = run(dict(d=dd, z=u[2], t=s))
                 if not bs:
                     continue
                 dy = back - gates.union(bs)[4]               # R5: pushed BACK to the wall - SKIN (the design's text; the
                 for k in range(BACK_STEPS):                   # port only pulled forward, so a cloth hung 0.3 m before the
-                    add(.5 * (1 - s) + .1 * k, 'back', dict(d=dd + dy - BACK_STEP * k, z=u[2], t=s))   # wall: in the table)
-            if on == 'back_wall' and kind in ('rod', 'cloth'):
+                    add(.5 * (1 - s) + .1 * k, 'back', dict(d=dd + dy - BACK_STEP * k, z=u[2], t=s), cap_top=True)
+                if on == 'back_wall' and kind in ('cloth', 'rod'):   # flush on the wall it may slide ALONG it to clear
+                    for dx in SLIDE_X:                                # what stands there (a basin, a shelf): a push in x
+                        add(.1 + abs(dx), 'back', dict(d=dd + dy, z=u[2], t=s, push=(dx, 0.0, 0.0)))
+            if on == 'back_wall':                             # anything whose top meets the ceiling may hang from it
                 hang('d')
         else:                                                       # the floor or the stairs
             v1 = it['box'][3] if 'box' in it else max(p[1] for p in it['points'])
@@ -662,15 +720,31 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                                        conf=1.0, evidence=ev)
         if 'box' in it and kind != 'shoes' and decl(it):           # the pointed box must still be recognised
             keep = min(IOU_MIN, iou(decl(it), project(cam, base)) - IOU_SLACK)
-            V = [v for v in V if iou(decl(it), project(cam, v[3])) >= keep]
+
+            def _keeps_decl(bs):
+                proj = project(cam, bs)
+                if iou(decl(it), proj) >= keep:
+                    return True
+                # thin items (a tray seen nearly edge-on): a few px of seating shift (within TAU_PX) collapses IoU on
+                # a 13 px tall box; accept when lateral overlap and bottom-row error stay within pointing tolerance
+                d0, d1 = decl(it), proj
+                if (d0[3] - d0[1]) < 3 * TAU_PX or (d1[3] - d1[1]) < 3 * TAU_PX:
+                    xw = max(d0[2] - d0[0], d1[2] - d1[0], 1.0)
+                    iw = max(0.0, min(d0[2], d1[2]) - max(d0[0], d1[0]))
+                    return iw / xw >= 0.75 and abs(d1[3] - d0[3]) <= TAU_PX
+                return False
+
+            V = [v for v in V if _keeps_decl(v[3])]
         if on in findings and on not in place:                      # never judge a child of an UNPLACED parent
             placed[n] = base
             p = findings[on]
             findings[n] = dict(code='BLOCKED_BY', value=p['value'], bar=p['bar'], conf=p.get('conf', 1.0),
                                evidence=dict(against=on, source='prim', parent_code=p['code']))
             continue
+        soft = ({m: gates.CLOTH_DEPTH for m, o in by.items()          # cloths hanging against the same wall layer
+                 if m != n and o['kind'] == 'cloth' and o.get('on', 'floor') == on} if kind == 'cloth' else None)
         cost, tag, pl, boxes = choose(V, S, placed, skip, attached=it.get('attached'),
-                                      shift=kind not in ('cloth', 'shoes')) if V else (None, None, None, {})
+                                      shift=kind not in ('cloth', 'shoes'), soft=soft) if V else (None, None, None, {})
         if tag is None:
             placed[n] = base
             worst = max(boxes.items(), key=lambda kv: kv[1]) if boxes else None

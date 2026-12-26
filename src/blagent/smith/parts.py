@@ -199,11 +199,14 @@ def cloth(o, cam, it, ctx, m, c1, c2):
         d0 = d1 = pl['d']
     else:
         d0 = d1 = (ctx['room']['back'] - 0.3 if on == 'back_wall' else ctx['depth'][on]) + it.get('nudge', 0)
-    ctx['depth'][it['id']] = (d0 + d1) / 2
+    ctx['depth'][it['id']] = (d0 + d1) / 2 + ((pl or {}).get('push') or (0.0, 0.0, 0.0))[1]
     a, b = cam.world(*tl, d0), cam.world(*tr, d1)
     length = a[2] - cam.world(tl[0], it['bottom'], (d0 + d1) / 2)[2]
     if length <= 0:
         raise ValueError('bottom must be below top_left (larger row number)')
+    push = (pl or {}).get('push')               # place.solve's move (26 Dec): a pull along the wall, a slide on it
+    if push:
+        a, b = tuple(q + push[i] for i, q in enumerate(a)), tuple(q + push[i] for i, q in enumerate(b))
     o.add('cloth', m, c1, c2, Top_Left=a, Top_Right=b, Length=length,
           Folds=float(it.get('folds', 2.5)), Depth=0.035, Res_X=28, Res_Y=36, Ragged=0.02)
 
