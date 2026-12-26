@@ -85,7 +85,8 @@ def frame(cam, it, ctx, depth_ratio=0.0, depth_k=None):
     x0, _, z1 = cam.world(u0, v0, d)
     x1, _, z0 = cam.world(u1, v1, d)
     w = x1 - x0
-    if pl and depth_k is not None and depth_ratio < 1 and 'x' not in pl and 'far' not in pl:
+    if pl and depth_k is not None and depth_ratio < 1 and 'x' not in pl and 'far' not in pl \
+            and it.get('on', 'floor') not in ('left_wall', 'right_wall', 'back_wall', 'front_wall', 'ceiling'):
         # the silhouette fit (26 Dec): the pointed box mixes this item's near and far corners, so solve the lateral
         # size and the depth jointly with the builder's own depth convention; the as-pointed path (no place) is
         # byte-identical (F8) and the round parts fit through their own k correction below. When the correction is
