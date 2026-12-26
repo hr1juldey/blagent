@@ -107,3 +107,8 @@ looked at by me and shown to the owner. No detector change without a hypothesis 
      grey box of the house (out/night/blockout_G, 109 s): the roof prism over the walls, the gable wall placed, the
      deck, two posts; one refusal remains, the far porch post, whose pointed foot row puts it behind the gable wall's
      block: a pointing conflict of the driver's, for the two-view method. The morning page updated and reopened.
+02:40 The engine through the harness's own model class (scripts/engine_blockout.py): on the driver's eight loose boxes
+     it names the family right 1 of 8, overconfident (0.95 on a deck read as "stairs"); on 22 tight code-found crops
+     it was right in about 18. Finding: the crop's tightness decides the engine's reliability. The spec with the
+     engine's kinds (blockout_H_spec.json) is NOT built. Next: the engine's cards pointed by code, tightly (the
+     differencing of the solid-mode stages), which needs those stages' cameras; or the two-view check of blockout G.

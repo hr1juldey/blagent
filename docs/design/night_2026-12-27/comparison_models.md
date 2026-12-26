@@ -29,3 +29,25 @@ twelve minutes: boxes of 300 to 500 px at 5:45, 6:55, 7:35); once the viewport i
 progressive renderer re-noises the whole frame and the difference finds the frame, not the part (33 of 48 stages
 also have the camera moved). For the rendered-mode stages the boxes come from the driver or from the stage's own
 camera.
+
+## The engine's kinds on the driver's loose boxes (02:40, through the harness's own model class, models.OpenAI)
+
+Each of the eight pointed boxes of the hero-frame blockout cropped with a 30 px margin and offered the harness's real
+family names (block, roof, slab, panel, drum, stairs, rod, tube, sheet, table) with their meanings.
+
+| item | the driver | the engine | its name | confidence |
+|------|-----------|------------|----------|------------|
+| deck | block | stairs | wooden staircase | 0.95 |
+| front_wall | block | panel | wooden door | 0.95 |
+| left_wall | block | panel | door panel | 0.65 |
+| gable_wall | block | roof | gabled roof | 0.95 |
+| porch_wall | block | stairs | stone staircase | 0.95 |
+| post_near | block | stairs | stone staircase | 0.95 |
+| post_far | block | panel | wooden door panel | 0.65 |
+| roof | roof | roof | shingled roof | 0.95 |
+
+Agreement on the family: 1 of 8, at 1.0 to 1.6 s a card, and overconfident while wrong. On the 22 tight code-found
+crops (the before-and-after difference of the solid-mode stages) the same engine named the kinds right in about 18.
+The reading: the crop's tightness decides the engine's reliability, not its knowledge. A loose box holds several
+things (the deck with the porch steps, the wall with its windows) and the engine picks the most salient one with
+confidence 0.95. So the engine's cards must be pointed by code, tightly; the driver's boxes are for the driver.
