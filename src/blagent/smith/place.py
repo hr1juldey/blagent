@@ -685,7 +685,11 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                                     dict(d=dd, z=u[2], t=1.0, x=wx + sg * off, push=(0.0, -need * f, 0.0)))
             hang('x')
         elif on == 'back_wall' or kind == 'cloth':
-            back = R['back'] - SKIN
+            # a rod or cloth may DECLARE how far off its wall it hangs (nudge, metres, ADDED to depth as the builders
+            # do: negative is in front of the wall, a clothesline). The builder takes the solver's plane and drops the
+            # nudge, so it is honoured here (26 Dec 2026: the owner's layers: alcove, lintel, the two sari pieces flush
+            # on the wall, then the rope with the clothes).
+            back = R['back'] - SKIN + ((it.get('nudge') or 0.0) if kind in ('cloth', 'rod') else 0.0)
             depth = None
             if on == 'back_wall' and opens and decl(it):     # R4: inside a shallow opening it may stand on into the recess
                 depth = next((dp for b, dp in opens if features.inside(decl(it), b) >= INSIDE_SHARE), None)

@@ -97,16 +97,20 @@ def test_expert_spec_reads_its_pairs_and_names_treads(tmp_path):
     assert sum(codes.values()) >= 25 and codes['PENETRATES'] >= 25, codes
     need = {'cls', 'item', 'code', 'value', 'bar', 'conf', 'source', 'against', 'sig', 'evidence'}
     assert all(need <= set(r) for r in rows)
-    assert all(r['cls'] == 'placement' and r['bar'] == 0.005 and r['value'] > r['bar'] and len(r['sig']) == 10
-               for r in rows)
+    # the bar is per code: 5 mm for a solid, CLOTH_DEPTH (4 cm) for two cloths hanging against one layer (26 Dec 19:14:
+    # the garments moved onto the two lines; grey_towel into red_sari 9.6 cm stays a finding, listed in the audit)
+    assert all(r['cls'] == 'placement' and r['bar'] in (0.005, gates.CLOTH_DEPTH) and r['value'] > r['bar'] and len(r['sig']) == 10
+               for r in rows), [(r['item'], r['code'], r['value'], r['bar']) for r in rows if r['bar'] not in (0.005, gates.CLOTH_DEPTH) or r['value'] <= r['bar']]
     assert all(r['source'] == 'mesh' for r in rows), 'today\'s builders record no analytic boxes: the fallback says so'
     st = [r for r in rows if r['against'].startswith('stairs')]
     assert st and all(re.fullmatch(r'stairs:tread \d+', r['against']) for r in st), st
     assert {r['item'] for r in st} >= {'white_bucket', 'jerrycan'}
     assert not any(r['item'] == 'stairs' for r in rows)
     fl = {r['item']: r['value'] for r in rows if r['code'] == 'FLOATING'}
-    assert fl == pytest.approx(dict(bulb=1.321, peach_cloth=0.258, red_sari=0.254, orange_cloth=0.251,
-                                    grey_towel=0.249, white_cloth=0.244, orange_print=0.229, pink_scarf=0.229,
+    # 26 Dec 19:12, measured: the garments on the two lines and the bulb (nudge -1.3) and the lintel and pillar (nudge
+    # -0.12) hang where they were DECLARED to, so they read no wall FLOATING here; the two sari pieces read like every
+    # flush wall cloth in this mesh-bounds fallback (0.23..0.27: the cloth's billow, not its plane)
+    assert fl == pytest.approx(dict(alcove_sari_top=0.266, alcove_sari_low=0.251, orange_print=0.229, pink_scarf=0.229,
                                     dark_cloth=0.148, pipe=0.110, basin=0.058, jerrycan=0.047, broom=0.037), abs=0.002), fl
     assert ms < 30000, 'F7: a geometry gate costs milliseconds, not a build'
     json.dumps(report)

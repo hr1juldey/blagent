@@ -10,6 +10,15 @@ ROOM = {"back_floor_row": 625, "left_wall": [155,625], "right_wall": [640,838], 
         "back_floor_row_state": "measured", "corner": [155, "human"], "f_state": "assumed"}
 I = lambda id, kind, **f: dict(id=id, kind=kind, **f)
 ITEMS = [
+ # owner 26 Dec 2026 19:00, the layers far to near: "the alcove, the lintel, two pieces of cloth covering the alcove
+ # top part and bottom part, then a catenary rope hanging the sari and the other women's clothes, then the blue
+ # drum, the table and the rest". The line itself is hidden behind the garment tops; the photo shows two heights:
+ # tops at row 163 (sari, towel, peach cloth) and tops at row 340 in front of the lintel (orange, white). Each line is
+ # declared 10 cm in front of the wall (nudge -0.10: nudge adds to depth, as the builders do); a cloth with
+ # on=<the line> hangs 3 cm in front of it.
+ # The two lines are declared FIRST: an item's anchor must be known when its tile is answered (the tiles interleave).
+ I('clothesline_high','rod',points=[[228,164],[398,160]],thick=3,on='back_wall',nudge=-0.10),
+ I('clothesline_low','rod',points=[[285,341],[352,338]],thick=3,on='back_wall',nudge=-0.10),
  I('stairs','stairs',first_step_box=[482,756,612,806],steps=11,rise=0.178),   # the nosings cross the horizon between 7 and 8: 0.178 m (measured, R5)
  I('blue_drum','barrel',box=[314,482,425,677],label='ASTRA'),
  I('basin','bucket',box=[327,434,411,482],on='blue_drum'),
@@ -29,11 +38,11 @@ ITEMS = [
  I('pink_scarf','cloth',top_left=[113,276],top_right=[149,292],bottom=520,on='left_wall'),
  I('orange_print','cloth',top_left=[148,291],top_right=[170,303],bottom=590,on='left_wall'),
  I('dark_cloth','cloth',top_left=[170,305],top_right=[210,322],bottom=497,on='left_wall'),
- I('red_sari','cloth',top_left=[232,163],top_right=[316,168],bottom=322,on='back_wall'),
- I('grey_towel','cloth',top_left=[300,172],top_right=[356,167],bottom=284,on='back_wall'),
- I('peach_cloth','cloth',top_left=[353,163],top_right=[385,161],bottom=287,on='back_wall'),
- I('orange_cloth','cloth',top_left=[287,343],top_right=[308,340],bottom=420,on='back_wall'),
- I('white_cloth','cloth',top_left=[306,338],top_right=[327,338],bottom=436,on='back_wall'),
+ I('red_sari','cloth',top_left=[232,163],top_right=[316,168],bottom=322,on='clothesline_high'),
+ I('grey_towel','cloth',top_left=[300,172],top_right=[356,167],bottom=284,on='clothesline_high'),
+ I('peach_cloth','cloth',top_left=[353,163],top_right=[385,161],bottom=287,on='clothesline_high'),
+ I('orange_cloth','cloth',top_left=[287,343],top_right=[308,340],bottom=420,on='clothesline_low'),
+ I('white_cloth','cloth',top_left=[306,338],top_right=[327,338],bottom=436,on='clothesline_low'),
  # owner 26 Dec 2026 18:52, on the audit's "wallpaper": "the room does not have a wallpaper at all: that is a cloth to
  # cover the alcove, 2 pieces of a torn saree". The brown print with red motifs across the back wall is one piece
  # hanging from up high down to the teal lintel; the same print inside the opening below the lintel is the other.
@@ -50,6 +59,23 @@ ITEMS = [
 MATS = {'ledge':'plaster','pillar':'plaster','broom':'wood','red_sari':'fabric_print','orange_print':'fabric_print',
         'alcove_sari_top':'fabric_print','alcove_sari_low':'fabric_print'}
 ITEMS_BY = {i['id']: i for i in ITEMS}
+
+
+def _tiles(k=6):
+    """the inventory tiles. An item's tile is never before its anchor's: round robin by list position, moved up to
+    the anchor's tile when needed (26 Dec 2026: two clotheslines at the head of the list shifted every tile and
+    'table' stopped being a known anchor). Within a tile the list order holds: the anchor comes first."""
+    out, tile = [[] for _ in range(k)], {}
+    for i, it in enumerate(ITEMS):
+        t, on = i % k, it.get('on')
+        if on in ITEMS_BY and tile.get(on, 0) > t:
+            t = tile[on]
+        tile[it['id']] = t
+        out[t].append(it)
+    return out
+
+
+TILES = _tiles()
 # R5: the expert's ledge and pillar are MASONRY of the alcove's frame (a slab cast into the jambs, a post in the right
 # jamb), declared as room features with the expert's boxes, cast in flush (features.PROUD). The blind exam's ROOM reply
 # carries them; ITEMS still lists both (the inventory names what
@@ -83,7 +109,7 @@ def card_answer(step, text):
     if step == 'inventory':
         part = int(re.search(r'Part (\d+) of', text).group(1)) - 1
         return {'objects': [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                                 i.get('top_left') or i['points'][0])[:2]) for i in ITEMS[part::6]]}
+                                 i.get('top_left') or i['points'][0])[:2]) for i in TILES[part]]}
     if step.startswith('locate:'):
         it = next((i for i in ITEMS if i['id'] == step[7:]), None)
         if it is None:                     # R4b: a bare next() raised StopIteration, whose str is '' (a silent rejection)
@@ -118,9 +144,9 @@ if __name__ == '__main__':
     p = steps.Project.new(sys.argv[1], sys.argv[2])
     steps.answer(p, 'calibrate', CAL); steps.answer(p, 'room', dict(ROOM))
     p.spec['room']['back_wall_material'] = 'plaster'          # owner 26 Dec 2026: the wall is painted plaster, no wallpaper
-    for t in range(6):
+    for part in range(len(TILES)):
         objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                 i.get('top_left') or i['points'][0])[:2]) for i in ITEMS[t::6]]
+                 i.get('top_left') or i['points'][0])[:2]) for i in TILES[part]]
         steps.answer(p, 'inventory', {'objects': objs})
     for i in ITEMS:
         a = {k: v for k, v in i.items() if k not in ('id', 'kind')}

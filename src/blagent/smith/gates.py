@@ -363,7 +363,8 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
             w = it['on']                                    # R6: a wall item stands OFF its wall: it floats before it
             off = (u[0] - R[w] if w == 'left_wall' else R[w] - u[3] if w == 'right_wall'
                    else max(R['back'] - u[4], 0.0) if u[4] <= R['back'] + SKIN else 0.0)   # in a recess: on the wall
-            if off > WALL_OFF_MAX:
+            off = max(0.0, off + (it.get('nudge') or 0.0))    # a rod or cloth DECLARES how far off its wall it hangs
+            if off > WALL_OFF_MAX:                           # (nudge adds to depth as the builders do: 26 Dec 2026)
                 add(i, 'FLOATING', off, w, 'wall', 1.0, bar=SKIN, box=r4(u),
                     note='it stands off its wall by more than a hanger or a bracket would hold it')
     order = [it['id'] for it in items if it['id'] in bx and it['id'] != sid]

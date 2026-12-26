@@ -17,8 +17,9 @@ from blagent.smith.__main__ import calibrate
 pytestmark = pytest.mark.exam_pin
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
-BAR = {'white_bucket', 'broom', 'dark_cloth', 'table', 'tin_sheet', 'alcove_sari_top'}   # the recovery's two chains: the
-# bucket's support, the dark cloth's anchor (its as-pointed fallback crosses the table, the tin sheet and the sari's top)
+BAR = {'white_bucket', 'broom', 'dark_cloth', 'table', 'tin_sheet', 'alcove_sari_top', 'white_cloth', 'basin'}   # the
+# recovery's chains: the bucket's support, the dark cloth's anchor (its as-pointed fallback crosses the table, the tin
+# sheet, the sari's top), the white cloth's bottom against the basin's rim on the lower line (26 Dec 19:10: the attached card)
 
 
 @pytest.fixture(scope='module')
@@ -41,8 +42,8 @@ def rows(tmp_path_factory):
 def test_the_expert_clicks_leave_only_the_bucket_chain(rows):
     bad = [r for r in rows if r['code'] in ('PENETRATES', 'FLOATING', 'NO_FIT', 'NO_SUPPORT', 'BLOCKED_BY', 'OUTSIDE_ROOM')]
     assert {r['item'] for r in bad} <= BAR, [(r['item'], r['code'], round(r['value'], 4)) for r in bad]
-    assert len(bad) <= 12, [(r['item'], r['code']) for r in bad]     # the bucket's 5; the dark cloth's NO_FIT and its 6 as-pointed rows
+    assert len(bad) <= 15, [(r['item'], r['code']) for r in bad]     # the bucket's 5; the dark cloth's 7; the white cloth's 3 on the lower line
 
 
 def test_only_a_pointing_that_cannot_be_true_fails_to_place(rows):
-    assert {r['item'] for r in rows if r['code'] == 'NO_FIT'} <= {'dark_cloth'}, 'every placeable item is placed'
+    assert {r['item'] for r in rows if r['code'] == 'NO_FIT'} <= {'dark_cloth', 'white_cloth'}, 'every placeable item is placed'

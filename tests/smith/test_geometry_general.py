@@ -240,6 +240,38 @@ def test_a_thin_drawn_box_is_judged_by_its_row_like_the_solver():
     assert place.iou(fat, moved) < 0.55 and not place.recognisable(fat, moved), 'a big item keeps the IoU bar'
 
 
+def test_a_declared_clothesline_hangs_in_front_of_the_wall_and_its_clothes_in_front_of_it():
+    """the owner's layers (26 Dec 2026: alcove, lintel, the two sari pieces flush on the wall, THEN the rope with the
+    clothes): a rod on the back wall declares how far in front of the wall it hangs (nudge, metres); a cloth with
+    on=<the rod> hangs in front of it. Before: the nudge was dropped and every cloth sat on the wall plane"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    line = dict(id='line', kind='rod', points=[[200, 298], [330, 300]], thick=3, on='back_wall', nudge=-0.15)
+    shirt = dict(id='shirt', kind='cloth', top_left=[230, 302], top_right=[262, 302], bottom=420, on='line')
+    sari = dict(id='sari_piece', kind='cloth', top_left=[200, 160], top_right=[330, 160], bottom=290, on='back_wall')
+    P = place.plan(c, R2, dict(camera=CAM, items=[line, shirt, sari]), feats=[])
+    assert all(k in P['place'] for k in ('line', 'shirt', 'sari_piece')), P['findings']
+    ul, us, up = (gates.union(P['placed'][k]) for k in ('line', 'shirt', 'sari_piece'))
+    assert ul[4] <= 4.88 - 0.15, ul                     # the line's far side, 15 cm in front of the wall
+    assert us[4] < ul[1], 'the shirt hangs in front of its line'       # smaller y is nearer the camera
+    assert us[4] < up[1], 'the shirt is entirely in front of the sari piece flush on the wall'
+
+
+def test_a_line_declared_in_front_of_its_wall_is_measured_from_there():
+    """the gate measures a wall item's distance from where it was DECLARED to hang (nudge): a clothesline with
+    nudge 0.10 hangs 10 cm off the wall by its own word and does not float (26 Dec 2026: FLOATING 0.105 the moment
+    the solver honoured the nudge); the same rod a further 15 cm forward still floats"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    line = dict(id='line', kind='rod', points=[[200, 298], [330, 300]], thick=3, on='back_wall', nudge=-0.10)
+    P = place.plan(c, R2, dict(camera=CAM, items=[line]), feats=[])
+    assert 'line' in P['place'], P['findings']
+    assert _gate_rows(c, R2, [line], P) == [], _gate_rows(c, R2, [line], P)
+    P['placed']['line'] = [[b[0], b[1] - 0.15, b[2], b[3], b[4] - 0.15, b[5]] for b in P['placed']['line']]
+    rows = [r for r in _gate_rows(c, R2, [line], P) if r['code'] == 'FLOATING' and r.get('against') == 'back_wall']
+    assert rows and 0.14 < rows[0]['value'] < 0.16, rows
+
+
 def test_two_cloths_layered_on_one_wall_both_hang_there():
     """three cloths on one line along a wall overlap in depth by a cloth's own 3.5 cm: layered fabric, not a
     penetration (26 Dec: orange_print NO_FIT by 5 mm against pink_scarf, squeezed between it and dark_cloth)"""
