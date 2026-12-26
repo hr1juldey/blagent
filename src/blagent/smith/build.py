@@ -12,6 +12,10 @@ FRONT = -0.5              # inner face of the front wall, behind the camera
 WALLS = ('plaster', 'concrete', 'wallpaper', 'wood')   # recipes a wall can be made of
 RECESS_GAP = 0.10         # the stair recess: the recessed wall stands this far behind the flight's end (the evaluated
                           # photo mesh runs 3.7 cm past its analytic reach, parts.stairs_layout, so the gap covers it)
+WALL_CAP = 0.04           # every wall runs this far up into the ceiling sheet's ridges (its amplitude is 0.027): a
+                          # closed joint (owner 26 Dec 2026, fault 11: thin gaps where the sheets meet the walls)
+ROOF_OVER = 0.45          # the ceiling sheet overhangs every wall's INNER face by this much (a wall is 0.16 thick): no
+                          # sliver along a wobbled wall face (owner 26 Dec 2026, fault 11)
 SNAP_UNTRUSTED_CONF = 0.9 # the photo snap (R3b) corrects a MODEL's pointing only: an item with conf below this
 SNAP_MIN_SCORE = 0.25     # ...whose snapped sides found edges at least this strong (photocheck score: edge + Lab)
 
@@ -186,28 +190,30 @@ def build_room(cam, spec, R, col, feats=None):
         stair_x = recess['split']                    # the back wall ends where the flight crosses it, not at the first step
     side_y, side_len = (far + FRONT - 0.12) / 2, far - FRONT + 0.12      # side walls run front wall -> back wall
     if C['left_wall']['pieces'] == [[FRONT, 0.0, back, top]] or not C['left_wall']['pieces']:
-        walls = [('left_wall', (xl - 0.08, side_y, top / 2), (0.16, side_len, top)),
-                 ('right_wall', (xr + 0.08, side_y, top / 2), (0.16, side_len, top))]
+        walls = [('left_wall', (xl - 0.08, side_y, (top + WALL_CAP) / 2), (0.16, side_len, top + WALL_CAP)),
+                 ('right_wall', (xr + 0.08, side_y, (top + WALL_CAP) / 2), (0.16, side_len, top + WALL_CAP))]
     else:                                           # a side wall with its openings cut out (R4): one box per piece
         walls = []
         for name, sg in (('left_wall', -1), ('right_wall', 1)):
             o = Obj(name)
             for a0, z0, a1, z1 in C[name]['pieces'] + ([[back, 0.0, far, top]] if recess else []):
+                z1 = z1 + WALL_CAP if z1 >= top - 1e-6 else z1           # a piece that meets the ceiling runs into its ridges
                 o.box((R[name] + sg * 0.08, (a0 + a1) / 2, (z0 + z1) / 2), (0.16, a1 - a0 + 0.02, z1 - z0),
                       wall_material(room, name), *c(name), res=30, wob=0.008)
             o.build()
     if recess:                                       # the back wall in two pieces at two depths (one surface)
-        walls.append(('recess_wall', ((xl + xr) / 2, far + 0.06, top / 2), (xr - xl + 0.32, 0.12, top)))
+        walls.append(('recess_wall', ((xl + xr) / 2, far + 0.06, (top + WALL_CAP) / 2), (xr - xl + 0.32, 0.12, top + WALL_CAP)))
     if front:
-        walls.append(('front_wall', ((xl + xr) / 2, FRONT - 0.06, top / 2), (xr - xl + 0.32, 0.12, top)))
+        walls.append(('front_wall', ((xl + xr) / 2, FRONT - 0.06, (top + WALL_CAP) / 2), (xr - xl + 0.32, 0.12, top + WALL_CAP)))
     if not recess and stair_x < xr:                  # close the stairwell behind the gap
-        walls.append(('stair_end_wall', ((stair_x + xr) / 2, back + 1.15, top / 2), (xr - stair_x, 0.1, top)))
+        walls.append(('stair_end_wall', ((stair_x + xr) / 2, back + 1.15, (top + WALL_CAP) / 2), (xr - stair_x, 0.1, top + WALL_CAP)))
     for name, loc, sz in walls:
         o = Obj(name)
         o.box(loc, sz, wall_material(room, 'back_wall' if name == 'recess_wall' else name), *c(name), res=30, wob=0.008)
         o.build()
     o = Obj('back_wall')                             # the back wall left of the flight: one box per piece around
     for a0, z0, a1, z1 in C['back_wall']['pieces']:  # its openings (R4; one piece = the port's wall)
+        z1 = z1 + WALL_CAP if z1 >= top - 1e-6 else z1
         o.box(((a0 + a1) / 2, back + 0.06, (z0 + z1) / 2), (a1 - a0 + 0.02, 0.12, z1 - z0), wall_material(room, 'back_wall'),
               *c('back_wall'), res=30, wob=0.008)
     o.build()
@@ -257,7 +263,8 @@ def build_room(cam, spec, R, col, feats=None):
         o = Obj('ceiling')
         front_edge = cam.floor_depth(room['ceiling'][1])
         o.add('corr', 'metal', *c('ceiling'), Location=((xl + xr) / 2, (far + FRONT - 0.12) / 2, top + 0.005),
-              Width=xr - xl, Length=far - FRONT + 0.12, Waves=17.0, Amplitude=0.027)   # troughs below the wall tops: no sky sliver
+              Width=xr - xl + 2 * ROOF_OVER, Length=far - FRONT + 0.12 + 2 * ROOF_OVER, Waves=17.0, Amplitude=0.027)
+              # troughs below the wall tops, and (26 Dec 2026, fault 11) the sheet runs ROOF_OVER past every wall
         for yy in (front_edge, back - 0.1) + ((far - 0.1,) if recess else ()):
             o.box(((xl + xr) / 2, yy, top - 0.03), (xr - xl, 0.07, 0.07), 'metal', *c('ceiling'))
         o.build()

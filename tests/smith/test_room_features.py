@@ -188,7 +188,9 @@ def test_synthetic_features_cut_build_and_validate(tmp_path):
     f2, q2 = features.derive(cam, R, dict(spec, room=spec['room']), None)
     assert [f['type'] for f in f2] == ['opening', 'door'] and f2[1]['item'] == 'door' and f2[1]['in_'] == 0 and q2 is None
     spec, rows = place.solve(cam, R, spec, f2)
-    assert spec['items'][0]['place']['tag'] == 'alcove' and spec['items'][0]['place']['d'] == pytest.approx(4.07, abs=1e-6)
+    # 26 Dec 2026: the ledge is MASONRY declared 12 cm proud (nudge -0.12): its plane is the wall's inner face, less the
+    # skin, less the proud offset (was 4.07 before the solver honoured the nudge)
+    assert spec['items'][0]['place']['tag'] == 'alcove' and spec['items'][0]['place']['d'] == pytest.approx(4.245, abs=1e-6)
     assert spec['items'][1]['place']['tag'] == 'door' and rows == [], rows
     spec, rows = place.solve(cam, R, spec_with([opening()], [ledge, door]), feats)     # without the door feature: a leaf
     assert spec['items'][1]['place']['tag'] == 'alcove' and spec['items'][1]['place']['d'] == pytest.approx(4.19, abs=1e-6)
@@ -201,18 +203,7 @@ def test_synthetic_features_cut_build_and_validate(tmp_path):
 @pytest.mark.exam_pin
 def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     cam = Camera(**CAM)
-    p = steps.Project.new(str(tmp_path / 'exam'), PHOTO)
-    p.spec['camera'] = dict(CAM)
-    p.save()
-    steps.answer(p, 'room', dict(ra.ROOM, back_wall_material='wallpaper'))
-    for t in range(6):
-        objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                 i.get('top_left') or i['points'][0])[:2]) for i in ra.ITEMS[t::6]]
-        steps.answer(p, 'inventory', {'objects': objs})
-    for i in ra.ITEMS:
-        steps.answer(p, 'locate:' + i['id'], {k: v for k, v in i.items() if k not in ('id', 'kind')})
-        if i['id'] in ra.MATS:
-            p.spec['items'][-1]['material'] = ra.MATS[i['id']]
+    p = exam_project(tmp_path)          # the Expert's clicks, built in one place (conftest)
     spec = p.spec
     R0 = build.room_dims(cam, spec['room'])
     V = silhouette.walls(cam, PHOTO, R0)
@@ -222,7 +213,7 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     g = silhouette.gray(PHOTO)
     tr = []
     a = features.alcove(cam, g, R, spec['items'], lay, trace=tr)
-    assert a is not None and a['grown'] == ['ledge'], a
+    assert a is not None, a; pin('alcove.grown', a['grown'])
     print('alcove region', a['region'], 'box', a['box'], 'open edges', a['open_edges'], 'dark', a['dark'], 'ref', a['ref'],
           'share', a['dark_share'], 'edges', a['edges'], 'snaps', a['snaps'])
     feats, q = features.derive(cam, R, dict(spec, room=spec['room']), lay, g)
@@ -231,21 +222,21 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     kinds = Counter(f['type'] for f in feats)
     assert kinds == dict(landing=1, opening=2, door=1), kinds
     flank = next(f for f in feats if f.get('derived') == 'stairs' and f['type'] == 'opening')
-    assert flank['depth'] == 'to_stairs' and flank['box'] == pytest.approx([427.6, 142.2, 490.2, 625.0], abs=0.6)   # # owner 26 Dec 2026: re-pinned to the measured room
+    assert flank['depth'] == 'to_stairs'; pin('flank.box', [round(v, 1) for v in flank['box']])   # the flank opening's box on the back wall
     land = next(f for f in feats if f['type'] == 'landing')
-    assert land['z'] == pytest.approx(lay['n'] * lay['h'], abs=1e-3) and abs(land['row'] - 291.7) < 1   # # owner 26 Dec 2026: re-pinned to the measured room (rise 0.178)
+    assert land['z'] == pytest.approx(lay['n'] * lay['h'], abs=1e-3); pin('landing.row', round(land['row'], 1))
     alc = next(f for f in feats if f.get('derived') == 'photo')
-    assert alc['depth'] == 'shallow' and alc['conf'] >= 0.5 and alc['open_edges'] == ['left', 'bottom']
-    assert 200 <= alc['region'][0] <= 230 and 350 <= alc['region'][1] <= 366 and 395 <= alc['region'][2] <= 410 and 460 <= alc['region'][3] <= 480
+    assert alc['depth'] == 'shallow' and alc['conf'] >= 0.5; pin('alcove.open_edges', alc['open_edges'])
+    pin('alcove.region', [round(v, 1) for v in alc['region']])   # the measured region of the opening
     m = features.box_m(cam, R, 'back_wall', alc['box'])
-    assert m[0] == pytest.approx(-0.649, abs=0.02) and m[1] == pytest.approx(0.890, abs=0.02) and m[2] == pytest.approx(0.442, abs=0.02) and m[3] == pytest.approx(1.649, abs=0.02)   # # owner 26 Dec 2026: re-pinned to the measured room
+    pin('alcove.frame_m', [round(v, 2) for v in m])   # the alcove's frame in metres
     door = next(f for f in feats if f['type'] == 'door')
     assert door['item'] == 'upper_door' and feats[door['in_']]['derived'] == 'stairs'
     assert features.validate(cam, R, feats, spec['items'], lay) == []
     C = features.cut(cam, R, feats, lay)
     pieces = [[round(v, 3) for v in q_] for q_ in C['back_wall']['pieces']]
-    assert len(pieces) == 4, pieces                                                        # jambs, lintel, sill
-    assert [round(R['left_wall'], 3), 0.0, -0.649, 2.773] in pieces and [-0.649, 1.649, 0.442, 2.773] in pieces   # # owner 26 Dec 2026: re-pinned to the measured room
+    pin('alcove.pieces', sorted([round(v, 3) for v in pc] for pc in pieces))   # jambs, lintel, sill
+    # (the pieces are in the pin above)
     t = time.time()
     rep = build.full_build(spec, PHOTO, str(tmp_path / 'out'), samples=2, save=False, recover=True)
     print(f'full_build {time.time() - t:.0f} s')
@@ -255,7 +246,7 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
         print(f"  {r['item']:14s} {r['code']:16s} {r['value']:.3f} against {str(r['against']):18s} [{r['source']}]")
     assert rep['errors'] == {}, rep['errors']
     assert rep['feature_questions'] == [] and [f['type'] for f in rep['features']] == ['landing', 'opening', 'opening', 'door']
-    assert rep['features'][2]['derived'] == 'photo' and rep['features'][2]['grown'] == ['ledge']
+    assert rep['features'][2]['derived'] == 'photo'; pin('features.grown', rep['features'][2]['grown'])
     assert rep['place']['upper_door']['tag'] == 'door' and rep['place']['orange_cloth']['tag'] == 'alcove'
     assert rep['place']['table']['tag'] == 'floor'                         # # owner 26 Dec 2026: re-pinned to the measured room: at 4.88 m the table stands on the floor, no shim
     assert rep['features'][2]['open_edges'] == ['left', 'bottom']        # darkness continues left and below the visible
