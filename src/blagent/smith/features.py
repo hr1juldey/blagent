@@ -9,10 +9,23 @@ the room's FEATURES, a small vocabulary the room card can carry and the harness 
   half_wall {type, wall, box}   the wall exists only up to the box's top inside the box's columns (open above)
   landing   {type, row: v, at: stair_top}   the flight's top: its level must be n x rise within LANDING_TOL
   door      {type, wall, box, in: <opening index>}   a leaf inside an opening (never a decal on a solid wall)
+  ledge     {type, wall, box, proud?}   a slab CAST INTO the wall (a shelf, a lintel's lip): built as part of the room
+  post      {type, wall, box, proud?}   (R5, the missing entry of the alcove's frame: the exam's ledge and pillar were
+            modelled as loose items and read 7 penetrating pairs). Its back sits inside the jambs and the wall
+            (MASONRY_T behind the plane, the wall's own thickness) and it stands `proud` metres before the wall's
+            inner face (PROUD unless the feature says); the gate reads it as a SOLID, never as a subject, and the
+            validator accepts its back inside the wall and its ends running into a side wall (clipped to the wall's
+            extent). A slab / block ITEM on that wall whose declared box lies mostly inside the feature's box IS the
+            masonry (derive() links it as the feature's `item`): it is built by build_room under its own id and never
+            as a loose item. The detector (masonry()) PROPOSES the pair from the spec: a back-wall item whose box lies
+            inside an opening's FRAME (the jambs, the lintel, the sill) and is long and thin (a ledge: across the
+            opening's top or bottom edge) or tall and thin (a post: in a jamb); the recovery loop (recover.py) turns
+            a proposal into a fix card, never a silent edit.
 
 Derived, no model (derive()): with a stairs item whose flight reaches past the back wall, the landing and the
 opening that covers the flight's flank (the wall's gap E2 already leaves); a panel item on the back wall whose box
-lies inside an opening is a door in it; and the ALCOVE: the back wall's dark opening left of the stairs, read from
+lies inside an opening is a door in it; a slab / block item inside a ledge or post feature is that masonry; and
+the ALCOVE: the back wall's dark opening left of the stairs, read from
 the photo along the back wall's plane: the connected pixels of the wall (not under an item's box) darker than DARK x
 the wall's bright reference, joined across the boxes of the cloths hanging in front of them, are candidate regions
 (the largest first); each edge of a candidate snaps to the strongest edge line within SNAP px (the sweep of
@@ -30,7 +43,11 @@ reads the photo's grey with numpy and cv2; no bpy.
 import numpy as np
 import cv2
 
-TYPES = ('opening', 'half_wall', 'landing', 'door')
+TYPES = ('opening', 'half_wall', 'landing', 'door', 'ledge', 'post', 'window')
+MASONRY = ('ledge', 'post')  # R5: built-in masonry, a solid of the room (never a loose item, never a gate subject)
+WINDOWS = ('window',)        # R5: a window of the shell (an opening with a shutter): a leaf (a thin frame) in the opening's
+#                           # plane, or a closed shutter on the wall's face when no opening is given; a solid too
+LEAF_T, FRAME_W, FRAME_T = 0.03, 0.04, 0.02   # m: the shutter leaf's thickness into the room, its frame's width and pride
 WALLS = ('back_wall', 'left_wall', 'right_wall')
 MIN_SIZE = 0.30             # m: an opening's least width and height
 MIN_DEPTH, MAX_DEPTH = 0.10, 3.0    # m: a recess depth
@@ -38,6 +55,17 @@ SHALLOW = 0.6               # m: depth 'shallow' (the alcove)
 LANDING_TOL = 0.10          # m: the landing's level against n x rise
 WALL_TOL = 2                # px: an opening's box may stick this far out of its wall's projected extent
 ALCOVE_T = 0.12             # m: the recess walls' thickness
+MASONRY_T = 0.06            # m: a ledge / post is cast this deep behind the wall's plane (half the wall's thickness)
+PROUD = 0.01                # m: ...and its face stands this far before the wall's inner face: FLUSH (a centimetre, so its
+#                           # face is not the wall's own coplanar one); a feature's `proud` says otherwise. The exam's
+#                           # expert read both its ledge and its pillar 12 cm proud as loose items (nudge -0.12), but
+#                           # a post that far out meets the shimmed drum (which the photo shows touching it) and the
+#                           # door leaf in the opening's plane, so cast-in means flush until a card says more (R5)
+PROUD_MAX = 0.50            # m: a ledge standing further out than this is a loose item (a shelf on brackets)
+MIN_MASONRY = 0.03          # m: a ledge is at least this thick, a post this wide
+STRADDLE = 0.5              # of the opening's width a ledge covers, of a jamb a post's width lies in
+STRADDLE_PX = 6             # px: a ledge's rows reach an opening's top or bottom edge within this
+THIN = 3.0                  # a ledge is THIN times wider than tall, a post THIN times taller than wide (the detector)
 # the alcove detector
 MIN_PX = 300                # px: the least visible area of a candidate rectangle
 REF = 75                    # percentile of the wall's visible pixels that is 'the wall' (teal is brighter than the
@@ -110,6 +138,59 @@ def flank_opening(cam, R, lay):
                 depth='to_stairs', derived='stairs', covers=dict(x0=round(split, 4), x1=round(lay['x1'], 4),
                                                                  z1=round(lay['h'] * lay['n'], 4), reach=round(lay['reach'], 4)),
                 recess_back=round(lay['reach'] + RECESS_GAP, 4))
+
+
+# ---------------------------------------------------------------- built-in masonry (R5)
+def masonry_m(cam, R, f, lay=None):
+    """a ledge / post feature's box in metres [x0, y0, z0, x1, y1, z1]: its declared box on the wall's plane, clipped
+    to the wall's extent (a ledge runs into a side wall: what lies beyond it is not built), from `proud` metres before
+    the wall's inner face to MASONRY_T behind the plane (its back inside the jambs and the wall)."""
+    wall = f.get('wall', 'back_wall')
+    P = wall_plane(cam, R, wall)
+    m = box_m(cam, R, wall, f['box'])
+    end = lay['split'] if (wall == 'back_wall' and lay and lay['reach'] > R['back']) else P['hi']
+    a0, a1 = max(min(m[0], m[2]), P['lo']), min(max(m[0], m[2]), end)
+    z0, z1 = max(min(m[1], m[3]), P['z0']), min(max(m[1], m[3]), P['z1'])
+    proud = float(f.get('proud', PROUD))
+    if P['axis'] == 'x':                               # the back wall: the room lies at y < plane
+        return [a0, P['plane'] - proud, z0, a1, P['plane'] + MASONRY_T, z1]
+    x, sg = P['plane'], 1 if wall == 'left_wall' else -1   # a side wall: the room lies at x > plane (left) / < (right)
+    lo_, hi_ = sorted((x - sg * MASONRY_T, x + sg * proud))  # from MASONRY_T behind the face to proud before it
+    return [lo_, a0, z0, hi_, a1, z1]
+
+
+def window_m(cam, R, f, lay=None):
+    """a window feature's leaf in metres [x0, y0, z0, x1, y1, z1]: its box on the wall's plane, clipped to the wall's
+    extent, LEAF_T into the room (in an opening's plane when `in` names one, else on the solid wall's face: a closed
+    shutter); build_room adds the frame (FRAME_W wide, FRAME_T further proud)"""
+    wall = f.get('wall', 'back_wall')
+    P = wall_plane(cam, R, wall)
+    m = box_m(cam, R, wall, f['box'])
+    end = lay['split'] if (wall == 'back_wall' and lay and lay['reach'] > R['back']) else P['hi']
+    a0, a1 = max(min(m[0], m[2]), P['lo']), min(max(m[0], m[2]), end)
+    z0, z1 = max(min(m[1], m[3]), P['z0']), min(max(m[1], m[3]), P['z1'])
+    if P['axis'] == 'x':
+        return [a0, P['plane'] - LEAF_T, z0, a1, P['plane'], z1]
+    x, sg = P['plane'], 1 if wall == 'left_wall' else -1
+    lo_, hi_ = sorted((x, x + sg * LEAF_T))            # from the plane to LEAF_T into the room
+    return [lo_, a0, z0, hi_, a1, z1]
+
+
+def masonry_boxes(cam, R, feats, lay=None):
+    """{name: box} of the built-in features (masonry, a window's leaf), named by the item they are (the feature's
+    `item`) else '<type>:<k>'"""
+    out = {}
+    for k, f in enumerate(feats or []):
+        if isinstance(f, dict) and f.get('type') in MASONRY:
+            out[f.get('item') or f"{f['type']}:{k}"] = masonry_m(cam, R, f, lay)
+        elif isinstance(f, dict) and f.get('type') in WINDOWS:
+            out[f.get('item') or f"{f['type']}:{k}"] = window_m(cam, R, f, lay)
+    return out
+
+
+def masonry_items(feats):
+    """the ids of the items that are built-in (a ledge / post / window feature's `item`): built by build_room, never loose"""
+    return {f.get('item') for f in feats or [] if isinstance(f, dict) and f.get('type') in MASONRY + WINDOWS and f.get('item')}
 
 
 # ---------------------------------------------------------------- boxes in pixels
@@ -281,6 +362,9 @@ def alcove(cam, g, R, items, lay=None, wall='back_wall', trace=None):
         for n_, b, on in boxes:                   # only (a shelf at its top moves the top edge over the shelf): the
             if n_ in out['grown'] or on != wall:  # opening's width along the edge is what the photo shows, no more
                 continue
+            k_ = PARTS.get(next((i['kind'] for i in items if i['id'] == n_), ''), {})
+            if k_.get('place') in ('hang', 'line'):   # a cloth hanging in front of the edge is not the wall's structure
+                continue
             over_h = min(b[2], box[2]) - max(b[0], box[0]) >= 0.5 * (b[2] - b[0])
             over_v = min(b[3], box[3]) - max(b[1], box[1]) >= 0.5 * (b[3] - b[1])
             if over_h and abs(b[3] - box[1]) <= GROW and b[1] < box[1]:
@@ -300,10 +384,72 @@ def alcove(cam, g, R, items, lay=None, wall='back_wall', trace=None):
     return out
 
 
+# ---------------------------------------------------------------- masonry proposals (R5)
+def wall_cols(cam, R, wall, lay=None):
+    """the wall's projected columns at its plane: (ua, ub) = its extent lo..hi along the wall (the back wall ends at
+    the stair split when a flight passes through it)"""
+    P = wall_plane(cam, R, wall)
+    end = lay['split'] if (wall == 'back_wall' and lay and lay['reach'] > R['back']) else P['hi']
+    return P['col'](P['lo']), P['col'](end)
+
+
+def masonry(cam, R, feats, items, lay=None):
+    """R5, the detector's PROPOSALS: the back-wall items that are built-in masonry -> [dict(type, wall, box, item,
+    proud, conf, why, opening)]. A slab or a block on the back wall (never a panel: that is a door's; never an item a
+    feature already holds) whose declared box lies inside an opening's FRAME (the jambs, the lintel, the sill):
+      a LEDGE  runs across the opening's top or bottom edge (that edge row lies within the box's rows, +-STRADDLE_PX)
+               over at least STRADDLE of the opening's width, and is THIN times wider than tall (it may run on into
+               a jamb or a side wall: its ends are clipped to the wall when built);
+      a POST   stands in a jamb (at least STRADDLE of its width between the opening's side and the wall's end) over
+               at least STRADDLE of the opening's height, and is THIN times taller than wide.
+    proud = PROUD (cast in: flush; the card may be answered with more); conf = how much of the frame the item fills.
+    The recovery loop (recover.py) turns each proposal into a fix card: a proposal never edits the spec by itself."""
+    from .place import decl
+    ua, ub = wall_cols(cam, R, 'back_wall', lay)
+    have = masonry_items(feats)
+    opens = [(k, [float(v) for v in f['box']]) for k, f in enumerate(feats)
+             if isinstance(f, dict) and f.get('type') == 'opening' and f.get('wall', 'back_wall') == 'back_wall']
+    out = []
+    for it in items:
+        b = decl(it)
+        if (not b or it.get('on') != 'back_wall' or it['kind'] not in ('slab', 'block') or it['id'] in have
+                or any(f.get('type') == 'door' and f.get('item') == it['id'] for f in feats)):
+            continue
+        b = [float(v) for v in b]
+        w, h = b[2] - b[0], b[3] - b[1]
+        hits = []
+        for k, o in opens:
+            ow, oh = o[2] - o[0], o[3] - o[1]
+            cover = max(0.0, min(b[2], o[2]) - max(b[0], o[0])) / max(ow, 1e-9)      # of the opening's width
+            rows = max(0.0, min(b[3], o[3]) - max(b[1], o[1])) / max(oh, 1e-9)        # of the opening's height
+            jl0 = max([x[2] for _, x in opens if x[2] <= o[0]] + [ua])                  # the jambs: the wall between
+            jr1 = min([x[0] for _, x in opens if x[0] >= o[2]] + [ub])                 # this opening and its neighbours
+            jl = max(0.0, min(b[2], o[0]) - max(b[0], jl0)) / max(w, 1e-9)             # of the item's width, in a jamb
+            jr = max(0.0, min(b[2], jr1) - max(b[0], o[2])) / max(w, 1e-9)
+            edge = next((e for e in (o[1], o[3]) if b[1] - STRADDLE_PX <= e <= b[3] + STRADDLE_PX), None)
+            if cover >= STRADDLE and edge is not None and w >= THIN * h:
+                hits.append((0.0, dict(type='ledge', wall='back_wall', box=[int(round(v)) for v in b], item=it['id'],
+                                       proud=PROUD, conf=round(min(0.9, 0.4 + cover / 2), 2),
+                                       opening=k, why=f'its box runs across the {"top" if edge == o[1] else "bottom"} edge of '
+                                       f'opening {k} (row {edge:.0f}) over {cover:.0%} of its width and is {w / max(h, 1e-9):.0f} x '
+                                       'wider than tall')))
+            elif max(jl, jr) >= STRADDLE and rows >= STRADDLE and h >= THIN * w:
+                side, jw = ('left', o[0] - jl0) if jl >= jr else ('right', jr1 - o[2])
+                hits.append((jw, dict(type='post', wall='back_wall', box=[int(round(v)) for v in b], item=it['id'],
+                                      proud=PROUD, conf=round(min(0.9, 0.4 + max(jl, jr) / 2), 2),
+                                      opening=k, why=f'its box stands in the {side} jamb of opening {k} ({max(jl, jr):.0%} of its '
+                                      f'width, the jamb is {jw:.0f} px wide) over {rows:.0%} of the opening\'s height and is '
+                                      f'{h / max(w, 1e-9):.0f} x taller than wide')))
+        if hits:                                       # the narrowest jamb / the first opening names it
+            out.append(min(hits, key=lambda x: x[0])[1])
+    return out
+
+
 def derive(cam, R, spec, lay, g=None):
     """the harness-derived features of a spec (no model): the spec's own features, then [landing, flank opening]
     when a flight reaches past the back wall, the alcove opening when the photo (grey g) shows one (else a question
     for the human: the second return value), and a door per panel item on the back wall inside an opening."""
+    from .place import decl
     items = spec['items']
     st = next((it for it in items if it['kind'] == 'stairs'), None)
     feats, q = [dict(f) for f in spec['room'].get('features') or []], None
@@ -329,6 +475,17 @@ def derive(cam, R, spec, lay, g=None):
         for i, f in enumerate(feats):
             if f.get('type') == 'opening' and f.get('wall', 'back_wall') == 'back_wall' and inside(it['box'], f['box']) >= 0.5:
                 feats.append(dict(type='door', wall='back_wall', box=list(it['box']), in_=i, item=it['id'], derived='item'))
+                break
+    for f in feats:                                    # R5: a slab / block item inside a ledge or post IS that masonry
+        if not (isinstance(f, dict) and f.get('type') in MASONRY + WINDOWS and not f.get('item')):   # (a rod / panel: a window's)
+            continue
+        wall = f.get('wall', 'back_wall')
+        kinds = ('rod', 'panel', 'slab') if f['type'] in WINDOWS else ('slab', 'block')
+        for it in items:
+            d = decl(it) if it['kind'] in kinds and it.get('on', 'floor') == wall else None
+            if (d and inside([float(v) for v in d], [float(v) for v in f['box']]) >= 0.5
+                    and it['id'] not in masonry_items(feats)):
+                f['item'], f['derived'] = it['id'], f.get('derived') or 'item'
                 break
     return feats, q
 
@@ -362,10 +519,67 @@ def validate(cam, R, feats, items=(), lay=None, defer=False):
             out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
                             msg=f'features[{i}]: type {t!r} is not one of {TYPES}'))
             continue
-        if t in ('opening', 'half_wall', 'door') and f.get('wall', 'back_wall') not in WALLS:
+        if t in ('opening', 'half_wall', 'door', 'ledge', 'post', 'window') and f.get('wall', 'back_wall') not in WALLS:
             out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
                             msg=f'features[{i}]: wall {f.get("wall")!r} is not one of {WALLS}'))
             continue
+        if t in WINDOWS:                              # R5: a window (a shutter leaf) accepted like a door
+            b = f.get('box')
+            if not (isinstance(b, list) and len(b) == 4
+                    and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in b) and b[0] < b[2] and b[1] < b[3]):
+                out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
+                                msg=f'features[{i}]: box must be [left,top,right,bottom] with left<right and top<bottom'))
+                continue
+            wall = f.get('wall', 'back_wall')
+            m = box_m(cam, R, wall, b)
+            w, h = m[2] - m[0], m[3] - m[1]
+            if min(w, h) < MIN_SIZE:
+                out.append(dict(code='OPENING_INVALID', feature=i, value=round(MIN_SIZE - min(w, h), 4), bar=MIN_SIZE,
+                                msg=f'features[{i}]: the window is {w:.2f} x {h:.2f} m on the {wall}; it is at least '
+                                    f'{MIN_SIZE} x {MIN_SIZE} m. Re-point its box, or drop the feature.'))
+            if not inside_wall(cam, R, wall, b):
+                out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
+                                msg=f'features[{i}]: the window leaves the {wall}: its box must lie on that wall'))
+            k = f.get('in', f.get('in_'))
+            if k is not None and not (isinstance(k, int) and 0 <= k < len(feats) and isinstance(feats[k], dict)
+                                      and feats[k].get('type') == 'opening'):
+                out.append(dict(code='DOOR_NEEDS_OPENING', feature=i, value=1.0, bar=0.0,
+                                msg=f'features[{i}]: "in" must be the index of the opening the shutter sits in, or absent '
+                                    '(a closed shutter on the wall)'))
+            continue
+        if t in MASONRY:                               # R5: a ledge / post cast into the wall
+            b = f.get('box')
+            if not (isinstance(b, list) and len(b) == 4
+                    and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in b) and b[0] < b[2] and b[1] < b[3]):
+                out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
+                                msg=f'features[{i}]: box must be [left,top,right,bottom] with left<right and top<bottom'))
+                continue
+            wall = f.get('wall', 'back_wall')
+            m = box_m(cam, R, wall, b)
+            w, h = m[2] - m[0], m[3] - m[1]
+            proud = f.get('proud', PROUD)
+            if not (isinstance(proud, (int, float)) and not isinstance(proud, bool) and 0 <= proud <= PROUD_MAX):
+                out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
+                                msg=f'features[{i}]: proud {proud!r} must be 0..{PROUD_MAX} m (how far the {t} stands '
+                                    'before the wall\'s face; its back is cast into the wall)'))
+                continue
+            if min(w, h) < MIN_MASONRY:
+                out.append(dict(code='OPENING_INVALID', feature=i, value=round(MIN_MASONRY - min(w, h), 4), bar=MIN_MASONRY,
+                                msg=f'features[{i}]: the {t} is {w:.2f} x {h:.2f} m on the {wall}; it is at least '
+                                    f'{MIN_MASONRY} m thick. Re-point its box, or drop the feature.'))
+            if (t == 'ledge' and w < h) or (t == 'post' and h < w):
+                out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
+                                msg=f'features[{i}]: a ledge is wider than tall, a post taller than wide ({w:.2f} x '
+                                    f'{h:.2f} m here). Swap the type or re-point the box.'))
+            if wall == 'back_wall':                    # its ends may run into a side wall (clipped when built)
+                ua, ub = wall_cols(cam, R, wall, lay)
+                off = min(b[2], ub) - max(b[0], ua) <= -WALL_TOL
+            else:
+                off = not inside_wall(cam, R, wall, b)
+            if off:
+                out.append(dict(code='OPENING_INVALID', feature=i, value=1.0, bar=0.0,
+                                msg=f'features[{i}]: the {t} lies off the {wall}. Re-point its box on that wall.'))
+            continue                                   # its back sits inside the wall and the jambs: accepted
         if t in ('opening', 'half_wall'):
             b = f.get('box')
             if not (isinstance(b, list) and len(b) == 4
@@ -547,7 +761,10 @@ def line(feats, q=None):
         tag = {'opening': f"opening {f.get('wall', 'back_wall')} {f.get('box')} depth {f.get('depth', 'shallow')}",
                'half_wall': f"half_wall {f.get('wall', 'back_wall')} {f.get('box')}",
                'landing': f"landing row {f.get('row')} at {f.get('at', 'stair_top')}",
-               'door': f"door {f.get('item', '')} in opening {f.get('in', f.get('in_'))}"}.get(f.get('type'), str(f)[:40])
+               'door': f"door {f.get('item', '')} in opening {f.get('in', f.get('in_'))}",
+               'ledge': f"ledge {f.get('wall', 'back_wall')} {f.get('box')} proud {f.get('proud', PROUD)}",
+               'post': f"post {f.get('wall', 'back_wall')} {f.get('box')} proud {f.get('proud', PROUD)}",
+               'window': f"window {f.get('wall', 'back_wall')} {f.get('box')} in {f.get('in', f.get('in_'))}"}.get(f.get('type'), str(f)[:40])
         ps.append(tag + (f" ({f['derived']})" if isinstance(f, dict) and f.get('derived') else ''))
     if q:
         ps.append('alcove unclear: asked')

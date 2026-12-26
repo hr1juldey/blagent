@@ -18,7 +18,8 @@
    "steps": "integer number of steps visible"
   },
   "opts": {
-   "seen_side": "\"left\" or \"right\": the flank the camera sees open"
+   "seen_side": "\"left\" or \"right\": the flank the camera sees open",
+   "rise": "one step's rise in metres, when measured (optional)"
   },
   "common": {
    "on": "the anchor (floor, a wall or a built item)",

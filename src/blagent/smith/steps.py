@@ -6,6 +6,8 @@ from .camera import calibrate
 from .parts import PARTS
 
 MAX_CARD = 2400          # characters (~600 tokens). Enforced.
+ATTACH_REL = ('stands_in', 'hangs_from', 'leans_on', 'rests_on', 'in_front_of')   # R5: typed relations beside "on"
+ATTACH_READ = ('stands_in', 'hangs_from', 'leans_on')                             # the solver reads these like "on"
 APPROVE_MIN_CONF = 0.55  # `run --approve` stops before the build on an item whose identity confidence (conf) is under this
 
 # knowledge that appears ONLY when its trigger happens
@@ -24,12 +26,12 @@ HINTS = {
     'floor': 'An item on the floor is placed by the BOTTOM of its box: put it exactly where it touches. If '
              'the bottom is hidden, use "on": "<id of the thing beside it>".',
     'BUILD_FAILED': 'A row at or above the horizon cannot rest on the floor: change "on" to a wall or item.',
-    'HIDDEN': 'Something nearer covers it. Set "nudge": -0.2 (metres toward camera) or re-anchor "on".',
+    'HIDDEN': 'Something nearer covers it: re-anchor "on" (the solver moves it in depth itself; no metres needed).',
     'MISMATCH': 'Re-point the pixels carefully. If it hangs or sits on something, "on" must not be floor.',
     # the geometry gate's codes (gates.py, report only until the recovery loop wires them; next_card reads
     # HINTS[f['code']] for a fix card, so a code without a line is a KeyError)
-    'PENETRATES': 'It overlaps something solid: a wall, a step or another item. Move the box so it stands clear; '
-                  '"nudge" (metres, negative towards the camera) moves it in depth.',
+    'PENETRATES': 'It overlaps something solid: a wall, a step or another item. Re-point the box so it stands clear, '
+                  'or re-anchor "on" (the solver chooses the depth; no metres needed).',
     'OUTSIDE_ROOM': 'It lies beyond a wall or the ceiling. Re-anchor "on" or re-point it inside the room.',
     'FLOATING': 'Its bottom is above what it rests on. Put the box bottom exactly where it touches; if it stands '
                 'on something unlisted, set "on" to that thing or ask the human.',
@@ -44,6 +46,10 @@ HINTS = {
                'brick, a stand)? If so, add that thing and set "on" to it; else re-point the bottom edge.',
     'AMBIGUOUS': 'Two surfaces could carry it equally well (the floor and a step, or two steps). Look again and put '
                  'the bottom edge on the one it really touches, or set "on".',
+    # R5 (recover.py): the re-anchor rule's default; a declared attachment touches its solid within 2 cm
+    'ANCHORED': 'Its anchor was wrong (it lay beyond the wall it was said to hang on), so the harness anchored it to '
+                'the nearest wall plane its box touches. If you know the wall and depth it really hangs at, answer '
+                'them; else leave it.',
     'WALL_MUST_MOVE': 'The photo\'s wall lines (or several items) need this wall further out than you placed it. '
                       'Re-point where the wall meets the floor, following the line in from a visible part, clear of '
                       'the objects in front of it.',
@@ -169,7 +175,9 @@ def next_card(p):
                     'features (optional, a list): an opening in a wall (a window, an alcove, a doorway) as '
                     '{"type":"opening","wall":"back_wall","box":[u0,v0,u1,v1]} with the box on that wall; a door as '
                     '{"type":"door","wall":"back_wall","in":<index of its opening>}; a landing as '
-                    '{"type":"landing","row":v}.',
+                    '{"type":"landing","row":v}; a slab or a post built into the wall (a shelf cast into it, a '
+                    'pilaster) as {"type":"ledge","wall":"back_wall","box":[u0,v0,u1,v1]} or {"type":"post",...}; a '
+                    'window with its shutter as {"type":"window","wall":"right_wall","box":[u0,v0,u1,v1],"in":<opening index, optional>}.',
                     '{"back_floor_row": v, "left_wall": [u,v], "right_wall": [u,v], "ceiling": [v,v] or "none", '
                     f'"wall_material": "one of: {", ".join(wall_menu())}", "features": []}}',
                     crop(p, full, 'q_room'), HINTS['room'])
@@ -283,6 +291,18 @@ def check_item(p, it, kind):
         raise ValueError(f'"on": {on!r} is not a known anchor')
     if 'conf' in it and not (num(it['conf']) and 0 <= it['conf'] <= 1):
         raise ValueError('conf must be a number 0..1: how sure you are of the kind')
+    known = [i['id'] for i in p.spec['items'] if i['id'] != it.get('id')] + ['floor', 'ceiling', 'left_wall', 'right_wall',
+                                                                          'back_wall', 'front_wall']
+    if 'attached' in it and it['attached'] not in known:
+        raise ValueError(f'"attached": {it["attached"]!r} is not an item id (the solid this one touches within 2 cm)')
+    if 'attach' in it:                               # R5: typed relations, read by the solver as it reads "on"
+        if not isinstance(it['attach'], list):
+            raise ValueError('attach must be a list of {"rel": ..., "target": id}')
+        for a in it['attach']:
+            if not (isinstance(a, dict) and a.get('rel') in ATTACH_REL and a.get('target') in known):
+                raise ValueError(f'attach entries are {ATTACH_REL} with "target" an item id, got {a!r}')
+            it.setdefault('attach_notes', []).append(f'{a["rel"]} {a["target"]}: read like "on"') if a['rel'] in ATTACH_READ \
+                else it.setdefault('attach_notes', []).append(f'{a["rel"]} {a["target"]}: accepted, not used yet')
 
 
 def answer(p, step, a):
@@ -401,10 +421,25 @@ def request_approval(p):
 def ask(p, q):
     """queue one question for the human (R3: the harness's own questions, e.g. silhouette.py's unclear wall): the same
     question (same step and the same extra fields) is queued once, so a rebuild does not repeat it; next_card shows
-    it as the 'human' card and human_reply answers it"""
+    it as the 'human' card and human_reply answers it. A question the backend already answered with the SAME evidence
+    (recover.py, R5: d['answered'], the text included) is not asked again (Q4: an action is never repeated on the same
+    sig); new evidence (another point, other lines) makes it a new question for the human."""
+    same = lambda x: x['step'] == q['step'] and all(x.get(k) == v for k, v in dict(q, q=str(q['q'])[:300]).items())
+    if any(same(x) for x in p.d.get('answered', [])):
+        return
     if not any(x['step'] == q['step'] and all(x.get(k) == v for k, v in q.items() if k != 'q') for x in p.d['questions']):
         p.d['questions'].append(dict(q, q=str(q['q'])[:300]))
         p.save()
+
+
+def answered(p, q):
+    """the backend answered a harness question (R5): it leaves the queue and is not asked again while its evidence is
+    unchanged; a later question with other numbers is a new one"""
+    same = lambda x: x['step'] == q['step'] and all(x.get(k) == v for k, v in dict(q, q=str(q['q'])[:300]).items())
+    p.d['questions'] = [x for x in p.d['questions'] if not (x['step'] == q['step'] and all(x.get(k) == v for k, v in q.items() if k != 'q'))]
+    if not any(same(x) for x in p.d.setdefault('answered', [])):
+        p.d['answered'].append(dict(q, q=str(q['q'])[:300]))
+    p.save()
 
 
 def human_reply(p, text):

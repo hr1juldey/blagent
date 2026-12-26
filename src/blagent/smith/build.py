@@ -216,6 +216,42 @@ def build_room(cam, spec, R, col, feats=None):
             o.box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0),
                   wall_material(room, 'back_wall'), *c('back_wall'), res=30, wob=0.008)
         o.build()
+    for k, f in enumerate(feats):                       # R5: a ledge / post cast into the wall, part of the room
+        if not (isinstance(f, dict) and f.get('type') in features.MASONRY):
+            continue
+        name, b = f.get('item') or f"{f['type']}:{k}", features.masonry_m(cam, R, f, recess)
+        own = next((m for m in (it.get('material') for it in spec['items'] if it['id'] == name)
+                    if m in materials.wall_menu()), None)        # the locator's own material when it is a wall recipe
+        o = Obj(name)                                   # named by the item it is, so the critic scores it
+        o.box(((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2), (b[3] - b[0], b[4] - b[1], b[5] - b[2]),
+              own or wall_material(room, f.get('wall', 'back_wall')), *c(name), res=30, wob=0.008)
+        o.build()
+    for k, f in enumerate(feats):                       # R5: a window's shutter: a leaf on the wall's plane and its frame
+        if not (isinstance(f, dict) and f.get('type') in features.WINDOWS):
+            continue
+        name, b = f.get('item') or f"window:{k}", features.window_m(cam, R, f, recess)
+        wall = f.get('wall', 'back_wall')
+        own = next((m for m in (it.get('material') for it in spec['items'] if it['id'] == name)
+                    if m in materials.wall_menu()), None)        # the locator's own material when it is a wall recipe
+        n, w_, sg = (1, 0, -1) if wall == 'back_wall' else (0, 1, 1 if wall == 'left_wall' else -1)   # normal / width axes,
+        o = Obj(name)                                       # and the side the room lies on (sg: +1 at larger coordinates)
+        W, T = features.FRAME_W, features.FRAME_T
+
+        def bar(a0, a1, z0, z1):                           # a frame bar: on the leaf's inner face, T further into the room
+            q = list(b)
+            q[w_], q[w_ + 3], q[2], q[5] = a0, a1, z0, z1
+            if sg < 0:
+                q[n] = b[n] - T
+            else:
+                q[n + 3] = b[n + 3] + T
+            return q
+        centre = lambda q: ((q[0] + q[3]) / 2, (q[1] + q[4]) / 2, (q[2] + q[5]) / 2)
+        size = lambda q: (q[3] - q[0], q[4] - q[1], q[5] - q[2])
+        o.box(centre(b), size(b), own or 'wood', *c(name), res=12)
+        a0, a1, z0, z1 = b[w_], b[w_ + 3], b[2], b[5]
+        for q in (bar(a0, a1, z1 - W, z1), bar(a0, a1, z0, z0 + W), bar(a0, a0 + W, z0, z1), bar(a1 - W, a1, z0, z1)):
+            o.box(centre(q), size(q), own or 'wood', *c(name), res=8)
+        o.build()
     if 'ceiling' in R:                                 # only when the room card gave the ceiling rows
         o = Obj('ceiling')
         front_edge = cam.floor_depth(room['ceiling'][1])
@@ -261,11 +297,15 @@ def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None,
     for g in G.values():
         _tag(g)
     colors = colors or {}
+    from . import features
     cam = Camera(**spec['camera'])
     R = dict(room_m) if room_m is not None else room_dims(cam, spec['room'])
     build_room(cam, spec, R, colors, feats)
+    mas = features.masonry_items(feats)                # R5: built by the room above, never as loose items
     ctx, errors = {'room': R, 'depth': {}}, {}
     for it in order(spec['items']):
+        if it['id'] in mas:
+            continue
         p = parts.PARTS[it['kind']]
         o = Obj(it['id'])
         try:
@@ -434,6 +474,45 @@ def delight(photo_path, clay_path, names, grid, step=4):
     return out
 
 
+def pregate(spec, photo, recover=False):
+    """what full_build does BEFORE any Blender work (R5: the recovery's pure-Python replay, recover.replay, runs the
+    same and gates the analytic boxes): the side walls against the photo (recover=True), the room's features (the
+    photo's alcove with them), the placement pass (spec['items'] mutated: it['place'] per placed item) and the room
+    rows -> dict(cam, R, lay, feats, frows, fq, room_rows, questions, placed (the solver's rows), boxes ({item id:
+    the analytic boxes that will be built}), V, moves)"""
+    from . import features, parts, place, silhouette
+    cam = Camera(**spec['camera'])
+    R = room_dims(cam, spec['room'])
+    V, moves, room_rows, questions, frows, fq, boxes = None, {}, [], [], [], None, {}
+    st = next((it for it in spec['items'] if it['kind'] == 'stairs'), None)
+    if recover:
+        V = silhouette.walls(cam, photo, R, spec['items'])   # the side walls against the photo's junction lines (their
+        R, moves = silhouette.apply_moves(R, V)         # a confident move lands in R for this build
+        room_rows = silhouette.verdict_rows(V) + silhouette.occluded_click(spec['room'], spec['items'], cam)
+        lay = parts.stairs_layout(cam, st, R) if st else None
+        feats, fq = features.derive(cam, R, dict(spec, room=spec.get('room') or {}), lay, silhouette.gray(photo))
+        frows = features.validate(cam, R, feats, spec['items'], lay)
+    else:
+        lay = parts.stairs_layout(cam, st, R) if st else None
+        feats, fq = features.derive(cam, R, dict(spec, room=spec.get('room') or {}), lay)
+    spec, placed = place.solve(cam, R, spec, feats, boxes)   # R2: supports, variants, the cheapest that fits; findings
+    if recover:
+        room_rows += silhouette.blocked_by_wall(spec, R, placed)   # the second trigger: items only a wall stops
+        questions = silhouette.questions(V)
+    return dict(cam=cam, R=R, lay=lay, feats=feats, frows=frows, fq=fq, room_rows=room_rows, questions=questions,
+                placed=placed, boxes=boxes, V=V, moves=moves)
+
+
+def gate_rows_of(spec, pre, errors=(), boxes=None, recover=False):
+    """the geometry gate's rows on a BUILT scene (gates.run on the builders' analytic boxes `boxes`, default pre's
+    analytic ones) plus the solver's and the room's rows, largest value first"""
+    from . import features, gates
+    rows = gates.run(pre['cam'], spec, pre['R'], errors, boxes=boxes if boxes is not None else pre['boxes'], feats=pre['feats'])
+    rows += pre['placed'] + pre['room_rows'] + (features.feature_rows(pre['frows'], pre['fq']) if recover else [])
+    rows.sort(key=lambda r: -r['value'])
+    return rows
+
+
 def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover=False):
     """clay pass -> colours -> final build -> the compare with the photo. Returns the report: findings, scores,
     room_m, objects, errors, compare (compare.compare_render_to_reference), compare_image (compare.png: photo,
@@ -456,34 +535,15 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     past the back wall (always), the alcove opening from the photo (recover=True: the back wall's dark region left of
     the stairs, else a question), a door per panel inside an opening; the solver and the gate read the walls cut
     around them; the validator's rules join the room rows (recover=True); report carries features and feature_line."""
-    from . import compare, gates, place, features, parts
+    from . import compare, gates, features, silhouette
     t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
-    cam = Camera(**spec['camera'])
-    R = room_dims(cam, spec['room'])
-    V, moves, room_rows, questions, frows, fq = None, {}, [], [], [], None
-    st = next((it for it in spec['items'] if it['kind'] == 'stairs'), None)
-    if recover:
-        from . import silhouette
-        V = silhouette.walls(cam, photo, R)             # the side walls against the photo's junction lines
-        R, moves = silhouette.apply_moves(R, V)         # a confident move lands in R for this build
-        room_rows = silhouette.verdict_rows(V) + silhouette.occluded_click(spec['room'], spec['items'], cam)
-        lay = parts.stairs_layout(cam, st, R) if st else None
-        feats, fq = features.derive(cam, R, dict(spec, room=spec.get('room') or {}), lay, silhouette.gray(photo))
-        frows = features.validate(cam, R, feats, spec['items'], lay)
-    else:
-        lay = parts.stairs_layout(cam, st, R) if st else None
-        feats, fq = features.derive(cam, R, dict(spec, room=spec.get('room') or {}), lay)
-    spec, placed = place.solve(cam, R, spec, feats)    # R2: supports, variants, the cheapest that fits; findings
-    if recover:
-        room_rows += silhouette.blocked_by_wall(spec, R, placed)   # the second trigger: items only a wall stops
-        questions = silhouette.questions(V)
+    pre = pregate(spec, photo, recover)               # the walls, the features, the placement pass, the room rows
+    cam, R, feats, fq, V, moves, questions = pre['cam'], pre['R'], pre['feats'], pre['fq'], pre['V'], pre['moves'], pre['questions']
     bx = {}
     cam, R, errors = build(spec, library=library, reset=True, boxes=bx, room_m=R, feats=feats)
     findings, scores, (names, grid) = critic(cam, spec, errors, photo)
-    gate_rows = gates.run(cam, spec, R, errors, boxes=bx, feats=feats) + placed + room_rows   # pre-render (F7)
-    gate_rows += features.feature_rows(frows, fq) if recover else []
-    gate_rows.sort(key=lambda r: -r['value'])
+    gate_rows = gate_rows_of(spec, pre, errors, bx, recover)   # pre-render (F7): the gate on the builders' boxes
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100)
     t.append(time.time())
@@ -504,7 +564,9 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     report = dict(findings=findings, scores=scores, room_m=room_m,
                   objects=len(spec['items']), errors=errors,
                   place={it['id']: it['place'] for it in spec['items'] if 'place' in it},
-                  gates=gate_rows, gate_line=gates.line(gate_rows),
+                  gates=gate_rows, gate_line=gates.line(gate_rows) + f' (f {spec["room"].get("f_state", "assumed")}; '
+                      f'back wall {R["back"]:.2f} m {spec["room"].get("back_floor_row_state", "assumed")}; corner column '
+                      f'{spec["room"].get("corner", ["?"])[0]} {spec["room"].get("corner", ["", "assumed"])[1]})',
                   features=feats, feature_line=features.line(feats, fq),
                   feature_questions=([fq] if fq else []),
                   compare=compare.compare_render_to_reference(photo, shot),

@@ -36,9 +36,8 @@ def frame(cam, it, ctx, depth_ratio=0.0):
     u0, v0, u1, v1 = it['box']
     on = it.get('on', 'floor')
     if on == 'floor':
-        d = cam.floor_depth(v1)
-        deep = cam.size(u1 - u0, d) * max(depth_ratio, 0.3)
-        d = min(d, ctx['room']['back'] - deep)        # nothing may sink into the far wall
+        d = cam.floor_depth(v1)                      # R5: no clamp against the back wall (the port's min(d, back -
+        deep = cam.size(u1 - u0, d) * max(depth_ratio, 0.3)   # deep) hid depth contradictions; the gate reports them)
     elif on in ('left_wall', 'right_wall'):
         d = cam.side_depth((u0 + u1) / 2, ctx['room'][on])
     elif on == 'back_wall':
@@ -257,7 +256,8 @@ def bulb(o, cam, it, ctx, m, c1, c2):
 def stairs_layout(cam, it, room):
     """the flight a stairs item builds, in metres, before any geometry: parts.stairs builds from it and build_room
     reads it for the stair recess (E2), so the room and the part agree on where the flight ends. d: the first nosing y
-    (the riser box's bottom row on the floor); h: the rise (the riser's pixel height at that depth, clamped 0.12..0.22);
+    (the riser box's bottom row on the floor); h: the rise (the item's `rise` when measured, R5: the exam's nosings cross
+    the horizon between nosings 7 and 8, 0.178 m; else the riser's pixel height at that depth, clamped 0.12..0.22);
     n: the steps; x0: the open flank's x at the bottom, xt: at the top (it leans 0.1 m towards the wall going up);
     x1: the closed flank (at least right_wall - 0.1); tread, landing: the graph's; reach: the flight's far y,
     d + n x tread + landing (the evaluated photo mesh runs 3.7 cm further, its slabs' inset and lip: measured, and
@@ -270,7 +270,7 @@ def stairs_layout(cam, it, room):
     x1 = cam.world(u1, v1, d)[0]
     if room.get('right_wall') and x1 > 0:
         x1 = max(x1, room['right_wall'] - 0.1)
-    h = max(0.12, min(0.22, cam.size(v1 - v0, d)))
+    h = float(it['rise']) if it.get('rise') else max(0.12, min(0.22, cam.size(v1 - v0, d)))   # R5: a measured rise wins
     n = int(it['steps'])
     xt = x0 + 0.1
     k = min(n - 1, max(0, int((room['back'] + 0.06 - d) // stairs_graph.TREAD)))
@@ -281,7 +281,8 @@ def stairs_layout(cam, it, room):
 
 @part({'first_step_box': '[left,top,right,bottom] of the front face (riser) of the LOWEST step',
        'steps': 'integer number of steps visible'}, 'concrete',
-      'a staircase climbing away from the camera', {'seen_side': '"left" or "right": the flank the camera sees open'},
+      'a staircase climbing away from the camera', {'seen_side': '"left" or "right": the flank the camera sees open',
+                                                   'rise': 'one step\'s rise in metres, when measured (optional)'},
       place='stairs')
 def stairs(o, cam, it, ctx, m, c1, c2):
     from . import stairs_graph            # lazy: build imports parts, stairs_graph fetches build's tag lazily

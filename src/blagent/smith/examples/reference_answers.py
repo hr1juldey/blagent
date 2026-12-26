@@ -2,10 +2,15 @@
 import re, sys, json
 from blagent.smith import steps
 CAL = {"lines": [[612,806,546,710], [60,202,168,278]]}
-ROOM = {"back_floor_row": 660, "left_wall": [75,800], "right_wall": [640,838], "ceiling": [60,703]}
+# R5, the outside review's measured corrections (26 Dec): the floor runs on under the table to row 625 (4.88 m: the back
+# face under the ledge; row 660 was open floor among the shoes) and the back-left corner is column 155 (the shelf's right
+# end and the hanging fabric's left edge both fall there), so the left wall is -0.98 m at that depth; the wall behind the
+# sari stays assumed, f (850) is assumed (nothing in the photo fixes it). The provenance rides in the room card.
+ROOM = {"back_floor_row": 625, "left_wall": [155,625], "right_wall": [640,838], "ceiling": [60,703],
+        "back_floor_row_state": "measured", "corner": [155, "human"], "f_state": "assumed"}
 I = lambda id, kind, **f: dict(id=id, kind=kind, **f)
 ITEMS = [
- I('stairs','stairs',first_step_box=[482,756,612,806],steps=11),
+ I('stairs','stairs',first_step_box=[482,756,612,806],steps=11,rise=0.178),   # the nosings cross the horizon between 7 and 8: 0.178 m (measured, R5)
  I('blue_drum','barrel',box=[314,482,425,677],label='ASTRA'),
  I('basin','bucket',box=[327,434,411,482],on='blue_drum'),
  I('table','table',box=[178,470,312,655]),
@@ -38,6 +43,20 @@ ITEMS = [
  I('rope','rod',points=[[512,0],[392,196]],thick=4,on='back_wall',nudge=0),
 ]
 MATS = {'ledge':'plaster','pillar':'plaster','broom':'wood','red_sari':'fabric_print','orange_print':'fabric_print'}
+ITEMS_BY = {i['id']: i for i in ITEMS}
+# R5: the expert's ledge and pillar are MASONRY of the alcove's frame (a slab cast into the jambs, a post in the right
+# jamb), declared as room features with the expert's boxes, cast in flush (features.PROUD). The blind exam's ROOM reply
+# carries them; ITEMS still lists both (the inventory names what
+# is visible, the locate cards give the boxes) and derive() links each feature to its item. ra.ROOM itself stays the bare
+# clicks the tests build their specs from, so the detector's proposals (features.masonry) are exercised there.
+MASONRY = {'ledge': dict(type='ledge', wall='back_wall', box=[55,338,424,362]),
+           'pillar': dict(type='post', wall='back_wall', box=[406,150,424,500])}
+# the expert's second reading when a card shows an anchor is wrong: the dark cloth hangs in front of the back wall's
+# left part (the alcove's left jamb), not on the left wall 1.5 m behind it
+ANCHORS = {'dark_cloth': dict(on='back_wall')}
+# the window on the right wall is a WINDOW of the shell (a closed shutter: a leaf with its frame on the wall's face),
+# declared with the shutter rod's declared box; the blind exam's ROOM reply carries it beside the masonry (R5)
+WINDOW = dict(type='window', wall='right_wall', box=[513, 245, 585, 357])
 
 
 def card_answer(step, text):
@@ -53,7 +72,7 @@ def card_answer(step, text):
     if step == 'calibrate':
         return dict(CAL)
     if step == 'room':
-        return dict(ROOM, back_wall_material='wallpaper')
+        return dict(ROOM, back_wall_material='wallpaper', features=[dict(f) for f in list(MASONRY.values()) + [WINDOW]])   # R5
     if step == 'inventory':
         part = int(re.search(r'Part (\d+) of', text).group(1)) - 1
         return {'objects': [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
@@ -69,6 +88,22 @@ def card_answer(step, text):
     if step == 'fix':
         fid = json.loads(re.search(r'Item (\{.*?\}) is wrong', text).group(1))['id']
         return card_answer('locate:' + fid, text)
+    # R5, the recovery's fix cards (recover.py): one per failure class, each answered from the expert's own reading
+    if step.startswith('fix:masonry:'):
+        return dict(MASONRY[step.split(':')[2]])
+    if step.startswith('fix:anchor:'):
+        return dict(ANCHORS[step.split(':')[2]])
+    if step.startswith('fix:NO_SUPPORT:'):
+        fid = step.split(':')[2]
+        row = int(re.search(r'support row (\d+)', text).group(1))     # the harness measured the edge: the bottom goes there
+        return {k: v for k, v in dict(ITEMS_BY[fid], box=list(ITEMS_BY[fid]['box'][:3]) + [row]).items() if k not in ('id', 'kind')}
+    if step.startswith('fix:shim:'):
+        return dict(keep=True)                 # the photo shows the drum on a brick, touching the post: no second reading
+    if step == 'fix:attached':
+        return dict(attached=json.loads(re.search(r'\(pairs (\[\[.*?\]\])\)', text).group(1)))
+    if step.startswith('fix:room:'):
+        name = step.split(':')[2]
+        return {name: list(ROOM[name])} if name in ROOM else dict(none=True)
     raise ValueError(f'the expert has no answer for a {step!r} card')
 
 

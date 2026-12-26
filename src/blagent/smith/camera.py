@@ -35,6 +35,8 @@ class Camera:
 
 
 def calibrate(w, h, lines, fov_deg=43.0, height=1.35):
+    """fov_deg 43 is ASSUMED: it gives f = (h / 2) / tan(21.5 deg) = 1141 px on the 899 px photo, not the exam's 850 (R5,
+    an outside review); the blind path and the tests pass --calib 850,325,390,1.35 explicitly, so a run's f is that."""
     """lines: [[u1,v1,u2,v2],...] world-parallel edges running away from the viewer (>=2).
     Vanishing point = least-squares intersection. Focal from vertical field of view."""
     A = B = C = D = E = 0.0

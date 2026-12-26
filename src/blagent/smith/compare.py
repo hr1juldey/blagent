@@ -5,7 +5,7 @@ differences include illumination, camera, tone mapping and post effects: they ar
 """
 import numpy as np
 import cv2
-from PIL import Image
+from PIL import Image, ImageDraw
 
 EDGE_THRESHOLD = 0.18       # Sobel magnitude (a 0..1 step reads 1.0) above which a pixel is an edge
 
@@ -95,6 +95,50 @@ def compare_image(reference_path, render_path, out_path, tolerance_px=2, thresh=
     rgb = lambda x: np.repeat((x * 255).astype(np.uint8)[..., None], 3, -1)
     gap = np.full((a.shape[0], 6, 3), 255, np.uint8)
     Image.fromarray(np.concatenate([rgb(ref), gap, rgb(ren), gap, ov], axis=1)).save(out_path)
+    return out_path
+
+
+def annotate(photo_path, out_path, boxes=(), lines=(), crop=None, max_side=896, pad=0.5):
+    """a fix card's image (R5, recover.py): the photo, or a crop of it padded by `pad` of its size, with the given
+    boxes [[u0,v0,u1,v1], ...] and lines [[u0,v0,u1,v1], ...] drawn in MAGENTA and a label at each one's first corner
+    (boxes: a (box, label) pair or a bare box; lines: a (line, label) pair or a bare line). The crop is the union of
+    the boxes and lines when none is given; the image is scaled so its longest side is max_side. Returns out_path."""
+    im = Image.open(photo_path).convert('RGB')
+
+    def norm(xs):                                     # a bare box / line, or a (box, label) pair
+        out = []
+        for x in xs:
+            if isinstance(x, (list, tuple)) and len(x) == 4 and all(isinstance(v, (int, float)) for v in x):
+                out.append(([float(v) for v in x], None))
+            else:
+                out.append(([float(v) for v in x[0]], x[1]))
+        return out
+    boxes, lines = norm(boxes), norm(lines)
+    items = [b for b, _ in boxes] + [l for l, _ in lines]
+    if crop is None:
+        if not items:
+            crop = [0, 0, im.width, im.height]
+        else:
+            u0, v0 = min(b[0] for b in items), min(b[1] for b in items)
+            u1, v1 = max(b[2] for b in items), max(b[3] for b in items)
+            px, py = (u1 - u0) * pad, (v1 - v0) * pad
+            crop = [u0 - px, v0 - py, u1 + px, v1 + py]
+    cu = [int(max(0, round(crop[0]))), int(max(0, round(crop[1]))), int(min(im.width, round(crop[2]))), int(min(im.height, round(crop[3])))]
+    c = im.crop(tuple(cu))
+    k = max_side / max(c.size)
+    c = c.resize((max(1, int(c.width * k)), max(1, int(c.height * k))), Image.LANCZOS)
+    d = ImageDraw.Draw(c)
+    pos = lambda u, v: ((u - cu[0]) * k, (v - cu[1]) * k)
+    label = lambda p, s: d.text((p[0] + 3, p[1] + 3), str(s), fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
+    for b, lab in boxes:
+        d.rectangle([pos(b[0], b[1]), pos(b[2], b[3])], outline=(255, 0, 255), width=2)
+        if lab:
+            label(pos(b[0], b[1]), lab)
+    for l, lab in lines:
+        d.line([pos(l[0], l[1]), pos(l[2], l[3])], fill=(255, 0, 255), width=2)
+        if lab:
+            label(pos(l[0], l[1]), lab)
+    c.save(out_path, quality=90)
     return out_path
 
 

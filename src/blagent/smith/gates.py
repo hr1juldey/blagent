@@ -23,6 +23,8 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 
 SKIN = 0.005             # m: how far a box may enter a solid before the gate reads it = the bar
+CONTACT = 0.02           # m: a DECLARED attachment (item['attached'], the fix card's reply, R5) may touch its solid this
+#                        #    far: a cloth against what it hangs on, a tray on its table (Q1's degenerate pairs)
 FAR = 99.0               # m: how far a wall half-space reaches outward, so a box WHOLLY behind a wall collides too (F5)
 CLASSES = ('room', 'placement', 'geometry', 'material')
 CODES = ('PENETRATES', 'OUTSIDE_ROOM', 'FLOATING')
@@ -140,7 +142,7 @@ def mesh_boxes(items):
 
 
 # ---------------------------------------------------------------- the room as the gate reads it
-def solids(R, lay=None, stairs_id=None, feats=None, cam=None):
+def solids(R, lay=None, stairs_id=None, feats=None, cam=None, masonry=True):
     """the room's solids from room_dims and the stairs layout alone (never the walls' meshes). The side walls, the
     floor and the ceiling are HALF-SPACES (F5); the back wall is a half-space in y over the x range it occupies
     (left of the stair split; behind the flight the recess wall stands RECESS_GAP past its reach; a flight that ends
@@ -148,7 +150,10 @@ def solids(R, lay=None, stairs_id=None, feats=None, cam=None):
     With the room's FEATURES (features.py, R4; `feats`, or derived from the layout when only `cam` is given) the
     walls are CUT: each wall's extents are its pieces around its openings (a box inside an opening overlaps none),
     and a shallow opening gets its recess's back wall (a half-space 'alcove_back' at back + depth; the jambs, lintel
-    and sill are its other sides, running back from the plane).
+    and sill are its other sides, running back from the plane). A ledge / post feature (R5) is a PRISM (its box:
+    proud before the wall, its back inside it), named by the item it is; `masonry=False` leaves them out (the
+    placement solver's world: their proud depth is a reading, so the solver places against the walls and the GATE
+    reports what meets the masonry, recover.py asks).
     -> {name: dict(kind='half', box=extent (FAR outward), boxes=[extents], axis, plane, sign) | dict(kind='prism', boxes, labels)}
     sign +1: the room lies at larger coordinates on `axis` (the floor, the left wall)."""
     from .build import FRONT, RECESS_GAP
@@ -186,8 +191,12 @@ def solids(R, lay=None, stairs_id=None, feats=None, cam=None):
                                    labels=['stair_end_wall'])
     if C:
         for k, (x0, z0, x1, z1, d) in enumerate(C['back_wall']['openings']):
-            if d:                                   # the recess's back wall: a half-space (the jambs, lintel and sill
-                S['alcove_back'] = dict(kind='half', box=[x0, back + d, z0, x1, FAR, z1], axis=1, plane=back + d, sign=-1)
+            if d:                                   # each recess's back wall: a half-space (the jambs, lintel and sill
+                S[f'alcove_back_{k}'] = dict(kind='half', box=[x0, back + d, z0, x1, FAR, z1], axis=1, plane=back + d, sign=-1)
+                S.setdefault('alcove_back', S[f'alcove_back_{k}'])   # are its other sides; the first keeps the old name
+        if masonry:                                # R5: a ledge / post cast into the wall is a solid of the room
+            for name, b in features.masonry_boxes(cam, R, feats, lay).items():
+                S[name] = dict(kind='prism', boxes=[b], labels=[name])
     if lay:
         boxes, labels = [], []
         for k in range(1, lay['n'] + 1):
@@ -249,7 +258,8 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None):
     `feats`: the room's features (features.py, R4; the walls are read cut around the openings); None -> derived
     from the layout (the landing and the flank opening; no photo here)."""
     from . import parts, features
-    items = [it for it in spec['items'] if it['id'] not in skip]
+    mas = features.masonry_items(feats) if feats is not None else set()   # R5: masonry is a solid, never a subject
+    items = [it for it in spec['items'] if it['id'] not in skip and it['id'] not in mas]
     by = {it['id']: it for it in items}
     st = next((it for it in items if it['kind'] == 'stairs'), None)
     lay = parts.stairs_layout(cam, st, R) if st else None
@@ -266,8 +276,8 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None):
         bx[sid] = S[sid]['boxes']
     out = []
 
-    def add(item, code, value, against, solid, c, **ev):
-        f = Failure('placement', item, code, round(float(value), 4), SKIN, c,
+    def add(item, code, value, against, solid, c, bar=SKIN, **ev):
+        f = Failure('placement', item, code, round(float(value), 4), bar, c,
                     dict(against=against, solid=solid, source='prism' if item == sid else src, **ev))
         out.append(f.report())
 
@@ -298,11 +308,13 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None):
     for n, a in enumerate(order):                              # 2. item against item: the finding's item is the
         for b in order[n + 1:]:                                #    child when one rests on the other, else the later built
             d, p, q = pen(bx[a], bx[b])
-            if d <= SKIN:
+            bar = CONTACT if (by[a].get('attached') == b or by[b].get('attached') == a) else SKIN   # R5: a declared
+            if d <= bar:                                       #    attachment may touch within CONTACT
                 continue
             child, other = (b, a) if by[b].get('on') == a else (a, b) if by[a].get('on') == b else (b, a)
             cp, co = (q, p) if child == b else (p, q)
-            add(child, 'PENETRATES', d, other, 'item', conf['item'], box=r4(bx[child][cp]), other_box=r4(bx[other][co]))
+            add(child, 'PENETRATES', d, other, 'item', conf['item'], bar=bar, box=r4(bx[child][cp]), other_box=r4(bx[other][co]),
+                **(dict(attached=other) if bar > SKIN else {}))
     out.sort(key=lambda r: -r['value'])
     return out
 

@@ -86,9 +86,26 @@ def show(c, p):
         print('IMAGE:', c['image'])
 
 
+def caller(c, brain, eyes):
+    """the callable that answers card c: the image model for an image card, the brain for a text card, the human on
+    stdin for an image card when the model has neither vision nor the blind expert's clicks (R5: run and the recovery
+    both ask through it)"""
+    model = eyes if c['image'] else brain
+    if c['image'] and not model.vision and not getattr(model, 'blind', False):   # a text-only model: the human reads the crop
+        human = input(c['text'] + f'\nLook at {c["image"]} and type the JSON\n> ')
+        return lambda *_: parse(human)
+    return model
+
+
+RECOVER_MODEL = None      # R5: run() sets the backend that answers the fix cards (card, error) -> reply; None: no recovery
+
+
 def do_build(p, library=None, samples=32):
     from . import build
     rep = build.full_build(p.spec, p.d['photo'], p.root, library, samples, recover=True)   # R3: the walls are read
+    if RECOVER_MODEL is not None:                    # R5: the fix cards, one per failure class, then the fixed build
+        from . import recover
+        rep = recover.run(p, rep, RECOVER_MODEL, lambda: build.full_build(p.spec, p.d['photo'], p.root, library, samples, recover=True))
     steps.after_build(p, rep)       # also saves spec['last_colors'] for live edits
     s = rep['scores']
     print(f'built {rep["objects"]} items; mean overlap {sum(s.values()) / max(len(s), 1):.2f}; '
@@ -105,6 +122,12 @@ def do_build(p, library=None, samples=32):
     print(rep.get('gate_line', 'gates: none (no gate ran)'))          # report only (R1): the geometry gate's rows
     for g in rep.get('gates', []):
         print(f'  {g["item"]}: {g["code"]} {g["value"]:.3f} m against {g["against"]} [{g["source"]}]')
+    if rep.get('fixes') is not None:                                  # R5: every fix with its before and after
+        from . import recover
+        print(recover.line(rep['fixes']) + f' ({rep.get("rebuilds", 0)} rebuild(s), the gate on the analytic boxes)')
+        for fx in rep['fixes']:
+            print(f'  {fx["card"]}: reply {json.dumps(fx["reply"])[:90] if fx["reply"] is not None else "none (default)"} '
+                  f'-> {json.dumps(fx["edit"], default=str)[:110]} [{fx["outcome"]}; pairs {fx["before"]} -> {fx["after"]}]')
     for g in p.d.get('gave_up', []):                                   # F6: exhausted fix rounds are printed, never silent
         print(f'  GAVE UP on {g["id"]} after {g["rounds"]} fix rounds, it needs the human: {g["code"]} {g["msg"]}')
     for q in rep.get('questions', []) + rep.get('feature_questions', []):   # R3 / R4: the harness's own questions
@@ -198,14 +221,11 @@ def run(p, brain, eyes, library, approve=False):
             if approve and steps.needs_approval(p):        # R2: the operator's pause before the build
                 print(steps.request_approval(p))
                 sys.exit(2)
+            global RECOVER_MODEL
+            RECOVER_MODEL = RECOVER_MODEL or (lambda card, err: caller(card, brain, eyes)(card, err))   # R5: the recovery
             do_build(p, library)
             continue
-        model = eyes if c['image'] else brain
-        if c['image'] and not model.vision and not getattr(model, 'blind', False):   # a text-only model: the human reads the crop
-            human = input(c['text'] + f'\nLook at {c["image"]} and type the JSON\n> ')
-            call = lambda *_: parse(human)
-        else:
-            call = model
+        call = caller(c, brain, eyes)
         try:
             steps.answer(p, c['step'], call(c, err))
             print('ok', c['step'])
