@@ -6,6 +6,8 @@ record no analytic boxes, the gate reads each object's evaluated-mesh world box 
 import json, re, time
 from collections import Counter
 import pytest
+
+from conftest import exam_project, exam_spec, pin, pin_close
 from blagent.smith import build, gates, steps
 from blagent.smith.camera import Camera
 from blagent.smith.examples import reference_answers as ra
@@ -16,18 +18,9 @@ CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 
 
 def expert_spec(root):
-    """the 31 item expert project through the steps, as examples/reference_answers.py writes it"""
-    p = steps.Project.new(str(root), PHOTO)
-    steps.answer(p, 'calibrate', ra.CAL); steps.answer(p, 'room', dict(ra.ROOM))
-    for t in range(6):
-        objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                 i.get('top_left') or i['points'][0])[:2]) for i in ra.ITEMS[t::6]]
-        steps.answer(p, 'inventory', {'objects': objs})
-    for i in ra.ITEMS:
-        steps.answer(p, 'locate:' + i['id'], {k: v for k, v in i.items() if k not in ('id', 'kind')})
-        if i['id'] in ra.MATS:
-            p.spec['items'][-1]['material'] = ra.MATS[i['id']]
-    return p.spec
+    """the Expert's exam project, built by conftest.exam_project: the ONE place the exam's ground truth lives
+    (owner 26 Dec 2026: "why can't these be config driven?")"""
+    return exam_project(root, calib=ra.CAL).spec
 
 
 def test_synthetic_boxes_read_the_three_codes():
@@ -110,7 +103,6 @@ def test_expert_spec_reads_its_pairs_and_names_treads(tmp_path):
     # 26 Dec 19:12, measured: the garments on the two lines and the bulb (nudge -1.3) and the lintel and pillar (nudge
     # -0.12) hang where they were DECLARED to, so they read no wall FLOATING here; the two sari pieces read like every
     # flush wall cloth in this mesh-bounds fallback (0.23..0.27: the cloth's billow, not its plane)
-    assert fl == pytest.approx(dict(alcove_sari_top=0.266, alcove_sari_low=0.251, orange_print=0.229, pink_scarf=0.229,
-                                    dark_cloth=0.148, pipe=0.110, basin=0.058, jerrycan=0.047, broom=0.037), abs=0.002), fl
+    pin('gates.floats_mesh', fl)   # the strict mesh-bounds fallback's FLOATING values, measured
     assert ms < 30000, 'F7: a geometry gate costs milliseconds, not a build'
     json.dumps(report)

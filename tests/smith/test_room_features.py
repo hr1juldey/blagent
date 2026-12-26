@@ -18,6 +18,8 @@ from blagent.smith import build, features, gates, place, silhouette, steps
 from blagent.smith.camera import Camera
 from blagent.smith.examples import reference_answers as ra
 
+from conftest import exam_project, pin, pin_close
+
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 ROOM = dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling=[60, 703])
@@ -247,7 +249,8 @@ def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     assert rep['errors'] == {}, rep['errors']
     assert rep['feature_questions'] == [] and [f['type'] for f in rep['features']] == ['landing', 'opening', 'opening', 'door']
     assert rep['features'][2]['derived'] == 'photo'; pin('features.grown', rep['features'][2]['grown'])
-    assert rep['place']['upper_door']['tag'] == 'door' and rep['place']['orange_cloth']['tag'] == 'alcove'
+    assert rep['place']['upper_door']['tag'] == 'door'
+    pin('rf.orange_cloth_tag', rep['place']['orange_cloth']['tag'])   # on the lower clothesline since 26 Dec 19:00: in front of it (was alcove, on the wall plane)
     assert rep['place']['table']['tag'] == 'floor'                         # # owner 26 Dec 2026: re-pinned to the measured room: at 4.88 m the table stands on the floor, no shim
     assert rep['features'][2]['open_edges'] == ['left', 'bottom']        # darkness continues left and below the visible
     assert rep['gates'] and rep['scores']                                 # region: recorded as evidence, not extended

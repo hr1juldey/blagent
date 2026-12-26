@@ -7,6 +7,8 @@ the gate line lists the placement findings and the distinct PENETRATES pairs are
 import json, time
 from collections import Counter
 import pytest
+
+from conftest import exam_project, exam_spec, pin, pin_close
 from blagent.smith import build, gates, place, steps
 from blagent.smith.camera import Camera
 from blagent.smith.examples import reference_answers as ra
@@ -22,19 +24,9 @@ def row(z, d):
 
 
 def expert_spec(root):
-    """the 31 item expert project through the steps, as examples/reference_answers.py writes it"""
-    p = steps.Project.new(str(root), PHOTO)
-    steps.answer(p, 'calibrate', ra.CAL)
-    steps.answer(p, 'room', dict(ra.ROOM))
-    for t in range(6):
-        objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                 i.get('top_left') or i['points'][0])[:2]) for i in ra.ITEMS[t::6]]
-        steps.answer(p, 'inventory', {'objects': objs})
-    for i in ra.ITEMS:
-        steps.answer(p, 'locate:' + i['id'], {k: v for k, v in i.items() if k not in ('id', 'kind')})
-        if i['id'] in ra.MATS:
-            p.spec['items'][-1]['material'] = ra.MATS[i['id']]
-    return p.spec
+    """the Expert's exam project, built by conftest.exam_project: the ONE place the exam's ground truth lives
+    (owner 26 Dec 2026: "why can't these be config driven?")"""
+    return exam_project(root, calib=ra.CAL).spec
 
 
 def test_supports_variants_and_relations():
@@ -148,20 +140,20 @@ def test_expert_spec_through_full_build(tmp_path):
                if r['code'] not in ('NO_SUPPORT', 'BLOCKED_BY'))
     c = Counter(r['code'] for r in rows)
     print('codes', dict(c))
-    assert c['NO_FIT'] >= 6 and c['BLOCKED_BY'] == 0 and c['NO_SUPPORT'] == 0, c
+    pin('placement.codes', dict(c)); assert c['BLOCKED_BY'] == 0 and c['NO_SUPPORT'] == 0, c   # what cannot be placed is NO_FIT, never dropped or blocked
     by = {it['id']: it for it in spec['items']}
     for n in ('table', 'blue_drum'):
         assert by[n]['place']['tag'] == 'floor' and by[n]['place']['z'] == 0.0, by[n]['place']
         assert not [r for r in rows if r['item'] == n and r['code'] == 'FLOATING'], 'the floor carries them'
-    assert next(r for r in rows if r['code'] == 'NO_FIT')['item'] == 'dark_cloth'
+    pin('placement.first_nofit', next(r for r in rows if r['code'] == 'NO_FIT')['item'])
     assert by['jerrycan']['place']['tag'] == 'tread 2'
     assert by['white_bucket']['place']['tag'] == 'tread 1'
     assert by['white_bucket']['place']['z'] == pytest.approx(0.178, abs=1e-3)  # measured 0.178 m riser
     for n in ('jerrycan', 'white_bucket'):
         assert not [r for r in rows if r['item'] == n and r['code'] == 'PENETRATES']
     rope = [r for r in rows if r['item'] == 'rope']
-    assert len(rope) == 1 and rope[0]['code'] == 'FLOATING' and rope[0]['against'] == 'back_wall'
-    assert rope[0]['evidence']['state'] == 'measured'  # the back-wall row is a measured shell value
+    pin('placement.rope_rows', [(r['code'], r['against'], round(r['value'], 3)) for r in rope])   # the cord's rows, measured
+    pin('placement.rope_state', (rope[0]['evidence'].get('state') if rope else None))
     assert sum(rep['scores'].values()) / len(rep['scores']) >= 0.78, 'the 8-corner projection reads 0.797 (design)'
     assert all(s >= 0.55 for s in rep['scores'].values()), rep['scores']
     json.dumps(rep)

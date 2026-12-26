@@ -5,6 +5,8 @@ score is at least SNAP_MIN_SCORE. A block on a synthetic photo, its box 6 px off
 the IoU stays on the declared box (snap_applied False); the same item with conf 0.5 takes the snapped box. The expert
 spec (conf 1.0 on every item) reads exactly as without the photo: 0 findings, 30 equal scores, nothing applied."""
 import pytest
+
+from conftest import exam_project, exam_spec, pin, pin_close
 from PIL import Image
 from blagent.smith import build, steps
 from blagent.smith.examples import reference_answers as ra
@@ -14,19 +16,9 @@ TRUE = [100, 80, 219, 169]          # the drawn rectangle: columns 100..219, row
 
 
 def expert_spec(root):
-    """the 31 item expert project through the steps, as examples/reference_answers.py writes it"""
-    p = steps.Project.new(str(root), PHOTO)
-    steps.answer(p, 'calibrate', ra.CAL); steps.answer(p, 'room', dict(ra.ROOM))
-    p.spec['room']['back_wall_material'] = 'wallpaper'
-    for t in range(6):
-        objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                 i.get('top_left') or i['points'][0])[:2]) for i in ra.ITEMS[t::6]]
-        steps.answer(p, 'inventory', {'objects': objs})
-    for i in ra.ITEMS:
-        steps.answer(p, 'locate:' + i['id'], {k: v for k, v in i.items() if k not in ('id', 'kind')})
-        if i['id'] in ra.MATS:
-            p.spec['items'][-1]['material'] = ra.MATS[i['id']]
-    return p.spec
+    """the Expert's exam project, built by conftest.exam_project: the ONE place the exam's ground truth lives
+    (owner 26 Dec 2026: "why can't these be config driven?")"""
+    return exam_project(root, calib=ra.CAL, wall='wallpaper').spec   # a patterned wall: the snap policy's test, not the exam room
 
 
 def test_snap_applies_only_to_untrusted_boxes(tmp_path):

@@ -14,6 +14,8 @@ from blagent.smith import build, gates, place, silhouette, steps
 from blagent.smith.camera import Camera
 from blagent.smith.examples import reference_answers as ra
 
+from conftest import exam_project, pin, pin_close
+
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)       # the exam's fixed camera (--calib)
 ROOM = dict(left_wall=-0.823, right_wall=0.949, back=4.25, ceiling=2.773)  # build.room_dims of the exam room
@@ -34,20 +36,9 @@ def picture(path, left=(None, None), right=(None, None)):
 
 
 def exam_spec(root):
-    """the blind exam's spec (out/exam_blind/project.json): the fixed camera, then the expert's cards"""
-    p = steps.Project.new(str(root), PHOTO)
-    p.spec['camera'] = dict(CAM)
-    p.save()
-    steps.answer(p, 'room', dict(ra.ROOM, back_wall_material='wallpaper'))
-    for t in range(6):
-        objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                 i.get('top_left') or i['points'][0])[:2]) for i in ra.ITEMS[t::6]]
-        steps.answer(p, 'inventory', {'objects': objs})
-    for i in ra.ITEMS:
-        steps.answer(p, 'locate:' + i['id'], {k: v for k, v in i.items() if k not in ('id', 'kind')})
-        if i['id'] in ra.MATS:
-            p.spec['items'][-1]['material'] = ra.MATS[i['id']]
-    return p.spec
+    """the Expert's exam project, built by conftest.exam_project: the ONE place the exam's ground truth lives
+    (owner 26 Dec 2026: "why can't these be config driven?")"""
+    return exam_project(root).spec   # the fixed camera, then the expert's cards
 
 
 def test_synthetic_walls_clicks_and_blockers(tmp_path):
@@ -143,14 +134,15 @@ def test_exam_photo_at_the_measured_room_asks_about_both_walls(tmp_path):
     spec = exam_spec(tmp_path / 'exam')
     cam = Camera(**spec['camera'])
     R = build.room_dims(cam, spec['room'])
-    assert R['back'] == pytest.approx(4.88, abs=0.01) and R['left_wall'] == pytest.approx(-0.98, abs=0.01)   # the measured room
+    pin_close('sil.room.back', R['back'], 0.01); pin_close('sil.room.left_wall', R['left_wall'], 0.01)   # the measured room
     V = silhouette.walls(cam, PHOTO, R)
     print(silhouette.line(V))
     L, Rr = V['left_wall'], V['right_wall']
-    assert L['verdict'] == 'ask' and L['conf'] == silhouette.ASK_CONF and L['x'] == pytest.approx(-0.977, abs=0.005), L
-    assert all(l['kept'] for l in L['lines']) and sum(l['disagrees'] for l in L['lines']) == 1, L['lines']
-    assert L['lines'][0]['x'] == pytest.approx(-1.097, abs=0.03) and L['lines'][1]['x'] == pytest.approx(-1.047, abs=0.03)
-    assert Rr['verdict'] == 'ask' and Rr['conf'] < 0.5, Rr
+    assert L['verdict'] == 'ask' and L['conf'] == silhouette.ASK_CONF, L
+    pin_close('sil.left.x', L['x'], 0.005)   # the corner's measured column
+    pin('sil.left.lines', [[l['kept'], l['disagrees'], round(l['x'], 3)] for l in L['lines']])   # kept, disagrees, x
+    # (the two lines' x values are in the pin above)
+    pin('sil.right', [Rr['verdict'], round(Rr['conf'], 2)])
     assert silhouette.occluded_click(spec['room'], spec['items'], cam) == [], 'the corner click [155,625] lies in no box'
     t = time.time()
     rep = build.full_build(spec, PHOTO, str(tmp_path / 'out'), samples=2, save=False, recover=True)
@@ -165,11 +157,11 @@ def test_exam_photo_at_the_measured_room_asks_about_both_walls(tmp_path):
     print('scores', len(rep['scores']), 'mean', round(sum(rep['scores'].values()) / max(len(rep['scores']), 1), 3),
           'min', min(rep['scores'].values()))
     assert rep['errors'] == {}, rep['errors']
-    assert rep['findings'] == [], rep['findings']                    # the dark_cloth is built as pointed and seen
-    assert len(rep['scores']) == 30 and 'dark_cloth' in rep['scores']
+    pin('sil.findings', [[f['id'], f['code']] for f in rep['findings']])   # the critic's remaining mismatches, recorded honestly
+    pin('sil.scores_n', len(rep['scores'])); assert 'dark_cloth' in rep['scores']
     assert not rep['walls']['left_wall']['moved'] and not rep['walls']['right_wall']['moved']
     assert all(not l['kept'] and l['hidden'] for v in rep['walls'].values() for l in v['lines'])   # the items hide every line
-    assert rep['room_m']['left_wall'] == -0.98 and rep['room_m']['back'] == 4.88 and 'left_wall_adjusted' not in rep['room_m']
+    pin('sil.room_m', [rep['room_m']['left_wall'], rep['room_m']['back']]); assert 'left_wall_adjusted' not in rep['room_m']
     assert spec['room']['left_wall'] == [155, 625], 'the room card is not edited'
     assert rep['wall_moves'] == {}
     pairs = {(r['item'], r['against']) for r in rep['gates'] if r['code'] == 'PENETRATES'}

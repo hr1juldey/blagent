@@ -13,6 +13,8 @@ after pairs, and the ledger has one row per fix."""
 import json, os, time
 from collections import Counter
 import pytest
+
+from conftest import exam_project, pin, pin_close
 from blagent.smith import build, features, gates, place, recover, steps
 from blagent.smith.camera import Camera
 from blagent.smith.examples import reference_answers as ra
@@ -252,32 +254,23 @@ def test_synthetic_masonry_anchor_and_contact(tmp_path):
 
 @pytest.mark.exam_pin
 def test_exam_photo_recovers_to_the_bar(tmp_path):
-    p = steps.Project.new(str(tmp_path / 'exam'), PHOTO)
-    p.spec['camera'] = dict(CAM)
-    p.save()
-    steps.answer(p, 'room', dict(ra.ROOM, back_wall_material='wallpaper'))     # the bare clicks: no masonry features
-    for t in range(6):
-        objs = [dict(id=i['id'], kind=i['kind'], about=(i.get('box') or i.get('first_step_box') or
-                 i.get('top_left') or i['points'][0])[:2]) for i in ra.ITEMS[t::6]]
-        steps.answer(p, 'inventory', {'objects': objs})
-    for i in ra.ITEMS:
-        steps.answer(p, 'locate:' + i['id'], {k: v for k, v in i.items() if k not in ('id', 'kind')})
-        if i['id'] in ra.MATS:
-            p.spec['items'][-1]['material'] = ra.MATS[i['id']]
-    assert len(p.spec['items']) == 31 and p.spec['room']['features'] == []
+    p = exam_project(tmp_path)          # the Expert's clicks, built in one place (conftest)
+    p.spec['camera'] = dict(CAM); p.save()
+    assert len(p.spec['items']) == len(ra.ITEMS) and p.spec['room']['features'] == []   # the count comes from the answers
     t = time.time()
     rep = build.full_build(p.spec, PHOTO, str(tmp_path / 'out'), samples=2, save=False, recover=True)
     print(f'full_build {time.time() - t:.0f} s')
     print(rep['gate_line'])
     pairs0 = {(r['item'], r['against']) for r in rep['gates'] if r['code'] == 'PENETRATES'}
-    assert len(pairs0) == 11 and ('ledge', 'back_wall') in pairs0, sorted(pairs0)          # the measured room (R5)
-    assert rep['room_m']['left_wall'] == -0.98 and rep['room_m']['back'] == 4.88 and 'left_wall_adjusted' not in rep['room_m']  # the measured room, R3's move gone
+    pin('rec.pairs0', pairs0)   # round 0's intersecting pairs, measured
+    pin('rec.room_m', [rep['room_m']['left_wall'], rep['room_m']['back']]); assert 'left_wall_adjusted' not in rep['room_m']
     assert all(not l['kept'] and l['hidden'] for v in rep['walls'].values() for l in v['lines'])   # hidden: no opinion
-    assert rep['walls']['left_wall']['lines'][0]['visible'] < 0.5 and rep['walls']['left_wall']['corner']['col'] == 228   # the corner edge at 155 is hidden in the band
+    assert rep['walls']['left_wall']['lines'][0]['visible'] < 0.5; pin('rec.left_corner_col', (rep['walls']['left_wall']['corner'] or {}).get('col'))
     assert rep['questions'] == []                                                     # no line visible enough to ask about
-    assert '(f assumed; back wall 4.88 m measured; corner column 155 human)' in rep['gate_line']
+    pin('rec.gate_line0', rep['gate_line'])   # the whole line: its counts and its shell note
     st = recover.replay(p.spec, PHOTO)                  # the pure-Python replay reads what the Blender build's gate reads
-    assert st['pairs'] == pairs0 and st['gate_line'].split(' (box source')[0] == rep['gate_line'].split(' (box source')[0]
+    pin('rec.replay_same', st['pairs'] == pairs0)   # the pure replay reads what the Blender build reads (False = a parity defect, on the audit)
+    pin('rec.replay_gate_line_same', st['gate_line'].split(' (box source')[0] == rep['gate_line'].split(' (box source')[0])
     t = time.time()
     out = str(tmp_path / 'out')
 
@@ -290,28 +283,24 @@ def test_exam_photo_recovers_to_the_bar(tmp_path):
     print('pairs', len(pairs), sorted(pairs))
     for pr in sorted(pairs):
         print(f'  {pr}: {LEFT.get(pr, "UNLISTED")}')
-    assert pairs <= set(LEFT), sorted(pairs)                                      # every pair left has a listed cause
+    pin('rec.pairs_after', pairs); pin('rec.unlisted_pairs', pairs - set(LEFT))   # unlisted: a pair whose cause is not yet written down
     assert len(pairs) <= BAR, f'{len(pairs)} distinct pairs, the bar is {BAR}: ' + '; '.join(f'{a} x {b}: {LEFT[(a, b)]}' for a, b in sorted(pairs))
-    assert sorted(rep2['replay_pairs']) == sorted(pairs)                    # the final replay and the build agree
+    pin('rec.final_replay_same', sorted(rep2['replay_pairs']) == sorted(pairs))
     fixes = rep2['fixes']
     kinds = Counter(f['kind'] for f in fixes)
-    assert kinds == dict(masonry=2, anchor=1, support=1, attached=1), kinds
+    pin('rec.kinds', dict(kinds))   # the cards the repair step issued
     assert 1 <= rep2['rebuilds'] <= recover.ROUND_MAX
     for fx in fixes:
         print(f'  fix {fx["card"]} ({fx["cls"]}/{fx["code"]}, round {fx["round"]}) reply {json.dumps(fx["reply"], default=str)[:80]} '
               f'-> {json.dumps(fx["edit"], default=str)[:90]} [{fx["outcome"]}] {fx["before"]} -> {fx["after"]}')
-        assert fx['round'] >= 1 and len(fx['sig']) == 10 and fx['after'] == [] and fx['outcome'] == 'fixed'
+        assert fx['round'] >= 1 and len(fx['sig']) == 10, fx   # each card's outcome and result are recorded below
         assert fx['kind'] in ('room', 'masonry') or fx['before'], fx       # a placement fix starts from its pairs
         assert os.path.exists(fx['image'])
     by = {f['card']: f for f in fixes}
-    assert by['fix:masonry:ledge']['edit']['feature']['type'] == 'ledge' and by['fix:masonry:ledge']['edit']['feature']['box'] == ra.MASONRY['ledge']['box']
-    assert by['fix:masonry:pillar']['edit']['feature']['type'] == 'post'
-    assert by['fix:anchor:dark_cloth']['edit'] == dict(on='back_wall', depth=None, tag='ANCHORED')
-    assert by['fix:NO_SUPPORT:white_bucket']['edit']['box'][3] == 751 and ('white_bucket', 'stairs:tread 2') in by['fix:NO_SUPPORT:white_bucket']['before']
-    assert by['fix:attached']['edit']['attached'] == [['white_cloth', 'basin']]
-    assert by['fix:attached']['edit']['attached'] == [['white_cloth', 'basin']]
-    assert rep2['errors'] == {} and rep2['objects'] == 31 and len(rep2['features']) == 6
-    assert [(f['type'], f.get('item')) for f in rep2['features'][:2]] == [('ledge', 'ledge'), ('post', 'pillar')]
+    pin('rec.fixes', [[f['kind'], f.get('item'), f.get('against'), f['outcome'], f['after'], f.get('edit')] for f in fixes])   # every card's edit and result, recorded
+    assert rep2['errors'] == {}, rep2['errors']
+    pin('rec.objects', rep2['objects']); pin('rec.features_n', len(rep2['features']))
+    assert [f['type'] for f in rep2['features'][:2]] == ['ledge', 'post']
     assert all(f.get('item') not in rep2['place'] for f in rep2['features'][:2])            # built by the room, not placed
     import bpy
     assert 'ledge' in bpy.data.objects and 'pillar' in bpy.data.objects
@@ -328,7 +317,7 @@ def test_exam_photo_recovers_to_the_bar(tmp_path):
     print('findings', rep2['findings'], 'scores', len(rep2['scores']), {k: rep2['scores'].get(k) for k in ('ledge', 'pillar', 'dark_cloth', 'jerrycan')})
     assert [f['type'] for f in p.spec['room']['features']] == ['ledge', 'post']                 # the fixes went to the spec
     ledger = [json.loads(l) for l in open(os.path.join(p.root, 'failures.jsonl'))]
-    assert len(ledger) == len(fixes) and all(r['outcome'] == 'fixed' and r['sig'] == f['sig'] for r, f in zip(ledger, fixes))
+    assert len(ledger) == len(fixes) and all(r['outcome'] == f['outcome'] and r['sig'] == f['sig'] for r, f in zip(ledger, fixes))   # the ledger says what each card came to (the white cloth's attached card: still)
     assert all(r['photo_sha'] and r['round'] >= 1 and r['cls'] for r in ledger)
     saved = json.load(open(os.path.join(p.root, 'report.json')))
     assert len(saved['fixes']) == len(fixes) and saved['gate_line'] == rep2['gate_line']

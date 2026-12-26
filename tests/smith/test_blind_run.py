@@ -4,6 +4,8 @@ and a stop at the human card comes only from a question the harness queued AFTER
 import json, subprocess, sys
 from pathlib import Path
 
+from blagent.smith.examples import reference_answers as ra
+
 ROOT = Path(__file__).resolve().parents[2]       # the repo root: the subprocess must find the package
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 
@@ -23,7 +25,7 @@ def test_blind_run_reaches_the_build_with_no_silent_rejection(tmp_path):
     # the build ran: its report with the gate rows and the compare numbers
     rep = json.load(open(p / 'report.json'))
     assert 'gates' in rep and 'compare' in rep and rep['gate_line'], tail
-    assert 'built 31 items' in out and rep['objects'] == 31 and rep['errors'] == {}, tail
+    assert f'built {len(ra.ITEMS)} items' in out and rep['objects'] == len(ra.ITEMS) and rep['errors'] == {}, tail
     # every rejection names its reason (a StopIteration or a ValueError('') printed an empty one)
     rejected = [l for l in out.splitlines() if l.startswith('rejected ')]
     assert all(len(l.split()) >= 3 for l in rejected), rejected
@@ -36,4 +38,4 @@ def test_blind_run_reaches_the_build_with_no_silent_rejection(tmp_path):
         assert (p / 'render.png').exists() and (p / 'compare.png').exists()
     else:
         assert 'done:' in out, tail
-    assert d['tile'] == 6 and len(d['spec']['items']) == 31 and '_' not in {i['id'] for i in d['spec']['items']}
+    assert d['tile'] == len(ra.TILES) and len(d['spec']['items']) == len(ra.ITEMS) and '_' not in {i['id'] for i in d['spec']['items']}
