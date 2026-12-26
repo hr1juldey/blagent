@@ -379,11 +379,62 @@ def panel(o, cam, it, ctx, m, c1, c2):
         return
     t = pl.get('t', 1.0) if pl else 1.0
     dep = thick(it, 0.04)
-    o.box((x, d + 0.01 + dep / 2, z + h / 2), (w, dep, h), m, c1, c2)
     if pl and 'x' in pl:                       # the solver's wall variant is the one box the gate reads
+        o.box((x, d + 0.01 + dep / 2, z + h / 2), (w, dep, h), m, c1, c2)
         return
-    for fx, fz in ((-0.25, 0.25), (0.25, 0.25), (-0.25, -0.25), (0.25, -0.25)):
-        o.box((x + fx * w, d + 0.015 - 0.015 * t, z + h / 2 + fz * h), (w * 0.32, 0.03 * t, h * 0.36), m, c2, c1)
+    door(o, it, x, d, z, w, h, dep, m, c1, c2)
+
+
+# the panel grid of a real door (the Gemini elevation the owner had made for it, 26 Dec 2026 21:25): two tall
+# panels above, two small square ones in the middle, two tall ones below, in two columns; three hinges on the
+# left, a vertical pull handle with its keyhole escutcheon on the right. Fractions are of the leaf, bottom up.
+DOOR_ROWS = ((0.66, 0.96), (0.44, 0.62), (0.04, 0.40))
+DOOR_COLS = (-0.25, 0.25)
+
+
+def door(o, it, x, d, z, w, h, dep, m, c1, c2):
+    """a door: two jambs and a head slightly proud of the leaf, the leaf with six bevel-edged panels, three hinges,
+    a pull handle and its escutcheon. `panels`: 'CxR' (default 2x3, the exam's door); `handle`: right|left (the
+    hinge is the other side); `open_deg`: the leaf opens about its hinge edge by this many degrees into the room
+    (the second leaf seen edge-on, a window's shutter at 10..15 degrees)."""
+    cols, rows = it.get('panels', '2x3').lower().split('x')
+    nc, nr = int(cols), int(rows)
+    w = float(it.get('leaf_w', w))          # a leaf seen edge-on is pointed at by a sliver: its true width is given
+    hinge_left = it.get('handle', 'right') == 'right'
+    fj = max(0.04, 0.09 * w)                                   # the frame's jamb width
+    if it.get('frame', True):
+        for sx in (-1, 1):
+            o.box((x + sx * (w / 2 + fj / 2), d + 0.012, z + h / 2), (fj, dep + 0.02, h + fj), m, c1, c2)
+        o.box((x, d + 0.012, z + h + fj / 2), (w + 2 * fj, dep + 0.02, fj), m, c1, c2)
+    theta = -math.radians(float(it.get('open_deg', 0.0)))
+    hx = x - w / 2 if hinge_left else x + w / 2                # the hinge edge, in world x
+    ct, st = math.cos(theta), math.sin(theta)
+
+    def put(lx, ly, lz, sx, sy, sz, mat, col, col2=None):
+        # a part of the leaf, in the hinge's own frame: lx along the leaf, ly along its thickness (toward the camera)
+        wx = hx + (lx * ct + ly * st) * (1 if hinge_left else -1)
+        wy = d + 0.01 + (-lx * st + ly * ct)
+        o.box((wx, wy, z + lz), (sx, sy, sz), mat, col, col2, rot=(0, 0, theta * (1 if hinge_left else -1)))
+
+    put(w / 2, dep / 2, h / 2, w, dep, h, m, c1, c2)           # the leaf itself
+    sw = 0.06 * w                                              # the centre stile's width
+    for b0, b1 in DOOR_ROWS[:nr]:
+        ph = (b1 - b0) * h
+        for cx in DOOR_COLS[:nc]:
+            px, pw = w / 2 + cx * (w - 2 * sw), (w - 3 * sw) / 2
+            pz = (b0 + b1) / 2 * h
+            put(px, 0.006, pz, pw, 0.012, ph, m, c1, c2)        # the field, recessed 6 mm into the leaf
+            for ex in (-1, 1):                                 # the bevel, proud of the leaf's face
+                put(px + ex * (pw / 2 + 0.006), -0.005, pz, 0.012, 0.012, ph + 0.024, m, c2, c1)
+            for ez in (-1, 1):
+                put(px, -0.005, pz + ez * (ph / 2 + 0.006), pw + 0.024, 0.012, 0.012, m, c2, c1)
+    xh = w - 0.06 if hinge_left else 0.06                      # the handle's column, opposite the hinges
+    zh = 0.5 * h
+    put(xh, -0.002, zh, 0.025, 0.012, 0.16, 'metal', c2, c2)
+    put(xh, -0.018, zh, 0.016, 0.03, 0.12, 'metal', c2, c2)    # the vertical pull, standing 2 cm off the leaf
+    put(xh, -0.002, zh - 0.16, 0.03, 0.01, 0.045, 'metal', c2, c2)   # the keyhole escutcheon below
+    for f in (0.12, 0.5, 0.88):                                # three hinge knuckles at the hinge edge
+        put(0.006, dep / 2, f * h, 0.018, 0.02, 0.06, 'metal', c2, c2)
 
 
 @part(BOX, 'plastic', 'light bulb or small glass ball')

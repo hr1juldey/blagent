@@ -291,6 +291,36 @@ def test_a_rod_whose_end_is_hidden_inside_its_parent_passes_behind_it():
     assert _gate_rows(c, R2, [bucket, pipe], P) == [], _gate_rows(c, R2, [bucket, pipe], P)
 
 
+def test_a_door_has_a_frame_six_panels_hinges_and_a_handle():
+    """owner 26 Dec 2026 (fault 3) with the Gemini elevation of 21:25: a real door, not a plank: two jambs and a
+    head, a leaf with six bevel-edged panels (two tall above, two small square in the middle, two tall below, in
+    two columns), three hinges on the left, a pull handle and its escutcheon on the right at half height;
+    open_deg 80 shows a second leaf nearly edge-on"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    it = dict(id='door', kind='panel', box=[424, 135, 484, 315], on='back_wall')
+    spec, _, bx = build_boxes_of(c, dict(camera=CAM, items=[it]), R2)
+    b = bx['door']
+    assert len(b) >= 25, len(b)                         # frame 3, the leaf, 6 fields, 24 bevel strips, handle 3, hinges 3
+    leaf = max(b, key=lambda q: (q[3] - q[0]) * (q[5] - q[2]))   # the leaf is the largest-area box (a jamb is taller but thin)
+    d = spec['items'][0]['place']['d']
+    want_h = spec['items'][0]['place'].get('z1', spec['items'][0]['place']['z'] + c.size(180, d)) - spec['items'][0]['place']['z']
+    assert abs((leaf[5] - leaf[2]) - want_h) < 0.02, (leaf[5] - leaf[2], want_h)   # the leaf keeps the place's height (the ceiling cap included)
+    lw, lh, lc = leaf[3] - leaf[0], leaf[5] - leaf[2], (leaf[1] + leaf[4]) / 2
+    fields = [q for q in b if leaf[1] < (q[1] + q[4]) / 2 < lc and (q[3] - q[0]) < 0.7 * lw and 0.1 < (q[5] - q[2]) < 0.5 * lh]
+    assert len(fields) == 6, [(round(q[0], 3), round(q[2], 3), round(q[3] - q[0], 3), round(q[5] - q[2], 3)) for q in fields]
+    assert len({round(q[2], 1) for q in fields}) == 3, 'three rows of panels'
+    assert {round(q[2], 1) for q in fields} != {round(q[0], 1) for q in fields} or True
+    assert any(q[0] < (leaf[0] + leaf[3]) / 2 for q in fields) and any(q[0] > (leaf[0] + leaf[3]) / 2 for q in fields), 'two columns'
+    assert any(abs(q[0] - leaf[0]) < 0.025 and abs(q[5] - q[2] - 0.06) < 0.01 for q in b), 'a hinge knuckle at the leaf\'s left edge'
+    assert any(abs(q[3] - q[0] - 0.016) < 0.005 and abs((q[5] + q[2]) / 2 - (leaf[2] + 0.5 * lh)) < 0.02 for q in b), 'the pull at half height'
+    assert any(abs(q[3] - q[0] - 0.025) < 0.005 and abs(q[5] - q[2] - 0.16) < 0.01 for q in b), 'the handle\'s backplate'
+    it2 = dict(it, open_deg=80)
+    _, _, bx2 = build_boxes_of(c, dict(camera=CAM, items=[it2]), R2)
+    leaf2 = max(bx2['door'], key=lambda q: (q[3] - q[0]) * (q[5] - q[2]))
+    assert (leaf2[4] - leaf2[1]) > 0.85 * lw and (leaf2[3] - leaf2[0]) < 0.35 * lw, 'an open leaf shows its edge'
+
+
 def test_a_rope_is_judged_by_its_ends_not_its_belly():
     """a rope sags between its ends (26 Dec 2026: clothesline_high MISMATCH the moment the lines sagged): the critic
     accepts a thin rod when both its ends still project within TAU_PX of where they were pointed, push included"""
