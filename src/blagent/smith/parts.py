@@ -346,6 +346,22 @@ def table(o, cam, it, ctx, m, c1, c2):
         o.box((x, y, z + h * 0.35), (w - 2 * t, t, t), m, c1, c2)
 
 
+@part(BOX, 'wood', 'roof: two slopes meeting at a ridge along the width, its eave on the support (a wall top); '
+      'the box is the roof seen from the camera, foot row at the eave', {'depth': 'metres, front eave to back eave (default 0.6 of the width)',
+      'overhang': 'metres past the walls on every side (default 0.3)'})
+def roof(o, cam, it, ctx, m, c1, c2):
+    """The blockout's roof (27 Dec 2026, the medieval house): a prism, not a slab. The near slope rises from the
+    eave (the foot row's depth, the support's top) to the ridge at mid-depth; the far slope mirrors it; a ridge beam
+    caps the two. The depth is given or 0.6 of the width; the pointed height is the ridge above the eave."""
+    x, d, z, w, h = frame(cam, it, ctx, depth_k=lambda ww: 0.6)
+    dep = float(it.get('depth', 0.6 * w)); ov = float(it.get('overhang', 0.3))
+    half = dep / 2; L = math.hypot(half, h); a = math.atan2(h, half); W = w + 2 * ov; t = 0.08
+    lift = (t / 2) / math.cos(a) + (ov * 0.6) * math.sin(a)         # the slab's lowest corner exactly on the eave line
+    o.box((x, d - half / 2, z + h / 2 + lift), (W, L + ov * 0.6, t), m, c1, c2, r=0.01, rot=(a, 0, 0))   # the near slope: +y end is the ridge
+    o.box((x, d + half / 2, z + h / 2 + lift), (W, L + ov * 0.6, t), m, c1, c2, r=0.01, rot=(-a, 0, 0))  # the far slope
+    o.box((x, d, z + h + 2 * lift), (W, 0.14, 0.12), 'wood', c1, c2, r=0.01)                           # the ridge beam
+
+
 @part(BOX, 'metal', 'corrugated sheet standing upright', {'waves': 'integer number of ridges'})
 def sheet(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)

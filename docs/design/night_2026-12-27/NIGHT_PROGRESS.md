@@ -94,3 +94,16 @@ looked at by me and shown to the owner. No detector change without a hypothesis 
 02:06 The grid camera's tests are real-data only now (tests/test_grid_calib.py: six video frames, each must solve or
      refuse with a reason; the solver refuses a lens outside 0.3 to 5 times the region's width). 8 passed.
 02:07 Build C (asset room, the driver's ten blocks) running -> out/night/blockout_C.
+02:50 The gizmo reader (smith/gizmo.py, tests/test_gizmo.py): the navigation ball's red, green and blue marks give each
+     frame's view rotation without a line of the grid: the level views read exactly (the hero: level, yaw 216.5 = the
+     record's 35.9 plus 180, radius 24), the tilted ones as minus 14 to minus 34 (one minus 71, the ladder shot), and
+     the yaw histogram shows the modeller orbiting to the opposite side (10 to 60 and 190 to 250 degrees). 25 of 60
+     frames read; 35 refuse honestly (overlays switched off, the ball hidden, or a tilted view whose stub does not
+     fix the centre). The pack's index carries the readings; the page shows them. The automatic grid camera, run on
+     the solid-mode frames too, refuses or wanders on every one: the line detector is the wall on real screen grabs.
+(Clock note: the times above ran ahead of the wall clock by about half an hour; the commit times are the truth.)
+02:35 The roof family (parts.py: two slopes meeting at a ridge, a ridge beam, the slab's lowest corner exactly on
+     the eave; tests/smith/test_roof.py, red first, on the analytic boxes). The blockout rebuilt with it: a believable
+     grey box of the house (out/night/blockout_G, 109 s): the roof prism over the walls, the gable wall placed, the
+     deck, two posts; one refusal remains, the far porch post, whose pointed foot row puts it behind the gable wall's
+     block: a pointing conflict of the driver's, for the two-view method. The morning page updated and reopened.
