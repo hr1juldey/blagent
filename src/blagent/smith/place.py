@@ -40,7 +40,7 @@ Findings (gates.Failure rows, cls 'placement', source 'prim'; the recovery loop,
 Items left unplaced keep the pointed geometry; the gate then reports their penetrations itself.
 """
 import math
-from . import gates
+from blagent.smith import gates
 
 SKIN = gates.SKIN            # m: penetration allowed = the gate's bar
 TAU_PX = 8                   # px: how far a support may move the item's bottom row from the pointed row
@@ -519,7 +519,7 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
     `feats`: the room's features (features.py, R4; None -> derived from the layout: the landing and the flank
     opening, no photo): the walls are read cut around the openings, and a back-wall item whose declared box lies
     inside a shallow opening may stand on into its recess (the 'alcove' variants)."""
-    from . import parts, features
+    from blagent.smith import parts, features
     mas = features.masonry_items(feats)                 # R5: a ledge / post feature's item is built by the room
     items = [it for it in spec['items'] if it['kind'] in parts.PARTS and it['id'] not in mas]
     by = {it['id']: it for it in items}

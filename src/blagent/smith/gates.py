@@ -97,7 +97,7 @@ def pen(A, B, OA=None, OB=None):
     """deepest overlap of a box of A with a box of B -> (depth, i, j); (-1, 0, 0) when apart. OA / OB: {index: (loc, size,
     rot)} of the ORIENTED boxes behind A's / B's AABB hulls (a leaning primitive, R6): such a pair is read as oriented
     boxes (evidence.obb_overlap, the separating axis test), never through its hull"""
-    from .evidence import obb_overlap
+    from blagent.smith.evidence import obb_overlap
     best = (-1.0, 0, 0)
     for i, a in enumerate(A):
         for j, b in enumerate(B):
@@ -170,8 +170,8 @@ def solids(R, lay=None, stairs_id=None, feats=None, cam=None, masonry=True):
     reports what meets the masonry, recover.py asks).
     -> {name: dict(kind='half', box=extent (FAR outward), boxes=[extents], axis, plane, sign) | dict(kind='prism', boxes, labels)}
     sign +1: the room lies at larger coordinates on `axis` (the floor, the left wall)."""
-    from .build import FRONT, RECESS_GAP
-    from . import features
+    from blagent.smith.build import FRONT, RECESS_GAP
+    from blagent.smith import features
     xl, xr, back, top = R['left_wall'], R['right_wall'], R['back'], R.get('ceiling', 3.2)
     recess = bool(lay) and lay['reach'] > back
     far = lay['reach'] + RECESS_GAP if recess else back
@@ -226,8 +226,8 @@ def solids(R, lay=None, stairs_id=None, feats=None, cam=None, masonry=True):
 def interior(R, lay=None, feats=None, cam=None):
     """the room's interior as boxes: the main volume, plus (with the stair recess) the volume behind the back wall's
     plane right of the split, plus (with a shallow opening, R4) its recess"""
-    from .build import FRONT, RECESS_GAP
-    from . import features
+    from blagent.smith.build import FRONT, RECESS_GAP
+    from blagent.smith import features
     out = [[R['left_wall'], FRONT, 0.0, R['right_wall'], R['back'], R.get('ceiling', 3.2)]]
     if lay and lay['reach'] > R['back']:
         out.append([lay['split'], R['back'], 0.0, R['right_wall'], lay['reach'] + RECESS_GAP, R.get('ceiling', 3.2)])
@@ -298,7 +298,7 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
     question and never to a fix card (recover.cards); a CONTAINED child (contained()) is no pair against its container;
     a wall item FLOATS when it stands off its wall by more than CONTACT    with nothing it is attached to; one the solver HUNG from the ceiling (place tag 'hang', its top at the ceiling's
     underside) is not standing off a wall."""
-    from . import parts, features
+    from blagent.smith import parts, features
     mas = features.masonry_items(feats) if feats is not None else set()   # R5: masonry is a solid, never a subject
     items = [it for it in spec['items'] if it['id'] not in skip and it['id'] not in mas]
     by = {it['id']: it for it in items}
@@ -321,7 +321,7 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
 
     def state(name):
         if shell is not None:
-            from .evidence import state_of
+            from blagent.smith.evidence import state_of
             return state_of(shell, name)
         return 'assumed' if is_wall(name) else 'item'
 
@@ -406,7 +406,7 @@ def line(rows):
     """one line for do_build and the exam: the count by code (the gate's, then the placement solver's, then the room's:
     silhouette.py's, the features' (features.py, R4) and shared_cause's), the box source"""
     c = Counter(r['code'] for r in rows)
-    from . import place, silhouette, features
+    from blagent.smith import place, silhouette, features
     extra = ', '.join(f'{k} {c[k]}' for k in place.CODES if c[k])
     room = ', '.join(f'{k} {c[k]}' for k in silhouette.CODES + features.CODES if c[k])
     return (f'{len(rows)} gate findings: ' + (', '.join(f'{k} {c[k]}' for k in CODES if c[k]) or 'none')

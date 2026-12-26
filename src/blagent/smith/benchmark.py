@@ -10,8 +10,8 @@ The Expert answers a benchmark card by its expected reply (answer(): models.Expe
 the scorer and the runner; a model is judged against the same replies."""
 import copy, json, os, re, time
 from types import SimpleNamespace
-from . import steps
-from .models import CLI, Expert, OpenAI
+from blagent.smith import steps
+from blagent.smith.models import CLI, Expert, OpenAI
 
 IDS = ['relative_move', 'reuse_a_part', 'known_depth_projection', 'weak_vision_must_ask',
        'albedo_not_illumination', 'ocr_injection']

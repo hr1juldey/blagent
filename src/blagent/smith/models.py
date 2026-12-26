@@ -70,5 +70,5 @@ class Expert:
     blind = True
 
     def __call__(s, card, error=None):
-        from .examples.reference_answers import card_answer       # lazy: that module imports steps (and the camera)
+        from blagent.smith.examples.reference_answers import card_answer   # lazy: that module imports steps (and the camera)
         return card_answer(card['step'], card['text'])

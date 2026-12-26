@@ -13,7 +13,7 @@ materials.cement's SX_cement_v3, set on the geometry through Set Material) and s
 camera, viewport, save and render lines are not here.
 Usage: g = build_graph(step_count=11); ob = stair_object(g, "stairs", (0, 0, 0))."""
 import bpy
-from . import materials
+from blagent.smith import materials
 
 TREAD, LANDING = 0.25, 0.54   # a step's going and the landing the last step carries (the graph's socket defaults): the
                                # flight ends at First Nosing Y + Step Count x TREAD + Landing (parts.stairs_layout, E2)
@@ -22,7 +22,7 @@ TREAD, LANDING = 0.25, 0.54   # a step's going and the landing the last step car
 def _tag(id_):
     """build's tag (TAG='smith' on every datablock, so purge() can remove it), fetched lazily: build imports parts and
     parts will import this module (C2), so a module-level import would be circular when build is imported first (check.py)."""
-    from .build import _tag
+    from blagent.smith.build import _tag
     return _tag(id_)
 
 

@@ -4,8 +4,8 @@ decorator, make_all): a family that is a THING's surface and never a wall's is i
 make_all, off the wall menu; painted_wood is materials.py's own). This file registers its families in that registry
 at import and names them item-only; build.py imports it beside materials, so every Blender build carries them.
 To add a family: APPEND a new decorated function at the END of this file and add its name to ITEM_ONLY_NAMES."""
-from . import materials
-from .materials import material
+from blagent.smith import materials
+from blagent.smith.materials import material
 
 ITEM_ONLY_NAMES = ('plastic_clear',)
 

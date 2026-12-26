@@ -103,7 +103,7 @@ def frame(cam, it, ctx, depth_ratio=0.0, depth_k=None):
         if 'z1' in pl:
             z1 = pl['z1']
         if 'x' in pl and depth_ratio < 1:    # a side-wall variant: from the wall plane (5 mm off it) to the protrusion
-            from . import place
+            from blagent.smith import place
             sg = 1 if on == 'left_wall' else -1
             x0, x1 = sorted((pl['x'] + sg * place.SKIN, pl['x'] + sg * pl['p']))
             w = x1 - x0
@@ -127,13 +127,7 @@ ROPE_THICK = 8           # px: a rod pointed thinner than this is a rope or a co
 ROPE_SAG = 0.06          # the dip at its middle, as a fraction of the span (a pointed third point still wins)
 RECESS_GAP = 0.10        # m: the stair recess: the recessed wall stands this far behind the flight's end (the evaluated
                          # photo mesh runs 3.7 cm past its analytic reach, so the gap covers it). The single source:
-                         # build.RECESS_GAP is this value
-DOOR_H_STD = 2.0         # m: a door standing on a landing is this tall unless its foot is visible (owner 26 Dec 2026:
-                         #    the top door is deep; the harness had it at the back wall, capped: a plank)
-DOOR_FOOT_TOL = 40       # px: a door whose bottom row lies within this of the landing's row at the flight's end stands
-                         #    on the landing (its foot is then hidden by the top steps)
-
-
+                         # build.RECESS_GAP is this value (26 Dec 2026)
 @part(BOX, 'plastic', 'crate, tin, jerry can, any closed rectangular object')
 def block(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx,
@@ -415,8 +409,8 @@ def stairs_layout(cam, it, room):
     d + n x tread + landing (the evaluated photo mesh runs 3.7 cm further, its slabs' inset and lip: measured, and
     the recess adds a gap for it); split: the open flank's x where the flight crosses the back wall's back face
     (room['back'] + 0.06), the line build_room splits the back wall on (x0 when the flight starts inside the wall)."""
-    from . import stairs_graph
-    from .gates import SKIN
+    from blagent.smith import stairs_graph
+    from blagent.smith.gates import SKIN
     u0, v0, u1, v1 = it['first_step_box']
     d = cam.floor_depth(v1)
     x0, _, _ = cam.world(u0, v1, d)
@@ -447,14 +441,9 @@ def stairs_layout(cam, it, room):
     landing = stairs_graph.LANDING
     if cut and back:
         landing = max(0.0, back - SKIN - (d + n * tread))
-    ld = it.get('landing_door')                       # a door standing on the landing sets its wall's depth (26 Dec 2026):
-    if ld and cam.vy - ld['row_top'] > 20:            #   DOOR_H_STD tall from the landing level, its head row read at that
-        wall = (DOOR_H_STD + n * h - cam.z) * cam.f / (cam.vy - ld['row_top'])   # depth; the landing runs to the wall
-        landing = max(landing, wall - RECESS_GAP - (d + n * tread))
     k = min(n - 1, max(0, int((room['back'] + 0.06 - d) // tread)))
     return dict(d=d, h=h, n=n, x0=x0, x1=x1, xt=xt, tread=tread, landing=landing,
                 reach=d + n * tread + landing, end=end, run_derived=cut,
-                landing_wall=(d + n * tread + landing + RECESS_GAP) if ld else None,
                 split=x0 + (xt - x0) * k / max(n - 1, 1))
 
 
@@ -464,7 +453,7 @@ def stairs_layout(cam, it, room):
                                                    'rise': 'one step\'s rise in metres, when measured (optional)'},
       place='stairs')
 def stairs(o, cam, it, ctx, m, c1, c2):
-    from . import stairs_graph            # lazy: build imports parts, stairs_graph fetches build's tag lazily
+    from blagent.smith import stairs_graph            # lazy: build imports parts, stairs_graph fetches build's tag lazily
     side = it.get('seen_side')            # optional: the flank the camera sees open (the damage task reads it)
     if side not in (None, 'left', 'right'):
         raise ValueError('seen_side must be "left" or "right"')
@@ -486,7 +475,7 @@ def stairs(o, cam, it, ctx, m, c1, c2):
     # Cutter input is still unset), selects the exposed skin by an exposure field x warped noise, and returns a hidden,
     # tagged shell in the stair's frame; the graph's own EXACT boolean subtracts it and types the pockets by proximity.
     # The seed comes from the item id, so the same pointing gives the same damage and two stairs differ.
-    from . import damage
+    from blagent.smith import damage
     seed = sum(ord(c) for c in it['id']) % 1000 or 1
     damage.set_fall_cutter(ob, damage.build_fall_cutter(ob, seed))
     o.extra(ob)

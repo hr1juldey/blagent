@@ -31,8 +31,8 @@ The cards, the first open class first (room, then geometry, then placement; the 
             answered (steps.answered); unanswered, it stays queued for the human.
 The bar is never loosened: what a fix cannot clear stays in the gate and is listed with its cause (test_recovery)."""
 import hashlib, json, os, time
-from . import features, gates, place, steps
-from .camera import Camera
+from blagent.smith import features, gates, place, steps
+from blagent.smith.camera import Camera
 
 ROUND_MAX = 3            # rounds of cards + rebuild per build
 TRIES = 3                # rejections of one card before its default (or nothing) is applied
@@ -54,7 +54,7 @@ def replay(spec, photo, recover=True):
     """the pure-Python rebuild (F7): build.pregate (the walls, the features, the placement pass; spec['items'] get
     their it['place']) then the gate on the analytic boxes -> dict(cam, R, lay, feats, fq, questions, boxes, rows, pairs,
     gate_line, feature_line)"""
-    from . import build
+    from blagent.smith import build
     pre = build.pregate(spec, photo, recover)
     rows = build.gate_rows_of(spec, pre, (), None, recover)
     return dict(pre, rows=rows, pairs=pairs(rows), gate_line=gates.line(rows),
@@ -64,7 +64,7 @@ def replay(spec, photo, recover=True):
 # ---------------------------------------------------------------- the anchor rule
 def pointed_boxes(cam, R, it):
     """the item's boxes as POINTED (no solver place): its builder on a recording Obj"""
-    from . import parts
+    from blagent.smith import parts
     return place.build_boxes(parts.PARTS[it['kind']]['fn'], cam, {k: v for k, v in it.items() if k != 'place'},
                              {'room': R, 'depth': {}, 'steps': {}})
 
@@ -127,7 +127,7 @@ def cards(p, spec, st, photo):
     apply(reply) -> the edit (ValueError on a bad reply), default() -> the edit or None)."""
     cam, R, lay, feats, rows = st['cam'], st['R'], st['lay'], st['feats'], st['rows']
     by = {it['id']: it for it in spec['items']}
-    from . import compare, parts
+    from blagent.smith import compare, parts
     out = []
 
     def image(name, boxes=(), lines=(), crop=None):

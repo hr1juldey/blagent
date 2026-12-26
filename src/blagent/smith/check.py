@@ -1,5 +1,5 @@
 """Contract test for every part (run after adding one). No model, no render."""
-from . import build, parts
+from blagent.smith import build, parts
 
 CAM = dict(w=800, h=800, f=900, vx=400, vy=360, height=1.4)
 SAMPLE = {'box': [330, 480, 470, 660], 'top_left': [300, 250], 'top_right': [420, 250], 'bottom': 440,

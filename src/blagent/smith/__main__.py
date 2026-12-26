@@ -22,8 +22,8 @@
       every frame measured (fill, mean, range, clip) and gated -> PROJECT/shots/shot_<beat>.png, shots.json, shots.blend
 """
 import argparse, json, os, re, sys
-from . import steps
-from .models import CLI, Expert, OpenAI, parse
+from blagent.smith import steps
+from blagent.smith.models import CLI, Expert, OpenAI, parse
 
 
 def calibrate(p, text):
@@ -104,10 +104,10 @@ RECOVER_MODEL = None      # R5: run() sets the backend that answers the fix card
 
 
 def do_build(p, library=None, samples=32):
-    from . import build
+    from blagent.smith import build
     rep = build.full_build(p.spec, p.d['photo'], p.root, library, samples, recover=True)   # R3: the walls are read
     if RECOVER_MODEL is not None:                    # R5: the fix cards, one per failure class, then the fixed build
-        from . import recover
+        from blagent.smith import recover
         rep = recover.run(p, rep, RECOVER_MODEL, lambda: build.full_build(p.spec, p.d['photo'], p.root, library, samples, recover=True))
     steps.after_build(p, rep)       # also saves spec['last_colors'] for live edits
     s = rep['scores']
@@ -126,7 +126,7 @@ def do_build(p, library=None, samples=32):
     for g in rep.get('gates', []):
         print(f'  {g["item"]}: {g["code"]} {g["value"]:.3f} m against {g["against"]} [{g["source"]}]')
     if rep.get('fixes') is not None:                                  # R5: every fix with its before and after
-        from . import recover
+        from blagent.smith import recover
         print(recover.line(rep['fixes']) + f' ({rep.get("rebuilds", 0)} rebuild(s), the gate on the analytic boxes)')
         for fx in rep['fixes']:
             print(f'  {fx["card"]}: reply {json.dumps(fx["reply"])[:90] if fx["reply"] is not None else "none (default)"} '
@@ -269,10 +269,10 @@ def main():
                          'run stops (exit 1) with the failures printed and recorded under out/smith/benchmark/')
     a = ap.parse_args()
     if a.cmd == 'check':
-        from .check import check
+        from blagent.smith.check import check
         sys.exit(check())
     if a.cmd == 'damage':                                 # no project: the photo flight is damage.PHOTO
-        from .damage import fall_stats, gates
+        from blagent.smith.damage import fall_stats, gates
         s = fall_stats(a.seed, reset=True)
         for key, val in s.items(): print(f'{key} {val}')
         print('gates', gates(s) or 'pass')
@@ -303,7 +303,7 @@ def main():
     elif a.cmd == 'build':
         do_build(p, a.library, a.samples)
     elif a.cmd == 'shots':                                          # the hero stills, measured (smith/shots.py)
-        from . import shots as _shots
+        from blagent.smith import shots as _shots
         out = _shots.render_shots(p, os.path.join(p.root, 'shots'), samples=max(a.samples, 16),
                                   only=[s for s in (a.arg or '').split(',') if s])
         print(f"{out['passed']} of {out['beats']} hero shots pass the gate; {os.path.join(p.root, 'shots', 'shots.json')}")
@@ -311,7 +311,7 @@ def main():
         print(say(p, a.arg, brain))
     elif a.cmd == 'run':
         if a.benchmark:
-            from . import benchmark
+            from blagent.smith import benchmark
             if a.repeats < 1:
                 sys.exit('--repeats wants 1 or more')
             rep = benchmark.run(brain, a.repeats, eyes=eyes, photo=p.d['photo'])

@@ -31,7 +31,7 @@ wall_moves, questions, room_m['<side>_adjusted'].
 """
 import numpy as np
 import cv2
-from . import gates
+from blagent.smith import gates
 
 SPAN, STEP = 0.30, 0.01      # m: the sweep x_model +- SPAN by STEP
 GRAD, TOL, N = 0.08, 2, 400  # a sample counts when a gradient across the line reaches GRAD within +-TOL px; N samples
@@ -192,7 +192,7 @@ def walls(cam, photo_path, room, items=()):
     (R5: their declared boxes hide what stands in front of the wall). The camera rule (Q2 Degenerate cases): when both
     walls would move the SAME way in x (both towards +x or both towards -x), a wrong vanishing point shifted every
     line, so neither moves: both ask (conf ASK_CONF) for a re-run of calibrate."""
-    from .place import decl
+    from blagent.smith.place import decl
     g = gray(photo_path)
     boxes = [b for b in (decl(it) for it in items) if b]
     V = {s: read(cam, g, room, s, boxes) for s in SIDES}
@@ -293,7 +293,7 @@ def occluded_click(room, items, cam=None):
     'room', item = the wall, against = the first item whose box holds it, value = how deep inside that box the point
     lies: in metres at the point's floor depth when `cam` is given, else in px (evidence unit says which); bar SKIN).
     Items without a declared box (the stairs) are skipped."""
-    from .place import decl
+    from blagent.smith.place import decl
     out = []
     for s in SIDES:
         pt = room.get(s)
@@ -321,8 +321,8 @@ def blocked_by_wall(spec, R, rows=None):
     {item: m}). `rows`: place.solve's rows; None -> the solver runs here on the spec (it is idempotent: a stale
     'place' is popped first). R is the room the solver ran on."""
     if rows is None:
-        from . import place
-        from .camera import Camera
+        from blagent.smith import place
+        from blagent.smith.camera import Camera
         _, rows = place.solve(Camera(**spec['camera']), R, spec)
     by = {}
     for r in rows:

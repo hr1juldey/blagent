@@ -34,7 +34,7 @@ _STATS = {}           # fall_stats per (seed, spec) key (_key): the build (14 s)
 
 def _tag(id_):
     """build's tag, fetched lazily (build imports parts; a module-level import would be circular when build is imported first)."""
-    from .build import _tag
+    from blagent.smith.build import _tag
     return _tag(id_)
 
 
@@ -560,7 +560,7 @@ def _layout(seed, reset=False, spec=None):
     cut at `seed` with the module's knobs: (stair, cutter, inputs, all patches). The part's own cutter (seed from the item
     id) comes off first (strip_fall_cutter) so the seed N cutter is selected on the uncut flight (D5)."""
     spec = PHOTO if spec is None else spec
-    from .build import build
+    from blagent.smith.build import build
     _, _, errors = build(spec, reset=reset)
     if errors: raise RuntimeError(f'fall_stats: the flight did not build: {errors}')
     name = next(it['id'] for it in spec['items'] if it['kind'] == 'stairs')

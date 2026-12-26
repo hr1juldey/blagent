@@ -2,8 +2,8 @@
 self-contained card (+ one image crop if eyes are needed). No chat history exists, so a context
 reset loses nothing: all memory is project.json on disk."""
 import json, os
-from .camera import calibrate
-from .parts import PARTS
+from blagent.smith.camera import calibrate
+from blagent.smith.parts import PARTS
 
 MAX_CARD = 2400          # characters (~600 tokens). Enforced.
 ATTACH_REL = ('stands_in', 'hangs_from', 'leans_on', 'rests_on', 'in_front_of')   # R5: typed relations beside "on"
@@ -275,14 +275,14 @@ def id_ok(i):
 def wall_menu():
     """the wall recipes materials.py registers (its part materials, such as cement, stay off it); imported here so steps.py
     needs no bpy until a card is drawn"""
-    from .materials import wall_menu
+    from blagent.smith.materials import wall_menu
     return wall_menu()
 
 
 def build_room_dims(cam, room):
     """build.room_dims (the room card in pixels -> metres) for a reply; imported lazily so steps.py stays importable
     without bpy until a room is answered"""
-    from .build import room_dims
+    from blagent.smith.build import room_dims
     return room_dims(cam, room)
 
 
@@ -374,8 +374,8 @@ def answer(p, step, a):
             feats = a['features'] = []              # R4: the room's features, optional (default none)
         if not isinstance(feats, list):
             raise ValueError('features must be a list (empty when the room has no opening, landing or door)')
-        from . import features
-        from .camera import Camera
+        from blagent.smith import features
+        from blagent.smith.camera import Camera
         cam = Camera(**spec['camera'])
         rules = features.validate(cam, build_room_dims(cam, a), feats, (), None, defer=True)
         if rules:

@@ -27,7 +27,7 @@ camera is the suspect, not 31 items. Every threshold below is a starting value t
 import hashlib, json
 import numpy as np
 import cv2
-from . import gates
+from blagent.smith import gates
 
 STATES = ('assumed', 'measured', 'human')
 WALLS = ('floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall')
@@ -84,7 +84,7 @@ def visible_share(cam, box, items):
     """the share of a pixel box's pixels NOT under an item's declared box (what could be seen of it); None without a box"""
     if not box:
         return None
-    from .place import decl
+    from blagent.smith.place import decl
     u0, v0, u1, v1 = [int(round(x)) for x in box]
     u0, v0 = max(0, u0), max(0, v0)
     u1, v1 = min(cam.w, u1), min(cam.h, v1)
@@ -105,7 +105,7 @@ def shell(cam, spec_room, R, feats=(), items=(), V=None, lay=None):
     in metres the build uses; feats: features.derive's list; V: silhouette.walls' verdicts (the junction lines' visible
     shares) or None; items: the spec's (their declared boxes hide what stands before a wall). `stale`: a record read under
     another camera or before a wall depth changed (the feature's own `epoch`, stamped by features.derive)."""
-    from . import features as F
+    from blagent.smith import features as F
     now, room = epoch_of(cam, R), spec_room or {}
     out = []
     for name in WALLS:
@@ -397,8 +397,8 @@ def item_scores(spec, photo_path, clay_path, render_path, names, grid, depth=Non
     """every item's score (item_score) from the photo, the clay render, the coloured render and the ID pass (build.id_pass:
     names, the label grid at photo size, the depth grid) -> ({id: score}, the shift distribution). M is the item's outline
     (it['outline'], else its declared box); V its pixels in the ID pass. Items not seen in the ID pass are 'hidden'."""
-    from .compare import edges as _edges
-    from .place import decl
+    from blagent.smith.compare import edges as _edges
+    from blagent.smith.place import decl
     photo = cv2.cvtColor(cv2.imread(photo_path), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
     clay = cv2.cvtColor(cv2.imread(clay_path), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
     ren = cv2.cvtColor(cv2.imread(render_path), cv2.COLOR_BGR2RGB).astype(np.float32) / 255

@@ -268,7 +268,7 @@ def rig(R, feats, lay):
     aimed at the flight. World strength 0.35 keeps the sky in the openings without flattening the room."""
     import bpy
     from mathutils import Vector
-    from . import build, features
+    from blagent.smith import build, features
     sc = bpy.context.scene
     for name, w in (('sky', 14.0), ('fill', 8.0), ('under', 6.0)):
         if name in bpy.data.lights:
@@ -349,7 +349,7 @@ def render_shots(p, outdir, samples=96, only=None, rep=None):
     import numpy as np
     from PIL import Image
     from mathutils import Vector
-    from . import build
+    from blagent.smith import build
     os.makedirs(outdir, exist_ok=True)
     if rep is None:
         rep = build.full_build(p.spec, p.d['photo'], outdir, samples=min(samples, 32), recover=True)

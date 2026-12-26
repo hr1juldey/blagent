@@ -94,7 +94,7 @@ def wall_plane(cam, R, wall):
     distance; None for a side wall), along(u) (metres along the wall at column u, None off the wall), col(a) (the
     column of a)). back_wall: the axis is x, the extent left_wall..right_wall, every column read at the plane's
     distance; a side wall: the axis is y (depth) from FRONT to the back wall's plane, each column at its own depth."""
-    from .build import FRONT
+    from blagent.smith.build import FRONT
     top = R.get('ceiling', 3.2)
     if wall == 'back_wall':
         d = R['back']
@@ -130,7 +130,7 @@ def flank_opening(cam, R, lay):
     """the derived opening that covers the flight's flank where it crosses the back wall: the wall's gap from the
     open flank at the back face (E2's split) to the right wall, floor to ceiling; its recess is the flight's own
     (depth 'to_stairs', the recess_wall at the flight's reach + RECESS_GAP)"""
-    from .build import RECESS_GAP
+    from blagent.smith.build import RECESS_GAP
     split, xr, top, b = lay['split'], R['right_wall'], R.get('ceiling', 3.2), R['back']
     u0, u1 = cam.vx + split * cam.f / b, cam.vx + xr * cam.f / b
     v0, v1 = cam.vy - (top - cam.z) * cam.f / b, cam.vy + cam.z * cam.f / b
@@ -236,7 +236,7 @@ def alcove(cam, g, R, items, lay=None, wall='back_wall', trace=None):
     extent), and the luminance step is read on the snapped box. Items: the spec's; the declared boxes of the ones NOT
     on the floor are masked (what hangs in front of the wall is not the wall), and a wall item built into the
     region's edge grows it. `trace`: a list every candidate region is recorded in with why it was rejected."""
-    from .place import decl
+    from blagent.smith.place import decl
     P = wall_plane(cam, R, wall)
     top = R.get('ceiling', 3.2)
     end = lay['split'] if wall == 'back_wall' and lay and lay['reach'] > R['back'] else P['hi']
@@ -248,7 +248,7 @@ def alcove(cam, g, R, items, lay=None, wall='back_wall', trace=None):
     mask = np.zeros(g.shape, np.uint8)               # everything not ON this wall stands or hangs in front of it
     hang = np.zeros(g.shape, np.uint8)               # ...of which the hanging / wall ones (a cloth splits the opening
     boxes = []                                       # it hangs in: the dark region is joined across their boxes)
-    from .parts import PARTS
+    from blagent.smith.parts import PARTS
     for it in items:
         b = decl(it)
         if not b:
@@ -404,7 +404,7 @@ def masonry(cam, R, feats, items, lay=None):
                at least STRADDLE of the opening's height, and is THIN times taller than wide.
     proud = PROUD (cast in: flush; the card may be answered with more); conf = how much of the frame the item fills.
     The recovery loop (recover.py) turns each proposal into a fix card: a proposal never edits the spec by itself."""
-    from .place import decl
+    from blagent.smith.place import decl
     ua, ub = wall_cols(cam, R, 'back_wall', lay)
     have = masonry_items(feats)
     opens = [(k, [float(v) for v in f['box']]) for k, f in enumerate(feats)
@@ -449,7 +449,7 @@ def derive(cam, R, spec, lay, g=None):
     """the harness-derived features of a spec (no model): the spec's own features, then [landing, flank opening]
     when a flight reaches past the back wall, the alcove opening when the photo (grey g) shows one (else a question
     for the human: the second return value), and a door per panel item on the back wall inside an opening."""
-    from .place import decl
+    from blagent.smith.place import decl
     items = spec['items']
     st = next((it for it in items if it['kind'] == 'stairs'), None)
     feats, q = [dict(f) for f in spec['room'].get('features') or []], None
@@ -514,7 +514,7 @@ def validate(cam, R, feats, items=(), lay=None, defer=False):
     """the rules each feature must hold -> [dict(code, feature, value, bar, msg)]. The room card raises with the
     first message (defer=True: the rules that need the items, checked again at the build, wait for them); a build
     lists them as cls 'room' rows (feature_rows)."""
-    from .place import decl
+    from blagent.smith.place import decl
     out, opens = [], []
     for i, f in enumerate(feats):
         if not isinstance(f, dict):
@@ -677,7 +677,7 @@ def cut(cam, R, feats, lay=None):
     openings=[[a0,z0,a1,z1,depth],...], gaps=[...] (a half wall's open top))}. a is x on the back wall and the depth
     on a side wall. A wall with no opening is one piece. The back wall's piece is the one build_room builds (left of
     the stair split, E2); depth None ('to_stairs') is the flight's own recess and gets no alcove walls."""
-    from .build import FRONT
+    from blagent.smith.build import FRONT
     out = {}
     for wall in WALLS:
         P = wall_plane(cam, R, wall)
@@ -745,7 +745,7 @@ def feature_rows(rows, q=None):
     """the validator's rules and the alcove question as gates.Failure rows (cls 'room', item = the feature, the item
     or the surface): the rules with value and bar (source 'spec'); a missing alcove is ALCOVE_UNCLEAR at conf 0.3
     (asked, never guessed; source 'photo')."""
-    from . import gates
+    from blagent.smith import gates
     out = []
     for r in rows:
         item = r.get('item') or (f"features[{r['feature']}]" if r.get('feature') is not None else 'back_wall')

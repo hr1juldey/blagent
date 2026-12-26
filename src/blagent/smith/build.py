@@ -2,17 +2,17 @@
 import bpy, json, math, os, random, time
 import numpy as np
 from mathutils import Vector
-from . import prims, materials, parts, place
-from . import materials_clear  # noqa: F401  the item-only families (plastic_clear) join materials.REG before make_all
-from .camera import Camera
+from blagent.smith import prims, materials, parts, place
+from blagent.smith import materials_clear  # noqa: F401  the item-only families (plastic_clear) join materials.REG before make_all
+from blagent.smith.camera import Camera
 
 MT = {}
 TAG = 'smith'             # marks every datablock build() makes, so a rebuild removes only its own
 ROOM_W = 4.0              # metres between the side walls when the photo shows only one of them
 FRONT = -0.5              # inner face of the front wall, behind the camera
 WALLS = ('plaster', 'concrete', 'wallpaper', 'wood')   # recipes a wall can be made of
-RECESS_GAP = 0.10         # the stair recess: the recessed wall stands this far behind the flight's end (the evaluated
-                          # photo mesh runs 3.7 cm past its analytic reach, parts.stairs_layout, so the gap covers it)
+RECESS_GAP = parts.RECESS_GAP   # the stair recess: one source (parts.py), so the layout, the build and the
+                          # features agree on where the recessed wall stands
 WALL_CAP = 0.04           # every wall runs this far up into the ceiling sheet's ridges (its amplitude is 0.027): a
                           # closed joint (owner 26 Dec 2026, fault 11: thin gaps where the sheets meet the walls)
 ROOF_OVER = 0.45          # the ceiling sheet overhangs every wall's INNER face by this much (a wall is 0.16 thick): no
@@ -159,7 +159,7 @@ def build_room(cam, spec, R, col, feats=None):
     wall, which becomes up to four boxes around it (jambs, lintel, sill; one object per wall, one box per piece), and
     a shallow opening gets its recess's back wall (ALCOVE_T thick at back + depth; the jambs, lintel and sill are its
     other sides). The flank opening (derived) is the gap E2 already leaves; the landing is the flight's own."""
-    from . import features
+    from blagent.smith import features
     room = spec['room']
     back, xl, xr = R['back'], R['left_wall'], R['right_wall']
     top = R.get('ceiling', 3.2)
@@ -306,7 +306,7 @@ def build(spec, colors=None, library=None, reset=False, boxes=None, room_m=None,
     for g in G.values():
         _tag(g)
     colors = colors or {}
-    from . import features
+    from blagent.smith import features
     cam = Camera(**spec['camera'])
     R = dict(room_m) if room_m is not None else room_dims(cam, spec['room'])
     build_room(cam, spec, R, colors, feats)
@@ -438,7 +438,7 @@ def critic(cam, spec, errors, photo=None):
             continue
         if want:
             if photo:
-                from . import photocheck
+                from blagent.smith import photocheck
                 sn = photocheck.snap(photo, want)
                 it['snap'], it['snap_score'], it['snap_rail'] = sn['delta'], round(sn['score'], 3), sn['rail']
                 it['snap_method'] = 'edge_snap'            # the evidence record's method (R2), when it is built
@@ -574,7 +574,7 @@ def pregate(spec, photo, recover=False):
     photo's alcove with them), the placement pass (spec['items'] mutated: it['place'] per placed item) and the room
     rows -> dict(cam, R, lay, feats, frows, fq, room_rows, questions, placed (the solver's rows), boxes ({item id:
     the analytic boxes that will be built}), V, moves)"""
-    from . import features, parts, place, silhouette, evidence
+    from blagent.smith import features, parts, place, silhouette, evidence
     cam = Camera(**spec['camera'])
     R = room_dims(cam, spec['room'])
     V, moves, room_rows, questions, frows, fq, boxes = None, {}, [], [], [], None, {}
@@ -601,7 +601,7 @@ def pregate(spec, photo, recover=False):
 def gate_rows_of(spec, pre, errors=(), boxes=None, recover=False):
     """the geometry gate's rows on a BUILT scene (gates.run on the builders' analytic boxes `boxes`, default pre's
     analytic ones) plus the solver's and the room's rows, largest value first"""
-    from . import features, gates
+    from blagent.smith import features, gates
     rows = gates.run(pre['cam'], spec, pre['R'], errors, boxes=boxes if boxes is not None else pre['boxes'],
                      feats=pre['feats'], shell=pre.get('shell'))
     rows += pre['placed'] + pre['room_rows'] + (features.feature_rows(pre['frows'], pre['fq']) if recover else [])
@@ -631,7 +631,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     past the back wall (always), the alcove opening from the photo (recover=True: the back wall's dark region left of
     the stairs, else a question), a door per panel inside an opening; the solver and the gate read the walls cut
     around them; the validator's rules join the room rows (recover=True); report carries features and feature_line."""
-    from . import compare, gates, features, silhouette
+    from blagent.smith import compare, gates, features, silhouette
     t = [time.time()]
     os.makedirs(outdir, exist_ok=True)
     pre = pregate(spec, photo, recover)               # the walls, the features, the placement pass, the room rows
@@ -655,7 +655,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     photo_mean_lin = float(lin(np.asarray(_Im.open(photo).convert('RGB'), np.float32) / 255.0).mean())
     exp_report = render(shot, samples, 100, target_mean=photo_mean_lin)
     t.append(time.time())
-    from . import evidence
+    from blagent.smith import evidence
     item_scores, shift_distribution = evidence.item_scores(spec, photo, os.path.join(outdir, 'clay.png'), shot, names, grid, depth)
     if save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(outdir, 'scene.blend')))
