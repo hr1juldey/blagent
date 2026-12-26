@@ -79,6 +79,9 @@ HINTS = {
     'ALCOVE_UNCLEAR': 'The back wall left of the stairs may have an opening or a recess (a window, an alcove) that the '
                       'photo does not settle. If there is one, add it to "features" as an opening with its box; '
                       'else reply "none".',
+    'ANCHOR_CYCLE': 'These items anchor to one another in a cycle. Keep one anchor and change the others to valid supports.',
+    'REANCHORED': 'The item was moved to the wall its box touches. Confirm or correct its anchor.',
+    'DEFAULT': 'Review the finding and correct the item, its support, or its attachment. If unclear, ask the human.',
 }
 
 
@@ -201,7 +204,8 @@ def next_card(p):
             u, v = f['about']
             return card('fix', f'Item {json.dumps(it)} is wrong. {f["msg"]}. Send the corrected item, or '
                         '{"drop": true} to delete it.', 'the same object with corrected values',
-                        crop(p, [u - 170, v - 170, u + 170, v + 170], 'q_fix_' + fid), HINTS[f['code']])
+                        crop(p, [u - 170, v - 170, u + 170, v + 170], 'q_fix_' + fid),
+                        HINTS.get(f['code'], HINTS['DEFAULT']))
     return dict(step='build', text='All questions answered. Run: build', image=None)
 
 

@@ -131,6 +131,14 @@ def test_expert_spec_through_full_build(tmp_path):
     print('scores', len(rep['scores']), 'mean', round(sum(rep['scores'].values()) / max(len(rep['scores']), 1), 3),
           'min', min(rep['scores'].values()))
     assert rep['errors'] == {}, rep['errors']
+    assert rep['id_pass']['width'] == 675 and rep['id_pass']['height'] == 899
+    assert set(rep['item_scores']) == {it['id'] for it in spec['items']}
+    assert all('route' in score for score in rep['item_scores'].values())
+    assert {'n', 'dx_median', 'dy_median', 'mad', 'share', 'suspect'} <= set(rep['shift_distribution'])
+    shell = {r['id']: r for r in rep['shell']}
+    assert all({'state', 'visible', 'camera', 'epoch', 'stale'} <= set(r) for r in rep['shell'])
+    assert shell['back_wall']['state'] == 'measured' and shell['back_wall']['f_state'] == 'assumed'
+    assert shell['back_wall']['camera']['f'] > 0
     rows = rep['gates']
     pairs = {(r['item'], r['against']) for r in rows if r['code'] == 'PENETRATES'}
     assert len(pairs - JOIN) <= 13, sorted(pairs - JOIN)                  # the design's bar, distinct pairs
@@ -152,7 +160,7 @@ def test_expert_spec_through_full_build(tmp_path):
         assert not [r for r in rows if r['item'] == n and r['code'] == 'PENETRATES']
     rope = [r for r in rows if r['item'] == 'rope']
     assert len(rope) == 1 and rope[0]['code'] == 'FLOATING' and rope[0]['against'] == 'back_wall'
-    assert rope[0]['evidence']['state'] == 'assumed'  # a wall miss is recorded, not called penetration
+    assert rope[0]['evidence']['state'] == 'measured'  # the back-wall row is a measured shell value
     assert sum(rep['scores'].values()) / len(rep['scores']) >= 0.78, 'the 8-corner projection reads 0.797 (design)'
     assert all(s >= 0.55 for s in rep['scores'].values()), rep['scores']
     json.dumps(rep)

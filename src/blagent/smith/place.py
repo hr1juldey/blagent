@@ -62,8 +62,11 @@ ALCOVE_STEP, ALCOVE_STEPS = 0.04, 15  # m: a back-wall item inside a shallow ope
 INSIDE_SHARE = 0.5           # of an item's declared box inside an opening's box: it may stand in the recess (R4)
 IOU_MIN, IOU_SLACK = 0.55, 0.02
 CONTACT = gates.CONTACT   # m: a declared attachment (it['attached'], R5) may touch its solid this far
-ATTACH_READ = ('stands_in', 'hangs_from', 'leans_on')   # the typed relations (steps.ATTACH_REL) read like "on"
-CODES = ('NO_FIT', 'NO_SUPPORT', 'BLOCKED_BY', 'SHIMMED', 'AMBIGUOUS', 'ANCHORED')
+ATTACH_READ = ('stands_in', 'hangs_from', 'leans_on')   # kept for the tests: the relations R5 read like "on"
+ATTACH_REL = ('stands_in', 'hangs_from', 'leans_on', 'rests_on', 'in_front_of')   # R6: every typed relation is read
+REL_OF = dict(stands_in='inside', rests_on='atop', hangs_from='hang', in_front_of='in_front')   # -> the relation used
+WALL_OFF_MAX = 0.10         # m: the gate's bar for a wall item standing off its wall (gates.WALL_OFF_MAX)
+CODES = ('NO_FIT', 'NO_SUPPORT', 'BLOCKED_BY', 'SHIMMED', 'AMBIGUOUS', 'ANCHORED', 'ANCHOR_CYCLE', 'REANCHORED')
 SHARED = 'WALL_MUST_MOVE'
 
 
@@ -149,12 +152,15 @@ def add_boxes(group, kw):
 
 
 class Rec:
-    """the builders' recording object: build.Obj minus Blender. Every primitive appends one analytic box."""
+    """the builders' recording object: build.Obj minus Blender. Every primitive appends one analytic box; a TURNED box
+    keeps its oriented form too (s.oboxes[index] = (loc, size, rot), R6: a lean is tested as the oriented box it is)."""
     def __init__(s):
-        s.boxes = []
+        s.boxes, s.oboxes = [], {}
 
     def box(s, loc, size, *a, rot=(0, 0, 0), **k):
         s.boxes.append(box_box(loc, size, rot))
+        if any(rot):
+            s.oboxes[len(s.boxes) - 1] = (tuple(loc), tuple(size), tuple(rot))
 
     def cone(s, loc, rb, rt, h, *a, **k):
         s.boxes.append(cone_box(loc, rb, rt, h))
@@ -181,8 +187,8 @@ def depth(a, b):
     return gates.overlap(a, b)
 
 
-def pen(A, B):
-    return max((depth(a, b) for a in A for b in B), default=-1.0)
+def pen(A, B, OA=None, OB=None):
+    return gates.pen(A, B, OA, OB)[0] if len(A) and len(B) else -1.0
 
 
 def relation(child_box, parent_box, parent_kind, child_kind=None, tau=TAU_PX):
@@ -233,11 +239,18 @@ def supports(cam, v1, x_of, stairs, tau=TAU_PX):
     return sorted(out)
 
 
+class Boxes(list):
+    """a candidate's analytic boxes with the ORIENTED boxes behind them (R6: a leaning primitive's (loc, size, rot) by
+    index), so a 4-tuple variant still carries them"""
+    obb = None
+
+
 def choose(variants, S, placed, skip=(), attached=None):
     """variants: [(cost, tag, place, boxes)] by cost. S: gates.solids; placed: {item: boxes}; skip: solids the item
     may enter (an 'inside' child its parent); attached: the one placed item the candidate may TOUCH within CONTACT
-    (R5's declared attachment: a cloth against what it hangs on). -> (cost, tag, place, boxes) of the cheapest that
-    enters nothing by more than its bar, else (None, None, None, {solid: least penetration any variant reached})."""
+    (R5's declared attachment: a cloth against what it hangs on; R6: a set of typed targets); obb: {index: (loc, size,
+    rot)} of the leaning primitives. -> (cost, tag, place, boxes) of the cheapest that enters nothing by more than its
+    bar, else (None, None, None, {solid: least penetration any variant reached})."""
     best, least = None, {}
     for cost, tag, pl, boxes in sorted(variants, key=lambda v: v[0]):
         h = hits(boxes, S, placed, skip, attached)
@@ -251,9 +264,10 @@ def choose(variants, S, placed, skip=(), attached=None):
 
 def hits(boxes, S, placed, skip=(), attached=None):
     """what a candidate enters by more than its bar: {name: metres}. Walls are the gate's half-spaces (metres beyond the
-    plane, so a box wholly behind one collides too, F5); prisms and items read the min-axis overlap; the attached
-    item's bar is CONTACT (R5)."""
-    out = {}
+    plane, so a box wholly behind one collides too, F5); prisms and items read the min-axis overlap (an ORIENTED box, R6,
+    as the oriented box it is); the attached items' bar is CONTACT (R5: a set of names or one)."""
+    out, obb = {}, getattr(boxes, 'obb', None)
+    att = set(attached) if isinstance(attached, (list, tuple, set)) else {attached} - {None}
     for name, s in S.items():
         if name in skip:
             continue
@@ -262,14 +276,14 @@ def hits(boxes, S, placed, skip=(), attached=None):
             if v > SKIN:
                 out[name] = v
         else:
-            d = gates.pen(boxes, s['boxes'])[0]
+            d = gates.pen(boxes, s['boxes'], obb)[0]
             if d > SKIN:
                 out[name] = d
     for name, other in placed.items():
         if name in skip or not other:
             continue
-        d = gates.pen(boxes, other)[0]
-        if d > (CONTACT if name == attached else SKIN):
+        d = gates.pen(boxes, other, obb)[0]
+        if d > (CONTACT if name in att else SKIN):
             out[name] = d
     return out
 
@@ -315,27 +329,62 @@ def iou(a, b):
     return inter / max((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter, 1e-9)
 
 
+def anchors_of(it):
+    """everything an item hangs on: its "on" and its typed attach targets (R6)"""
+    return {it.get('on', 'floor')} | {a.get('target') for a in it.get('attach', []) if isinstance(a, dict) and a.get('target')}
+
+
 def ordered(items):
-    """anchored-on items after their anchor (build.order's maths)"""
+    """anchored-on items after their anchor (build.order's maths) -> (the order, the ids left out: a CYCLE in on / attach,
+    R6: plan() reports each as ANCHOR_CYCLE instead of dropping it silently)"""
     done, out, left = set(), [], list(items)
     ids = {i['id'] for i in items}
+    anc = {i['id']: anchors_of(i) for i in items}
     while left:
-        ready = [i for i in left if i.get('on') not in ids or i.get('on') in done]
+        ready = [i for i in left if all(a not in ids or a in done for a in anc[i['id']])]
         if not ready:
             break
         for i in ready:
             out.append(i)
             done.add(i['id'])
             left.remove(i)
-    return out
+    return out, [i['id'] for i in left]
+
+
+def attach_relations(it):
+    """the typed relations an item declares, in order: [(rel, target)] over ATTACH_REL (R6: the solver reads them all;
+    R5 read only the first of three)"""
+    return [(a['rel'], a['target']) for a in it.get('attach', []) if isinstance(a, dict) and a.get('rel') in ATTACH_REL and a.get('target')]
+
+
+def lean_axis(centre, target_box=None, wall=None, R=None):
+    """the rotation of a lean: (axis, sign) so the item's top turns from `centre` towards its target (a wall's plane, or
+    the centre of a box) along the dominant horizontal axis; None when the target is not to the side"""
+    if wall in ('left_wall', 'right_wall'):
+        return 'y', (1 if wall == 'right_wall' else -1)
+    if wall == 'back_wall':
+        return 'x', 1
+    if target_box is None:
+        return None
+    dx, dy = (target_box[0] + target_box[3]) / 2 - centre[0], (target_box[1] + target_box[4]) / 2 - centre[1]
+    if max(abs(dx), abs(dy)) < 1e-6:
+        return None
+    return ('y', 1 if dx > 0 else -1) if abs(dx) >= abs(dy) else ('x', 1 if dy > 0 else -1)
 
 
 # ---------------------------------------------------------------- the solver on a spec
 def build_boxes(fn, cam, it, ctx):
-    """one builder call on a recording Obj -> its analytic boxes (the item's place, if any, is obeyed)"""
+    """one builder call on a recording Obj -> its analytic boxes (the item's place, if any, is obeyed) as a Boxes list
+    carrying the oriented ones (R6)"""
     o = Rec()
     fn(o, cam, it, ctx, 'm', (0,) * 4, (0,) * 4)
-    return o.boxes
+    return Boxes(o.boxes) if not o.oboxes else Boxes(o.boxes)
+
+
+def with_obb(boxes, obb):
+    b = Boxes(boxes)
+    b.obb = obb or None
+    return b
 
 
 def plan(cam, R, spec, feats=None):
@@ -361,16 +410,22 @@ def plan(cam, R, spec, feats=None):
     doors = {f.get('item') for f in feats if isinstance(f, dict) and f.get('type') == 'door'}
     top = R.get('ceiling')
     ctx = {'room': R, 'depth': {}, 'steps': {}}
-    before = {}
-    for it in ordered(items):
+    before, fails = {}, {}
+    order, cycles = ordered(items)
+    for it in order:                              # R6: a cycle in on / attach is REPORTED (ANCHOR_CYCLE), never dropped
         if it['id'] == sid:
             ctx['depth'][sid] = lay['d']
             ctx['steps'][sid] = (lay['d'], lay['h'], lay['n'])
             continue
         try:
             before[it['id']] = build_boxes(parts.PARTS[it['kind']]['fn'], cam, it, ctx)
-        except Exception:
-            pass                                   # the build reports BUILD_FAILED with its message; nothing to place
+        except Exception as e:                    # R6: the builder's message is kept (plan() swallowed it as NO_FIT)
+            before[it['id']] = None
+            fails[it['id']] = f'{type(e).__name__}: {e}'
+    findings0 = {n: dict(code='ANCHOR_CYCLE', value=0.0, bar=0.0, conf=1.0,
+                         evidence=dict(against=sorted(anchors_of(by[n]) & set(by)), source='spec', item=n,
+                                       note='it anchors on itself, directly or through other items'))
+                 for n in cycles}
 
     def rank(it):
         on = it.get('on', 'floor')
@@ -386,12 +441,23 @@ def plan(cam, R, spec, feats=None):
         d = decl(it)
         return (d[2] - d[0]) * (d[3] - d[1]) if d else 0.0
 
-    todo = [i for i in items if i['kind'] != 'stairs' and i['id'] in before]
+    todo = [i for i in items if i['kind'] != 'stairs' and before.get(i['id'])]
     todo.sort(key=lambda i: (rank(i), -area(i)))
-    placed, place, rel, findings, needs = {}, {}, {}, {}, {}
+    placed, place, rel, findings, needs = {}, {}, {}, dict(findings0), {}
+    failed = dict(fails)
+
+    def ready(i, placed, by):
+        return all(a not in by or a == sid or a in placed for a in anchors_of(i))
 
     while todo:
-        it = next(i for i in todo if i.get('on') not in by or i['on'] == sid or i['on'] in placed)
+        nxt = next((i for i in todo if ready(i, placed, by)), None)
+        if nxt is None:                            # R6: a cycle through attach targets (a leans on b, b on a)
+            for i in todo:
+                findings[i['id']] = dict(code='ANCHOR_CYCLE', value=0.0, bar=0.0, conf=1.0,
+                                         evidence=dict(against=sorted(anchors_of(i) & set(by)), source='spec', item=i['id'],
+                                                       note='it anchors on itself, directly or through other items'))
+            break
+        it = nxt
         todo.remove(it)
         n, on, kind = it['id'], it.get('on', 'floor'), it['kind']
         on = next((a['target'] for a in it.get('attach', []) if a.get('rel') in ATTACH_READ), on)   # R5: typed relations
@@ -504,7 +570,8 @@ def plan(cam, R, spec, feats=None):
                 hang('d')
         else:                                                       # the floor or the stairs
             v1 = it['box'][3] if 'box' in it else max(p[1] for p in it['points'])
-            sup = supports(cam, v1, lambda q: (u[0], u[3]), stairs)
+            sup = supports(cam, v1, lambda q: (u[0], u[3]), stairs,
+                           tau=12 if on == sid else TAU_PX)
             if on == sid:
                 sup = [s for s in sup if s[1] != 'floor']
             if kind == 'shoes':                                     # a group: its depth span thins about its front row (parts.shoes)
@@ -589,7 +656,8 @@ def plan(cam, R, spec, feats=None):
                 needs[n] = ('left_wall', need_l)
             elif need_r > 0:
                 needs[n] = ('right_wall', need_r)
-    return dict(before=before, placed=placed, place=place, rel=rel, findings=findings, needs=needs, S=S, lay=lay)
+    return dict(before=before, placed=placed, place=place, rel=rel, findings=findings, needs=needs, S=S, lay=lay,
+                failed=failed)
 
 
 def rows_of(P):

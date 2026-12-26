@@ -23,11 +23,19 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 
 SKIN = 0.005             # m: how far a box may enter a solid before the gate reads it = the bar
+WALL_OFF_MAX = 0.10       # m: a wall item may stand this far off its wall (a hanger, a bracket, a cloth's 1..3 cm, a
+#                        #    rod's radius) before the gate reads FLOATING against the wall (R6)
 CONTACT = 0.02           # m: a DECLARED attachment (item['attached'], the fix card's reply, R5) may touch its solid this
 #                        #    far: a cloth against what it hangs on, a tray on its table (Q1's degenerate pairs)
 FAR = 99.0               # m: how far a wall half-space reaches outward, so a box WHOLLY behind a wall collides too (F5)
 CLASSES = ('room', 'placement', 'geometry', 'material')
 CODES = ('PENETRATES', 'OUTSIDE_ROOM', 'FLOATING')
+WALL_NAMES = ('floor', 'ceiling', 'left_wall', 'right_wall', 'back_wall', 'front_wall', 'recess_wall', 'stair_end_wall')
+
+
+def is_wall(name):
+    """a solid of the ROOM (a half-space wall, the recess walls behind the shallow openings: alcove_back, alcove_back_k)"""
+    return name in WALL_NAMES or (isinstance(name, str) and name.startswith('alcove_back'))
 MESH_CONF = dict(half=1.0, prism=0.9, item=0.8)   # the detector's confidence on evaluated-mesh boxes: a plane is exact,
 #                                                 the prism is the spec's slab against a mesh box, two AABBs may only
 #                                                 nearly touch; with primitive boxes every reading is 1.0
@@ -83,12 +91,16 @@ def overlap(a, b):
     return min(min(a[3 + i], b[3 + i]) - max(a[i], b[i]) for i in range(3))
 
 
-def pen(A, B):
-    """deepest overlap of a box of A with a box of B -> (depth, i, j); (-1, 0, 0) when apart"""
+def pen(A, B, OA=None, OB=None):
+    """deepest overlap of a box of A with a box of B -> (depth, i, j); (-1, 0, 0) when apart. OA / OB: {index: (loc, size,
+    rot)} of the ORIENTED boxes behind A's / B's AABB hulls (a leaning primitive, R6): such a pair is read as oriented
+    boxes (evidence.obb_overlap, the separating axis test), never through its hull"""
+    from .evidence import obb_overlap
     best = (-1.0, 0, 0)
     for i, a in enumerate(A):
         for j, b in enumerate(B):
-            d = overlap(a, b)
+            oa, ob = (OA or {}).get(i), (OB or {}).get(j)
+            d = obb_overlap(oa or a, ob or b) if (oa or ob) else overlap(a, b)
             if d > best[0]:
                 best = (d, i, j)
     return best
@@ -218,9 +230,15 @@ def interior(R, lay=None, feats=None, cam=None):
     if lay and lay['reach'] > R['back']:
         out.append([lay['split'], R['back'], 0.0, R['right_wall'], lay['reach'] + RECESS_GAP, R.get('ceiling', 3.2)])
     if feats is not None and cam is not None:
-        for x0, z0, x1, z1, d in features.cut(cam, R, feats, lay)['back_wall']['openings']:
+        C = features.cut(cam, R, feats, lay)
+        for x0, z0, x1, z1, d in C['back_wall']['openings']:
             if d:
                 out.append([x0, R['back'], z0, x1, R['back'] + d, z1])
+        for wall, sg in (('left_wall', 1), ('right_wall', -1)):   # R6: a side wall's opening extends the interior too
+            for d0, z0, d1, z1, d in C[wall]['openings']:
+                if d:
+                    x = R[wall]
+                    out.append([min(x, x + sg * d), d0, z0, max(x, x + sg * d), d1, z1])
     return out
 
 
@@ -251,12 +269,32 @@ def support(it, by, bx, S, stairs_id):
 
 
 # ---------------------------------------------------------------- the gates
-def run(cam, spec, R, skip=(), boxes=None, feats=None):
+def contained(by, items):
+    """{child id: parent id} of the CONTAINMENT relations the spec declares (R6): a rod or bristles on= a bucket / barrel,
+    or an attach stands_on.. stands_in entry: the child's box lies inside its container's hull by design, so the gate never
+    reads that pair as PENETRATES (containment is not penetration)"""
+    out = {}
+    for it in items:
+        on = it.get('on', 'floor')
+        tgt = next((a.get('target') for a in it.get('attach', []) if isinstance(a, dict) and a.get('rel') == 'stands_in'), None)
+        if tgt and tgt != it['id']:
+            out[it['id']] = tgt
+        elif on in {x['id'] for x in items} and it['kind'] in ('rod', 'bristles'):
+            out[it['id']] = on
+    return out
+
+
+def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
     """the gates on a BUILT scene -> [Failure.report() rows], largest excess first. `skip`: ids that failed to build.
     `boxes`: {item id: [box, ...]} analytic primitive boxes (R2's Obj.boxes; source 'prim'); None -> each object's
-    evaluated-mesh world box (source 'mesh'). The stairs is never a box or a subject: it enters as its prisms.
+    evaluated-mesh world box (source 'mesh'). `obb`: {item id: {index: (loc, size, rot)}} of the leaning primitives
+    (R6): those pairs read as oriented boxes. The stairs is never a box or a subject: it enters as its prisms.
     `feats`: the room's features (features.py, R4; the walls are read cut around the openings); None -> derived
-    from the layout (the landing and the flank opening; no photo here)."""
+    from the layout (the landing and the flank opening; no photo here).
+    R6: every row's evidence carries `state`, the state of the solid it is against (a wall's or a feature's: assumed /
+    measured / human from the shell's evidence, else 'item'), so a finding against an ASSUMED surface routes to a
+    question and never to a fix card (recover.cards); a CONTAINED child (contained()) is no pair against its container;
+    a wall item FLOATS when it stands off its wall by more than CONTACT with nothing it is attached to."""
     from . import parts, features
     mas = features.masonry_items(feats) if feats is not None else set()   # R5: masonry is a solid, never a subject
     items = [it for it in spec['items'] if it['id'] not in skip and it['id'] not in mas]
@@ -272,14 +310,25 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None):
     conf = MESH_CONF if boxes is None else dict(half=1.0, prism=1.0, item=1.0)
     bx = (mesh_boxes(items) if boxes is None
           else {k: [list(map(float, b)) for b in v] for k, v in boxes.items() if k in by})
+    ob = {k: v for k, v in (obb or {}).items() if k in by}
     if sid:
         bx[sid] = S[sid]['boxes']
     out = []
+    inside = contained(by, items)
+
+    def state(name):
+        if shell is not None:
+            from .evidence import state_of
+            return state_of(shell, name)
+        return 'assumed' if is_wall(name) else 'item'
 
     def add(item, code, value, against, solid, c, bar=SKIN, **ev):
         f = Failure('placement', item, code, round(float(value), 4), bar, c,
-                    dict(against=against, solid=solid, source='prism' if item == sid else src, **ev))
+                    dict(against=against, solid=solid, source='prism' if item == sid else src, state=state(against), **ev))
         out.append(f.report())
+
+    def pen_boxes(a, b):
+        return pen(bx[a], bx[b], ob.get(a), ob.get(b))
 
     for it in items:                                           # 1. every item against the room and its support
         i = it['id']
@@ -293,7 +342,7 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None):
                     add(i, 'PENETRATES', v, name, 'half_space', conf['half'], box=r4(u), plane=s['plane'],
                         axis='xyz'[s['axis']])
             else:
-                d, p, q = pen(bx[i], s['boxes'])
+                d, p, q = pen(bx[i], s['boxes'], ob.get(i))
                 if d > SKIN:
                     add(i, 'PENETRATES', d, s['labels'][q], 'prism', conf['prism'], box=r4(bx[i][p]),
                         solid_box=r4(s['boxes'][q]))
@@ -304,10 +353,21 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None):
         if sup and u[2] - sup[1] > SKIN:
             add(i, 'FLOATING', u[2] - sup[1], sup[0], 'support', conf['item'] if sup[0] in by else 1.0, box=r4(u),
                 support_z=round(float(sup[1]), 4))
+        elif sup is None and it.get('on') in ('left_wall', 'right_wall', 'back_wall') and not any(
+                isinstance(a, dict) and a.get('rel') in ('hangs_from', 'leans_on', 'rests_on', 'in_front_of', 'stands_in')
+                for a in it.get('attach', [])):
+            w = it['on']                                    # R6: a wall item stands OFF its wall: it floats before it
+            off = (u[0] - R[w] if w == 'left_wall' else R[w] - u[3] if w == 'right_wall'
+                   else max(R['back'] - u[4], 0.0) if u[4] <= R['back'] + SKIN else 0.0)   # in a recess: on the wall
+            if off > WALL_OFF_MAX:
+                add(i, 'FLOATING', off, w, 'wall', 1.0, bar=SKIN, box=r4(u),
+                    note='it stands off its wall by more than a hanger or a bracket would hold it')
     order = [it['id'] for it in items if it['id'] in bx and it['id'] != sid]
     for n, a in enumerate(order):                              # 2. item against item: the finding's item is the
         for b in order[n + 1:]:                                #    child when one rests on the other, else the later built
-            d, p, q = pen(bx[a], bx[b])
+            if inside.get(a) == b or inside.get(b) == a:
+                continue                                       # R6: containment (a rod inside its bucket) is no penetration
+            d, p, q = pen_boxes(a, b)
             bar = CONTACT if (by[a].get('attached') == b or by[b].get('attached') == a) else SKIN   # R5: a declared
             if d <= bar:                                       #    attachment may touch within CONTACT
                 continue
@@ -317,7 +377,6 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None):
                 **(dict(attached=other) if bar > SKIN else {}))
     out.sort(key=lambda r: -r['value'])
     return out
-
 
 def line(rows):
     """one line for do_build and the exam: the count by code (the gate's, then the placement solver's, then the room's:

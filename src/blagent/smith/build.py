@@ -353,22 +353,26 @@ def camera_and_light(cam, R):
     sc.render.resolution_x, sc.render.resolution_y = cam.w, cam.h
 
 
-def idmap(cam, step=4):
-    """which object is seen at each grid pixel (ray casts, no rendering)"""
+def idmap(cam, step=1, with_depth=False):
+    """photo-size object IDs and, optionally, optical depth (one ray per pixel), no render"""
     sc = bpy.context.scene
     dg = bpy.context.evaluated_depsgraph_get()
     names, grid = [], np.full((cam.h // step, cam.w // step), -1, np.int32)
+    depth = np.zeros(grid.shape, np.float32)
+    indices = {}
     origin = Vector((0, 0, cam.z))
     for j in range(grid.shape[0]):
         for i in range(grid.shape[1]):
             u, v = i * step + step / 2, j * step + step / 2
             d = Vector(((u - cam.vx) / cam.f, 1, -(v - cam.vy) / cam.f)).normalized()
-            hit, *_, ob, _ = sc.ray_cast(dg, origin, d)
+            hit, loc, *_rest, ob, _ = sc.ray_cast(dg, origin, d)
             if hit:
-                if ob.name not in names:
+                if ob.name not in indices:
+                    indices[ob.name] = len(names)
                     names.append(ob.name)
-                grid[j, i] = names.index(ob.name)
-    return names, grid
+                grid[j, i] = indices[ob.name]
+                depth[j, i] = max(float(loc.y), 0.0)
+    return (names, grid, depth) if with_depth else (names, grid)
 
 
 def declared_box(it):
@@ -411,7 +415,7 @@ def critic(cam, spec, errors, photo=None):
     the declared one for the IoU only for an UNTRUSTED box (R3b): conf below SNAP_UNTRUSTED_CONF, no side at the
     search rail, score at least SNAP_MIN_SCORE; an expert box keeps its declared IoU either way."""
     out = [dict(id=k, code='BUILD_FAILED', msg=v) for k, v in errors.items()]
-    names, grid = idmap(cam)
+    names, grid, depth = idmap(cam, with_depth=True)
     scores = {}
     for it in spec['items']:
         if it['id'] in errors:
@@ -436,7 +440,7 @@ def critic(cam, spec, errors, photo=None):
             if s < 0.55:
                 out.append(dict(id=it['id'], code='MISMATCH', msg=f'drawn at {[round(x) for x in got]} '
                                 f'but you pointed at {[round(x) for x in want]} (overlap {s})'))
-    return out, scores, (names, grid)
+    return out, scores, (names, grid, depth)
 
 
 def render(path, samples=24, percent=100):
@@ -480,7 +484,7 @@ def pregate(spec, photo, recover=False):
     photo's alcove with them), the placement pass (spec['items'] mutated: it['place'] per placed item) and the room
     rows -> dict(cam, R, lay, feats, frows, fq, room_rows, questions, placed (the solver's rows), boxes ({item id:
     the analytic boxes that will be built}), V, moves)"""
-    from . import features, parts, place, silhouette
+    from . import features, parts, place, silhouette, evidence
     cam = Camera(**spec['camera'])
     R = room_dims(cam, spec['room'])
     V, moves, room_rows, questions, frows, fq, boxes = None, {}, [], [], [], None, {}
@@ -499,15 +503,17 @@ def pregate(spec, photo, recover=False):
     if recover:
         room_rows += silhouette.blocked_by_wall(spec, R, placed)   # the second trigger: items only a wall stops
         questions = silhouette.questions(V)
+    shell = evidence.shell(cam, spec.get('room') or {}, R, feats, spec['items'], V, lay)
     return dict(cam=cam, R=R, lay=lay, feats=feats, frows=frows, fq=fq, room_rows=room_rows, questions=questions,
-                placed=placed, boxes=boxes, V=V, moves=moves)
+                placed=placed, boxes=boxes, V=V, moves=moves, shell=shell)
 
 
 def gate_rows_of(spec, pre, errors=(), boxes=None, recover=False):
     """the geometry gate's rows on a BUILT scene (gates.run on the builders' analytic boxes `boxes`, default pre's
     analytic ones) plus the solver's and the room's rows, largest value first"""
     from . import features, gates
-    rows = gates.run(pre['cam'], spec, pre['R'], errors, boxes=boxes if boxes is not None else pre['boxes'], feats=pre['feats'])
+    rows = gates.run(pre['cam'], spec, pre['R'], errors, boxes=boxes if boxes is not None else pre['boxes'],
+                     feats=pre['feats'], shell=pre.get('shell'))
     rows += pre['placed'] + pre['room_rows'] + (features.feature_rows(pre['frows'], pre['fq']) if recover else [])
     rows.sort(key=lambda r: -r['value'])
     return rows
@@ -542,7 +548,7 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     cam, R, feats, fq, V, moves, questions = pre['cam'], pre['R'], pre['feats'], pre['fq'], pre['V'], pre['moves'], pre['questions']
     bx = {}
     cam, R, errors = build(spec, library=library, reset=True, boxes=bx, room_m=R, feats=feats)
-    findings, scores, (names, grid) = critic(cam, spec, errors, photo)
+    findings, scores, (names, grid, depth) = critic(cam, spec, errors, photo)
     gate_rows = gate_rows_of(spec, pre, errors, bx, recover)   # pre-render (F7): the gate on the builders' boxes
     t.append(time.time())
     render(os.path.join(outdir, 'clay.png'), 12, 100)
@@ -556,18 +562,21 @@ def full_build(spec, photo, outdir, library=None, samples=32, save=True, recover
     shot = os.path.join(outdir, 'render.png')
     render(shot, samples)
     t.append(time.time())
+    from . import evidence
+    item_scores, shift_distribution = evidence.item_scores(spec, photo, os.path.join(outdir, 'clay.png'), shot, names, grid, depth)
     if save:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(outdir, 'scene.blend')))
     room_m = {k: round(v, 2) for k, v in R.items()}
     for s in moves:
         room_m[s + '_adjusted'] = round(float(V[s]['lines'][0]['x_model']), 2)
-    report = dict(findings=findings, scores=scores, room_m=room_m,
+    report = dict(findings=findings, scores=scores, item_scores=item_scores, shift_distribution=shift_distribution,
+                  id_pass=dict(width=int(grid.shape[1]), height=int(grid.shape[0]), ids=len(names)), room_m=room_m,
                   objects=len(spec['items']), errors=errors,
                   place={it['id']: it['place'] for it in spec['items'] if 'place' in it},
                   gates=gate_rows, gate_line=gates.line(gate_rows) + f' (f {spec["room"].get("f_state", "assumed")}; '
                       f'back wall {R["back"]:.2f} m {spec["room"].get("back_floor_row_state", "assumed")}; corner column '
                       f'{spec["room"].get("corner", ["?"])[0]} {spec["room"].get("corner", ["", "assumed"])[1]})',
-                  features=feats, feature_line=features.line(feats, fq),
+                  features=feats, feature_line=features.line(feats, fq), shell=pre['shell'],
                   feature_questions=([fq] if fq else []),
                   compare=compare.compare_render_to_reference(photo, shot),
                   compare_image=compare.compare_image(photo, shot, os.path.join(outdir, 'compare.png')),
