@@ -324,8 +324,10 @@ def check_item(p, it, kind):
         raise ValueError('conf must be a number 0..1: how sure you are of the kind')
     known = [i['id'] for i in p.spec['items'] if i['id'] != it.get('id')] + ['floor', 'ceiling', 'left_wall', 'right_wall',
                                                                           'back_wall', 'front_wall']
-    if 'attached' in it and it['attached'] not in known:
-        raise ValueError(f'"attached": {it["attached"]!r} is not an item id (the solid this one touches within 2 cm)')
+    if 'attached' in it:                               # one target is a string (R5); several are a list (26 Dec 2026: a cloth
+        tgts = it['attached'] if isinstance(it['attached'], list) else [it['attached']]   # hangs from its line and dips
+        if not tgts or [t for t in tgts if t not in known]:                                # into what stands under it)
+            raise ValueError(f'"attached": {it["attached"]!r} is not an item id (the solid this one touches within 2 cm)')
     if 'attach' in it:                               # R5: typed relations, read by the solver as it reads "on"
         if not isinstance(it['attach'], list):
             raise ValueError('attach must be a list of {"rel": ..., "target": id}')

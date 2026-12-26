@@ -162,6 +162,11 @@ def test_synthetic_masonry_anchor_and_contact(tmp_path):
         steps.check_item(pj, dict(rod, attached='grey_bucket', attach=[dict(rel='stands_in', target='nobody')]), 'rod')
     ok = dict(rod, attached='grey_bucket', attach=[dict(rel='stands_in', target='grey_bucket'), dict(rel='rests_on', target='floor')])
     steps.check_item(pj, ok, 'rod')
+    # 26 Dec 2026: several targets (a cloth hangs from its line and dips into what stands under it): the list is read
+    # name by name; one unknown name in it is refused as one wrong string is
+    steps.check_item(pj, dict(rod, attached=['grey_bucket', 'floor']), 'rod')
+    with pytest.raises(ValueError, match='not an item id'):
+        steps.check_item(pj, dict(rod, attached=['grey_bucket', 'nobody']), 'rod')
     assert ok['attach_notes'] == ['stands_in grey_bucket: read like "on"', 'rests_on floor: accepted, not used yet']
     rod2 = dict(id='rod2', kind='rod', points=[[30, 390], [40, 720]], thick=20, attach=[dict(rel='hangs_from', target='grey_bucket')])
     spec7 = dict(camera=CAM, room=dict(ROOM, features=[]), items=[dict(id='grey_bucket', kind='bucket', box=[4, 715, 136, 874]), rod2])
@@ -203,28 +208,37 @@ def test_synthetic_masonry_anchor_and_contact(tmp_path):
     assert len(anch) == 1 and anch[0]['item'] == 'dark' and anch[0]['conf'] == 0.5 and anch[0]['source'] == 'rule'
     assert 'ANCHORED 1' in st['gate_line']
     assert not [c for c in recover.cards(p, spec4, st, photo) if c['kind'] == 'anchor']   # anchored: not asked again
-    # a cloth declared attached to its solid touches it within 2 cm without a pair: as pointed every variant of the
-    # cloth is blocked (NO_FIT) and the gate reads the 1.6 cm touch; attached, the solver places it and the gate reads none
-    blk = dict(id='stand', kind='block', box=[352, 560, 432, 679], on='floor')   # its back face at the wall, where the cloth hangs
-    cl = dict(id='rag', kind='cloth', top_left=[310, 500], top_right=[350, 500], bottom=620, on='back_wall')
-    spec5 = dict(camera=CAM, room=dict(ROOM, features=[]), items=[blk, cl])
+    # a cloth declared attached to what it touches within 2 cm. Measured 26 Dec 2026 22:58 (the old floor block had
+    # stopped touching anything: a 2 cm slide clears a wall cloth, and a line-hung cloth always finds an in_front pose
+    # over anything on the floor): the solid is a slab flush on the wall BEHIND the line, its top just under the
+    # cloth's bottom; the cloth hangs from a line 10 cm off the wall. With its bottom at row 565 the gate reads the
+    # touch against the slab at 16.6 mm and against its own line at 12.5 mm, and the solver refuses the cloth at 7.9 mm
+    # (NO_FIT; rows 566 and deeper leave the 2 cm band). Both pairs are on the card, the reply names both, the item
+    # then carries both targets, the solver places it and the gate reads no penetration
+    ln = dict(id='line', kind='rod', points=[[300, 480], [360, 478]], thick=3, on='back_wall', nudge=-0.10)
+    blk = dict(id='stand', kind='slab', box=[280, 560, 400, 620], on='back_wall')
+    cl = dict(id='rag', kind='cloth', top_left=[304, 481], top_right=[340, 480], bottom=565, on='line')
+    spec5 = dict(camera=CAM, room=dict(ROOM, features=[]), items=[ln, blk, cl])
     cam5, R5, feats5, bx5, rows5 = boxes_of(spec5)
     rows = gates.run(cam5, spec5, R5, (), boxes=bx5, feats=feats5) + rows5
-    pen = [r for r in rows if r['code'] == 'PENETRATES' and {r['item'], r['against']} == {'rag', 'stand'}]
-    assert len(pen) == 1 and gates.SKIN < pen[0]['value'] <= gates.CONTACT and pen[0]['bar'] == gates.SKIN, pen
-    assert pen[0]['item'] == 'rag' and pen[0]['against'] == 'stand'
-    assert 'place' not in cl and next(r for r in rows5 if r['code'] == 'NO_FIT')['item'] == 'rag'
-    cs5 = recover.cards(p, spec5, recover.replay(spec5, photo), photo)
+    pen = sorted((r for r in rows if r['code'] == 'PENETRATES' and r['item'] == 'rag'), key=lambda r: r['against'])
+    assert [(r['against'], r['value']) for r in pen] == [('line', pytest.approx(0.0125, abs=2e-4)), ('stand', pytest.approx(0.0166, abs=2e-4))], pen
+    nofit5 = next(r for r in rows5 if r['code'] == 'NO_FIT')
+    assert 'place' not in cl and nofit5['item'] == 'rag' and nofit5['against'] == 'stand'
+    assert gates.SKIN < nofit5['evidence']['blockers']['stand'] <= gates.CONTACT        # 0.0079: the least any variant reached
+    st5 = recover.replay(spec5, PHOTO)          # the exam photo: the replay derives the room from the picture it is given
+    cs5 = recover.cards(p, spec5, st5, PHOTO)
     c5 = next(c for c in cs5 if c['kind'] == 'attached')
-    assert c5['step'] == 'fix:attached' and '[["rag", "stand"]]' in c5['text'] and c5['cls'] == 'placement'
+    assert c5['step'] == 'fix:attached' and '[["rag", "stand"], ["rag", "line"]]' in c5['text'] and c5['cls'] == 'placement', c5['text'][:330]
     with pytest.raises(ValueError, match='not one of the pairs'):
         c5['apply'](dict(attached=[['rag', 'blk']]))
-    a, edit = recover.answer(c5, lambda card, err: dict(attached=[['rag', 'stand']]))
-    assert edit == dict(attached=[['rag', 'stand']]) and cl['attached'] == 'stand'
+    a, edit = recover.answer(c5, lambda card, err: dict(attached=[['rag', 'stand'], ['rag', 'line']]))
+    assert edit == dict(attached=[['rag', 'stand'], ['rag', 'line']])
+    assert cl['attached'] == ['stand', 'line'], cl['attached']     # both kept: the second pair used to overwrite the first
     cam5, R5, feats5, bx5, rows5 = boxes_of(spec5)
     rows = gates.run(cam5, spec5, R5, (), boxes=bx5, feats=feats5) + rows5
     assert not [r for r in rows if r['code'] == 'PENETRATES'], rows
-    assert 'place' in cl and cl['place']['tag'] == 'back' and not [r for r in rows5 if r['item'] == 'rag'], rows5
+    assert 'place' in cl and not [r for r in rows5 if r['item'] == 'rag'], rows5
     # the attachment hides at most CONTACT: a cloth 3 cm into its solid is still a pair (the gate on hand-made boxes)
     bx = {'stand': [[-0.1, 3.95, 0.0, 0.2, 4.25, 0.56]], 'rag': [[-0.07, 3.92, 0.3, 0.12, 3.98, 1.8]]}
     deep = [r for r in gates.run(cam5, spec5, R5, (), boxes=bx, feats=feats5) if r['code'] == 'PENETRATES']

@@ -367,7 +367,11 @@ def cards(p, spec, st, photo):
             for i, s in got:
                 if [i, s] not in [[i2, s2] for i2, s2, _ in deg]:
                     raise ValueError(f'[{i!r}, {s!r}] is not one of the pairs on this card')
-                by[i]['attached'] = s
+                prev = by[i].get('attached')                 # one target stays a string (R5); several become a list (26 Dec
+                tgts = ([prev] if isinstance(prev, str) else list(prev or []))   # 2026: a cloth touches both its line and
+                if s not in tgts:                             # what hangs under it; the second pair used to overwrite the first)
+                    tgts.append(s)
+                by[i]['attached'] = tgts[0] if len(tgts) == 1 else tgts
                 by[i].pop('place', None)
             return dict(attached=got)
         task = ('These touch by under 2 cm: a cloth may hang against what it hangs on, a tray may sit on its table, a '

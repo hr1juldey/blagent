@@ -108,6 +108,13 @@ def pen(A, B, OA=None, OB=None):
     return best
 
 
+def touches(it, other):
+    """whether `it` declares `other` as something it may touch within CONTACT: "attached" is one item id or, since 26
+    Dec 2026, a list of them (a cloth hangs from its line and dips into what stands under it)"""
+    a = it.get('attached')
+    return a == other or (isinstance(a, (list, tuple, set)) and other in a)
+
+
 def _beyond(box, e, a, plane, sign):
     for i in range(3):
         if i != a and min(box[i + 3], e[i + 3]) - max(box[i], e[i]) <= SKIN:
@@ -373,7 +380,7 @@ def run(cam, spec, R, skip=(), boxes=None, feats=None, obb=None, shell=None):
             if inside.get(a) == b or inside.get(b) == a:
                 continue                                       # R6: containment (a rod inside its bucket) is no penetration
             d, p, q = pen_boxes(a, b)
-            bar = CONTACT if (by[a].get('attached') == b or by[b].get('attached') == a) else SKIN   # R5: a declared
+            bar = CONTACT if (touches(by[a], b) or touches(by[b], a)) else SKIN   # R5: a declared
             if by[a]['kind'] == by[b]['kind'] == 'cloth' and by[a].get('on') == by[b].get('on'):   # attachment may touch
                 bar = max(bar, CLOTH_DEPTH)                      # cloths layered on one wall (26 Dec)
             if d <= bar:                                       #    within CONTACT
