@@ -403,7 +403,7 @@ def plan(cam, R, spec, feats=None):
     stairs = dict(lay) if lay else None
     if feats is None:
         feats, _ = features.derive(cam, R, dict(items=items, room=spec.get('room') or {}), lay)
-    S = gates.solids(R, lay, sid, feats, cam, masonry=False)   # the masonry's proud depth is a reading: the gate reports
+    S = gates.solids(R, lay, sid, feats, cam, masonry=True)    # solver and gate share the same shell solids
     opens = [(f['box'], features.depth_m(f)) for f in feats
              if isinstance(f, dict) and f.get('type') == 'opening' and f.get('wall', 'back_wall') == 'back_wall'
              and features.depth_m(f)]

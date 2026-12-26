@@ -151,11 +151,23 @@ SAY = ('TASK: turn the request into edits of the scene items.\nITEMS: {items}\nR
 
 
 def card(step, task, schema, image=None, hint=''):
-    text = f'TASK: {task}\n' + (f'NOTE: {hint}\n' if hint else '') + (GRID + '\n' if image else '') + \
-           f'Reply with ONE JSON object shaped like: {schema}\n' \
-           'If you cannot tell, reply {"ask_human": "<short question>"}.'
+    def compose(task_text, schema_text, note):
+        return f'TASK: {task_text}\n' + (f'NOTE: {note}\n' if note else '') + (GRID + '\n' if image else '') + \
+               f'Reply with ONE JSON object shaped like: {schema_text}\n' \
+               'If you cannot tell, reply {"ask_human": "<short question>"}.'
+    text = compose(task, schema, hint)
     if len(text) > MAX_CARD:
-        raise RuntimeError(f'card for {step} is {len(text)} chars; keep it under {MAX_CARD}')
+        text = compose(task, schema, '')                  # drop optional hint before losing task/schema
+    if len(text) > MAX_CARD:
+        fixed = len(compose('', schema, ''))
+        if fixed > MAX_CARD:
+            schema = '{}'
+            fixed = len(compose('', schema, ''))
+        room = max(MAX_CARD - fixed, 0)
+        task = task[:room]
+        text = compose(task, schema, '')
+    if len(text) > MAX_CARD:                              # guarantee the wire limit, including pathological schemas
+        text = text[:MAX_CARD]
     return dict(step=step, text=text, image=image)
 
 
