@@ -66,8 +66,10 @@ def frame(cam, it, ctx, depth_ratio=0.0, depth_k=None):
     elif on == 'back_wall':
         d = ctx['room']['back'] - 0.06
     elif on in ctx.get('steps', {}):        # resting on stairs: find the step under its bottom row
-        y0, rise, n = ctx['steps'][on]
-        tries = [(abs(cam.world(u0, v1, y0 + 0.25 * i + 0.1)[2] - rise * (i + 1)), y0 + 0.25 * i + 0.1)
+        st = ctx['steps'][on]
+        y0, rise, n = st[:3]
+        run = st[3] if len(st) > 3 else 0.25       # (26 Dec) the flight's derived going, never a hard-coded 0.25
+        tries = [(abs(cam.world(u0, v1, y0 + run * i + 0.1)[2] - rise * (i + 1)), y0 + run * i + 0.1)
                  for i in range(n)]
         d = min(tries)[1]
     else:                                   # another item: share its depth
@@ -355,7 +357,7 @@ def stairs(o, cam, it, ctx, m, c1, c2):
     lay = stairs_layout(cam, it, ctx['room'])
     d, h, n = lay['d'], lay['h'], lay['n']
     ctx['depth'][it['id']] = d
-    ctx.setdefault('steps', {})[it['id']] = (d, h, n)
+    ctx.setdefault('steps', {})[it['id']] = (d, h, n, lay['tread'])
     # Flanks and signs. The graph's Left X Bottom/Top is the open, seen flank (the damage lands on it) and Right X
     # the closed one at the wall. Owner's ruling 25 Dec: in our photo the open flank is the one nearer the camera
     # axis. x0 < 0: open = x0, closed = x1. x0 > 0 (our photo: the flight climbs along the right wall): the same
