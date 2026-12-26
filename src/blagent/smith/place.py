@@ -399,6 +399,24 @@ def iou(a, b):
 THIN_PX = 3 * TAU_PX          # a box under this many pixels tall in projection is THIN (a tray seen edge-on, a rod)
 
 
+def ends_kept(cam, it, tau=None):
+    """whether a ROD's two ends still project where they were pointed (within tau) at its placed depth, push and lift
+    included. A rope sags between its ends (parts.ROPE_SAG), so its belly is not what was pointed: the critic judges
+    it by its ends (26 Dec 2026: clothesline_high MISMATCH the moment the lines sagged)."""
+    tau = tau or TAU_PX
+    pl = it.get('place') or {}
+    if 'd' not in pl or len(it.get('points', ())) != 2:
+        return False
+    px, py, pz = pl.get('push') or (0.0, 0.0, 0.0)
+    dz = pl.get('dz', 0.0)
+    for p in it['points']:
+        x, y, z = cam.world(p[0], p[1], pl['d'])
+        u, v = cam.pixel((x + px, y + py, z + pz + dz))[:2]
+        if math.hypot(u - p[0], v - p[1]) > tau:
+            return False
+    return True
+
+
 def recognisable(want, got, keep=IOU_MIN):
     """whether a drawn box still reads as the item that was pointed at: IoU at least `keep`, or, for a THIN item
     (under 3 x TAU_PX tall in either box), a lateral overlap of 75 percent and a bottom row within TAU_PX, the

@@ -291,6 +291,19 @@ def test_a_rod_whose_end_is_hidden_inside_its_parent_passes_behind_it():
     assert _gate_rows(c, R2, [bucket, pipe], P) == [], _gate_rows(c, R2, [bucket, pipe], P)
 
 
+def test_a_rope_is_judged_by_its_ends_not_its_belly():
+    """a rope sags between its ends (26 Dec 2026: clothesline_high MISMATCH the moment the lines sagged): the critic
+    accepts a thin rod when both its ends still project within TAU_PX of where they were pointed, push included"""
+    c = cam()
+    line = dict(id='line', kind='rod', points=[[228, 164], [398, 160]], thick=3, on='back_wall', nudge=-0.10)
+    P = place.plan(c, dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77), dict(camera=CAM, items=[line]), feats=[])
+    it = dict(line, place=P['place']['line'])
+    assert place.ends_kept(c, it), it['place']
+    it['place'] = dict(it['place'], push=(0.0, 0.0, -0.25))          # lowered a quarter metre: its ends are no longer where pointed
+    assert not place.ends_kept(c, it)
+    assert not place.ends_kept(c, dict(it, thick=25))                  # only a rope (thin): a pipe is judged by its box
+
+
 def test_a_bulb_is_pear_glass_with_a_screw_cap_not_a_sphere():
     """owner 26 Dec 2026 (fault 4): "the bulb is just a sphere; bulbs don't look like that": the glass is a pear
     (its lower part the widest), then a neck, then a metal screw cap that reaches the top of its box; the cord
