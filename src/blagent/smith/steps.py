@@ -120,10 +120,14 @@ def crop(p, box, name):
     from PIL import Image, ImageDraw
     im = Image.open(p.d['photo']).convert('RGB')
     u0, v0, u1, v1 = [int(x) for x in box]
-    u0, v0, u1, v1 = max(0, u0), max(0, v0), min(im.width, u1), min(im.height, v1)
+    # keep at least a 4 px window inside the photo so an out-of-bounds crop never has 0 width/height
+    u0 = max(0, min(max(0, im.width - 4), u0))
+    u1 = min(im.width, max(u0 + min(4, im.width), u1))
+    v0 = max(0, min(max(0, im.height - 4), v0))
+    v1 = min(im.height, max(v0 + min(4, im.height), v1))
     c = im.crop((u0, v0, u1, v1))
     k = 896 / max(c.size)
-    c = c.resize((int(c.width * k), int(c.height * k)), Image.LANCZOS)
+    c = c.resize((max(1, int(c.width * k)), max(1, int(c.height * k))), Image.LANCZOS)
     d = ImageDraw.Draw(c)
     step = 50 if max(u1 - u0, v1 - v0) > 350 else 25
     for u in range((u0 // step + 1) * step, u1, step):
@@ -376,6 +380,8 @@ def answer(p, step, a):
             if o.get('kind') not in PARTS:
                 raise ValueError(f'unknown kind {o.get("kind")!r}; use one of {list(PARTS)}')
             vec(o.get('about'), 2, 'about')
+            if not (0 <= o['about'][0] < d['w'] and 0 <= o['about'][1] < d['h']):
+                raise ValueError(f'about {o["about"]} is outside the {d["w"]}x{d["h"]} photo')
             base = ''.join(c if c.isalnum() else '_' for c in str(o.get('id') or o['kind']))[:30]
             if not id_ok(base):           # R4b: an id of signs alone ('*') became the item '_'; reject it at its card
                 raise ValueError('id must be a short name')
