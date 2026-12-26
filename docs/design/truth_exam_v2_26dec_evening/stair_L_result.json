@@ -1,0 +1,308 @@
+{
+ "scene": "stair_L",
+ "box_mode": "tight",
+ "photo_clip": 0.0,
+ "photo_exposure_ev": 0.0,
+ "feats_sent": [
+  {
+   "type": "window",
+   "wall": "right_wall",
+   "box": [
+    620.0,
+    350.0,
+    714.5454545454545,
+    562.7272727272727
+   ]
+  },
+  {
+   "type": "window",
+   "wall": "back_wall",
+   "box": [
+    371.95402298850576,
+    402.2988505747127,
+    485.51724137931035,
+    647.3563218390805
+   ]
+  }
+ ],
+ "feats_note": [],
+ "feats_rejected": [],
+ "room_gt": {
+  "back": 4.35,
+  "left": -1.7,
+  "right": 1.5,
+  "ceil": 2.75,
+  "cam_h": 1.4,
+  "holes": [
+   [
+    "right_wall",
+    2.2,
+    3.0,
+    1.05,
+    1.95
+   ],
+   [
+    "back_wall",
+    0.1,
+    1.05,
+    0.0,
+    2.05
+   ]
+  ],
+  "items": [
+   [
+    "bucket1",
+    "bucket",
+    [
+     "cyl",
+     -0.35,
+     2.15,
+     0.0,
+     0.17,
+     0.3
+    ],
+    [
+     0.85,
+     0.8,
+     0.2
+    ]
+   ],
+   [
+    "barrel1",
+    "barrel",
+    [
+     "cyl",
+     0.85,
+     2.85,
+     0.0,
+     0.28,
+     0.88
+    ],
+    [
+     0.15,
+     0.35,
+     0.75
+    ]
+   ],
+   [
+    "block1",
+    "block",
+    [
+     "box",
+     -1.05,
+     3.0,
+     0.48,
+     0.42,
+     0.2,
+     0.36
+    ],
+    [
+     0.7,
+     0.2,
+     0.2
+    ],
+    "stairs"
+   ],
+   [
+    "slab1",
+    "slab",
+    [
+     "box",
+     0.85,
+     2.15,
+     0.0,
+     0.28,
+     0.3,
+     1.1
+    ],
+    [
+     0.55,
+     0.5,
+     0.45
+    ]
+   ]
+  ],
+  "stairs": {
+   "x0": -1.55,
+   "x1": -0.6,
+   "y0": 2.4,
+   "steps": 8,
+   "rise": 0.16,
+   "run": 0.24
+  }
+ },
+ "room_recovered": {
+  "back": 4.35,
+  "left_wall": -1.7,
+  "right_wall": 1.5000000000000002,
+  "ceiling": 2.7499999999999996
+ },
+ "scores_mean": 0.9225,
+ "scores_min": 0.86,
+ "scores": {
+  "bucket1": 0.86,
+  "barrel1": 0.92,
+  "block1": 0.93,
+  "slab1": 0.98
+ },
+ "overlap_vs_gt": {
+  "bucket1": 0.773,
+  "barrel1": 0.737,
+  "block1": 0.998,
+  "slab1": 0.999,
+  "stairs": 0.938
+ },
+ "items_built": {
+  "bucket1": {
+   "centre_err_m": [
+    -0.001,
+    0.003,
+    0.01
+   ],
+   "err3d_cm": 1.0,
+   "size_m": [
+    0.361,
+    0.361,
+    0.319
+   ],
+   "px_box": [
+    220.0,
+    720.9,
+    322.1,
+    849.1
+   ],
+   "size_err_pct": {
+    "width": 6.2,
+    "depth": 6.2
+   }
+  },
+  "barrel1": {
+   "centre_err_m": [
+    0.004,
+    0.014,
+    0.003
+   ],
+   "err3d_cm": 1.5,
+   "size_m": [
+    0.602,
+    0.602,
+    0.886
+   ],
+   "px_box": [
+    450.9,
+    564.5,
+    594.4,
+    764.0
+   ],
+   "size_err_pct": {
+    "width": 7.6,
+    "depth": 7.6
+   }
+  },
+  "block1": {
+   "centre_err_m": [
+    -0.0,
+    0.001,
+    -0.0
+   ],
+   "err3d_cm": 0.1,
+   "size_m": [
+    0.42,
+    0.2,
+    0.36
+   ],
+   "px_box": [
+    134.1,
+    573.9,
+    219.1,
+    644.9
+   ],
+   "size_err_pct": {
+    "width": 0.0,
+    "depth": -0.0
+   }
+  },
+  "slab1": {
+   "centre_err_m": [
+    0.0,
+    0.001,
+    -0.0
+   ],
+   "err3d_cm": 0.1,
+   "size_m": [
+    0.28,
+    0.3,
+    1.1
+   ],
+   "px_box": [
+    520.5,
+    547.8,
+    617.4,
+    843.8
+   ],
+   "size_err_pct": {
+    "width": 0.1,
+    "depth": 0.0
+   }
+  },
+  "stairs": {
+   "centre_err_m": [
+    -0.015,
+    0.276,
+    -0.003
+   ],
+   "err3d_cm": 27.7,
+   "size_m": [
+    0.979,
+    2.471,
+    1.287
+   ],
+   "px_box": [
+    17.9,
+    492.8,
+    296.0,
+    784.7
+   ]
+  }
+ },
+ "gate_line": "1 gate findings: none; room OCCLUDED_CLICK 1 (box source photo; bar 5 mm) (f assumed; back wall 4.35 m measured; corner column ? assumed)",
+ "feature_line": "features: window right_wall [620.0, 350.0, 714.5454545454545, 562.7272727272727] in None; window back_wall [371.95402298850576, 402.2988505747127, 485.51724137931035, 647.3563218390805] in None; opening back_wall [372, 403, 483, 644] depth shallow (photo)",
+ "findings": [],
+ "questions": 0,
+ "human_questions": 0,
+ "seconds": 216.4,
+ "log": [
+  "ok room",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok locate:stairs",
+  "ok locate:bucket1",
+  "ok locate:barrel1",
+  "ok locate:block1",
+  "ok locate:slab1",
+  "cards done in 0.3 s, items 5"
+ ],
+ "gates_by_code": {
+  "OCCLUDED_CLICK": 1
+ },
+ "stairs": {
+  "measure": "run_err_pct: builder run (parts.stairs_layout tread) vs true step run; run_err_raw_pct: built object bbox depth / steps vs true run (the bbox also carries the graph's landing platform, up to 0.54 m); stairs_pos_err_cm: flight centre (d .. d + n*tread) vs true flight centre; stairs_pos_err_raw_cm: whole object bbox centre vs true flight centre",
+  "built_d": 2.4,
+  "built_run": 0.24,
+  "built_landing": 0.025,
+  "built_reach": 4.345,
+  "gt_run": 0.24,
+  "steps": 8,
+  "bbox_depth": 2.471,
+  "run_err_pct": 0.0,
+  "run_err_raw_pct": 28.7,
+  "stairs_pos_err_cm": 0.0,
+  "stairs_pos_err_raw_cm": 27.6
+ },
+ "overlay": "/home/riju279/Documents/code/blagent/docs/design/truth_exam_v2_26dec_evening/stair_L_overlay.png",
+ "photo": "/home/riju279/Documents/code/blagent/docs/design/truth_exam_v2_26dec_evening/stair_L_photo.png"
+}

@@ -1,0 +1,59 @@
+{
+ "id": "cloth",
+ "title": "Hanging cloth: towel, scarf, shirt, sari",
+ "intent_tags": [
+  "cloth",
+  "towel",
+  "scarf",
+  "shirt",
+  "sari",
+  "hanging",
+  "hung",
+  "drape",
+  "garment",
+  "lungi",
+  "fabric"
+ ],
+ "inputs": {
+  "needs": {
+   "top_left": "[u,v] left end of the line it hangs from",
+   "top_right": "[u,v] right end",
+   "bottom": "pixel row of the lowest hem"
+  },
+  "opts": {
+   "folds": "number 1-5"
+  },
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a wall recipe name",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "top_left and top_right: two pixels on the line it hangs from, left and right end",
+  "bottom: the pixel row of the lowest hem (below top_left, else ValueError)",
+  "on: an anchor (floor, left_wall, right_wall, back_wall or the id of an item built before it; build.order builds an anchored item after its anchor) (default back_wall; a side wall runs the line along that wall, an item shares its depth)"
+ ],
+ "outputs": [
+  "object <id>: a cloth panel from top_left to top_right hanging Length down to bottom with Folds folds, 28 x 36 resolution",
+  "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
+ ],
+ "executor": "cloth",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN"
+ ],
+ "risk": "medium",
+ "risk_note": "needs three agreeing points and the right anchor; bottom above top_left raises and the item is skipped (BUILD_FAILED)",
+ "creative_controls": [
+  "material: a wall recipe name from materials.wall_menu(), default {mat}",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "nudge: metres toward the camera (negative) or away from it",
+  "on: the anchor it rests on, hangs in front of or leans against",
+  "folds: 1..5 (default 2.5)"
+ ],
+ "failure_modes": [],
+ "place": "hang",
+ "default_material": "fabric"
+}

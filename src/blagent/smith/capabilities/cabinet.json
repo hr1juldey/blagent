@@ -1,0 +1,61 @@
+{
+ "id": "cabinet",
+ "title": "Cabinet: meter box, fuse box, a box with an opening in its front",
+ "intent_tags": [
+  "cabinet",
+  "meter box",
+  "meter",
+  "fuse box",
+  "fuse",
+  "switchboard",
+  "panel box",
+  "distribution box",
+  "locker",
+  "cupboard",
+  "showcase"
+ ],
+ "inputs": {
+  "needs": {
+   "box": "tight bounding box [left,top,right,bottom] in pixels"
+  },
+  "opts": {
+   "inset": "[u0,v0,u1,v1] of the opening in its front face (optional: without it a closed box)",
+   "inset_depth": "how deep the opening goes into the box: a fraction of its depth, 0..1 (0.6 if not given)"
+  },
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a family name: a wall recipe or an item-only family (plastic_clear, painted_wood)",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "box: a tight [left,top,right,bottom] in photo pixels, left<right, top<bottom, inside the frame",
+  "on: an anchor (floor, left_wall, right_wall, back_wall or the id of an item built before it; build.order builds an anchored item after its anchor)",
+  "the room is answered first: a floor item is placed at the floor depth of its bottom row, clamped in front of the back wall",
+  "inset (optional): [left,top,right,bottom] of the opening in the box's front face, left<right, top<bottom, inside the box; without it the kind is a closed box",
+  "inset_depth (optional): a FRACTION of the box's depth, 0 < inset_depth < 1 (0.6 if not given); a number of 1 or more (metres typed as a number) is refused as BUILD_FAILED for that item"
+ ],
+ "outputs": [
+  "object <id>: five rounded boxes around a cavity open toward the camera (back, two sides, top, bottom); the walls fill the box a block would be, the cavity takes inset_depth of its depth",
+  "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
+ ],
+ "executor": "cabinet",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN"
+ ],
+ "risk": "low",
+ "risk_note": "the opening is read inside the box's own pixel box, so it stays where it was pointed when the solver moves the box; a point in the cavity lies in no analytic box, so nothing solid is gated there",
+ "creative_controls": [
+  "material: a family name (materials.wall_menu() or an item-only family), default {mat}",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "nudge: metres toward the camera (negative) or away from it",
+  "on: the anchor it rests on, hangs in front of or leans against",
+  "inset: the opening's pixel box (no inset: a closed box)",
+  "inset_depth: the cavity's share of the depth (default 0.6)"
+ ],
+ "failure_modes": [],
+ "place": "box",
+ "default_material": "plastic"
+}

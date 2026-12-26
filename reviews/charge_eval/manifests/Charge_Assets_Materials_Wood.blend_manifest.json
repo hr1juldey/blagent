@@ -1,0 +1,23 @@
+{
+  "asset": "Charge_Assets_Materials_Wood.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Materials_Wood.blend",
+  "blender_version": "5.3.0",
+  "object_names": [],
+  "object_types": {},
+  "object_count_total": 0,
+  "top_level_objects": [],
+  "node_groups_total": 58,
+  "node_group_names": [],
+  "materials_total": 8,
+  "material_names": [],
+  "vertex_total": 0,
+  "armatures": [],
+  "expressibility": {
+    "total_top_level_objects": 0,
+    "expressible_count": 0,
+    "non_expressible_count": 0,
+    "expressible": [],
+    "non_expressible": [],
+    "fraction": 0.0
+  }
+}

@@ -1,7 +1,0 @@
-id: a071
-name: cloth_cotton_grey_hanging_450
-cls: cloth
-recipe: parts
-slots: body
-example: box body at 0 0 425 size 450 10 850 OWNER "light grey cloth on the line: 450 wide, 850 long"
-gates: bounds 450 10 850

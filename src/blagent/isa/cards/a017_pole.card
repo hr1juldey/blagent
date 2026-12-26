@@ -1,7 +1,0 @@
-id: a017
-name: pole_pvc_white_2400
-cls: pole
-recipe: parts
-slots: shaft
-example: stick shaft at 0 0 1192 tilt 0 0 1 r 19 len 2400 OWNER "the long white PVC pole standing straight: r 19, 2400 long, centred at z 1192 so its lowest end sits at z 0 on the floor"
-gates: parts 1 | bounds 38 38 2400

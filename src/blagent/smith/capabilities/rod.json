@@ -1,0 +1,58 @@
+{
+ "id": "rod",
+ "title": "Line: pipe, rope, wire, stick, rail",
+ "intent_tags": [
+  "pipe",
+  "rope",
+  "wire",
+  "stick",
+  "rod",
+  "rail",
+  "cable",
+  "pole",
+  "hose",
+  "tube",
+  "cord"
+ ],
+ "inputs": {
+  "needs": {
+   "points": "2 or 3 pixels [[u,v],...] along the thing",
+   "thick": "its width in pixels"
+  },
+  "opts": {
+   "depth_on": "item id or wall whose distance it shares"
+  },
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a wall recipe name",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "points: 2 or 3 pixels along it, ordered along its length (3 only if it bends: the curve passes through the middle one)",
+  "thick: its width in pixels",
+  "on: an anchor (floor, left_wall, right_wall, back_wall or the id of an item built before it; build.order builds an anchored item after its anchor) (default floor: its lowest point touches the floor)"
+ ],
+ "outputs": [
+  "object <id>: a 16 side tube of radius thick / 2 along the points, a bezier through the middle one when there are three",
+  "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
+ ],
+ "executor": "rod",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN"
+ ],
+ "risk": "medium",
+ "risk_note": "the points order is the curve; depth_on shares another item depth, a wrong one floats or buries it",
+ "creative_controls": [
+  "material: a wall recipe name from materials.wall_menu(), default {mat}",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "nudge: metres toward the camera (negative) or away from it",
+  "on: the anchor it rests on, hangs in front of or leans against",
+  "depth_on: the item id or wall whose distance it shares"
+ ],
+ "failure_modes": [],
+ "place": "line",
+ "default_material": "plastic"
+}

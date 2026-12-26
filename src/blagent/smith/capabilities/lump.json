@@ -1,0 +1,54 @@
+{
+ "id": "lump",
+ "title": "Lumpy mass: sack, heap of cloth, rock",
+ "intent_tags": [
+  "sack",
+  "heap",
+  "lumpy",
+  "rock",
+  "stone",
+  "bundle",
+  "trash",
+  "rubbish",
+  "pillow",
+  "cushion",
+  "blob"
+ ],
+ "inputs": {
+  "needs": {
+   "box": "tight bounding box [left,top,right,bottom] in pixels"
+  },
+  "opts": {},
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a wall recipe name",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "box: a tight [left,top,right,bottom] in photo pixels, left<right, top<bottom, inside the frame",
+  "on: an anchor (floor, left_wall, right_wall, back_wall or the id of an item built before it; build.order builds an anchored item after its anchor)",
+  "the room is answered first: a floor item is placed at the floor depth of its bottom row, clamped in front of the back wall"
+ ],
+ "outputs": [
+  "object <id>: a blob (lumpy sphere) w / 2 x 0.4 w x h / 2 with lumps 0.35 (a plastic packet with visible contents is the bag kind)",
+  "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
+ ],
+ "executor": "lump",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN"
+ ],
+ "risk": "low",
+ "risk_note": "a lump hides shape errors; the critic IoU is the only check",
+ "creative_controls": [
+  "material: a wall recipe name from materials.wall_menu(), default {mat}",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "nudge: metres toward the camera (negative) or away from it",
+  "on: the anchor it rests on, hangs in front of or leans against"
+ ],
+ "failure_modes": [],
+ "place": "box",
+ "default_material": "fabric"
+}

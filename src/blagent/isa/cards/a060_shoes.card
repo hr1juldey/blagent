@@ -1,7 +1,0 @@
-id: a060
-name: shoes_huddle_7pairs
-cls: shoes
-recipe: parts
-slots: pairs
-example: box pair_sneaker at -40 0 25 size 250 90 50 OWNER "six or seven PAIRS huddled: sneakers, slippers, clogs, socks, a toothbrush, on the floor by the pink bucket" ; box pair_slipper at 60 60 25 size 230 80 45 STANDARD "slippers" ; box pair_clog at -60 80 25 size 240 80 45 STANDARD "clogs" ; box pair_socks at 40 -80 15 size 150 60 30 STANDARD "socks" ; box toothbrush at -30 -100 10 size 8 180 8 STANDARD "a toothbrush"
-gates: parts 5 | bounds 400 300 100

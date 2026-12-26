@@ -1,7 +1,0 @@
-id: a075
-name: roof_sheet_corrugated_2200
-cls: sheet
-recipe: parts
-slots: sheet
-example: box sheet at 0 0 9 size 2200 900 18 OWNER "sinusoidal tin sheet extruded across the room, period 85, amplitude 18, rusted galvanised: 2200 wide along the slope, 900 deep, sheet 18 thick (the card's grammar cannot say a sine profile; the true wave is a bridge build - recorded as a harness gap)"
-gates: bounds 2200 900 36

@@ -1,7 +1,0 @@
-id: a064
-name: brick_loose_red
-cls: brick
-recipe: parts
-slots: block
-example: box block at 0 0 38 size 200 100 76 OWNER "a loose red brick on the floor bottom right: 200 by 100 by 76, measured against the bucket 300 wide (the brick is 0.67 of it)"
-gates: bounds 200 100 76

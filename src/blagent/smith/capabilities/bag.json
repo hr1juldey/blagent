@@ -1,0 +1,58 @@
+{
+ "id": "bag",
+ "title": "Plastic bag or packet: a translucent packet with a gathered top and visible contents",
+ "intent_tags": [
+  "bag",
+  "packet",
+  "pouch",
+  "plastic bag",
+  "polythene",
+  "sack of junk",
+  "carrier bag",
+  "shopping bag",
+  "packet of junk"
+ ],
+ "inputs": {
+  "needs": {
+   "box": "tight bounding box [left,top,right,bottom] in pixels"
+  },
+  "opts": {
+   "contents": "count of things visible inside, 0 if none"
+  },
+  "common": {
+   "on": "the anchor (floor, a wall or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a family name: a wall recipe or an item-only family (plastic_clear, painted_wood)",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "box: a tight [left,top,right,bottom] in photo pixels, left<right, top<bottom, inside the frame",
+  "on: an anchor (floor, left_wall, right_wall, back_wall or the id of an item built before it; build.order builds an anchored item after its anchor)",
+  "the room is answered first: a floor item is placed at the floor depth of its bottom row, clamped in front of the back wall",
+  "contents: how many separate things show through the packet (0 if none); at most 16 are built"
+ ],
+ "outputs": [
+  "object <id>: a rounded body (0.92 of the width, 86 percent of the height), a slight bulge, a gathered neck to the top of the box, all of the translucent family plastic_clear, plus `contents` opaque upright cylinders (each about 0.4 of the width, a quarter of the height) standing in the lower half",
+  "ctx['depth'][id] = its depth, so another item may rest on it (on: <id>)"
+ ],
+ "executor": "bag",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN",
+  "tests/smith/test_bag_material.py: the family is in materials.REG, item-only, built by make_all, and its Principled Alpha is below 1"
+ ],
+ "risk": "medium",
+ "risk_note": "translucency is a material property: a card that names an opaque family (plastic, fabric) hides the contents again; contents is the model's count, not measured",
+ "creative_controls": [
+  "material: a family name (materials.wall_menu() or an item-only family), default {mat}",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "nudge: metres toward the camera (negative) or away from it",
+  "on: the anchor it rests on, hangs in front of or leans against",
+  "contents: the number of things visible inside (default 0)",
+  "material: plastic_clear by default; the contents stay opaque plastic in the packet's darker tone"
+ ],
+ "failure_modes": [],
+ "place": "box",
+ "default_material": "plastic_clear"
+}

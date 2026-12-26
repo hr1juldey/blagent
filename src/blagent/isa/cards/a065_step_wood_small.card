@@ -1,7 +1,0 @@
-id: a065
-name: step_wood_small
-cls: step
-recipe: box
-slots: top
-example: size 300 200 120 OWNER "small wooden step at the stair foot: 300 by 200, 120 high, measured against the bucket 300 by 380 (its top is one third of the bucket height)"
-gates: bounds 300 200 120

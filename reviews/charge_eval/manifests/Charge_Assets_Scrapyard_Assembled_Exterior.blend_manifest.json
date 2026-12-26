@@ -1,0 +1,2892 @@
+{
+  "asset": "Charge_Assets_Scrapyard_Assembled_Exterior.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Scrapyard_Assembled_Exterior.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "container_wall_distressed",
+    "container_wall_straight_rectangle.001",
+    "corrugated_metal_sheet_030x050.003",
+    "corrugated_metal_sheet_030x050.004",
+    "corrugated_metal_sheet_030x050.005",
+    "corrugated_metal_sheet_030x050_bent.001",
+    "corrugated_metal_sheet_030x100.002",
+    "corrugated_metal_sheet_030x100.003",
+    "corrugated_metal_sheet_030x100_bent",
+    "corrugated_metal_sheet_030x100_bent.004",
+    "corrugated_metal_sheet_030x100_bent.006",
+    "corrugated_metal_sheet_050x070.002",
+    "corrugated_metal_sheet_050x070.004",
+    "corrugated_metal_sheet_050x070.005",
+    "corrugated_metal_sheet_050x070_bent",
+    "corrugated_metal_sheet_050x070_bent.001",
+    "corrugated_metal_sheet_060x080.001",
+    "corrugated_metal_sheet_060x080.003",
+    "corrugated_metal_sheet_060x080_bent",
+    "corrugated_metal_sheet_060x080_bent.002",
+    "corrugated_metal_sheet_060x080_bent.003",
+    "corrugated_metal_sheet_085x220_distressed",
+    "corrugated_metal_sheet_085x220_distressed.001",
+    "corrugated_metal_sheet_085x220_distressed.005",
+    "corrugated_metal_sheet_100x100.001",
+    "corrugated_metal_sheet_100x100.002",
+    "corrugated_metal_sheet_100x100.003",
+    "corrugated_metal_sheet_100x100.004",
+    "corrugated_metal_sheet_100x100_bent",
+    "corrugated_metal_sheet_100x100_bent.001",
+    "corrugated_metal_sheet_100x100_bent.002",
+    "corrugated_metal_sheet_100x100_bent.004",
+    "corrugated_metal_sheet_100x100_bent.005",
+    "corrugated_metal_sheet_100x100_bent.006",
+    "corrugated_metal_sheet_100x160_distressed.002",
+    "corrugated_metal_sheet_100x200.002",
+    "corrugated_metal_sheet_100x200.003",
+    "corrugated_metal_sheet_100x200.004",
+    "corrugated_metal_sheet_100x200_bent",
+    "corrugated_metal_sheet_100x205_distressed.001",
+    "corrugated_metal_sheet_140x200.002",
+    "corrugated_metal_sheet_140x200.006",
+    "corrugated_metal_sheet_140x200_bent",
+    "corrugated_metal_sheet_140x200_bent.004",
+    "corrugated_metal_sheet_60x200_corner_distressed",
+    "corrugated_plates_corner",
+    "corrugated_plates_distressed.001",
+    "corrugated_plates_distressed.002",
+    "corrugated_plates_distressed.003",
+    "CURVE-door_pipes_reinforcement",
+    "CURVE-door_pipes_reinforcement.001",
+    "CURVE-door_pipes_reinforcement.002",
+    "CURVE-door_pipes_reinforcement.003",
+    "CURVE-door_pipes_reinforcement.004",
+    "CURVE-door_pipes_reinforcement.005",
+    "CURVE-door_pipes_reinforcement.006",
+    "CURVE-door_pipes_reinforcement.007",
+    "CURVE-door_pipes_reinforcement.008",
+    "CURVE-door_pipes_reinforcement.009",
+    "CURVE-door_pipes_reinforcement.010",
+    "CURVE-door_pipes_reinforcement.011",
+    "CURVE-door_pipes_reinforcement.012",
+    "CURVE-door_pipes_reinforcement.013",
+    "CURVE-door_pipes_reinforcement.014",
+    "CURVE-door_pipes_reinforcement.015",
+    "CURVE-door_pipes_reinforcement.016",
+    "CURVE-door_pipes_reinforcement.017",
+    "CURVE-door_pipes_reinforcement.018",
+    "CURVE-door_pipes_reinforcement.019",
+    "CURVE-door_pipes_reinforcement.020",
+    "CURVE-door_pipes_reinforcement.021",
+    "CURVE-door_pipes_reinforcement.022",
+    "CURVE-door_pipes_reinforcement.023",
+    "CURVE-door_pipes_reinforcement.024",
+    "CURVE-door_pipes_reinforcement.025",
+    "CURVE-door_pipes_reinforcement.026",
+    "CURVE-door_pipes_reinforcement.027",
+    "CURVE-door_pipes_reinforcement.028",
+    "CURVE-door_pipes_reinforcement.029",
+    "CURVE-door_pipes_reinforcement.030",
+    "CURVE-door_pipes_reinforcement.031",
+    "CURVE-door_pipes_reinforcement.032",
+    "CURVE-door_pipes_reinforcement.033",
+    "CURVE-door_pipes_reinforcement.034",
+    "CURVE-door_pipes_reinforcement.035",
+    "CURVE-door_pipes_reinforcement.036",
+    "CURVE-door_pipes_reinforcement.037",
+    "CURVE-door_pipes_reinforcement.038",
+    "CURVE-door_pipes_reinforcement.039",
+    "CURVE-door_pipes_reinforcement.040",
+    "CURVE-door_pipes_reinforcement.041",
+    "CURVE-door_pipes_reinforcement.042",
+    "CURVE-door_pipes_reinforcement.043",
+    "CURVE-door_pipes_reinforcement.044",
+    "CURVE-door_pipes_reinforcement.045",
+    "GEO-bolt_metal_door_entrance",
+    "GEO-bolt_metal_door_entrance.001",
+    "GEO-bolt_metal_door_entrance.002",
+    "GEO-chimney_blocker",
+    "GEO-chimney_metal_hut_stove",
+    "GEO-chimney_rain_shield",
+    "GEO-container_wall_distressed",
+    "GEO-container_wall_straight_rectangle",
+    "GEO-corrugated_metal_container_panel",
+    "GEO-corrugated_metal_container_panel_stained_glass_window",
+    "GEO-corrugated_metal_sheet_030x050",
+    "GEO-corrugated_metal_sheet_030x050_bent",
+    "GEO-corrugated_metal_sheet_030x050_bent.001",
+    "GEO-corrugated_metal_sheet_030x100",
+    "GEO-corrugated_metal_sheet_030x100_bent",
+    "GEO-corrugated_metal_sheet_050x070",
+    "GEO-corrugated_metal_sheet_050x070.012",
+    "GEO-corrugated_metal_sheet_050x070.013",
+    "GEO-corrugated_metal_sheet_050x070_bent",
+    "GEO-corrugated_metal_sheet_060x080.026",
+    "GEO-corrugated_metal_sheet_060x080.027",
+    "GEO-corrugated_metal_sheet_060x080.028",
+    "GEO-corrugated_metal_sheet_060x080.029",
+    "GEO-corrugated_metal_sheet_060x080.030",
+    "GEO-corrugated_metal_sheet_060x080.031",
+    "GEO-corrugated_metal_sheet_060x080.032",
+    "GEO-corrugated_metal_sheet_060x080.033",
+    "GEO-corrugated_metal_sheet_060x080.034",
+    "GEO-corrugated_metal_sheet_060x080.035",
+    "GEO-corrugated_metal_sheet_060x080_bent",
+    "GEO-corrugated_metal_sheet_060x080_bent.001",
+    "GEO-corrugated_metal_sheet_085x220_distressed",
+    "GEO-corrugated_metal_sheet_100x100",
+    "GEO-corrugated_metal_sheet_100x100.015",
+    "GEO-corrugated_metal_sheet_100x100.024",
+    "GEO-corrugated_metal_sheet_100x100.025",
+    "GEO-corrugated_metal_sheet_100x100.030",
+    "GEO-corrugated_metal_sheet_100x100.031",
+    "GEO-corrugated_metal_sheet_100x100.032",
+    "GEO-corrugated_metal_sheet_100x100_bent",
+    "GEO-corrugated_metal_sheet_100x160_distressed",
+    "GEO-corrugated_metal_sheet_100x200",
+    "GEO-corrugated_metal_sheet_100x200.004",
+    "GEO-corrugated_metal_sheet_100x200.017",
+    "GEO-corrugated_metal_sheet_100x200.019",
+    "GEO-corrugated_metal_sheet_100x200.020",
+    "GEO-corrugated_metal_sheet_100x200.021",
+    "GEO-corrugated_metal_sheet_100x200_bent",
+    "GEO-corrugated_metal_sheet_100x205_distressed",
+    "GEO-corrugated_metal_sheet_140x200",
+    "GEO-corrugated_metal_sheet_140x200.002",
+    "GEO-corrugated_metal_sheet_140x200.003",
+    "GEO-corrugated_metal_sheet_140x200.004",
+    "GEO-corrugated_metal_sheet_140x200.012",
+    "GEO-corrugated_metal_sheet_140x200.015",
+    "GEO-corrugated_metal_sheet_140x200.016",
+    "GEO-corrugated_metal_sheet_140x200.018",
+    "GEO-corrugated_metal_sheet_140x200.019",
+    "GEO-corrugated_metal_sheet_140x200.022",
+    "GEO-corrugated_metal_sheet_140x200.023",
+    "GEO-corrugated_metal_sheet_140x200.024",
+    "GEO-corrugated_metal_sheet_140x200.028",
+    "GEO-corrugated_metal_sheet_140x200_bent",
+    "GEO-corrugated_metal_sheet_60x120_corner_distressed",
+    "GEO-corrugated_metal_sheet_60x120_corner_distressed.001",
+    "GEO-corrugated_metal_sheet_60x200_corner_distressed",
+    "GEO-corrugated_metal_sheet_60x70_corner_distressed",
+    "GEO-corrugated_metal_sheet_60x70_corner_distressed.001",
+    "GEO-cylinder_hook_peeping_hole_door",
+    "GEO-door_columns_metal_entrance",
+    "GEO-door_columns_metal_entrance.001",
+    "GEO-door_lock_metal",
+    "GEO-door_lock_metal.001",
+    "GEO-door_lock_metal.002",
+    "GEO-door_lock_metal.005",
+    "GEO-door_lock_metal.006",
+    "GEO-door_lock_metal.007",
+    "GEO-door_lock_metal.008",
+    "GEO-door_lock_metal.009",
+    "GEO-door_lock_metal.010",
+    "GEO-door_post_metal",
+    "GEO-door_post_metal.001",
+    "GEO-doorknob",
+    "GEO-doorknob._outside",
+    "GEO-doorknob_lock_button",
+    "GEO-doorknob_plate_ring",
+    "GEO-doorknob_plate_ring.001",
+    "GEO-fabric_window_cover_bjarni",
+    "GEO-fine_wood",
+    "GEO-front_door",
+    "GEO-gutter_brace",
+    "GEO-gutter_brace.001",
+    "GEO-gutter_brace.002",
+    "GEO-gutter_brace.003",
+    "GEO-gutter_brace.004",
+    "GEO-gutter_brace.005",
+    "GEO-gutter_brace.006",
+    "GEO-gutter_brace.007",
+    "GEO-gutter_brace.008",
+    "GEO-gutter_brace.009",
+    "GEO-gutter_brace.010",
+    "GEO-gutter_brace.011",
+    "GEO-gutter_brace.012",
+    "GEO-gutter_brace.013",
+    "GEO-gutter_brace.014",
+    "GEO-gutter_pipe",
+    "GEO-gutter_pipe.001",
+    "GEO-gutter_pipe.002",
+    "GEO-gutter_pipe.003",
+    "GEO-gutter_pipe.004",
+    "GEO-gutter_pipe.005",
+    "GEO-gutter_pipe.006",
+    "GEO-gutter_pipe.007",
+    "GEO-gutter_pipe.008",
+    "GEO-gutter_pipe.010",
+    "GEO-gutter_pipe.011",
+    "GEO-hook_peeping_hole_door",
+    "GEO-IPE_girder_100",
+    "GEO-IPE_girder_140",
+    "GEO-lock_metal_plate",
+    "GEO-metal_chimney_weld_bjarni",
+    "GEO-metal_door_post_bjarni",
+    "GEO-metal_door_sheet",
+    "GEO-metal_door_sheet.001",
+    "GEO-metal_door_sheet.002",
+    "GEO-metal_door_sheet.003",
+    "GEO-metal_door_sheet.004",
+    "GEO-metal_door_sheet.005",
+    "GEO-metal_door_sheet.006",
+    "GEO-metal_door_sheet.007",
+    "GEO-metal_door_sheet.008",
+    "GEO-metal_door_sheet.009",
+    "GEO-metal_door_sheet.010",
+    "GEO-metal_door_sheet.011",
+    "GEO-metal_door_sheet.012",
+    "GEO-metal_door_sheet.013",
+    "GEO-metal_door_sheet.014",
+    "GEO-metal_door_sheet.016",
+    "GEO-metal_peeping_hole",
+    "GEO-metal_peeping_hole_metal",
+    "GEO-metal_pipe_support_bjarni",
+    "GEO-metal_pipes_040_025.001",
+    "GEO-metal_pipes_bend_90_020.medium.002",
+    "GEO-metal_pipes_roof_connector_bjarni",
+    "GEO-metal_pipes_roof_connector_bjarni.001",
+    "GEO-metal_pipes_roof_connector_bjarni.002",
+    "GEO-metal_pipes_roof_connector_bjarni.003",
+    "GEO-metal_pipes_straight_040_100",
+    "GEO-metal_roof_connector_sheet_bjarni.001",
+    "GEO-metal_roof_connector_sheet_bjarni.002",
+    "GEO-metal_roof_sheet_bjarni.001",
+    "GEO-metal_sheet_bent_entrance",
+    "GEO-metal_sheet_distressed_020x060",
+    "GEO-metal_sheet_distressed_080x040",
+    "GEO-metal_sheet_distressed_100x140",
+    "GEO-metal_silo_bjarni",
+    "GEO-metal_silo_winow_bjarni",
+    "GEO-metal_silo_winow_weld_bjarni",
+    "GEO-metal_welded_roof_patches",
+    "GEO-metal_welded_roof_patches.001",
+    "GEO-metal_welded_roof_patches.002",
+    "GEO-metal_welded_window_seal_bjarni",
+    "GEO-metal_window_oval_bjarni",
+    "GEO-metal_window_oval_bjarni.001",
+    "GEO-metal_window_oval_glass_bjarni",
+    "GEO-military_wheel_tire_4x4",
+    "GEO-nut_dia15mm.003",
+    "GEO-nut_dia2cm.001",
+    "GEO-nut_dia2cm.022",
+    "GEO-nut_dia2cm.023",
+    "GEO-oil_drum_heavily_dented",
+    "GEO-oil_drum_straightened_barrel_distressed",
+    "GEO-oil_drum_straightened_barrel_distressed.001",
+    "GEO-oil_drum_straightened_barrel_distressed_bent",
+    "GEO-pallet_plank_056_distressed",
+    "GEO-pipe_window_frame.002",
+    "GEO-pipe_window_frame.003",
+    "GEO-pipe_window_frame.004",
+    "GEO-pipe_window_frame.005",
+    "GEO-pipe_window_frame.006",
+    "GEO-pipe_window_frame.007",
+    "GEO-plastic_barrel_060dia_100",
+    "GEO-plastic_barrel_lid_060dia_100",
+    "GEO-plastic_barrel_lock_ring_060dia_100",
+    "GEO-plastic_barrel_lock_ring_060dia_100.001",
+    "GEO-plastic_barrel_screw.002",
+    "GEO-plastic_barrel_screw_ring.002",
+    "GEO-raster_peeping_hole_metal",
+    "GEO-sheet_metal.012",
+    "GEO-sheet_metal.013",
+    "GEO-sheet_metal.014",
+    "GEO-sheet_metal.019",
+    "GEO-sheet_metal.020",
+    "GEO-sheet_metal_door",
+    "GEO-sheet_metal_door.001",
+    "GEO-sheet_metal_door.002",
+    "GEO-sheet_metal_door.003",
+    "GEO-sheet_metal_door.004",
+    "GEO-sheet_metal_door.005",
+    "GEO-sheet_metal_door_bottom_outside.001",
+    "GEO-sheet_metal_peeping_hole",
+    "GEO-sheet_metal_walls.042",
+    "GEO-silo_panel_distressed",
+    "GEO-stained_glass",
+    "GEO-stained_glass.001",
+    "GEO-tarp_cut_hut_entrance",
+    "GEO-tarp_facade_bjarni",
+    "GEO-tarp_roof_100_120_hanging",
+    "GEO-tarp_window_bjarni",
+    "GEO-tool_rack_bolt.016",
+    "GEO-tool_rack_bolt.092",
+    "GEO-tool_rack_bolt.094",
+    "GEO-tool_rack_bolt.095",
+    "GEO-tool_rack_bolt.096",
+    "GEO-tool_rack_bolt.098",
+    "GEO-tool_rack_bolt.099",
+    "GEO-tool_rack_bolt.100",
+    "GEO-tool_rack_bolt.104",
+    "GEO-tool_rack_bolt.105",
+    "GEO-tool_rack_bolt.106",
+    "GEO-tool_rack_bolt.107",
+    "GEO-tool_rack_bolt.108",
+    "GEO-tool_rack_bolt.109",
+    "GEO-tool_rack_bolt.110",
+    "GEO-tool_rack_bolt.111",
+    "GEO-tool_rack_bolt.112",
+    "GEO-tool_rack_bolt.113",
+    "GEO-tool_rack_bolt.114",
+    "GEO-tool_rack_bolt.115",
+    "GEO-tool_rack_bolt.116",
+    "GEO-tool_rack_bolt.117",
+    "GEO-tool_rack_bolt.118",
+    "GEO-tool_rack_bolt.120",
+    "GEO-tool_rack_bolt.121",
+    "GEO-tool_rack_bolt.122",
+    "GEO-tool_rack_bolt.123",
+    "GEO-tool_rack_bolt.124",
+    "GEO-tool_rack_bolt.125",
+    "GEO-tool_rack_bolt.126",
+    "GEO-tool_rack_bolt.127",
+    "GEO-tool_rack_bolt.128",
+    "GEO-tool_rack_bolt.131",
+    "GEO-tool_rack_bolt.132",
+    "GEO-tool_rack_bolt.133",
+    "GEO-tool_rack_bolt.134",
+    "GEO-tool_rack_bolt.135",
+    "GEO-tool_rack_bolt.136",
+    "GEO-tool_rack_bolt.137",
+    "GEO-tool_rack_bolt.138",
+    "GEO-tool_rack_bolt.139",
+    "GEO-tool_rack_bolt.140",
+    "GEO-tool_rack_bolt.141",
+    "GEO-tool_rack_bolt.142",
+    "GEO-tool_rack_bolt.143",
+    "GEO-tool_rack_bolt.144",
+    "GEO-tool_rack_bolt.145",
+    "GEO-tool_rack_bolt.146",
+    "GEO-tool_rack_bolt.147",
+    "GEO-tool_rack_bolt.148",
+    "GEO-tool_rack_bolt.149",
+    "GEO-tool_rack_bolt.150",
+    "GEO-tool_rack_bolt.151",
+    "GEO-tool_rack_bolt.152",
+    "GEO-tool_rack_bolt.153",
+    "GEO-tool_rack_bolt.154",
+    "GEO-tool_rack_bolt.155",
+    "GEO-tool_rack_bolt.156",
+    "GEO-tool_rack_bolt.157",
+    "GEO-tool_rack_bolt.159",
+    "GEO-tool_rack_bolt.160",
+    "GEO-tool_rack_bolt.161",
+    "GEO-tool_rack_bolt.162",
+    "GEO-tool_rack_bolt.163",
+    "GEO-tool_rack_bolt.165",
+    "GEO-tool_rack_bolt.166",
+    "GEO-tool_rack_bolt.167",
+    "GEO-tool_rack_bolt.168",
+    "GEO-tool_rack_bolt.169",
+    "GEO-tool_rack_bolt.170",
+    "GEO-tool_rack_bolt.171",
+    "GEO-tool_rack_bolt.173",
+    "GEO-tool_rack_bolt.174",
+    "GEO-tool_rack_bolt.175",
+    "GEO-tool_rack_bolt.176",
+    "GEO-tool_rack_bolt.177",
+    "GEO-tool_rack_bolt.178",
+    "GEO-tool_rack_bolt.179",
+    "GEO-tool_rack_bolt.180",
+    "GEO-tool_rack_bolt.181",
+    "GEO-tool_rack_bolt.182",
+    "GEO-tool_rack_bolt.183",
+    "GEO-tool_rack_bolt.185",
+    "GEO-tool_rack_bolt.186",
+    "GEO-tool_rack_bolt.187",
+    "GEO-tool_rack_bolt.190",
+    "GEO-tool_rack_bolt.191",
+    "GEO-tool_rack_bolt.192",
+    "GEO-tool_rack_bolt.193",
+    "GEO-tool_rack_bolt.194",
+    "GEO-tool_rack_bolt.195",
+    "GEO-tool_rack_bolt.196",
+    "GEO-tool_rack_bolt.197",
+    "GEO-tool_rack_bolt.198",
+    "GEO-tool_rack_bolt.199",
+    "GEO-tool_rack_bolt.200",
+    "GEO-tool_rack_bolt.201",
+    "GEO-tool_rack_bolt.202",
+    "GEO-tool_rack_bolt.203",
+    "GEO-tool_rack_bolt.204",
+    "GEO-tool_rack_bolt.205",
+    "GEO-tool_rack_bolt.207",
+    "GEO-tool_rack_bolt.209",
+    "GEO-tool_rack_bolt.210",
+    "GEO-tool_rack_bolt.212",
+    "GEO-tool_rack_bolt.213",
+    "GEO-tool_rack_bolt.214",
+    "GEO-tool_rack_bolt.215",
+    "GEO-tool_rack_bolt.216",
+    "GEO-tool_rack_bolt.217",
+    "GEO-tool_rack_bolt.218",
+    "GEO-tool_rack_bolt.219",
+    "GEO-tool_rack_bolt.220",
+    "GEO-tool_rack_bolt.221",
+    "GEO-tool_rack_bolt.222",
+    "GEO-tool_rack_bolt.223",
+    "GEO-tool_rack_bolt.224",
+    "GEO-tool_rack_bolt.225",
+    "GEO-tool_rack_bolt.226",
+    "GEO-tool_rack_bolt.227",
+    "GEO-tool_rack_bolt.228",
+    "GEO-tool_rack_bolt.229",
+    "GEO-tool_rack_bolt.232",
+    "GEO-tool_rack_bolt.233",
+    "GEO-tool_rack_bolt.234",
+    "GEO-tool_rack_bolt.235",
+    "GEO-tool_rack_bolt.236",
+    "GEO-tool_rack_bolt.237",
+    "GEO-tool_rack_bolt.238",
+    "GEO-tool_rack_bolt.240",
+    "GEO-tool_rack_bolt.241",
+    "GEO-tool_rack_bolt.242",
+    "GEO-tool_rack_bolt.243",
+    "GEO-tool_rack_bolt.244",
+    "GEO-tool_rack_bolt.245",
+    "GEO-tool_rack_bolt.246",
+    "GEO-tool_rack_bolt.247",
+    "GEO-tool_rack_bolt.248",
+    "GEO-tool_rack_bolt.249",
+    "GEO-tool_rack_bolt.250",
+    "GEO-tool_rack_bolt.251",
+    "GEO-tool_rack_bolt.252",
+    "GEO-tool_rack_bolt.254",
+    "GEO-tool_rack_bolt.255",
+    "GEO-tool_rack_bolt.257",
+    "GEO-tool_rack_bolt.258",
+    "GEO-tool_rack_bolt.259",
+    "GEO-tool_rack_bolt.260",
+    "GEO-tool_rack_bolt.261",
+    "GEO-tool_rack_bolt.262",
+    "GEO-tool_rack_bolt.263",
+    "GEO-tool_rack_bolt.264",
+    "GEO-tool_rack_bolt.265",
+    "GEO-tool_rack_bolt.267",
+    "GEO-tool_rack_bolt.268",
+    "GEO-tool_rack_bolt.269",
+    "GEO-tool_rack_bolt.270",
+    "GEO-tool_rack_bolt.271",
+    "GEO-tool_rack_bolt.272",
+    "GEO-tool_rack_bolt.273",
+    "GEO-tool_rack_bolt.274",
+    "GEO-tool_rack_bolt.275",
+    "GEO-tool_rack_bolt.276",
+    "GEO-tool_rack_bolt.277",
+    "GEO-tool_rack_bolt.278",
+    "GEO-tool_rack_bolt.279",
+    "GEO-tool_rack_bolt.280",
+    "GEO-tool_rack_bolt.281",
+    "GEO-tool_rack_bolt.282",
+    "GEO-tool_rack_bolt.283",
+    "GEO-tool_rack_bolt.285",
+    "GEO-tool_rack_bolt.288",
+    "GEO-tool_rack_bolt.290",
+    "GEO-tool_rack_bolt.291",
+    "GEO-tool_rack_bolt.292",
+    "GEO-tool_rack_bolt.294",
+    "GEO-tool_rack_bolt.295",
+    "GEO-tool_rack_bolt.296",
+    "GEO-tool_rack_bolt.297",
+    "GEO-tool_rack_bolt.298",
+    "GEO-tool_rack_bolt.299",
+    "GEO-tool_rack_bolt.300",
+    "GEO-tool_rack_bolt.302",
+    "GEO-tool_rack_bolt.303",
+    "GEO-tool_rack_bolt.305",
+    "GEO-tool_rack_bolt.306",
+    "GEO-tool_rack_bolt.307",
+    "GEO-tool_rack_bolt.308",
+    "GEO-tool_rack_bolt.309",
+    "GEO-tool_rack_bolt.310",
+    "GEO-tool_rack_bolt.311",
+    "GEO-tool_rack_bolt.312",
+    "GEO-tool_rack_bolt.313",
+    "GEO-tool_rack_bolt.314",
+    "GEO-tool_rack_bolt.315",
+    "GEO-tool_rack_bolt.316",
+    "GEO-tool_rack_bolt.317",
+    "GEO-tool_rack_bolt.318",
+    "GEO-tool_rack_bolt.319",
+    "GEO-tool_rack_bolt.320",
+    "GEO-tool_rack_bolt.321",
+    "GEO-tool_rack_bolt.322",
+    "GEO-tool_rack_bolt.323",
+    "GEO-tool_rack_bolt.324",
+    "GEO-tool_rack_bolt.325",
+    "GEO-tool_rack_bolt.326",
+    "GEO-tool_rack_bolt.328",
+    "GEO-tool_rack_bolt.329",
+    "GEO-tool_rack_bolt.330",
+    "GEO-tool_rack_bolt.331",
+    "GEO-tool_rack_bolt.332",
+    "GEO-tool_rack_bolt.333",
+    "GEO-tool_rack_bolt.334",
+    "GEO-tool_rack_bolt.335",
+    "GEO-tool_rack_bolt.336",
+    "GEO-tool_rack_bolt.338",
+    "GEO-tool_rack_bolt.340",
+    "GEO-tool_rack_bolt.341",
+    "GEO-tool_rack_bolt.342",
+    "GEO-tool_rack_bolt.343",
+    "GEO-tool_rack_bolt.345",
+    "GEO-tool_rack_bolt.347",
+    "GEO-tool_rack_bolt.348",
+    "GEO-tool_rack_bolt.349",
+    "GEO-tool_rack_bolt.350",
+    "GEO-tool_rack_bolt.351",
+    "GEO-tool_rack_bolt.354",
+    "GEO-tool_rack_bolt.355",
+    "GEO-tool_rack_bolt.357",
+    "GEO-tool_rack_bolt.359",
+    "GEO-tool_rack_bolt.360",
+    "GEO-tool_rack_bolt.361",
+    "GEO-tool_rack_bolt.362",
+    "GEO-tool_rack_bolt.363",
+    "GEO-tool_rack_bolt.365",
+    "GEO-tool_rack_bolt.368",
+    "GEO-tool_rack_bolt.369",
+    "GEO-tool_rack_bolt.371",
+    "GEO-tool_rack_bolt.372",
+    "GEO-tool_rack_bolt.373",
+    "GEO-tool_rack_bolt.374",
+    "GEO-tool_rack_bolt.375",
+    "GEO-tool_rack_bolt.376",
+    "GEO-tool_rack_bolt.377",
+    "GEO-tool_rack_bolt.379",
+    "GEO-tool_rack_bolt.380",
+    "GEO-tool_rack_bolt.381",
+    "GEO-tool_rack_bolt.382",
+    "GEO-tool_rack_bolt.384",
+    "GEO-tool_rack_bolt.385",
+    "GEO-tool_rack_bolt.386",
+    "GEO-tool_rack_bolt.387",
+    "GEO-tool_rack_bolt.389",
+    "GEO-tool_rack_bolt.390",
+    "GEO-tool_rack_bolt.391",
+    "GEO-tool_rack_bolt.392",
+    "GEO-tool_rack_bolt.394",
+    "GEO-tool_rack_bolt.395",
+    "GEO-tool_rack_bolt.396",
+    "GEO-tool_rack_bolt.397",
+    "GEO-tool_rack_bolt.398",
+    "GEO-tool_rack_bolt.399",
+    "GEO-tool_rack_bolt.400",
+    "GEO-tool_rack_bolt.401",
+    "GEO-tool_rack_bolt.402",
+    "GEO-tool_rack_bolt.403",
+    "GEO-tool_rack_bolt.404",
+    "GEO-tool_rack_bolt.405",
+    "GEO-tool_rack_bolt.406",
+    "GEO-tool_rack_bolt.407",
+    "GEO-tool_rack_bolt.408",
+    "GEO-tool_rack_bolt.410",
+    "GEO-tool_rack_bolt.412",
+    "GEO-tool_rack_bolt.414",
+    "GEO-tool_rack_bolt.415",
+    "GEO-tool_rack_bolt.416",
+    "GEO-tool_rack_bolt.418",
+    "GEO-tool_rack_bolt.420",
+    "GEO-tool_rack_bolt.421",
+    "GEO-tool_rack_bolt.423",
+    "GEO-tool_rack_bolt.426",
+    "GEO-tool_rack_bolt.427",
+    "GEO-tool_rack_bolt.429",
+    "GEO-tool_rack_bolt.431",
+    "GEO-tool_rack_bolt.432",
+    "GEO-tool_rack_bolt.433",
+    "GEO-tool_rack_bolt.434",
+    "GEO-tool_rack_bolt.436",
+    "GEO-tool_rack_bolt.437",
+    "GEO-tool_rack_bolt.438",
+    "GEO-tool_rack_bolt.439",
+    "GEO-tool_rack_bolt.440",
+    "GEO-tool_rack_bolt.441",
+    "GEO-tool_rack_bolt.442",
+    "GEO-tool_rack_bolt.443",
+    "GEO-tool_rack_bolt.445",
+    "GEO-tool_rack_bolt.447",
+    "GEO-tool_rack_bolt.448",
+    "GEO-tool_rack_bolt.454",
+    "GEO-tool_rack_bolt.456",
+    "GEO-tool_rack_bolt.458",
+    "GEO-tool_rack_bolt.459",
+    "GEO-tool_rack_bolt.460",
+    "GEO-tool_rack_bolt.461",
+    "GEO-tool_rack_bolt.462",
+    "GEO-tool_rack_bolt.464",
+    "GEO-tool_rack_bolt.465",
+    "GEO-tool_rack_bolt.466",
+    "GEO-tool_rack_bolt.467",
+    "GEO-tool_rack_bolt.468",
+    "GEO-tool_rack_bolt.471",
+    "GEO-tool_rack_bolt.472",
+    "GEO-tool_rack_bolt.473",
+    "GEO-tube_metal_connection",
+    "GEO-tube_metal_connection.001",
+    "GEO-tube_metal_connection.002",
+    "GEO-tube_metal_connection.003",
+    "GEO-tube_metal_connection.004",
+    "GEO-tube_metal_connection.005",
+    "GEO-tube_metal_connection.006",
+    "GEO-tube_metal_connection.007",
+    "GEO-tube_metal_connection.008",
+    "GEO-tube_metal_connection.009",
+    "GEO-tube_metal_connection.010",
+    "GEO-window_bolt",
+    "GEO-window_bolt.001",
+    "GEO-window_bolt.002",
+    "GEO-window_bolt.003",
+    "GEO-window_bolt.004",
+    "GEO-window_bolt.005",
+    "GEO-window_bolt.006",
+    "GEO-window_bolt.007",
+    "GEO-window_bolt.008",
+    "GEO-window_bolt.009",
+    "GEO-window_bolt.010",
+    "GEO-window_bolt.011",
+    "GEO-window_bolt.012",
+    "GEO-window_bolt.013",
+    "GEO-window_bolt.014",
+    "GEO-window_bolt.015",
+    "GEO-window_bolt.016",
+    "GEO-window_bolt.017",
+    "GEO-window_bolt.018",
+    "GEO-window_bolt.019",
+    "GEO-window_bolt.020",
+    "GEO-window_bolt.021",
+    "GEO-window_bolt.022",
+    "GEO-window_bolt.023",
+    "GEO-window_bolt.024",
+    "GEO-window_bolt.025",
+    "GEO-window_bolt.026",
+    "GEO-window_bolt.027",
+    "GEO-window_bolt.029",
+    "GEO-window_bolt.030",
+    "GEO-window_bolt.031",
+    "GEO-window_bolt.032",
+    "GEO-window_bolt.033",
+    "GEO-window_bolt.034",
+    "GEO-window_bolt.035",
+    "GEO-window_bolt.036",
+    "GEO-window_bolt.037",
+    "GEO-window_bolt.038",
+    "GEO-window_bolt.039",
+    "GEO-window_bolt.040",
+    "GEO-window_bolt.041",
+    "GEO-window_bolt.042",
+    "GEO-window_bolt.043",
+    "GEO-window_bolt.044",
+    "GEO-window_bolt.045",
+    "GEO-window_bolt.046",
+    "GEO-window_bolt.047",
+    "GEO-window_bolt.048",
+    "GEO-window_bolt.049",
+    "GEO-window_bolt.050",
+    "GEO-window_bolt.051",
+    "GEO-window_bolt.052",
+    "GEO-window_bolt.053",
+    "GEO-window_bolt.054",
+    "GEO-window_bolt.055",
+    "GEO-window_bolt.056",
+    "GEO-window_bolt.057",
+    "GEO-window_bolt.058",
+    "GEO-window_bolt.059",
+    "GEO-window_bolt.060",
+    "GEO-window_bolt.061",
+    "GEO-window_bolt.062",
+    "GEO-window_bolt.063",
+    "GEO-window_bolt.064",
+    "GEO-window_bolt.065",
+    "GEO-window_metal_hut_bedroom",
+    "GEO-window_pane_freyja",
+    "GEO-window_pane_freyja.001",
+    "GEO-window_sill",
+    "GEO-window_sill.001",
+    "GEO-window_sill_freyja",
+    "GEO-wood_junk_hut_entrance",
+    "GEO-wood_junk_hut_entrance.001",
+    "GEO-wood_junk_hut_entrance.002",
+    "GEO-wooden_beam.large",
+    "GEO-wooden_beam.medium",
+    "GEO-wooden_beam.thick_large",
+    "GEO-wooden_plank.large",
+    "IPE_girder_100",
+    "IPE_girder_100.001",
+    "IPE_girder_100.002",
+    "IPE_girder_100.003",
+    "IPE_girder_140",
+    "IPE_girder_140.001",
+    "Lattice.033",
+    "Lattice.034",
+    "metal_pipes_straight_040_100",
+    "metal_sheet_distressed_020x060.001",
+    "metal_sheet_distressed_020x060.002",
+    "metal_sheet_distressed_060x050",
+    "metal_sheet_distressed_060x050.001",
+    "metal_sheet_distressed_080x040.001",
+    "metal_sheet_distressed_080x040.002",
+    "metal_sheet_distressed_100x140.001",
+    "military_wheel_tire_4x4",
+    "oil_drum_heavily_dented.001",
+    "pallet_plank_056_distressed",
+    "plastic_barrel_cap_060dia_100.001",
+    "Radial Empty.001",
+    "Radial Empty.039",
+    "silo_panel_distressed",
+    "straightened_barrel_distressed.001",
+    "straightened_barrel_distressed.002",
+    "straightened_barrel_distressed_bent",
+    "straightened_barrel_distressed_bent.001",
+    "straightened_barrel_distressed_bent.002",
+    "tarp_roof_100_120_hanging.001",
+    "tarp_roof_100_120_hanging.002",
+    "wooden_beam.large",
+    "wooden_beam.large.001",
+    "wooden_beam.medium",
+    "wooden_beam.thick_large",
+    "wooden_plank.large"
+  ],
+  "object_types": {
+    "EMPTY": 81,
+    "MESH": 616,
+    "CURVE": 42,
+    "LATTICE": 2
+  },
+  "object_count_total": 741,
+  "top_level_objects": [
+    "container_wall_distressed",
+    "container_wall_straight_rectangle.001",
+    "corrugated_metal_sheet_030x050.003",
+    "corrugated_metal_sheet_030x050.004",
+    "corrugated_metal_sheet_030x050.005",
+    "corrugated_metal_sheet_030x050_bent.001",
+    "corrugated_metal_sheet_030x100.002",
+    "corrugated_metal_sheet_030x100.003",
+    "corrugated_metal_sheet_030x100_bent",
+    "corrugated_metal_sheet_030x100_bent.004",
+    "corrugated_metal_sheet_030x100_bent.006",
+    "corrugated_metal_sheet_050x070.002",
+    "corrugated_metal_sheet_050x070.004",
+    "corrugated_metal_sheet_050x070.005",
+    "corrugated_metal_sheet_050x070_bent",
+    "corrugated_metal_sheet_050x070_bent.001",
+    "corrugated_metal_sheet_060x080.001",
+    "corrugated_metal_sheet_060x080.003",
+    "corrugated_metal_sheet_060x080_bent",
+    "corrugated_metal_sheet_060x080_bent.002",
+    "corrugated_metal_sheet_060x080_bent.003",
+    "corrugated_metal_sheet_085x220_distressed",
+    "corrugated_metal_sheet_085x220_distressed.001",
+    "corrugated_metal_sheet_085x220_distressed.005",
+    "corrugated_metal_sheet_100x100.001",
+    "corrugated_metal_sheet_100x100.002",
+    "corrugated_metal_sheet_100x100.003",
+    "corrugated_metal_sheet_100x100.004",
+    "corrugated_metal_sheet_100x100_bent",
+    "corrugated_metal_sheet_100x100_bent.001",
+    "corrugated_metal_sheet_100x100_bent.002",
+    "corrugated_metal_sheet_100x100_bent.004",
+    "corrugated_metal_sheet_100x100_bent.005",
+    "corrugated_metal_sheet_100x100_bent.006",
+    "corrugated_metal_sheet_100x160_distressed.002",
+    "corrugated_metal_sheet_100x200.002",
+    "corrugated_metal_sheet_100x200.003",
+    "corrugated_metal_sheet_100x200.004",
+    "corrugated_metal_sheet_100x200_bent",
+    "corrugated_metal_sheet_100x205_distressed.001",
+    "corrugated_metal_sheet_140x200.002",
+    "corrugated_metal_sheet_140x200.006",
+    "corrugated_metal_sheet_140x200_bent",
+    "corrugated_metal_sheet_140x200_bent.004",
+    "corrugated_metal_sheet_60x200_corner_distressed",
+    "corrugated_plates_corner",
+    "corrugated_plates_distressed.001",
+    "corrugated_plates_distressed.002",
+    "corrugated_plates_distressed.003",
+    "GEO-bolt_metal_door_entrance"
+  ],
+  "node_groups_total": 159,
+  "node_group_names": [
+    "Auto Smooth",
+    "Auto Smooth.001",
+    "noise_displacement.002",
+    "store_attributes",
+    "store_attributes.004",
+    "store_attributes.020",
+    "store_attributes.027",
+    "store_attributes.028",
+    "store_attributes.031"
+  ],
+  "materials_total": 37,
+  "material_names": [],
+  "vertex_total": 221334,
+  "armatures": [],
+  "expressibility": {
+    "total_top_level_objects": 741,
+    "expressible_count": 564,
+    "non_expressible_count": 177,
+    "expressible": [
+      "container_wall_distressed",
+      "container_wall_straight_rectangle.001",
+      "corrugated_metal_sheet_030x050.003",
+      "corrugated_metal_sheet_030x050.004",
+      "corrugated_metal_sheet_030x050.005",
+      "corrugated_metal_sheet_030x050_bent.001",
+      "corrugated_metal_sheet_030x100.002",
+      "corrugated_metal_sheet_030x100.003",
+      "corrugated_metal_sheet_030x100_bent",
+      "corrugated_metal_sheet_030x100_bent.004",
+      "corrugated_metal_sheet_030x100_bent.006",
+      "corrugated_metal_sheet_050x070.002",
+      "corrugated_metal_sheet_050x070.004",
+      "corrugated_metal_sheet_050x070.005",
+      "corrugated_metal_sheet_050x070_bent",
+      "corrugated_metal_sheet_050x070_bent.001",
+      "corrugated_metal_sheet_060x080.001",
+      "corrugated_metal_sheet_060x080.003",
+      "corrugated_metal_sheet_060x080_bent",
+      "corrugated_metal_sheet_060x080_bent.002",
+      "corrugated_metal_sheet_060x080_bent.003",
+      "corrugated_metal_sheet_085x220_distressed",
+      "corrugated_metal_sheet_085x220_distressed.001",
+      "corrugated_metal_sheet_085x220_distressed.005",
+      "corrugated_metal_sheet_100x100.001",
+      "corrugated_metal_sheet_100x100.002",
+      "corrugated_metal_sheet_100x100.003",
+      "corrugated_metal_sheet_100x100.004",
+      "corrugated_metal_sheet_100x100_bent",
+      "corrugated_metal_sheet_100x100_bent.001",
+      "corrugated_metal_sheet_100x100_bent.002",
+      "corrugated_metal_sheet_100x100_bent.004",
+      "corrugated_metal_sheet_100x100_bent.005",
+      "corrugated_metal_sheet_100x100_bent.006",
+      "corrugated_metal_sheet_100x160_distressed.002",
+      "corrugated_metal_sheet_100x200.002",
+      "corrugated_metal_sheet_100x200.003",
+      "corrugated_metal_sheet_100x200.004",
+      "corrugated_metal_sheet_100x200_bent",
+      "corrugated_metal_sheet_100x205_distressed.001",
+      "corrugated_metal_sheet_140x200.002",
+      "corrugated_metal_sheet_140x200.006",
+      "corrugated_metal_sheet_140x200_bent",
+      "corrugated_metal_sheet_140x200_bent.004",
+      "corrugated_metal_sheet_60x200_corner_distressed",
+      "corrugated_plates_corner",
+      "corrugated_plates_distressed.001",
+      "corrugated_plates_distressed.002",
+      "corrugated_plates_distressed.003",
+      "CURVE-door_pipes_reinforcement",
+      "CURVE-door_pipes_reinforcement.001",
+      "CURVE-door_pipes_reinforcement.003",
+      "CURVE-door_pipes_reinforcement.004",
+      "CURVE-door_pipes_reinforcement.005",
+      "CURVE-door_pipes_reinforcement.007",
+      "CURVE-door_pipes_reinforcement.008",
+      "CURVE-door_pipes_reinforcement.009",
+      "CURVE-door_pipes_reinforcement.010",
+      "CURVE-door_pipes_reinforcement.014",
+      "CURVE-door_pipes_reinforcement.015",
+      "CURVE-door_pipes_reinforcement.016",
+      "CURVE-door_pipes_reinforcement.017",
+      "CURVE-door_pipes_reinforcement.018",
+      "CURVE-door_pipes_reinforcement.019",
+      "CURVE-door_pipes_reinforcement.021",
+      "CURVE-door_pipes_reinforcement.024",
+      "CURVE-door_pipes_reinforcement.025",
+      "CURVE-door_pipes_reinforcement.027",
+      "CURVE-door_pipes_reinforcement.028",
+      "CURVE-door_pipes_reinforcement.029",
+      "CURVE-door_pipes_reinforcement.030",
+      "CURVE-door_pipes_reinforcement.031",
+      "CURVE-door_pipes_reinforcement.033",
+      "CURVE-door_pipes_reinforcement.035",
+      "CURVE-door_pipes_reinforcement.036",
+      "CURVE-door_pipes_reinforcement.037",
+      "CURVE-door_pipes_reinforcement.038",
+      "CURVE-door_pipes_reinforcement.039",
+      "CURVE-door_pipes_reinforcement.041",
+      "CURVE-door_pipes_reinforcement.043",
+      "CURVE-door_pipes_reinforcement.044",
+      "GEO-bolt_metal_door_entrance",
+      "GEO-bolt_metal_door_entrance.001",
+      "GEO-corrugated_metal_sheet_030x050",
+      "GEO-corrugated_metal_sheet_030x050_bent",
+      "GEO-corrugated_metal_sheet_030x050_bent.001",
+      "GEO-corrugated_metal_sheet_030x100",
+      "GEO-corrugated_metal_sheet_030x100_bent",
+      "GEO-corrugated_metal_sheet_050x070",
+      "GEO-corrugated_metal_sheet_050x070.012",
+      "GEO-corrugated_metal_sheet_050x070.013",
+      "GEO-corrugated_metal_sheet_050x070_bent",
+      "GEO-corrugated_metal_sheet_060x080.026",
+      "GEO-corrugated_metal_sheet_060x080.027",
+      "GEO-corrugated_metal_sheet_060x080.028",
+      "GEO-corrugated_metal_sheet_060x080.029",
+      "GEO-corrugated_metal_sheet_060x080.030",
+      "GEO-corrugated_metal_sheet_060x080.031",
+      "GEO-corrugated_metal_sheet_060x080.033",
+      "GEO-corrugated_metal_sheet_060x080.034",
+      "GEO-corrugated_metal_sheet_060x080.035",
+      "GEO-corrugated_metal_sheet_060x080_bent",
+      "GEO-corrugated_metal_sheet_060x080_bent.001",
+      "GEO-corrugated_metal_sheet_085x220_distressed",
+      "GEO-corrugated_metal_sheet_100x100",
+      "GEO-corrugated_metal_sheet_100x100.015",
+      "GEO-corrugated_metal_sheet_100x100.024",
+      "GEO-corrugated_metal_sheet_100x100.025",
+      "GEO-corrugated_metal_sheet_100x100.030",
+      "GEO-corrugated_metal_sheet_100x100.031",
+      "GEO-corrugated_metal_sheet_100x100.032",
+      "GEO-corrugated_metal_sheet_100x100_bent",
+      "GEO-corrugated_metal_sheet_100x160_distressed",
+      "GEO-corrugated_metal_sheet_100x200",
+      "GEO-corrugated_metal_sheet_100x200.004",
+      "GEO-corrugated_metal_sheet_100x200.019",
+      "GEO-corrugated_metal_sheet_100x200.020",
+      "GEO-corrugated_metal_sheet_100x200.021",
+      "GEO-corrugated_metal_sheet_100x200_bent",
+      "GEO-corrugated_metal_sheet_100x205_distressed",
+      "GEO-corrugated_metal_sheet_140x200",
+      "GEO-corrugated_metal_sheet_140x200.015",
+      "GEO-corrugated_metal_sheet_140x200.016",
+      "GEO-corrugated_metal_sheet_140x200.019",
+      "GEO-corrugated_metal_sheet_140x200.022",
+      "GEO-corrugated_metal_sheet_140x200.023",
+      "GEO-corrugated_metal_sheet_140x200.024",
+      "GEO-corrugated_metal_sheet_140x200_bent",
+      "GEO-corrugated_metal_sheet_60x120_corner_distressed.001",
+      "GEO-corrugated_metal_sheet_60x70_corner_distressed",
+      "GEO-corrugated_metal_sheet_60x70_corner_distressed.001",
+      "GEO-door_lock_metal.007",
+      "GEO-door_lock_metal.008",
+      "GEO-fabric_window_cover_bjarni",
+      "GEO-gutter_brace.001",
+      "GEO-gutter_brace.002",
+      "GEO-gutter_brace.003",
+      "GEO-gutter_brace.004",
+      "GEO-gutter_brace.005",
+      "GEO-gutter_brace.006",
+      "GEO-gutter_brace.007",
+      "GEO-gutter_brace.008",
+      "GEO-gutter_brace.009",
+      "GEO-gutter_brace.011",
+      "GEO-gutter_brace.012",
+      "GEO-metal_door_post_bjarni",
+      "GEO-metal_door_sheet.006",
+      "GEO-metal_silo_winow_weld_bjarni",
+      "GEO-oil_drum_straightened_barrel_distressed.001",
+      "GEO-stained_glass",
+      "GEO-tool_rack_bolt.092",
+      "GEO-tool_rack_bolt.094",
+      "GEO-tool_rack_bolt.095",
+      "GEO-tool_rack_bolt.096",
+      "GEO-tool_rack_bolt.098",
+      "GEO-tool_rack_bolt.099",
+      "GEO-tool_rack_bolt.100",
+      "GEO-tool_rack_bolt.104",
+      "GEO-tool_rack_bolt.105",
+      "GEO-tool_rack_bolt.106",
+      "GEO-tool_rack_bolt.107",
+      "GEO-tool_rack_bolt.108",
+      "GEO-tool_rack_bolt.109",
+      "GEO-tool_rack_bolt.110",
+      "GEO-tool_rack_bolt.111",
+      "GEO-tool_rack_bolt.112",
+      "GEO-tool_rack_bolt.113",
+      "GEO-tool_rack_bolt.114",
+      "GEO-tool_rack_bolt.115",
+      "GEO-tool_rack_bolt.116",
+      "GEO-tool_rack_bolt.117",
+      "GEO-tool_rack_bolt.118",
+      "GEO-tool_rack_bolt.120",
+      "GEO-tool_rack_bolt.121",
+      "GEO-tool_rack_bolt.122",
+      "GEO-tool_rack_bolt.123",
+      "GEO-tool_rack_bolt.124",
+      "GEO-tool_rack_bolt.125",
+      "GEO-tool_rack_bolt.126",
+      "GEO-tool_rack_bolt.127",
+      "GEO-tool_rack_bolt.128",
+      "GEO-tool_rack_bolt.131",
+      "GEO-tool_rack_bolt.132",
+      "GEO-tool_rack_bolt.133",
+      "GEO-tool_rack_bolt.134",
+      "GEO-tool_rack_bolt.135",
+      "GEO-tool_rack_bolt.136",
+      "GEO-tool_rack_bolt.137",
+      "GEO-tool_rack_bolt.138",
+      "GEO-tool_rack_bolt.139",
+      "GEO-tool_rack_bolt.140",
+      "GEO-tool_rack_bolt.141",
+      "GEO-tool_rack_bolt.142",
+      "GEO-tool_rack_bolt.143",
+      "GEO-tool_rack_bolt.144",
+      "GEO-tool_rack_bolt.145",
+      "GEO-tool_rack_bolt.146",
+      "GEO-tool_rack_bolt.147",
+      "GEO-tool_rack_bolt.148",
+      "GEO-tool_rack_bolt.149",
+      "GEO-tool_rack_bolt.150",
+      "GEO-tool_rack_bolt.151",
+      "GEO-tool_rack_bolt.152",
+      "GEO-tool_rack_bolt.153",
+      "GEO-tool_rack_bolt.154",
+      "GEO-tool_rack_bolt.155",
+      "GEO-tool_rack_bolt.156",
+      "GEO-tool_rack_bolt.157",
+      "GEO-tool_rack_bolt.159",
+      "GEO-tool_rack_bolt.160",
+      "GEO-tool_rack_bolt.161",
+      "GEO-tool_rack_bolt.162",
+      "GEO-tool_rack_bolt.163",
+      "GEO-tool_rack_bolt.165",
+      "GEO-tool_rack_bolt.166",
+      "GEO-tool_rack_bolt.167",
+      "GEO-tool_rack_bolt.168",
+      "GEO-tool_rack_bolt.169",
+      "GEO-tool_rack_bolt.170",
+      "GEO-tool_rack_bolt.171",
+      "GEO-tool_rack_bolt.173",
+      "GEO-tool_rack_bolt.174",
+      "GEO-tool_rack_bolt.175",
+      "GEO-tool_rack_bolt.176",
+      "GEO-tool_rack_bolt.177",
+      "GEO-tool_rack_bolt.178",
+      "GEO-tool_rack_bolt.179",
+      "GEO-tool_rack_bolt.180",
+      "GEO-tool_rack_bolt.181",
+      "GEO-tool_rack_bolt.182",
+      "GEO-tool_rack_bolt.183",
+      "GEO-tool_rack_bolt.185",
+      "GEO-tool_rack_bolt.186",
+      "GEO-tool_rack_bolt.187",
+      "GEO-tool_rack_bolt.190",
+      "GEO-tool_rack_bolt.191",
+      "GEO-tool_rack_bolt.192",
+      "GEO-tool_rack_bolt.193",
+      "GEO-tool_rack_bolt.194",
+      "GEO-tool_rack_bolt.195",
+      "GEO-tool_rack_bolt.196",
+      "GEO-tool_rack_bolt.197",
+      "GEO-tool_rack_bolt.198",
+      "GEO-tool_rack_bolt.199",
+      "GEO-tool_rack_bolt.200",
+      "GEO-tool_rack_bolt.201",
+      "GEO-tool_rack_bolt.202",
+      "GEO-tool_rack_bolt.203",
+      "GEO-tool_rack_bolt.204",
+      "GEO-tool_rack_bolt.205",
+      "GEO-tool_rack_bolt.207",
+      "GEO-tool_rack_bolt.209",
+      "GEO-tool_rack_bolt.210",
+      "GEO-tool_rack_bolt.212",
+      "GEO-tool_rack_bolt.213",
+      "GEO-tool_rack_bolt.214",
+      "GEO-tool_rack_bolt.215",
+      "GEO-tool_rack_bolt.216",
+      "GEO-tool_rack_bolt.217",
+      "GEO-tool_rack_bolt.218",
+      "GEO-tool_rack_bolt.219",
+      "GEO-tool_rack_bolt.220",
+      "GEO-tool_rack_bolt.221",
+      "GEO-tool_rack_bolt.222",
+      "GEO-tool_rack_bolt.223",
+      "GEO-tool_rack_bolt.224",
+      "GEO-tool_rack_bolt.225",
+      "GEO-tool_rack_bolt.226",
+      "GEO-tool_rack_bolt.227",
+      "GEO-tool_rack_bolt.228",
+      "GEO-tool_rack_bolt.229",
+      "GEO-tool_rack_bolt.232",
+      "GEO-tool_rack_bolt.233",
+      "GEO-tool_rack_bolt.234",
+      "GEO-tool_rack_bolt.235",
+      "GEO-tool_rack_bolt.236",
+      "GEO-tool_rack_bolt.237",
+      "GEO-tool_rack_bolt.238",
+      "GEO-tool_rack_bolt.240",
+      "GEO-tool_rack_bolt.241",
+      "GEO-tool_rack_bolt.242",
+      "GEO-tool_rack_bolt.243",
+      "GEO-tool_rack_bolt.244",
+      "GEO-tool_rack_bolt.245",
+      "GEO-tool_rack_bolt.246",
+      "GEO-tool_rack_bolt.247",
+      "GEO-tool_rack_bolt.248",
+      "GEO-tool_rack_bolt.249",
+      "GEO-tool_rack_bolt.250",
+      "GEO-tool_rack_bolt.251",
+      "GEO-tool_rack_bolt.252",
+      "GEO-tool_rack_bolt.254",
+      "GEO-tool_rack_bolt.255",
+      "GEO-tool_rack_bolt.257",
+      "GEO-tool_rack_bolt.258",
+      "GEO-tool_rack_bolt.259",
+      "GEO-tool_rack_bolt.260",
+      "GEO-tool_rack_bolt.261",
+      "GEO-tool_rack_bolt.262",
+      "GEO-tool_rack_bolt.263",
+      "GEO-tool_rack_bolt.264",
+      "GEO-tool_rack_bolt.265",
+      "GEO-tool_rack_bolt.267",
+      "GEO-tool_rack_bolt.268",
+      "GEO-tool_rack_bolt.269",
+      "GEO-tool_rack_bolt.270",
+      "GEO-tool_rack_bolt.271",
+      "GEO-tool_rack_bolt.272",
+      "GEO-tool_rack_bolt.273",
+      "GEO-tool_rack_bolt.274",
+      "GEO-tool_rack_bolt.275",
+      "GEO-tool_rack_bolt.276",
+      "GEO-tool_rack_bolt.277",
+      "GEO-tool_rack_bolt.278",
+      "GEO-tool_rack_bolt.279",
+      "GEO-tool_rack_bolt.280",
+      "GEO-tool_rack_bolt.281",
+      "GEO-tool_rack_bolt.282",
+      "GEO-tool_rack_bolt.283",
+      "GEO-tool_rack_bolt.285",
+      "GEO-tool_rack_bolt.288",
+      "GEO-tool_rack_bolt.290",
+      "GEO-tool_rack_bolt.291",
+      "GEO-tool_rack_bolt.292",
+      "GEO-tool_rack_bolt.294",
+      "GEO-tool_rack_bolt.295",
+      "GEO-tool_rack_bolt.296",
+      "GEO-tool_rack_bolt.297",
+      "GEO-tool_rack_bolt.298",
+      "GEO-tool_rack_bolt.299",
+      "GEO-tool_rack_bolt.300",
+      "GEO-tool_rack_bolt.302",
+      "GEO-tool_rack_bolt.303",
+      "GEO-tool_rack_bolt.305",
+      "GEO-tool_rack_bolt.306",
+      "GEO-tool_rack_bolt.307",
+      "GEO-tool_rack_bolt.308",
+      "GEO-tool_rack_bolt.309",
+      "GEO-tool_rack_bolt.310",
+      "GEO-tool_rack_bolt.311",
+      "GEO-tool_rack_bolt.312",
+      "GEO-tool_rack_bolt.313",
+      "GEO-tool_rack_bolt.314",
+      "GEO-tool_rack_bolt.315",
+      "GEO-tool_rack_bolt.316",
+      "GEO-tool_rack_bolt.317",
+      "GEO-tool_rack_bolt.318",
+      "GEO-tool_rack_bolt.319",
+      "GEO-tool_rack_bolt.320",
+      "GEO-tool_rack_bolt.321",
+      "GEO-tool_rack_bolt.322",
+      "GEO-tool_rack_bolt.323",
+      "GEO-tool_rack_bolt.324",
+      "GEO-tool_rack_bolt.325",
+      "GEO-tool_rack_bolt.326",
+      "GEO-tool_rack_bolt.328",
+      "GEO-tool_rack_bolt.329",
+      "GEO-tool_rack_bolt.330",
+      "GEO-tool_rack_bolt.331",
+      "GEO-tool_rack_bolt.332",
+      "GEO-tool_rack_bolt.333",
+      "GEO-tool_rack_bolt.334",
+      "GEO-tool_rack_bolt.335",
+      "GEO-tool_rack_bolt.336",
+      "GEO-tool_rack_bolt.338",
+      "GEO-tool_rack_bolt.340",
+      "GEO-tool_rack_bolt.341",
+      "GEO-tool_rack_bolt.342",
+      "GEO-tool_rack_bolt.343",
+      "GEO-tool_rack_bolt.345",
+      "GEO-tool_rack_bolt.347",
+      "GEO-tool_rack_bolt.348",
+      "GEO-tool_rack_bolt.349",
+      "GEO-tool_rack_bolt.350",
+      "GEO-tool_rack_bolt.351",
+      "GEO-tool_rack_bolt.354",
+      "GEO-tool_rack_bolt.355",
+      "GEO-tool_rack_bolt.357",
+      "GEO-tool_rack_bolt.359",
+      "GEO-tool_rack_bolt.360",
+      "GEO-tool_rack_bolt.361",
+      "GEO-tool_rack_bolt.362",
+      "GEO-tool_rack_bolt.363",
+      "GEO-tool_rack_bolt.365",
+      "GEO-tool_rack_bolt.368",
+      "GEO-tool_rack_bolt.369",
+      "GEO-tool_rack_bolt.371",
+      "GEO-tool_rack_bolt.372",
+      "GEO-tool_rack_bolt.373",
+      "GEO-tool_rack_bolt.374",
+      "GEO-tool_rack_bolt.375",
+      "GEO-tool_rack_bolt.376",
+      "GEO-tool_rack_bolt.377",
+      "GEO-tool_rack_bolt.379",
+      "GEO-tool_rack_bolt.380",
+      "GEO-tool_rack_bolt.381",
+      "GEO-tool_rack_bolt.382",
+      "GEO-tool_rack_bolt.384",
+      "GEO-tool_rack_bolt.385",
+      "GEO-tool_rack_bolt.386",
+      "GEO-tool_rack_bolt.387",
+      "GEO-tool_rack_bolt.389",
+      "GEO-tool_rack_bolt.390",
+      "GEO-tool_rack_bolt.391",
+      "GEO-tool_rack_bolt.392",
+      "GEO-tool_rack_bolt.394",
+      "GEO-tool_rack_bolt.395",
+      "GEO-tool_rack_bolt.396",
+      "GEO-tool_rack_bolt.397",
+      "GEO-tool_rack_bolt.398",
+      "GEO-tool_rack_bolt.399",
+      "GEO-tool_rack_bolt.400",
+      "GEO-tool_rack_bolt.401",
+      "GEO-tool_rack_bolt.402",
+      "GEO-tool_rack_bolt.403",
+      "GEO-tool_rack_bolt.404",
+      "GEO-tool_rack_bolt.405",
+      "GEO-tool_rack_bolt.406",
+      "GEO-tool_rack_bolt.407",
+      "GEO-tool_rack_bolt.408",
+      "GEO-tool_rack_bolt.410",
+      "GEO-tool_rack_bolt.412",
+      "GEO-tool_rack_bolt.414",
+      "GEO-tool_rack_bolt.415",
+      "GEO-tool_rack_bolt.416",
+      "GEO-tool_rack_bolt.418",
+      "GEO-tool_rack_bolt.420",
+      "GEO-tool_rack_bolt.421",
+      "GEO-tool_rack_bolt.423",
+      "GEO-tool_rack_bolt.426",
+      "GEO-tool_rack_bolt.427",
+      "GEO-tool_rack_bolt.429",
+      "GEO-tool_rack_bolt.431",
+      "GEO-tool_rack_bolt.432",
+      "GEO-tool_rack_bolt.433",
+      "GEO-tool_rack_bolt.434",
+      "GEO-tool_rack_bolt.436",
+      "GEO-tool_rack_bolt.437",
+      "GEO-tool_rack_bolt.438",
+      "GEO-tool_rack_bolt.439",
+      "GEO-tool_rack_bolt.440",
+      "GEO-tool_rack_bolt.441",
+      "GEO-tool_rack_bolt.442",
+      "GEO-tool_rack_bolt.443",
+      "GEO-tool_rack_bolt.445",
+      "GEO-tool_rack_bolt.447",
+      "GEO-tool_rack_bolt.448",
+      "GEO-tool_rack_bolt.454",
+      "GEO-tool_rack_bolt.456",
+      "GEO-tool_rack_bolt.458",
+      "GEO-tool_rack_bolt.459",
+      "GEO-tool_rack_bolt.460",
+      "GEO-tool_rack_bolt.461",
+      "GEO-tool_rack_bolt.462",
+      "GEO-tool_rack_bolt.464",
+      "GEO-tool_rack_bolt.465",
+      "GEO-tool_rack_bolt.466",
+      "GEO-tool_rack_bolt.467",
+      "GEO-tool_rack_bolt.468",
+      "GEO-tool_rack_bolt.471",
+      "GEO-tool_rack_bolt.472",
+      "GEO-tool_rack_bolt.473",
+      "GEO-tube_metal_connection.006",
+      "GEO-tube_metal_connection.009",
+      "GEO-window_bolt.001",
+      "GEO-window_bolt.002",
+      "GEO-window_bolt.003",
+      "GEO-window_bolt.004",
+      "GEO-window_bolt.005",
+      "GEO-window_bolt.006",
+      "GEO-window_bolt.007",
+      "GEO-window_bolt.008",
+      "GEO-window_bolt.009",
+      "GEO-window_bolt.010",
+      "GEO-window_bolt.011",
+      "GEO-window_bolt.012",
+      "GEO-window_bolt.013",
+      "GEO-window_bolt.014",
+      "GEO-window_bolt.015",
+      "GEO-window_bolt.016",
+      "GEO-window_bolt.017",
+      "GEO-window_bolt.018",
+      "GEO-window_bolt.019",
+      "GEO-window_bolt.020",
+      "GEO-window_bolt.021",
+      "GEO-window_bolt.022",
+      "GEO-window_bolt.023",
+      "GEO-window_bolt.024",
+      "GEO-window_bolt.025",
+      "GEO-window_bolt.026",
+      "GEO-window_bolt.027",
+      "GEO-window_bolt.029",
+      "GEO-window_bolt.030",
+      "GEO-window_bolt.031",
+      "GEO-window_bolt.032",
+      "GEO-window_bolt.033",
+      "GEO-window_bolt.034",
+      "GEO-window_bolt.035",
+      "GEO-window_bolt.036",
+      "GEO-window_bolt.037",
+      "GEO-window_bolt.038",
+      "GEO-window_bolt.039",
+      "GEO-window_bolt.040",
+      "GEO-window_bolt.041",
+      "GEO-window_bolt.042",
+      "GEO-window_bolt.043",
+      "GEO-window_bolt.044",
+      "GEO-window_bolt.045",
+      "GEO-window_bolt.046",
+      "GEO-window_bolt.047",
+      "GEO-window_bolt.048",
+      "GEO-window_bolt.049",
+      "GEO-window_bolt.050",
+      "GEO-window_bolt.051",
+      "GEO-window_bolt.052",
+      "GEO-window_bolt.053",
+      "GEO-window_bolt.054",
+      "GEO-window_bolt.055",
+      "GEO-window_bolt.056",
+      "GEO-window_bolt.057",
+      "GEO-window_bolt.058",
+      "GEO-window_bolt.059",
+      "GEO-window_bolt.060",
+      "GEO-window_bolt.061",
+      "GEO-window_bolt.062",
+      "GEO-window_bolt.063",
+      "GEO-window_bolt.065",
+      "GEO-window_metal_hut_bedroom",
+      "GEO-window_pane_freyja.001",
+      "GEO-window_sill_freyja",
+      "IPE_girder_100",
+      "IPE_girder_100.001",
+      "IPE_girder_100.002",
+      "IPE_girder_100.003",
+      "IPE_girder_140",
+      "IPE_girder_140.001",
+      "Lattice.033",
+      "Lattice.034",
+      "metal_pipes_straight_040_100",
+      "metal_sheet_distressed_020x060.001",
+      "metal_sheet_distressed_020x060.002",
+      "metal_sheet_distressed_060x050.001",
+      "metal_sheet_distressed_080x040.001",
+      "metal_sheet_distressed_080x040.002",
+      "metal_sheet_distressed_100x140.001",
+      "military_wheel_tire_4x4",
+      "oil_drum_heavily_dented.001",
+      "pallet_plank_056_distressed",
+      "plastic_barrel_cap_060dia_100.001",
+      "Radial Empty.001",
+      "Radial Empty.039",
+      "silo_panel_distressed",
+      "straightened_barrel_distressed.001",
+      "straightened_barrel_distressed.002",
+      "straightened_barrel_distressed_bent",
+      "straightened_barrel_distressed_bent.001",
+      "straightened_barrel_distressed_bent.002",
+      "tarp_roof_100_120_hanging.001",
+      "tarp_roof_100_120_hanging.002",
+      "wooden_beam.large",
+      "wooden_beam.large.001",
+      "wooden_beam.medium",
+      "wooden_beam.thick_large",
+      "wooden_plank.large"
+    ],
+    "non_expressible": [
+      {
+        "name": "CURVE-door_pipes_reinforcement.002",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.006",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.011",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.012",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.013",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.020",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.022",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.023",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.026",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.032",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.034",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.040",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.042",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "CURVE-door_pipes_reinforcement.045",
+        "type": "CURVE",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-bolt_metal_door_entrance.002",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-chimney_blocker",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-chimney_metal_hut_stove",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-chimney_rain_shield",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-container_wall_distressed",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-container_wall_straight_rectangle",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_container_panel",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_container_panel_stained_glass_window",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_060x080.032",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_100x200.017",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_140x200.002",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_140x200.003",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_140x200.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_140x200.012",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_140x200.018",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_140x200.028",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_60x120_corner_distressed",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-corrugated_metal_sheet_60x200_corner_distressed",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-cylinder_hook_peeping_hole_door",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-door_columns_metal_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-door_columns_metal_entrance.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-door_lock_metal",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-door_lock_metal.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-door_lock_metal.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth.001)",
+        "gn_groups": [
+          "Auto Smooth.001"
+        ]
+      },
+      {
+        "name": "GEO-door_lock_metal.005",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-door_lock_metal.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-door_lock_metal.009",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-door_lock_metal.010",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-door_post_metal",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-door_post_metal.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-doorknob",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-doorknob._outside",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-doorknob_lock_button",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-doorknob_plate_ring",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-doorknob_plate_ring.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-fine_wood",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-front_door",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gutter_brace",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-gutter_brace.010",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_brace.013",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_brace.014",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.007",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.008",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.010",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-gutter_pipe.011",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-hook_peeping_hole_door",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-IPE_girder_100",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-IPE_girder_140",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-lock_metal_plate",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_chimney_weld_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.007",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.008",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.009",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.010",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.011",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.012",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.013",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.014",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_door_sheet.016",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_peeping_hole",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_peeping_hole_metal",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipe_support_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes_040_025.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes_bend_90_020.medium.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes_roof_connector_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes_roof_connector_bjarni.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes_roof_connector_bjarni.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes_roof_connector_bjarni.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_pipes_straight_040_100",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-metal_roof_connector_sheet_bjarni.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_roof_connector_sheet_bjarni.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_roof_sheet_bjarni.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_sheet_bent_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.031)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.031"
+        ]
+      },
+      {
+        "name": "GEO-metal_sheet_distressed_020x060",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-metal_sheet_distressed_080x040",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-metal_sheet_distressed_100x140",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-metal_silo_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_silo_winow_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_welded_roof_patches",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_welded_roof_patches.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_welded_roof_patches.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_welded_window_seal_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_window_oval_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_window_oval_bjarni.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-metal_window_oval_glass_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-military_wheel_tire_4x4",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-nut_dia15mm.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-nut_dia2cm.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-nut_dia2cm.022",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-nut_dia2cm.023",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-oil_drum_heavily_dented",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-oil_drum_straightened_barrel_distressed",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-oil_drum_straightened_barrel_distressed_bent",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-pallet_plank_056_distressed",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-pipe_window_frame.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-pipe_window_frame.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.027)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.027"
+        ]
+      },
+      {
+        "name": "GEO-pipe_window_frame.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-pipe_window_frame.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.028)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.028"
+        ]
+      },
+      {
+        "name": "GEO-pipe_window_frame.006",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-pipe_window_frame.007",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plastic_barrel_060dia_100",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plastic_barrel_lid_060dia_100",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plastic_barrel_lock_ring_060dia_100",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plastic_barrel_lock_ring_060dia_100.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plastic_barrel_screw.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-plastic_barrel_screw_ring.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-raster_peeping_hole_metal",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal.012",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal.013",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal.014",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal.019",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.020)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.020"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal.020",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_door",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_door.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_door.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_door.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_door.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_door.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,noise_displacement.002,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "noise_displacement.002",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_door_bottom_outside.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_peeping_hole",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-sheet_metal_walls.042",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-silo_panel_distressed",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-stained_glass.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tarp_cut_hut_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-tarp_facade_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-tarp_roof_100_120_hanging",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-tarp_window_bjarni",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes)",
+        "gn_groups": [
+          "store_attributes"
+        ]
+      },
+      {
+        "name": "GEO-tool_rack_bolt.016",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.004)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.001",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.002",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.003",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.004",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.005",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.007",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.008",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-tube_metal_connection.010",
+        "type": "MESH",
+        "reason": "GN-driven (store_attributes.004)",
+        "gn_groups": [
+          "store_attributes.004"
+        ]
+      },
+      {
+        "name": "GEO-window_bolt",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-window_bolt.064",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-window_pane_freyja",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-window_sill",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-window_sill.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wood_junk_hut_entrance",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wood_junk_hut_entrance.001",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wood_junk_hut_entrance.002",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_beam.large",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_beam.medium",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_beam.thick_large",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-wooden_plank.large",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "metal_sheet_distressed_060x050",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes"
+        ]
+      }
+    ],
+    "fraction": 0.7611
+  }
+}

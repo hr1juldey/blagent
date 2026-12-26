@@ -1,0 +1,44 @@
+[
+ {
+  "sheet": "a_stair_profile.png",
+  "seed": 101,
+  "steps": 12,
+  "size": 1024,
+  "ms": 80028,
+  "tiles": [
+   "a bold geometric staircase silhouette of three ascending steps seen from the side, with a small landing at the top, solid filled shape",
+   "a staircase seen from the side where the steps are drawn as a thick stepped line, open negative space under the steps, rounded outer corners",
+   "three ascending step shapes stacked as three separate rounded rectangles growing taller left to right, bottom aligned, even gaps",
+   "a staircase profile turned into a letter-free emblem: steps climbing from the lower left to the upper right inside an implied square, one step drawn as a thin outline among solid steps"
+  ],
+  "note": "generated idea sheet; not the logo"
+ },
+ {
+  "sheet": "b_frame_to_room.png",
+  "seed": 202,
+  "steps": 12,
+  "size": 1024,
+  "ms": 72029,
+  "tiles": [
+   "a flat picture frame in front, whose four corners connect by straight lines to a smaller square behind it, forming a room seen in one point perspective, thick even strokes",
+   "a square frame that opens into a room: the front square drawn thick and solid, the receding edges thin, the back wall a small open square",
+   "an isometric open box drawn as a room: a floor and two walls meeting at one corner, framed by a square outline",
+   "a photo frame shape where the left edge stays flat and the right edge folds inward into a room corner, bold solid strokes, no details"
+  ],
+  "note": "generated idea sheet; not the logo"
+ },
+ {
+  "sheet": "c_grid_of_gates.png",
+  "seed": 303,
+  "steps": 12,
+  "size": 1024,
+  "ms": 72024,
+  "tiles": [
+   "a three by three grid of square cells where seven cells are solid filled and two cells are empty outlines, flat and bold, even gaps",
+   "a three by three grid of squares with rounded corners, the cells in the diagonal filled solid and the others outlined thin, reading as a checked board",
+   "four square cells in a row, three filled solid and the last one an open outline, framed by a thin square border",
+   "a two by two grid of squares where each square carries one bold check shaped stroke cut out of it, flat, monochrome, geometric"
+  ],
+  "note": "generated idea sheet; not the logo"
+ }
+]

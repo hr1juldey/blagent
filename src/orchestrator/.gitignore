@@ -1,4 +1,0 @@
-# Cargo build artifacts (the crate builds in src/orchestrator/target;
-# the Python test shells out to target/debug/orchestrator-cli and
-# cargo test — neither is a committed artifact)
-/target

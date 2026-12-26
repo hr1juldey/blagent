@@ -1,0 +1,66 @@
+[
+ {
+  "scene": "bath",
+  "items_n": 0,
+  "item_mean_cm": null,
+  "item_max_cm": null,
+  "gates_by_code": {},
+  "human_q": 0,
+  "stairs_run_err_pct": null,
+  "stairs_pos_err_cm": null
+ },
+ {
+  "scene": "stair_R",
+  "items_n": 0,
+  "item_mean_cm": null,
+  "item_max_cm": null,
+  "gates_by_code": {},
+  "human_q": 0,
+  "stairs_run_err_pct": 0.0,
+  "stairs_pos_err_cm": 0.0
+ },
+ {
+  "scene": "tight",
+  "items_n": 0,
+  "item_mean_cm": null,
+  "item_max_cm": null,
+  "gates_by_code": {},
+  "human_q": 0,
+  "stairs_run_err_pct": null,
+  "stairs_pos_err_cm": null
+ },
+ {
+  "scene": "stair_L",
+  "items_n": 0,
+  "item_mean_cm": null,
+  "item_max_cm": null,
+  "gates_by_code": {
+   "OCCLUDED_CLICK": 1
+  },
+  "human_q": 0,
+  "stairs_run_err_pct": 0.0,
+  "stairs_pos_err_cm": 0.0
+ },
+ {
+  "scene": "landing",
+  "items_n": 0,
+  "item_mean_cm": null,
+  "item_max_cm": null,
+  "gates_by_code": {
+   "OCCLUDED_CLICK": 2
+  },
+  "human_q": 0,
+  "stairs_run_err_pct": -0.0,
+  "stairs_pos_err_cm": 0.0
+ },
+ {
+  "scene": "alcove_R",
+  "items_n": 0,
+  "item_mean_cm": null,
+  "item_max_cm": null,
+  "gates_by_code": {},
+  "human_q": 0,
+  "stairs_run_err_pct": null,
+  "stairs_pos_err_cm": null
+ }
+]

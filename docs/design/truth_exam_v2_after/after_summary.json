@@ -1,0 +1,78 @@
+[
+ {
+  "scene": "bath",
+  "items_n": 4,
+  "item_mean_cm": 1.8,
+  "item_max_cm": 4.4,
+  "abs_width_err_mean_pct": 3.7,
+  "gates_by_code": {},
+  "stairs_run_err_pct": null,
+  "stairs_pos_err_cm": null,
+  "stairs_pos_err_raw_cm": null,
+  "photo_clip": 0.0
+ },
+ {
+  "scene": "stair_R",
+  "items_n": 4,
+  "item_mean_cm": 4.58,
+  "item_max_cm": 12.4,
+  "abs_width_err_mean_pct": 8.88,
+  "gates_by_code": {},
+  "stairs_run_err_pct": 0.0,
+  "stairs_pos_err_cm": 0.0,
+  "stairs_pos_err_raw_cm": 28.8,
+  "photo_clip": 0.0
+ },
+ {
+  "scene": "tight",
+  "items_n": 3,
+  "item_mean_cm": 6.53,
+  "item_max_cm": 9.8,
+  "abs_width_err_mean_pct": 6.37,
+  "gates_by_code": {},
+  "stairs_run_err_pct": null,
+  "stairs_pos_err_cm": null,
+  "stairs_pos_err_raw_cm": null,
+  "photo_clip": 0.0014
+ },
+ {
+  "scene": "stair_L",
+  "items_n": 4,
+  "item_mean_cm": 0.68,
+  "item_max_cm": 1.5,
+  "abs_width_err_mean_pct": 3.48,
+  "gates_by_code": {
+   "OCCLUDED_CLICK": 1
+  },
+  "stairs_run_err_pct": 0.0,
+  "stairs_pos_err_cm": 0.0,
+  "stairs_pos_err_raw_cm": 27.6,
+  "photo_clip": 0.0
+ },
+ {
+  "scene": "landing",
+  "items_n": 4,
+  "item_mean_cm": 1.55,
+  "item_max_cm": 4.1,
+  "abs_width_err_mean_pct": 4.22,
+  "gates_by_code": {
+   "OCCLUDED_CLICK": 2
+  },
+  "stairs_run_err_pct": -0.0,
+  "stairs_pos_err_cm": 0.0,
+  "stairs_pos_err_raw_cm": 28.4,
+  "photo_clip": 0.0
+ },
+ {
+  "scene": "alcove_R",
+  "items_n": 4,
+  "item_mean_cm": 3.77,
+  "item_max_cm": 6.9,
+  "abs_width_err_mean_pct": 3.17,
+  "gates_by_code": {},
+  "stairs_run_err_pct": null,
+  "stairs_pos_err_cm": null,
+  "stairs_pos_err_raw_cm": null,
+  "photo_clip": 0.0
+ }
+]

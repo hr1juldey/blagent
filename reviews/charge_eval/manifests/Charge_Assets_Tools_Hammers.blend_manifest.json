@@ -1,0 +1,102 @@
+{
+  "asset": "Charge_Assets_Tools_Hammers.blend",
+  "source": "https://cdn.extensions.blender.org/asset-libraries/charge/Charge_Assets_Tools_Hammers.blend",
+  "blender_version": "5.3.0",
+  "object_names": [
+    "GEO-forge_hammer_handle.003",
+    "GEO-forge_hammer_handle.004",
+    "GEO-forge_hammer_handle.005",
+    "GEO-forge_hammer_handle.2",
+    "GEO-forge_hammer_head.003",
+    "GEO-forge_hammer_head.004",
+    "GEO-forge_hammer_head.2"
+  ],
+  "object_types": {
+    "MESH": 7
+  },
+  "object_count_total": 7,
+  "top_level_objects": [
+    "GEO-forge_hammer_handle.003",
+    "GEO-forge_hammer_handle.004",
+    "GEO-forge_hammer_handle.2",
+    "GEO-forge_hammer_head.003"
+  ],
+  "node_groups_total": 26,
+  "node_group_names": [
+    "Auto Smooth",
+    "store_attributes.001"
+  ],
+  "materials_total": 3,
+  "material_names": [],
+  "vertex_total": 2619,
+  "armatures": [],
+  "expressibility": {
+    "total_top_level_objects": 7,
+    "expressible_count": 0,
+    "non_expressible_count": 7,
+    "expressible": [],
+    "non_expressible": [
+      {
+        "name": "GEO-forge_hammer_handle.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-forge_hammer_handle.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-forge_hammer_handle.005",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.001)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.001"
+        ]
+      },
+      {
+        "name": "GEO-forge_hammer_handle.2",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth)",
+        "gn_groups": [
+          "Auto Smooth"
+        ]
+      },
+      {
+        "name": "GEO-forge_hammer_head.003",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.001)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.001"
+        ]
+      },
+      {
+        "name": "GEO-forge_hammer_head.004",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.001)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.001"
+        ]
+      },
+      {
+        "name": "GEO-forge_hammer_head.2",
+        "type": "MESH",
+        "reason": "GN-driven (Auto Smooth,store_attributes.001)",
+        "gn_groups": [
+          "Auto Smooth",
+          "store_attributes.001"
+        ]
+      }
+    ],
+    "fraction": 0.0
+  }
+}

@@ -19,3 +19,20 @@ films/*/stems/
 films/*/stems
 docs/marketing_private/
 *.blend1
+
+# harness (A2): the vendor copy and generated run output never enter git
+src/blagent/vendor/
+out/
+
+# binaries stay out of git (main, 26 Dec 2026: "blends out of tracking (binaries do not belong in git; files stay on
+# disk); test fixtures stay"). So: every blend, the exam evidence's renders, and the generated reference pictures
+# under docs/design stay on disk; their text reports, logs and provenance notes are tracked.
+*.blend
+*.blend1
+*.blend2
+docs/design/truth_exam_*/**/*.png
+docs/design/truth_exam_*/**/*.jpg
+docs/design/refs/*.png
+
+# a one-off Blender scratch script at the root is not a test
+/test_teeth.py

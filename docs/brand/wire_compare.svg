@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Inter, 'DejaVu Sans', 'Liberation Sans', sans-serif" role="img" aria-labelledby="t">
+<title id="t">Wireframe: the compare. The render through the photo camera beside the photo, the numbers, the two controls.</title>
+<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#2E333C" stroke-width="1"/></pattern><pattern id="grid50" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#3A4A2E" stroke-width="0.8"/></pattern></defs>
+<rect width="1200" height="720" fill="#0F1115"/>
+<rect width="1200" height="48" fill="#171A20"/><line x1="0" y1="48" x2="1200" y2="48" stroke="#2E333C"/>
+<text x="32" y="30" fill="#ECEAE4" font-size="14" font-weight="600">stairwell</text>
+<text x="130" y="30" fill="#A9ADA6" font-size="13">built  ·  render and numbers against the photo</text>
+<text x="1168" y="30" fill="#A9ADA6" font-size="12" text-anchor="end">wireframe; two controls only: the answer and the approval</text>
+<text x="32" y="108" fill="#ECEAE4" font-size="24" font-weight="600">Built: 31 items, 110 s on CPU.</text>
+<text x="32" y="136" fill="#A9ADA6" font-size="13" font-weight="400">The render through the photo camera, beside the photo. The picture is for you; the numbers are the critic and the compare.</text>
+<rect x="48" y="160" width="250" height="333" fill="#20242C"/><rect x="48" y="160" width="250" height="333" fill="url(#hatch)"/>
+<text x="173.0" y="326.5" fill="#A9ADA6" font-size="13" font-weight="400" text-anchor="middle">picture</text>
+<text x="48" y="513" fill="#A9ADA6" font-size="12" font-weight="400">the photo, 675 x 899</text>
+<rect x="314" y="160" width="250" height="333" fill="#20242C"/><rect x="314" y="160" width="250" height="333" fill="url(#hatch)"/>
+<text x="439.0" y="326.5" fill="#A9ADA6" font-size="13" font-weight="400" text-anchor="middle">picture</text>
+<text x="314" y="513" fill="#A9ADA6" font-size="12" font-weight="400">the render, 675 x 899, same camera</text>
+<rect x="604" y="72" width="564" height="200" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="96" fill="#A9ADA6" font-size="12">the critic: numbers, not opinions</text>
+<text x="620" y="118" fill="#A9ADA6" font-size="13" font-weight="400">declared boxes scored</text>
+<text x="1152" y="118" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">30 of 31</text>
+<text x="620" y="148" fill="#A9ADA6" font-size="13" font-weight="400">mean overlap, declared box vs drawn box</text>
+<text x="1152" y="148" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">0.86</text>
+<text x="620" y="178" fill="#A9ADA6" font-size="13" font-weight="400">overlap line for a fix card</text>
+<text x="1152" y="178" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">0.55</text>
+<text x="620" y="208" fill="#A9ADA6" font-size="13" font-weight="400">findings</text>
+<text x="1152" y="208" fill="#4FB37D" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">0</text>
+<text x="620" y="238" fill="#A9ADA6" font-size="13" font-weight="400">build time, 31 items, CPU</text>
+<text x="1152" y="238" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">110 s</text>
+<text x="620" y="264" fill="#A9ADA6" font-size="11" font-weight="400">The stairs declare first_step_box, so they are checked by visibility, not by box overlap.</text>
+<rect x="604" y="288" width="564" height="162" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="312" fill="#A9ADA6" font-size="12">the compare: the whole picture against the photo</text>
+<text x="620" y="334" fill="#A9ADA6" font-size="13" font-weight="400">edge F1, 2 px tolerance</text>
+<text x="1152" y="334" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">0.377</text>
+<text x="620" y="364" fill="#A9ADA6" font-size="13" font-weight="400">luminance SSIM, local 7 x 7 windows</text>
+<text x="1152" y="364" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">0.308</text>
+<text x="620" y="394" fill="#A9ADA6" font-size="13" font-weight="400">colour histogram distance, r g b</text>
+<text x="1152" y="394" fill="#ECEAE4" font-size="14" font-weight="600" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace" text-anchor="end">0.220  0.176  0.194</text>
+<text x="620" y="424" fill="#A9ADA6" font-size="12" font-weight="400">0.377 is the first baseline (25 Dec 2026). The loop must raise it;</text>
+<text x="620" y="440" fill="#A9ADA6" font-size="12" font-weight="400">a reader re-measures it with the compare test.</text>
+<rect x="604" y="466" width="564" height="154" rx="6" fill="#171A20" stroke="#2E333C"/>
+<text x="620" y="490" fill="#A9ADA6" font-size="12">what your two controls do here</text>
+<text x="620" y="506" fill="#ECEAE4" font-size="13" font-weight="400">Approve: the scene stands: render.png and scene.blend stay as they are.</text>
+<text x="620" y="527" fill="#ECEAE4" font-size="13" font-weight="400">Your answer: plain words about one item, for example "the broom leans on the</text>
+<text x="620" y="548" fill="#ECEAE4" font-size="13" font-weight="400">wall, move its bottom up 20 px". It becomes a fix card for that item; the</text>
+<text x="620" y="569" fill="#ECEAE4" font-size="13" font-weight="400">model re-points, the critic measures again, at most 2 rounds.</text>
+<rect y="640" width="1200" height="80" fill="#171A20"/><line x1="0" y1="640" x2="1200" y2="640" stroke="#2E333C"/>
+<text x="32" y="664" fill="#A9ADA6" font-size="12">Your answer (one line, plain words; it is attached to the card that asked)</text>
+<rect x="32" y="672" width="880" height="40" rx="6" fill="#20242C" stroke="#4A505B"/>
+<text x="46" y="697" fill="#A9ADA6" font-size="14" opacity="1">the broom leans on the wall, move its bottom up 20 px</text>
+<rect x="944" y="672" width="224" height="40" rx="6" fill="#D4602F" opacity="1"/>
+<text x="1056.0" y="697" fill="#0F1115" font-size="14" font-weight="600" text-anchor="middle" opacity="1">Approve the scene</text>
+</svg>

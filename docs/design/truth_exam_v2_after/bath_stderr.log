@@ -1,0 +1,4 @@
+/home/riju279/Documents/code/blagent/scripts/smith_truth_exam.py:98: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+/home/riju279/Documents/code/blagent/scripts/smith_truth_exam.py:190: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True

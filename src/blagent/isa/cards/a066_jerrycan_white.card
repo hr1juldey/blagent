@@ -1,7 +1,0 @@
-id: a066
-name: jerrycan_white_300
-cls: jug
-recipe: parts
-slots: body | cap
-example: box body at 0 0 150 size 200 300 300 OWNER "white jerrycan on the stair tread: 200 by 300 footprint, 300 tall, measured against the bucket 300 by 380 (its height is 0.8 of the bucket)" ; box cap at 60 0 312 size 80 40 24 STANDARD "the jerrycan's cap on top, 80 by 40, 24 tall"
-gates: parts 2 | bounds 200 300 336

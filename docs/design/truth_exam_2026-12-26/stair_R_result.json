@@ -1,0 +1,240 @@
+{
+ "scene": "stair_R",
+ "room_gt": {
+  "back": 4.2,
+  "left": -1.5,
+  "right": 1.6,
+  "ceil": 2.85,
+  "cam_h": 1.5,
+  "holes": [
+   [
+    "back_wall",
+    -0.8,
+    0.0,
+    1.0,
+    2.0
+   ]
+  ],
+  "items": [
+   [
+    "drum1",
+    "barrel",
+    [
+     "cyl",
+     -0.85,
+     2.8,
+     0.0,
+     0.27,
+     0.85
+    ],
+    [
+     0.12,
+     0.3,
+     0.7
+    ]
+   ],
+   [
+    "bucket1",
+    "bucket",
+    [
+     "cyl",
+     -0.95,
+     1.95,
+     0.0,
+     0.16,
+     0.3
+    ],
+    [
+     0.8,
+     0.3,
+     0.5
+    ]
+   ],
+   [
+    "can1",
+    "block",
+    [
+     "box",
+     1.05,
+     2.725,
+     0.68,
+     0.28,
+     0.16,
+     0.38
+    ],
+    [
+     0.85,
+     0.7,
+     0.15
+    ],
+    "stairs"
+   ],
+   [
+    "sari1",
+    "cloth",
+    [
+     "cloth",
+     0.25,
+     4.2,
+     2.0,
+     1.0,
+     0.45
+    ],
+    [
+     0.7,
+     0.1,
+     0.15
+    ]
+   ]
+  ],
+  "stairs": {
+   "x0": 0.55,
+   "x1": 1.55,
+   "y0": 1.85,
+   "steps": 9,
+   "rise": 0.17,
+   "run": 0.25
+  }
+ },
+ "room_recovered": {
+  "back": 4.200000000000001,
+  "left_wall": -1.5,
+  "right_wall": 1.6,
+  "ceiling": 2.85
+ },
+ "scores_mean": 0.8525,
+ "scores_min": 0.74,
+ "scores": {
+  "drum1": 0.92,
+  "bucket1": 0.74,
+  "can1": 0.78,
+  "sari1": 0.97
+ },
+ "overlap_vs_gt": {
+  "drum1": 0.722,
+  "bucket1": 0.578,
+  "can1": 0.788,
+  "stairs": 0.965
+ },
+ "items_built": {
+  "drum1": {
+   "centre_err_m": [
+    -0.051,
+    0.094,
+    -0.011
+   ],
+   "err3d_cm": 10.7,
+   "size_m": [
+    0.746,
+    0.746,
+    0.829
+   ],
+   "px_box": [
+    97.2,
+    586.8,
+    275.9,
+    789.4
+   ]
+  },
+  "bucket1": {
+   "centre_err_m": [
+    -0.05,
+    0.088,
+    -0.028
+   ],
+   "err3d_cm": 10.5,
+   "size_m": [
+    0.519,
+    0.519,
+    0.244
+   ],
+   "px_box": [
+    -8.2,
+    764.3,
+    192.4,
+    918.6
+   ]
+  },
+  "can1": {
+   "centre_err_m": [
+    -0.027,
+    0.017,
+    0.012
+   ],
+   "err3d_cm": 3.4,
+   "size_m": [
+    0.331,
+    0.2,
+    0.405
+   ],
+   "px_box": [
+    516.8,
+    556.0,
+    594.0,
+    641.4
+   ]
+  },
+  "sari1": {
+   "centre_err_m": [
+    0.002,
+    0.124,
+    0.003
+   ],
+   "err3d_cm": 12.4,
+   "size_m": [
+    0.476,
+    0.087,
+    1.026
+   ],
+   "px_box": [
+    361.8,
+    415.2,
+    421.6,
+    544.1
+   ]
+  },
+  "stairs": {
+   "centre_err_m": [
+    -0.015,
+    0.289,
+    -0.003
+   ],
+   "err3d_cm": 28.9,
+   "size_m": [
+    1.029,
+    2.827,
+    1.536
+   ],
+   "px_box": [
+    417.9,
+    471.6,
+    795.5,
+    903.1
+   ]
+  }
+ },
+ "gate_line": "0 gate findings: none (box source -; bar 5 mm) (f assumed; back wall 4.20 m measured; corner column ? assumed)",
+ "feature_line": "features: window back_wall [260.95238095238096, 418.0952380952381, 360.0, 541.9047619047619] in None; landing row 475.9 at stair_top (stairs); opening back_wall [440.5, 312.9, 558.1, 665.7] depth to_stairs (stairs); opening back_wall [263, 419, 359, 539] depth shallow (photo)",
+ "findings": [],
+ "questions": 0,
+ "human_questions": 0,
+ "seconds": 123.5,
+ "log": [
+  "ok room",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok locate:stairs",
+  "ok locate:drum1",
+  "ok locate:bucket1",
+  "ok locate:can1",
+  "ok locate:sari1",
+  "cards done in 0.3 s, items 5"
+ ],
+ "gates_by_code": {},
+ "overlay": "/home/riju279/.hermes/cache/scratch/gt_exam/stair_R_overlay.png",
+ "photo": "/home/riju279/.hermes/cache/scratch/gt_exam/stair_R_photo.png"
+}

@@ -1,0 +1,247 @@
+{
+ "scene": "alcove_R",
+ "box_mode": "tight",
+ "photo_clip": 0.0,
+ "photo_exposure_ev": 0.0,
+ "feats_sent": [
+  {
+   "type": "opening",
+   "wall": "back_wall",
+   "box": [
+    396.1111111111111,
+    378.8888888888889,
+    555.0,
+    675.0
+   ],
+   "depth": "shallow"
+  }
+ ],
+ "feats_note": [
+  "niche modelled as type=opening depth=shallow (no alcove type in features.TYPES)"
+ ],
+ "feats_rejected": [],
+ "room_gt": {
+  "back": 3.6,
+  "left": -1.2,
+  "right": 1.6,
+  "ceil": 2.45,
+  "cam_h": 1.35,
+  "niche": {
+   "x0": 0.25,
+   "x1": 1.35,
+   "z0": 0.0,
+   "z1": 2.05,
+   "depth": 0.6
+  },
+  "items": [
+   [
+    "table1",
+    "table",
+    [
+     "box",
+     -0.45,
+     2.55,
+     0.0,
+     0.9,
+     0.6,
+     0.75
+    ],
+    [
+     0.45,
+     0.3,
+     0.2
+    ]
+   ],
+   [
+    "drum1",
+    "barrel",
+    [
+     "cyl",
+     0.55,
+     3.1,
+     0.0,
+     0.27,
+     0.85
+    ],
+    [
+     0.12,
+     0.3,
+     0.7
+    ]
+   ],
+   [
+    "bucket1",
+    "bucket",
+    [
+     "cyl",
+     -0.2,
+     2.0,
+     0.0,
+     0.17,
+     0.3
+    ],
+    [
+     0.9,
+     0.85,
+     0.3
+    ]
+   ],
+   [
+    "block1",
+    "block",
+    [
+     "box",
+     0.92,
+     2.75,
+     0.0,
+     0.45,
+     0.35,
+     0.5
+    ],
+    [
+     0.7,
+     0.2,
+     0.2
+    ]
+   ]
+  ],
+  "stairs": null
+ },
+ "room_recovered": {
+  "back": 3.6,
+  "left_wall": -1.1999999999999997,
+  "right_wall": 1.6,
+  "ceiling": 2.45
+ },
+ "scores_mean": 0.9099999999999999,
+ "scores_min": 0.87,
+ "scores": {
+  "table1": 0.88,
+  "drum1": 0.95,
+  "bucket1": 0.87,
+  "block1": 0.94
+ },
+ "overlap_vs_gt": {
+  "table1": 0.904,
+  "drum1": 0.815,
+  "bucket1": 0.816,
+  "block1": 0.979
+ },
+ "items_built": {
+  "table1": {
+   "centre_err_m": [
+    -0.0,
+    -0.028,
+    0.063
+   ],
+   "err3d_cm": 6.9,
+   "size_m": [
+    0.901,
+    0.54,
+    0.877
+   ],
+   "px_box": [
+    152.0,
+    568.1,
+    360.0,
+    791.8
+   ],
+   "size_err_pct": {
+    "width": 0.1,
+    "depth": -9.9
+   }
+  },
+  "drum1": {
+   "centre_err_m": [
+    0.001,
+    0.007,
+    0.003
+   ],
+   "err3d_cm": 0.8,
+   "size_m": [
+    0.564,
+    0.564,
+    0.856
+   ],
+   "px_box": [
+    401.3,
+    555.7,
+    513.4,
+    728.5
+   ],
+   "size_err_pct": {
+    "width": 4.5,
+    "depth": 4.5
+   }
+  },
+  "bucket1": {
+   "centre_err_m": [
+    -0.0,
+    0.001,
+    0.011
+   ],
+   "err3d_cm": 1.1,
+   "size_m": [
+    0.358,
+    0.358,
+    0.321
+   ],
+   "px_box": [
+    251.8,
+    725.4,
+    354.9,
+    865.2
+   ],
+   "size_err_pct": {
+    "width": 5.3,
+    "depth": 5.3
+   }
+  },
+  "block1": {
+   "centre_err_m": [
+    -0.016,
+    -0.059,
+    0.014
+   ],
+   "err3d_cm": 6.3,
+   "size_m": [
+    0.462,
+    0.277,
+    0.528
+   ],
+   "px_box": [
+    483.6,
+    631.1,
+    591.2,
+    755.1
+   ],
+   "size_err_pct": {
+    "width": 2.8,
+    "depth": -20.7
+   }
+  }
+ },
+ "gate_line": "0 gate findings: none (box source -; bar 5 mm) (f assumed; back wall 3.60 m measured; corner column ? assumed)",
+ "feature_line": "features: opening back_wall [396.1111111111111, 378.8888888888889, 555.0, 675.0] depth shallow",
+ "findings": [],
+ "questions": 0,
+ "human_questions": 0,
+ "seconds": 78.1,
+ "log": [
+  "ok room",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok inventory",
+  "ok locate:table1",
+  "ok locate:drum1",
+  "ok locate:bucket1",
+  "ok locate:block1",
+  "cards done in 0.3 s, items 4"
+ ],
+ "gates_by_code": {},
+ "overlay": "/home/riju279/Documents/code/blagent/docs/design/truth_exam_v2_after/alcove_R_overlay.png",
+ "photo": "/home/riju279/Documents/code/blagent/docs/design/truth_exam_v2_after/alcove_R_photo.png"
+}
