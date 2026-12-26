@@ -49,7 +49,10 @@ PUSH_MAX = 0.12              # m: the farthest a candidate may be shoved to a co
 PUSH_COST = 0.35             # the solver's cost penalty for a pushed pose
 CORD_MAX = 0.25              # m: an item whose top stops this close under the ceiling hangs from it on a cord
 PULL = (1.0, 1.15, 1.3, 1.5)  # a side-wall cloth spanning past the back wall is pulled along its wall by need x these
-SLIDE_X = (0.05, -0.05, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2, 0.25, -0.25)   # m: a wall cloth or rod slides along its wall
+PULL_MAX = 0.6               # m: a longer pull is a pointing that cannot be true (the far corner near the vanishing
+                             # column): NO_FIT, so the anchor card asks (R5), never a cloth silently metres from its place
+                             # (26 Dec audit: dark_cloth pulled 2.14 m, drawn over the wall and took its colour)
+SLIDE_X = (0.02, -0.02, 0.03, -0.03, 0.05, -0.05, 0.08, -0.08, 0.12, -0.12, 0.18, -0.18, 0.25, -0.25)   # m: a wall cloth or rod slides along its wall, the least that clears
 WALL_OFF2 = (0.05, 0.07, 0.09)   # m: a second line off a side wall, for a cloth that cannot hang flush beside another
 TIE_PX = 4                   # px: two supports closer than this are ambiguous
 CONTAINERS = ('bucket', 'barrel')
@@ -659,7 +662,7 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
                     if bs0:                                        # its span on the wall's plane may run past the back wall
                         need = gates.union(bs0)[4] - (R['back'] - SKIN)   # (a far corner near the vanishing column):
                         for f in PULL:                             # pulled along the wall until its back face is inside
-                            if need * f > SKIN:
+                            if SKIN < need * f <= PULL_MAX:
                                 add(cost + 0.2 * need * f, f'pull {need * f:.2f}',
                                     dict(d=dd, z=u[2], t=1.0, x=wx + sg * off, push=(0.0, -need * f, 0.0)))
             hang('x')

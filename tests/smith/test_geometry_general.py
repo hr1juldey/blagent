@@ -144,18 +144,31 @@ def _gate_rows(c, R2, items, P):
 
 
 def test_side_wall_cloth_spanning_past_the_back_wall_is_pulled_into_the_room():
-    """a cloth on a side wall whose far top corner sits near the vanishing column runs, on the wall's plane, far
-    behind the back wall (26 Dec: dark_cloth 5.2 to 7.1 m in a 4.9 m room, NO_FIT 2.13 m into the wall). It is a
-    cloth on a line parallel to the wall: the solver pulls it along the wall until its back face is inside."""
+    """a cloth on a side wall whose far top corner sits near the vanishing column runs, on the wall's plane, behind
+    the back wall (26 Dec: dark_cloth 5.2 to 7.1 m in a 4.9 m room, NO_FIT 2.13 m into the wall). A short overrun is
+    a cloth on a line parallel to the wall: the solver pulls it along the wall until its back face is inside."""
     c = cam()
     R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
-    cl = dict(id='dark_cloth', kind='cloth', top_left=[170, 305], top_right=[210, 322], bottom=497, on='left_wall')
+    cl = dict(id='dark_cloth', kind='cloth', top_left=[150, 305], top_right=[167, 322], bottom=497, on='left_wall')
     P = place.plan(c, R2, dict(camera=CAM, items=[cl]), feats=[])
     assert 'dark_cloth' in P['place'], P['findings'].get('dark_cloth')
     u = gates.union(P['placed']['dark_cloth'])
     assert u[4] <= R2['back'] + gates.SKIN, f'back face {u[4]:.2f} m still behind the wall {R2["back"]}'
     assert u[0] - R2['left_wall'] <= gates.WALL_OFF_MAX, 'it left its wall'
+    assert u[1] > 4.0, 'a short overrun is pulled, not dragged along the wall'
     assert _gate_rows(c, R2, [cl], P) == [], _gate_rows(c, R2, [cl], P)
+
+
+def test_a_cloth_pointed_metres_behind_the_wall_is_not_silently_dragged_into_the_room():
+    """the far corner at the vanishing column puts the cloth's span 2.4 m behind the back wall: no pull can be true,
+    so it stays NO_FIT (the anchor card asks; 26 Dec audit: a 2.14 m pull drew it over the wall and it took the
+    wall's colour)"""
+    c = cam()
+    R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
+    cl = dict(id='dark_cloth', kind='cloth', top_left=[170, 305], top_right=[210, 322], bottom=497, on='left_wall')
+    P = place.plan(c, R2, dict(camera=CAM, items=[cl]), feats=[])
+    assert 'dark_cloth' not in P['place'] and P['findings']['dark_cloth']['code'] == 'NO_FIT', P['findings']
+    assert P['findings']['dark_cloth']['value'] > place.PULL_MAX
 
 
 def test_a_rod_that_pierces_the_ceiling_hangs_from_it_and_is_not_a_floating_wall_item():
@@ -221,8 +234,8 @@ def test_two_cloths_layered_on_one_wall_both_hang_there():
     penetration (26 Dec: orange_print NO_FIT by 5 mm against pink_scarf, squeezed between it and dark_cloth)"""
     c = cam()
     R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)
-    a = dict(id='scarf_a', kind='cloth', top_left=[170, 300], top_right=[200, 312], bottom=480, on='left_wall')
-    b = dict(id='scarf_b', kind='cloth', top_left=[186, 290], top_right=[214, 304], bottom=520, on='left_wall')
+    a = dict(id='scarf_a', kind='cloth', top_left=[150, 300], top_right=[168, 312], bottom=480, on='left_wall')
+    b = dict(id='scarf_b', kind='cloth', top_left=[160, 290], top_right=[171, 304], bottom=520, on='left_wall')
     P = place.plan(c, R2, dict(camera=CAM, items=[a, b]), feats=[])
     assert 'scarf_a' in P['place'] and 'scarf_b' in P['place'], P['findings']
     ua, ub = (gates.union(P['placed'][k]) for k in ('scarf_a', 'scarf_b'))
