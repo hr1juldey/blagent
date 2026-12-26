@@ -439,8 +439,8 @@ def critic(cam, spec, errors, photo=None):
                 if it['snap_applied']:
                     want = sn['new_box']
             s = scores[it['id']] = round(iou(want, got), 2)
-            if s < 0.55:
-                out.append(dict(id=it['id'], code='MISMATCH', msg=f'drawn at {[round(x) for x in got]} '
+            if not place.recognisable(want, got):            # the solver's rule (place.recognisable): a thin item is
+                out.append(dict(id=it['id'], code='MISMATCH', msg=f'drawn at {[round(x) for x in got]} '   # judged by its row too
                                 f'but you pointed at {[round(x) for x in want]} (overlap {s})'))
     return out, scores, (names, grid, depth)
 

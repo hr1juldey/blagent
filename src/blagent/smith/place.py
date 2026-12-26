@@ -396,6 +396,24 @@ def iou(a, b):
     return inter / max((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter, 1e-9)
 
 
+THIN_PX = 3 * TAU_PX          # a box under this many pixels tall in projection is THIN (a tray seen edge-on, a rod)
+
+
+def recognisable(want, got, keep=IOU_MIN):
+    """whether a drawn box still reads as the item that was pointed at: IoU at least `keep`, or, for a THIN item
+    (under 3 x TAU_PX tall in either box), a lateral overlap of 75 percent and a bottom row within TAU_PX, the
+    pointing's own precision. ONE rule for the solver's filter and for the critic (26 Dec 2026: the solver seated the
+    tray on the table by this reading and the critic then refused it at IoU 0.39 for 4 px of row)."""
+    s = iou(want, got)
+    if s >= keep:
+        return True
+    if (want[3] - want[1]) < THIN_PX or (got[3] - got[1]) < THIN_PX:
+        xw = max(want[2] - want[0], got[2] - got[0], 1.0)
+        iw = max(0.0, min(want[2], got[2]) - max(want[0], got[0]))
+        return iw / xw >= 0.75 and abs(got[3] - want[3]) <= TAU_PX
+    return False
+
+
 def anchors_of(it):
     """everything an item hangs on: its "on" and its typed attach targets (R6)"""
     return {it.get('on', 'floor')} | {a.get('target') for a in it.get('attach', []) if isinstance(a, dict) and a.get('target')}
@@ -744,17 +762,7 @@ def plan(cam, R, spec, feats=None, stairs_slop=True):
             keep = min(IOU_MIN, iou(decl(it), project(cam, base)) - IOU_SLACK)
 
             def _keeps_decl(bs):
-                proj = project(cam, bs)
-                if iou(decl(it), proj) >= keep:
-                    return True
-                # thin items (a tray seen nearly edge-on): a few px of seating shift (within TAU_PX) collapses IoU on
-                # a 13 px tall box; accept when lateral overlap and bottom-row error stay within pointing tolerance
-                d0, d1 = decl(it), proj
-                if (d0[3] - d0[1]) < 3 * TAU_PX or (d1[3] - d1[1]) < 3 * TAU_PX:
-                    xw = max(d0[2] - d0[0], d1[2] - d1[0], 1.0)
-                    iw = max(0.0, min(d0[2], d1[2]) - max(d0[0], d1[0]))
-                    return iw / xw >= 0.75 and abs(d1[3] - d0[3]) <= TAU_PX
-                return False
+                return recognisable(decl(it), project(cam, bs), keep)   # the solver's and the critic's one rule
 
             V = [v for v in V if _keeps_decl(v[3])]
         if on in findings and on not in place:                      # never judge a child of an UNPLACED parent

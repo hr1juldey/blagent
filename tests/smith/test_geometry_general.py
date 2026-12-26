@@ -229,6 +229,17 @@ def test_an_item_whose_bottom_row_is_a_ledges_top_stands_on_the_ledge():
     assert _gate_rows(c, R2, [it], P) == [], _gate_rows(c, R2, [it], P)
 
 
+def test_a_thin_drawn_box_is_judged_by_its_row_like_the_solver():
+    """one recognisability rule for the solver and the critic (26 Dec: the solver seated the tray on the table 4 px
+    above its pointed row and the critic refused it at IoU 0.39)"""
+    tray, seated = [212, 461, 318, 474], [212, 453, 318, 469]
+    assert place.iou(tray, seated) < 0.55 and place.recognisable(tray, seated)
+    assert not place.recognisable(tray, [212, 449, 318, 462]), '12 px of row is past the pointing precision'
+    assert not place.recognisable(tray, [280, 457, 386, 470]), 'a third of its width away is another object'
+    fat, moved = [100, 100, 300, 400], [100, 230, 300, 530]
+    assert place.iou(fat, moved) < 0.55 and not place.recognisable(fat, moved), 'a big item keeps the IoU bar'
+
+
 def test_two_cloths_layered_on_one_wall_both_hang_there():
     """three cloths on one line along a wall overlap in depth by a cloth's own 3.5 cm: layered fabric, not a
     penetration (26 Dec: orange_print NO_FIT by 5 mm against pink_scarf, squeezed between it and dark_cloth)"""
