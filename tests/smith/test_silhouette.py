@@ -133,6 +133,7 @@ def test_synthetic_walls_clicks_and_blockers(tmp_path):
     assert p.d['questions'] == [q] and len(steps.Project(p.root).d['questions']) == 1
 
 
+@pytest.mark.exam_pin
 def test_exam_photo_at_the_measured_room_asks_about_both_walls(tmp_path):
     """owner 26 Dec 2026: re-pinned to the measured room (back wall floor row 625 = 4.88 m, corner column 155 = left wall
     -0.98 m, rise 0.178, f assumed): the left wall's two lines are visible again and one of them disagrees with the card

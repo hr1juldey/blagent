@@ -114,6 +114,7 @@ def test_supports_variants_and_relations():
     assert not [r for r in gates.run(cam, spec, R, (), boxes=bx) if r['code'] == 'PENETRATES' and r['item'] in bx]
 
 
+@pytest.mark.exam_pin
 def test_expert_spec_through_full_build(tmp_path):
     """the 31 item expert spec through full_build (place.solve before the first build): the gate reads the builders'
     analytic boxes (source 'prim'), the distinct PENETRATES pairs are within the design's bar (13; the ledge x pillar

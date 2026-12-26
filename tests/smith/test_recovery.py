@@ -250,6 +250,7 @@ def test_synthetic_masonry_anchor_and_contact(tmp_path):
     assert len(p.d['questions']) == 1
 
 
+@pytest.mark.exam_pin
 def test_exam_photo_recovers_to_the_bar(tmp_path):
     p = steps.Project.new(str(tmp_path / 'exam'), PHOTO)
     p.spec['camera'] = dict(CAM)

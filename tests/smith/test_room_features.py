@@ -198,6 +198,7 @@ def test_synthetic_features_cut_build_and_validate(tmp_path):
     assert spec['items'][0]['place']['tag'] == 'back' and spec['items'][0]['place']['d'] < 4.07
 
 
+@pytest.mark.exam_pin
 def test_exam_photo_finds_the_alcove_and_cuts_the_back_wall(tmp_path):
     cam = Camera(**CAM)
     p = steps.Project.new(str(tmp_path / 'exam'), PHOTO)

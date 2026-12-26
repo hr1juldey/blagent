@@ -21,6 +21,7 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["exam_pin: pins the exam photo's numbers; excluded from the general suite (-m \"not exam_pin\")"]
 
 [dependency-groups]
 dev = [
