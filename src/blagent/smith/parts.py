@@ -34,7 +34,8 @@ def silhouette_fit(cam, box, y_near, z0, dep):
     silhouette of an off-axis 3D box mixes corners at the near and far faces (its left extreme is usually the NEAR
     left corner and its right extreme the FAR right one), so unprojecting all four sides at the front-edge depth reads
     the item ~20% too big (26 Dec generalisation): solve the near/far split jointly until the projected silhouette
-    matches the pointed box. -> (x0, x1, z1, w)."""
+    matches the pointed box. A correction that would move a silhouette edge by 3 px or less is below the card's own
+    pointing precision and is not made (the simple front-edge reading stands there). -> (x0, x1, z1, w, fitted)."""
     u0, v0, u1, v1 = box
     f, vx, vy, cz = cam.f, cam.vx, cam.vy, cam.z
     w = (u1 - u0) * y_near / f
@@ -48,7 +49,9 @@ def silhouette_fit(cam, box, y_near, z0, dep):
         xb = (u1 - vx) * yb / f
         w = xb - xa
         z1 = cz - (v0 - vy) * (y_far if z1 <= cz else y_near) / f    # the topmost row: the far top edge below eye level
-    return xa, xb, z1, w
+    if abs(xa - (u0 - vx) * y_near / f) * f / y_near <= 3.0 and abs(xb - (u1 - vx) * y_near / f) * f / y_near <= 3.0:
+        return (u0 - vx) * y_near / f, (u1 - vx) * y_near / f, cz - (v0 - vy) * y_near / f, (u1 - u0) * y_near / f, False
+    return xa, xb, z1, w, True
 
 
 def frame(cam, it, ctx, depth_ratio=0.0, depth_k=None):
@@ -85,9 +88,12 @@ def frame(cam, it, ctx, depth_ratio=0.0, depth_k=None):
     if pl and depth_k is not None and depth_ratio < 1 and 'x' not in pl and 'far' not in pl:
         # the silhouette fit (26 Dec): the pointed box mixes this item's near and far corners, so solve the lateral
         # size and the depth jointly with the builder's own depth convention; the as-pointed path (no place) is
-        # byte-identical (F8) and the round parts fit through their own k correction below
-        x0, x1, z1, w = silhouette_fit(cam, it['box'], d, pl['z'], lambda ww: depth_k(ww) * pl.get('t', 1.0))
-        z0 = pl['z']
+        # byte-identical (F8) and the round parts fit through their own k correction below. When the correction is
+        # under the pointing's precision the old reading stands untouched (fitted False)
+        fx0, fx1, fz1, fw, fitted = silhouette_fit(cam, it['box'], d, pl['z'], lambda ww: depth_k(ww) * pl.get('t', 1.0))
+        if fitted:
+            x0, x1, z1, w = fx0, fx1, fz1, fw
+            z0 = pl['z']
     if depth_ratio and v0 > cam.vy:          # seen from above: the box top is the BACK edge
         z1 = cam.world(u0, v0, d + w * depth_ratio)[2]
         z1 = max(z1, z0 + 0.02)
