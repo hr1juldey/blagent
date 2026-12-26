@@ -45,15 +45,24 @@ def main():
         stages.append(r)
     if a.reads:
         idx = 0
-        for sh in sorted(f for f in os.listdir(a.reads) if f.endswith('.raw')):
+        for sh in sorted(f for f in os.listdir(a.reads) if f.endswith('.raw') and f.startswith('p') and f[1:-4].isdigit()):   # the stage sheets only
             arr = parse_read(os.path.join(a.reads, sh))
             for obj in (arr or []):
                 if idx >= len(stages): break
+                if not isinstance(obj, dict): continue
                 t = int(obj.get('t', -1))
                 match = next((s for s in stages if s['t'] == t), None)
                 if match is not None:
                     match['read'] = obj; match['reader'] = 'bonsai2.5-27b (vision, 15 s per sheet)'
             idx += len(arr or [])
+    old = os.path.join(a.pack, 'index.json')
+    if os.path.exists(old):                                        # merge: keep what instruments wrote per frame
+        try:
+            for fo in json.load(open(old)).get('frames', []):
+                fn = next((x for x in frames if os.path.basename(x['file']) == os.path.basename(fo['file'])), None)
+                if fn and 'gizmo' in fo: fn['gizmo'] = fo['gizmo']
+        except Exception:
+            pass
     index = dict(asset=caps.get('asset', 'unnamed'), source=caps.get('source', ''), camera=cam, frames=frames, stages=stages,
                  parts=caps.get('parts', []), notes=caps.get('notes', []))
     json.dump(index, open(os.path.join(a.pack, 'index.json'), 'w'), indent=1, default=str)
@@ -70,13 +79,17 @@ def main():
     out.append('<h2>Key frames</h2><div class="g">')
     for f in frames:
         if f['cls'] != 'key': continue
-        out.append('<div class="c"><img src="%s"><div><span class="n">%s</span> %s</div></div>' % (os.path.relpath(f['file'], a.pack), f['mmss'], html.escape(caps.get('key', {}).get(str(f['t']), ''))))
+        gz = f.get('gizmo') or {}
+        gzin = ('gizmo: yaw %s, pitch %s deg%s' % (gz.get('yaw_deg'), gz.get('pitch_deg'), '' if gz.get('level') else ' (tilted)')) if 'yaw_deg' in gz else ''
+        out.append('<div class="c"><img src="%s"><div><span class="n">%s</span> %s <i>%s</i></div></div>' % (os.path.relpath(f['file'], a.pack), f['mmss'], html.escape(caps.get('key', {}).get(str(f['t']), '')), html.escape(gzin)))
     out.append('</div><h2>Stages in order, named by Bonsai (the harness\'s engine), to be confirmed against the frames</h2><div class="g">')
+    gzb = {os.path.basename(fr['file']): fr.get('gizmo') for fr in frames}
     for s in stages:
-        r = s['read'] or {}
-        out.append('<div class="c"><img src="%s"><div><span class="n">%s</span> change %s: <b>%s</b> %s view %s, grid %s</div></div>'
+        r = s['read'] or {}; gz = gzb.get('s_%04d.jpg' % s['t']) or {}
+        gzin = (' | gizmo yaw %s pitch %s' % (gz.get('yaw_deg'), gz.get('pitch_deg'))) if 'yaw_deg' in gz else ''
+        out.append('<div class="c"><img src="%s"><div><span class="n">%s</span> change %s: <b>%s</b> %s view %s, grid %s<i>%s</i></div></div>'
                    % (os.path.relpath(os.path.join(a.frames, 's_%04d.jpg' % s['t']), a.pack), s['mmss'], html.escape(str(r.get('change', 'unread'))),
-                      html.escape(str(r.get('part', ''))), '' if r else '(', html.escape(str(r.get('view', ''))), html.escape(str(r.get('grid', '')))))
+                      html.escape(str(r.get('part', ''))), '' if r else '(', html.escape(str(r.get('view', ''))), html.escape(str(r.get('grid', ''))), html.escape(gzin)))
     out.append('</div><h2>The asset as parts, in assembly order</h2><ol>')
     for p in index['parts']: out.append('<li>%s</li>' % html.escape(p))
     out.append('</ol><h2>Notes</h2><ol>')

@@ -19,7 +19,7 @@ the new pins, README and figure.
 4. Push, clean the two worktrees, open the pull request with an honest body: last full suite 92 passed / 8 failed at
    23:21; since then 6 of the 8 verified individually, 1 reverted, 3 expectations recorded; the full suite is NOT
    re-run tonight (owner's word) and is the first check after merge.
-5. Stop. The stairwell is retired as the working scene; it stays only as the regression exam.
+5. Stop. The stairwell is NOT retired (owner, 27 Dec): it is scene one among several, and stays as the regression exam; the question is whether the same path solves other scenes from the data given.
 
 ## B. The frame pack (what to grab, why, how it is structured)
 
