@@ -107,12 +107,12 @@ def valley_claims(claims, parts):
                         # where the leg would be lower than their tops (the carve plane is raised for it), so the bare strip lies under the legs
                         RISE, RUN = 0.13, 0.22; W_ = math.hypot(RISE, RUN)
                         a_ = unit(tuple(t[k] * RUN + n_own[k] * RISE for k in range(3))); np_ = unit((D[1] * a_[2] - D[2] * a_[1], D[2] * a_[0] - D[0] * a_[2], D[0] * a_[1] - D[1] * a_[0]))
-                        org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.005) for k in range(3))                           # from 5 mm past the fold (the two legs meet within their thickness otherwise), up this slope
+                        org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.009) + n_own[k] * 0.003 for k in range(3))          # from 5 mm past the fold (the two legs meet within their thickness otherwise), its foot 3 mm over the slope (on it, never in it), up this slope
                         strips.append(dict(id=f'{base}_{side}a', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=round(W_, 4), T=0.004),
                                            origin=[round(v, 4) for v in org], axes=[[round(v, 4) for v in D], [round(v, 4) for v in a_], [round(v, 4) for v in np_]],
                                            lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
                         # the flat outer plate: on the slope from the riser's top edge outward 18 cm, parallel to the slope 13 cm over its plane (the flashing lies on the tiles)
-                        FB = 0.18; org_b = tuple(mid[k] + t[k] * (RUN + 0.006 + FB / 2) + n_own[k] * RISE for k in range(3))          # 6 mm past the riser's top edge (4 mm clear of its thickness)
+                        FB = 0.18; org_b = tuple(mid[k] + t[k] * (RUN + 0.010 + FB / 2) + n_own[k] * (RISE + 0.003) for k in range(3))          # 6 mm past the riser's top edge (4 mm clear of its thickness)
                         strips.append(dict(id=f'{base}_{side}b', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=FB, T=0.004),
                                            origin=[round(v, 4) for v in org_b], axes=[[round(v, 4) for v in D], [round(v, 4) for v in t], [round(v, 4) for v in n_own]],
                                            lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
@@ -351,7 +351,8 @@ def answer(msg):
                 H.append_claim(ROOM, dict(id=c['id'], superseded=True)); said.append(f'The standalone frame on {c["on"]} is superseded by the walls\u2019 own frame.')
     after(msg, said, list(KINDS) + ['cut', 'focus'])
     return '\n'.join(said)
-def cycle(looks=('front', 'valley', 'upper_windows', 'back_piers_low')):
+def cycle(*looks):
+    looks = looks or ('front', 'valley', 'upper_windows', 'back_piers_low')
     """THE ONE COMMAND: re-derive and rebuild, audit, take the looks, write one verdict (the owner, 27 Dec). Under 90 s on this machine."""
     t0 = time.time(); claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
     rederive_claims(claims, parts); valley_claims(claims, parts); claims = H.read_claims(ROOM)

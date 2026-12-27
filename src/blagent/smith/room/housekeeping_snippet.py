@@ -171,6 +171,15 @@ def audit(claims):
     return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, openings=openings_bad,
                 loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
+
+def purge_empty():
+    """empty kind-leaves of former builds leave the outliner (a part's kind-collection with nothing in it reads as untidy); names first, removal by name"""
+    names = sorted((c.name for c in bpy.data.collections if '/' in c.name and not c.objects and not c.children), key=lambda n: -len(n))
+    for n in names:
+        c = bpy.data.collections.get(n)
+        if c is not None and not c.objects and not c.children: bpy.data.collections.remove(c)
+    return dict(purged=names)
+
 def rebuild(claims, parts):
     """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule"""
     sc = bpy.data.scenes['Room']
@@ -212,7 +221,7 @@ def rebuild(claims, parts):
     for c in constructions:
         if c.get('carve'): set_carve('P_' + c['id'], 'roof_solid_' + c['carve'])
     for s in shells: made.append(apply_shells([s], claims, parts)[0]['mass'])
-    organize()
+    organize(); purge_empty()
     return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused)
 
 def set_focus(path):

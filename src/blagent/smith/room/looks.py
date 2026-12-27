@@ -10,6 +10,8 @@ LOOKS = dict(
     back_piers_low=dict(centre=(13.7, 16.8, 1.0), radius=5.5, az=215, el=4),
     upper_windows=dict(centre=(13.7, 10.7, 4.6), radius=5.5, az=0, el=8),
     front=dict(centre=(9.5, 14.5, 4.0), radius=17.0, az=325, el=14),
+    tall_upper_left=dict(centre=(11.6, 10.7, 4.9), radius=2.6, az=0, el=4),
+    porch_left=dict(centre=(10.8, 9.3, 2.0), radius=2.6, az=340, el=8),
 )
 SETUP = '''import bpy, json, math
 from mathutils import Euler
