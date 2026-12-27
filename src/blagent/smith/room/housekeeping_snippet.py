@@ -42,22 +42,39 @@ def audit(claims):
         if o.get('asset') in ('window', 'door', 'plank') or not o.name in inst:
             ev = o.evaluated_get(dg); me = ev.to_mesh()
             if len(me.vertices):
-                pts = [o.matrix_world @ v.co for v in me.vertices]
-                boxes[f'{o.name}#real'] = (o.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))
+                mw = o.matrix_world; pts = [mw @ v.co for v in me.vertices]; nv = len(pts)
+                # connected islands by vertex adjacency (a realized construction is several members joined: one box each)
+                parent = list(range(nv))
+                def find(x):
+                    while parent[x] != x: parent[x] = parent[parent[x]]; x = parent[x]
+                    return x
+                for e in me.edges:
+                    a, b = find(e.vertices[0]), find(e.vertices[1])
+                    if a != b: parent[a] = b
+                isl = {}
+                for k in range(nv): isl.setdefault(find(k), []).append(pts[k])
+                if len(isl) > 1:
+                    for k, ps in enumerate(isl.values()):
+                        boxes[f'{o.name}#i{k}'] = (o.name, min(p.x for p in ps), min(p.y for p in ps), min(p.z for p in ps), max(p.x for p in ps), max(p.y for p in ps), max(p.z for p in ps))
+                else:
+                    boxes[f'{o.name}#real'] = (o.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))
             ev.to_mesh_clear()
     overlaps = []
-    agg = {}
-    names = sorted(boxes)
+    agg = {}; internal = {}
+    names = sorted(boxes); loft = {o.name for o in parts if o.get('asset') == 'shingle'}
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             A, B = boxes[a], boxes[b]
-            if A[0] == B[0]: continue
             if A[1] < B[4] - 1e-6 and B[1] < A[4] - 1e-6 and A[2] < B[5] - 1e-6 and B[2] < A[5] - 1e-6 and A[3] < B[6] - 1e-6 and B[3] < A[6] - 1e-6:
                 vol = (min(A[4], B[4]) - max(A[1], B[1])) * (min(A[5], B[5]) - max(A[2], B[2])) * (min(A[6], B[6]) - max(A[3], B[3]))
                 if vol > 1e-6:
+                    if A[0] == B[0]:
+                        if A[0] not in loft: internal[A[0]] = internal.get(A[0], [0, 0.0]); internal[A[0]][0] += 1; internal[A[0]][1] += vol      # members of ONE construction inside each other (shingles loft by design: not counted)
+                        continue
                     key = (A[0], B[0]); agg[key] = agg.get(key, [0, 0.0]); agg[key][0] += 1; agg[key][1] += vol
     overlaps = [[a, b, n, round(v, 5)] for (a, b), (n, v) in sorted(agg.items())]
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps,
+    internal = [[a, n, round(v, 5)] for a, (n, v) in sorted(internal.items())]
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal,
                 loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 def rebuild(claims, parts):

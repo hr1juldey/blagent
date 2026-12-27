@@ -38,8 +38,58 @@ def apply(placements, snippets=('apply_snippet.py', 'organize_snippet.py', 'hous
 def _j(x):
     """a value for a call string: the JSON text as a Python literal, parsed inside Blender (so True and None arrive as themselves)"""
     return f'json.loads({json.dumps(x)!r})'
+def valley_claims(claims, parts):
+    """the valley as a rule: two shingled roof masses whose boxes intersect cut each other (each one's slopes are carved by the other's
+    solid; the claims re-claimed with carve). Returns the ids re-claimed."""
+    masses = {p['id']: p for p in parts if p.get('asset') in (None, 'mass', 'roof_slab')}
+    def box(p):
+        a, q = p['at'], p['params']
+        if p.get('asset') == 'roof_slab':
+            L, S, h = q['length'], q['span'], q['rise']
+            if p.get('yaw', 0) == 0: return (a[0] - L / 2, a[1] - S / 2, a[2], a[0] + L / 2, a[1] + S / 2, a[2] + h)
+            return (a[0] - S / 2, a[1] - L / 2, a[2], a[0] + S / 2, a[1] + L / 2, a[2] + h)
+        w, d, h = q['w'], q['d'], q['h']; return (a[0] - w / 2, a[1] - d / 2, a[2], a[0] + w / 2, a[1] + d / 2, a[2] + h)
+    def hit(A, B): return A[0] < B[3] - 1e-6 and B[0] < A[3] - 1e-6 and A[1] < B[4] - 1e-6 and B[1] < A[4] - 1e-6 and A[2] < B[5] - 1e-6 and B[2] < A[5] - 1e-6
+    shingled = {}
+    for c in claims:
+        if c.get('asset') in ('shingle', 'tile') and not c.get('superseded') and c['on'].split('/')[0] in masses: shingled.setdefault(c['on'].split('/')[0], []).append(c)
+    done = []
+    for m in shingled:
+        partners = [n for n in shingled if n != m and hit(box(masses[m]), box(masses[n]))]
+        if not partners: continue
+        tall = max(partners, key=lambda n: box(masses[n])[5])
+        for c in shingled[m]:
+            if c.get('carve') == tall: continue
+            H.append_claim(ROOM, dict(c, carve=tall)); done.append(c['id'])          # the same id: the last line wins
+    return done
+def rederive_claims(claims, parts):
+    """a construction's frame and sizes come from its block's CURRENT box at every build, never from the numbers frozen at claim time
+    (27 Dec: the owner widened the porch deck by hand and its planks kept the old length, crossing the side deck's). Planks and frames from
+    the face, shingles from the roof box, the same formulas the builders use. Re-claims what changed; the last line wins."""
+    from blagent.smith import elements as E
+    mesh = E.ControlMesh.from_parts(parts); masses = {m.name: m for m in mesh.masses.values()}; done = []
+    for c in claims:
+        if c.get('superseded') or not c.get('construction') or c.get('shell'): continue
+        a, on = c.get('asset'), c.get('on', ''); mass = on.split('/')[0]; new = None
+        if a in ('plank', 'frame') and on in mesh.faces:
+            f = mesh.face(on); n, tu, tv = f.normal, f.tu, f.tv; r4 = lambda v: [round(float(x), 4) for x in v]
+            size = {'W': round(float(f.height), 3)} if a == 'plank' else {'H': round(float(f.height), 3)}
+            new = dict(c, origin=r4(f.centre), axes=[r4(tu), r4(n), r4(-tv)], inputs=dict(c['inputs'], L=round(float(f.width), 3), **size))
+        elif a in ('shingle', 'tile') and mass in masses:
+            m = masses[mass]; lo, hi = m.lo, m.hi; dx, dy, dz = [float(v) for v in (hi - lo)[:3]]
+            L, S, R = (dx, dy, dz) if dx >= dy else (dy, dx, dz); cx, cy, ze = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]
+            if dx >= dy: A = dict(origin=[cx, cy - S / 2, ze], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]); B = dict(origin=[cx, cy + S / 2, ze], axes=[[-1, 0, 0], [0, -1, 0], [0, 0, 1]])
+            else: A = dict(origin=[cx - S / 2, cy, ze], axes=[[0, 1, 0], [1, 0, 0], [0, 0, 1]]); B = dict(origin=[cx + S / 2, cy, ze], axes=[[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
+            new = dict(c, inputs=dict(c['inputs'], L=round(L, 3), S=round(S, 3), R=round(R, 3)), **(A if c['id'].rsplit('_', 1)[-1] == 'A' else B))
+        if new and any(new[k] != c.get(k) for k in ('origin', 'axes', 'inputs')):
+            H.append_claim(ROOM, new); done.append(c['id'])
+    return done
+def _templates():
+    """the templates with the stamp of their text: a group in the file whose stamp differs is rebuilt (a stale template is never reused)"""
+    import hashlib
+    t = (CODE / 'templates_snippet.py').read_text(); return "TEMPLATES_SHA = '%s'\n" % hashlib.sha1(t.encode()).hexdigest() + t
 def housekeeping(claims, parts, call):
-    code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py', 'templates_snippet.py', 'housekeeping_snippet.py')) + f'\nprint(json.dumps({call}))'
+    code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py')) + _templates() + '\n' + open(CODE / 'housekeeping_snippet.py').read() + f'\nprint(json.dumps({call}))'
     return rt(code)
 def focus_of(text):
     m = re.search(r'focus\s+(?:on\s+)?(.+)', text)
@@ -48,32 +98,48 @@ def focus_of(text):
     hit = [p for p in paths if p.lower() == want] or [p for p in paths if p.lower().endswith('/' + want)] or [p for p in paths if want in p.lower()]
     return hit[0] if hit else None
 def adopt_live_edits():
-    """a part the owner moved or turned by hand LEADS: its live matrix is written back into its claim (the append-only way), so a
-    rebuild never undoes a hand edit (27 Dec: the owner shoved the railing into place himself; a rebuild would have pulled it back)"""
+    """a part OR BLOCK the owner moved, turned or resized by hand LEADS: its live box is written back into its claim or its part
+    (the append-only way for parts, a new parts version for blocks), so a rebuild never undoes a hand edit"""
     code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py')) + '''
 import json
-out = []
+from mathutils import Vector
+out = []; blocks = []
 for ob in bpy.data.scenes['Room'].objects:
     if ob.name.startswith('P_') and 'on' in ob.keys():
         m = ob.matrix_world; ax = [list(m.col[i][:3]) for i in range(3)]
         out.append(dict(id=ob.name[2:], origin=[round(float(v), 4) for v in m.translation], axes=[[round(c, 4) for c in a] for a in ax]))
-print(json.dumps(out))
+    elif 'lo' in ob.keys() and ob.get('kind') in (None, 'block') and not ob.modifiers:
+        pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+        blocks.append(dict(id=ob.name, lo=[round(min(p[i] for p in pts), 4) for i in range(3)], hi=[round(max(p[i] for p in pts), 4) for i in range(3)]))
+print(json.dumps(dict(parts=out, blocks=blocks)))
 '''
-    live = {o['id']: o for o in result(rt(code)) if isinstance(o, dict) and 'id' in o} if isinstance(result(rt(code)), list) else {}
+    live = result(rt(code)); live = live if isinstance(live, dict) else {}
     adopted = []
     for c in H.read_claims(ROOM):
-        o = live.get(c['id'])
+        o = next((x for x in live.get('parts', []) if x['id'] == c['id']), None)
         if not o or not c.get('origin'): continue
         d = sum((a - b) ** 2 for a, b in zip(o['origin'], c['origin'])) ** 0.5
         if d > 0.001:
-            c2 = dict(c, origin=o['origin'], axes=o['axes'], adopted=True); H.append_claim(ROOM, c2); adopted.append((c['id'], round(d, 3)))
-    return adopted
+            H.append_claim(ROOM, dict(c, origin=o['origin'], axes=o['axes'], adopted=True)); adopted.append((c['id'], round(d, 3)))
+    parts_doc = json.load(open(ROOM / 'model_parts.json')); changed = []
+    for b in live.get('blocks', []):
+        p = next((x for x in parts_doc['parts'] if x['id'] == b['id']), None)
+        if not p or p.get('asset') not in ('mass', None): continue
+        lo, hi = b['lo'], b['hi']; at = [round((lo[0] + hi[0]) / 2, 4), round((lo[1] + hi[1]) / 2, 4), round(lo[2], 4)]; sz = dict(w=round(hi[0] - lo[0], 4), d=round(hi[1] - lo[1], 4), h=round(hi[2] - lo[2], 4))   # a mass's at is (centre x, centre y, BOTTOM z)
+        if any(abs(p['at'][i] - at[i]) > 0.001 for i in range(3)) or any(abs(p['params'].get(k, 0) - v) > 0.001 for k, v in sz.items()):
+            p['at'] = at; p['params'].update(sz); p['adopted'] = True; changed.append(b['id'])
+    if changed:
+        parts_doc['version'] = parts_doc.get('version', 1) + 1; parts_doc['note'] += '; hand edits of blocks adopted: ' + ', '.join(changed)
+        json.dump(parts_doc, open(ROOM / 'model_parts.json', 'w'), indent=1)
+    return adopted, changed
 
 def after(msg, said, vocabulary):
     """rule 1 and 4: the scene filed, audited, and the state written after every step"""
     claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
-    adopted = adopt_live_edits()
-    if adopted: said.append('Adopted into the claims (moved by hand): ' + ', '.join(f'{i} by {d} m' for i, d in adopted) + '.'); claims = H.read_claims(ROOM)
+    adopted, blocks = adopt_live_edits()
+    if adopted or blocks: said.append('Adopted (edited by hand): ' + ', '.join([f'{i} by {d} m' for i, d in adopted] + blocks) + '.'); claims = H.read_claims(ROOM)
+    rederived = rederive_claims(claims, parts)
+    if rederived: said.append('Re-derived from their blocks: ' + ', '.join(rederived) + '.'); claims = H.read_claims(ROOM)
     r = housekeeping(claims, parts, 'dict(audit=audit(%s), focus=set_focus(%s))' % (_j(claims), _j(json.load(open(ROOM / 'focus.json')).get('focus', 'House') if (ROOM / 'focus.json').exists() else 'House')))
     try:
         res = result(r); a = res['audit']
@@ -198,7 +264,7 @@ def answer(msg):
         r = apply(placements); said.append('(applied)' if r and r.get('status') == 'success' else f'(apply failed: {str(r)[:160]})')
     if constructions:
         shells = [c for c in constructions if c.get('shell')]; others = [c for c in constructions if not c.get('shell')]
-        code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py', 'templates_snippet.py'))
+        code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py')) + _templates()
         code += f'\nmade = apply_constructions({_j(others)})\nshells = apply_shells({_j(shells)}, {_j(H.read_claims(ROOM))}, {_j(json.load(open(ROOM / "model_parts.json"))["parts"])})\nprint(json.dumps(dict(made=made, shells=shells, filed=organize())))'
         r = rt(code); said.append('(built)' if r and r.get('status') == 'success' else f'(build failed: {str(r)[:200]})')
         # a shell carries its own frame: a standalone frame on a face of a shelled mass is superseded (the append-only way back)
@@ -211,11 +277,11 @@ def answer(msg):
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == '--check':
         c = H.check(ROOM, code=CODE); claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
-        r = housekeeping(claims, parts, f'audit({json.dumps(claims)})')
+        r = housekeeping(claims, parts, f'audit({_j(claims)})')
         print(json.dumps(dict(folder=c, scene=result(r)), indent=1))
         return
     if len(sys.argv) > 1 and sys.argv[1] == '--rebuild':
-        claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
+        claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']; rederive_claims(claims, parts); valley_claims(claims, parts); claims = H.read_claims(ROOM)
         r = housekeeping(claims, parts, f'rebuild({_j(claims)}, {_j(parts)})'); print(json.dumps(result(r))); return
     last = 0.0; print('driver up', flush=True)
     if (ROOM / 'message.json').exists(): last = (ROOM / 'message.json').stat().st_mtime      # the last message before this start is already answered

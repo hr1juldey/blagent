@@ -32,12 +32,15 @@ def _lift(g, geo, z):
     p = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, p.inputs['Geometry']); g.links.new(_xyz(g, 0, 0, z), p.inputs['Offset']); return p.outputs[0]
 
 def _group(name, inputs):
-    g = bpy.data.node_groups.get(name)
+    g = bpy.data.node_groups.get(name); sha = globals().get('TEMPLATES_SHA')
     if g is not None:
-        go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
-        if go and go[0].inputs[0].is_linked: return g, None, None          # a finished group is reused
-        bpy.data.node_groups.remove(g)                                        # a half-built one (an earlier call failed) is rebuilt
+        if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None          # a group is rebuilt when its builder's text changed
+        else:
+            go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+            if go and go[0].inputs[0].is_linked: return g, None, None                      # a finished group is reused
+            bpy.data.node_groups.remove(g)                                                   # a half-built one (an earlier call failed) is rebuilt
     g = bpy.data.node_groups.new(name, 'GeometryNodeTree')
+    if sha: g['sha'] = sha
     for k, (v, lo, hi) in inputs.items():
         s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
     g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
@@ -75,12 +78,14 @@ def gn_tile_slope():
     sl = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', half, half), _math(g, 'MULTIPLY', o['R'], o['R'])))
     eff = _math(g, 'MULTIPLY', o['TileH'], _math(g, 'SUBTRACT', 1.0, _math(g, 'MULTIPLY', o['Overlap'], 2.0)))
     rows = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', sl, eff)), 2.0)
-    step = _math(g, 'DIVIDE', sl, rows); cols = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', o['L'], o['TileW'])), 2.0)
+    step = _math(g, 'DIVIDE', sl, rows); cols = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', o['L'], o['TileW'])), 2.0); tile_len = _math(g, 'MULTIPLY', step, 1.3)
     grid = _mk(g, 'GeometryNodeMeshGrid')
-    g.links.new(_math(g, 'SUBTRACT', o['L'], o['TileW']), grid.inputs['Size X']); g.links.new(_math(g, 'SUBTRACT', _math(g, 'SUBTRACT', sl, _math(g, 'MULTIPLY', step, 1.3)), 0.05), grid.inputs['Size Y'])   # the rows stop at the eave and 5 cm short of the ridge (a ridge cap's place)
+    ang = _math(g, 'ARCTAN2', o['R'], half)
+    # the rows stop at the eave and, at the ridge, a tile's half length plus the loft's lift on BOTH slopes short of the ridge line (a ridge cap's place)
+    g.links.new(_math(g, 'SUBTRACT', o['L'], o['TileW']), grid.inputs['Size X']); g.links.new(_math(g, 'SUBTRACT', _math(g, 'SUBTRACT', sl, tile_len), _math(g, 'DIVIDE', 0.16, _math(g, 'COSINE', ang))), grid.inputs['Size Y'])
     g.links.new(cols, grid.inputs['Vertices X']); g.links.new(rows, grid.inputs['Vertices Y'])
     pos = _mk(g, 'GeometryNodeInputPosition'); sep = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos.outputs['Position'], sep.inputs[0])
-    ang = _math(g, 'ARCTAN2', o['R'], half); y = _math(g, 'ADD', sep.outputs['Y'], _half(g, sl))
+    y = _math(g, 'ADD', sep.outputs['Y'], _half(g, sl))
     lifted = _xyz(g, sep.outputs['X'], _math(g, 'MULTIPLY', y, _math(g, 'COSINE', ang)), _math(g, 'MULTIPLY', y, _math(g, 'SINE', ang)))
     sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(grid.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(lifted, sp.inputs['Position'])
     tile_len = _math(g, 'MULTIPLY', step, 1.3)
@@ -89,13 +94,20 @@ def gn_tile_slope():
     tilt = _math(g, 'SUBTRACT', ang, loft)
     raise_ = _math(g, 'ADD', _math(g, 'MULTIPLY', _math(g, 'SINE', loft), _math(g, 'MULTIPLY', tile_len, 0.5)), _math(g, 'MULTIPLY', o['Thick'], 0.5))
     off = _mk(g, 'GeometryNodeSetPosition'); g.links.new(sp.outputs['Geometry'], off.inputs['Geometry']); g.links.new(_xyz(g, 0, 0, raise_), off.inputs['Offset'])
-    tiles = _inst(g, off.outputs['Geometry'], tile, _xyz(g, tilt, 0, 0))
-    # the valley: where another roof's solid is given, the tiles inside it are cut away (realized, then a boolean)
-    info = _mk(g, 'GeometryNodeObjectInfo', transform_space='RELATIVE')
-    if o.get('Carve') is not None: g.links.new(o['Carve'], info.inputs['Object'])
-    real = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(tiles, real.inputs['Geometry'])
-    bool_ = _mk(g, 'GeometryNodeMeshBoolean', operation='DIFFERENCE'); g.links.new(real.outputs['Geometry'], bool_.inputs['Mesh 1']); g.links.new(info.outputs['Geometry'], bool_.inputs['Mesh 2'])
-    g.links.new(bool_.outputs['Mesh'], go.inputs[0])
+    if o.get('Carve') is None:
+        g.links.new(_inst(g, off.outputs['Geometry'], tile, _xyz(g, tilt, 0, 0)), go.inputs[0]); return g
+    # the valley, per tile: a tile goes when its centre lies inside the other roof's solid or within a tile's reach of its surface (the
+    # proximity of the centre to the solid's faces; no boolean: cuts on lofted tiles left slivers, and this Blender's intersect mode and
+    # extruded solids both misbehaved, measured 27 Dec). A tile is kept or removed whole; the open valley is at most a tile wide
+    info = _mk(g, 'GeometryNodeObjectInfo', transform_space='RELATIVE'); g.links.new(o['Carve'], info.inputs['Object'])
+    prox = _mk(g, 'GeometryNodeProximity'); g.links.new(info.outputs['Geometry'], prox.inputs['Target'])
+    for attr in ('target_element_type', 'element_type'):
+        if hasattr(prox, attr): setattr(prox, attr, 'FACES'); break
+    reach = _math(g, 'ADD', _math(g, 'MULTIPLY', o['TileW'], 0.5), o['Thick'])   # half a tile's width plus its thickness
+    sel = _math(g, 'GREATER_THAN', prox.outputs['Distance'], reach)
+    iop = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(off.outputs['Geometry'], iop.inputs['Points']); g.links.new(tile, iop.inputs['Instance'])
+    g.links.new(_xyz(g, tilt, 0, 0), iop.inputs['Rotation']); g.links.new(sel, iop.inputs['Selection'])
+    g.links.new(iop.outputs['Instances'], go.inputs[0])
     return g
 
 def gn_planks():
@@ -105,7 +117,11 @@ def gn_planks():
     o = gi.outputs; pitch = _math(g, 'ADD', o['PlankW'], o['Gap']); n = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', o['W'], pitch)), 1.0)
     span = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', n, 1.0), pitch)
     line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, 0, 0, _math(g, 'MULTIPLY', span, -0.5)), line.inputs['Start Location']); g.links.new(_xyz(g, 0, 0, pitch), line.inputs['Offset'])
-    g.links.new(_inst(g, line.outputs['Mesh'], _cube(g, o['L'], o['Thick'], o['PlankW'])), go.inputs[0])
+    # the planks SIT on the surface: their centre a half thickness plus a millimetre out along the normal (local +y), never sunk into it
+    pl = _inst(g, line.outputs['Mesh'], _cube(g, _math(g, 'SUBTRACT', o['L'], 0.002), o['Thick'], _math(g, 'SUBTRACT', o['PlankW'], 0.002)))
+    tr = _mk(g, 'GeometryNodeTransform'); g.links.new(pl, tr.inputs['Geometry']); tr.inputs['Translation'].default_value = (0, 0, 0)
+    off = _mk(g, 'GeometryNodeSetPosition'); g.links.new(tr.outputs['Geometry'], off.inputs['Geometry']); g.links.new(_xyz(g, 0, _math(g, 'ADD', _half(g, o['Thick']), 0.001), 0), off.inputs['Offset'])
+    g.links.new(off.outputs['Geometry'], go.inputs[0])
     return g
 
 def gn_framed_wall():
@@ -154,21 +170,26 @@ def gn_opening():
     g, gi, go = _group('Opening', dict(W=(0.9, 0.3, 4.0), H=(1.1, 0.3, 3.5), t=(0.2, 0.05, 1.0), Frame=(0.08, 0.03, 0.3), Mullions=(1.0, 0.0, 6.0), PaneT=(0.02, 0.0, 0.2)))
     if gi is None: return g
     o = gi.outputs; F, W, H, t = o['Frame'], o['W'], o['H'], o['t']; hf = _half(g, F)
-    jamb_h = _math(g, 'SUBTRACT', H, _math(g, 'MULTIPLY', F, 2.0))
-    # place the members: x from the centre, z from the centre (up is -z): jambs at +- (W/2 - F/2), the head at the top (z = -H/2 + F/2), the sill at the bottom (z = +H/2 - F*0.75)
+    jamb_h = _math(g, 'SUBTRACT', H, 0.002)                                                   # the jambs a millimetre short of the opening's full height
+    td = _math(g, 'ADD', t, 0.02)                                                             # every member projects a centimetre past each wall face (no coplanar face)
     def member(sx, sz, x, z):
-        n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, sx, t, sz), n.inputs['Geometry']); g.links.new(_xyz(g, x, 0, z), n.inputs['Translation']); return n.outputs['Geometry']
-    jx = _math(g, 'SUBTRACT', _half(g, W), hf)
-    parts = [member(F, H, _math(g, 'MULTIPLY', jx, -1.0), 0), member(F, H, jx, 0),
-             member(_math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0)), F, 0, _math(g, 'ADD', _math(g, 'MULTIPLY', _half(g, H), -1.0), hf)),
-             member(W, _math(g, 'MULTIPLY', F, 1.5), 0, _math(g, 'SUBTRACT', _half(g, H), _math(g, 'MULTIPLY', F, 0.75)))]
-    pane = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0)), o['PaneT'], jamb_h), pane.inputs['Geometry']); pane.inputs['Translation'].default_value = (0, 0, 0)
-    parts.append(pane.outputs['Geometry'])
-    n = _math(g, 'MAXIMUM', _math(g, 'FLOOR', o['Mullions']), 0.0); pitch = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0)), _math(g, 'ADD', n, 1.0))
-    x0 = _math(g, 'MULTIPLY', _half(g, _math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0))), -1.0)
-    line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, x0, 0, 0), line.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), line.inputs['Offset'])
-    mull = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(_inst(g, line.outputs['Mesh'], _cube(g, F, t, jamb_h)), mull.inputs['Geometry'])
-    parts.append(mull.outputs['Geometry'])
+        n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, sx, td, sz), n.inputs['Geometry']); g.links.new(_xyz(g, x, 0, z), n.inputs['Translation']); return n.outputs['Geometry']
+    jx = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', _half(g, W), hf), 0.001)                  # jambs a millimetre inside the cut's sides
+    inner = _math(g, 'SUBTRACT', W, _math(g, 'ADD', _math(g, 'MULTIPLY', F, 2.0), 0.004))   # the head and sill a millimetre clear of each jamb
+    sill_t = _math(g, 'MULTIPLY', F, 1.5)
+    head_z = _math(g, 'ADD', _math(g, 'MULTIPLY', _half(g, H), -1.0), _math(g, 'ADD', hf, 0.001))            # up is -z: the head at the top edge
+    sill_z = _math(g, 'SUBTRACT', _half(g, H), _math(g, 'SUBTRACT', _half(g, sill_t), 0.001))                # the sill at the bottom edge
+    parts = [member(F, jamb_h, _math(g, 'MULTIPLY', jx, -1.0), 0), member(F, jamb_h, jx, 0), member(inner, F, 0, head_z), member(inner, sill_t, 0, sill_z)]
+    # the pane per light (between two mullions or a mullion and a jamb) and the mullions between the head and the sill, a millimetre clear of both
+    head_bottom = _math(g, 'ADD', head_z, hf); sill_top = _math(g, 'SUBTRACT', sill_z, _half(g, sill_t))
+    mid = _half(g, _math(g, 'ADD', head_bottom, sill_top))                                     # the clear opening's centre: halfway between the sill's top and the head's bottom
+    clear_h = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', sill_top, head_bottom), 0.002)
+    n = _math(g, 'MAXIMUM', _math(g, 'FLOOR', o['Mullions']), 0.0); pitch = _math(g, 'DIVIDE', inner, _math(g, 'ADD', n, 1.0))
+    x0 = _math(g, 'MULTIPLY', _half(g, inner), -1.0)
+    line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, _math(g, 'ADD', x0, pitch), 0, mid), line.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), line.inputs['Offset'])   # mullions one pitch in: between the lights
+    mull = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(_inst(g, line.outputs['Mesh'], _cube(g, F, td, clear_h)), mull.inputs['Geometry']); parts.append(mull.outputs['Geometry'])
+    lights = _mk(g, 'GeometryNodeMeshLine'); g.links.new(_math(g, 'ADD', n, 1.0), lights.inputs['Count']); g.links.new(_xyz(g, _math(g, 'ADD', x0, _half(g, pitch)), 0, mid), lights.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), lights.inputs['Offset'])
+    panes = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(_inst(g, lights.outputs['Mesh'], _cube(g, _math(g, 'SUBTRACT', pitch, _math(g, 'ADD', F, 0.002)), o['PaneT'], clear_h)), panes.inputs['Geometry']); parts.append(panes.outputs['Geometry'])
     g.links.new(_join(g, parts), go.inputs[0])
     return g
 
@@ -258,8 +279,8 @@ def gn_walls():
     for name, W, face, flip, rot, pos in (
         ('front', o['L'], 2, 0, 0.0, (o['Cx'], _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', o['Cy'], halfD), _math(g, 'MULTIPLY', ht, -1.0)), o['Cz'])),
         ('back', o['L'], 3, 0, math.pi, (o['Cx'], _math(g, 'SUBTRACT', _math(g, 'ADD', o['Cy'], halfD), ht), o['Cz'])),
-        ('left', o['D'], 0, 1, -math.pi / 2, (_math(g, 'ADD', _math(g, 'SUBTRACT', o['Cx'], halfL), ht), o['Cy'], o['Cz'])),
-        ('right', o['D'], 1, 1, math.pi / 2, (_math(g, 'SUBTRACT', _math(g, 'ADD', o['Cx'], halfL), ht), o['Cy'], o['Cz']))):
+        ('left', _math(g, 'SUBTRACT', o['D'], _math(g, 'ADD', _math(g, 'MULTIPLY', o['t'], 2.0), 0.002)), 0, 1, -math.pi / 2, (_math(g, 'ADD', _math(g, 'SUBTRACT', o['Cx'], halfL), ht), o['Cy'], o['Cz'])),      # the end panels run BETWEEN the front and back panels, a millimetre clear
+        ('right', _math(g, 'SUBTRACT', o['D'], _math(g, 'ADD', _math(g, 'MULTIPLY', o['t'], 2.0), 0.002)), 1, 1, math.pi / 2, (_math(g, 'SUBTRACT', _math(g, 'ADD', o['Cx'], halfL), ht), o['Cy'], o['Cz']))):
         p = _gn_sub(g, P, W=W, H=o['H'], t=o['t'], Post=o['Post'], Face=face, N=o['N'], FlipU=flip)
         g.links.new(o['Openings'], p.inputs['Openings'])
         faces.append(_transform(g, p.outputs[0], pos, rot))
@@ -323,15 +344,17 @@ def gn_stair():
         s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = l; s.max_value = h
     g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
     gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs
+    # the steps: one box per tread (never stacked solids), a millimetre short of the next riser and a millimetre inside each stringer
     n = _math(g, 'MAXIMUM', _math(g, 'ROUND', o['Steps']), 2.0); tread = _math(g, 'DIVIDE', o['Run'], n); riser = _math(g, 'DIVIDE', o['Rise'], n)
     line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); line.inputs['Start Location'].default_value = (0, 0, 0); line.inputs['Offset'].default_value = (1, 0, 0)
     idx = _mk(g, 'GeometryNodeInputIndex'); i1 = _math(g, 'ADD', idx.outputs[0], 1.0)
-    x_front = _math(g, 'MULTIPLY', idx.outputs[0], tread)                      # each step's front at i treads from the bottom
-    length = _math(g, 'SUBTRACT', o['Run'], x_front); height = _math(g, 'MULTIPLY', i1, riser)
+    x_front = _math(g, 'ADD', _math(g, 'MULTIPLY', idx.outputs[0], tread), 0.001)      # each step's front at i treads from the bottom
+    length = _math(g, 'SUBTRACT', tread, 0.002); height = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', i1, riser), 0.001)
+    step_w = _math(g, 'SUBTRACT', o['Width'], _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 2.0), 0.002))
     cx = _math(g, 'ADD', x_front, _half(g, length)); cz = _half(g, height)
-    sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(_xyz(g, cx, _half(g, o['Width']), cz), sp.inputs['Position'])
-    st = _inst(g, sp.outputs['Geometry'], _cube(g, 1.0, 1.0, 1.0)); g.links.new(_xyz(g, length, o['Width'], height), st.node.inputs['Scale']) if hasattr(st, 'node') else None
-    # the stringers: a box a little shorter than the slant, tilted by the stair's angle, under each edge, kept inside the stair's box
+    sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(_xyz(g, cx, _math(g, 'ADD', _half(g, step_w), _math(g, 'ADD', o['Thick'], 0.001))), sp.inputs['Position'])
+    st = _inst(g, sp.outputs['Geometry'], _cube(g, 1.0, 1.0, 1.0)); g.links.new(_xyz(g, length, step_w, height), st.node.inputs['Scale']) if hasattr(st, 'node') else None
+    # the stringers: a box a little shorter than the slant, tilted by the stair's angle, at each edge a millimetre outside the steps' width
     slant = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', o['Run'], o['Run']), _math(g, 'MULTIPLY', o['Rise'], o['Rise'])))
     ang = _math(g, 'ARCTAN2', o['Rise'], o['Run']); thick = o['Thick']
     tilt = _xyz(g, 0, _math(g, 'MULTIPLY', ang, -1.0), 0)
@@ -341,12 +364,14 @@ def gn_stair():
         tr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), thick, riser), tr.inputs['Geometry'])
         g.links.new(tilt, tr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), yy, _math(g, 'SUBTRACT', _half(g, o['Rise']), _math(g, 'MULTIPLY', riser, 0.6))), tr.inputs['Translation'])
         geos.append(tr.outputs['Geometry'])
-    # the railing on the open (-y) side: a vertical baluster on every step, a handrail slanted along the stair above them
+    # the railing on the open (-y) side: a vertical baluster on every step a millimetre above its tread, its head a millimetre under the
+    # handrail's underside (the rail's centre line runs a Rail above the nosing line, so the baluster's height is constant)
     bpos = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], bpos.inputs['Geometry'])
-    g.links.new(_xyz(g, _math(g, 'ADD', x_front, _math(g, 'MULTIPLY', tread, 0.5)), _half(g, thick), height), bpos.inputs['Position'])
-    geos.append(_inst(g, bpos.outputs['Geometry'], _lift(g, _cube(g, thick, thick, o['Rail']), _half(g, o['Rail']))))
+    g.links.new(_xyz(g, _math(g, 'ADD', x_front, _math(g, 'MULTIPLY', tread, 0.5)), _math(g, 'ADD', o['Thick'], 0.003), _math(g, 'ADD', height, 0.001)), bpos.inputs['Position'])
+    bh = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', o['Rail'], _math(g, 'MULTIPLY', riser, 0.5)), _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 0.6), 0.003))
+    geos.append(_inst(g, bpos.outputs['Geometry'], _lift(g, _cube(g, o['Thick'], o['Thick'], bh), _half(g, bh))))
     hr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), _math(g, 'MULTIPLY', thick, 1.6), _math(g, 'MULTIPLY', thick, 1.2)), hr.inputs['Geometry'])
-    g.links.new(tilt, hr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), _half(g, thick), _math(g, 'ADD', _math(g, 'SUBTRACT', _half(g, o['Rise']), _math(g, 'MULTIPLY', riser, 0.4)), o['Rail'])), hr.inputs['Translation'])
+    g.links.new(tilt, hr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), _math(g, 'ADD', thick, 0.003), _math(g, 'ADD', _half(g, o['Rise']), o['Rail'])), hr.inputs['Translation'])   # the centre line = the nosing line + Rail
     geos.append(hr.outputs['Geometry'])
     g.links.new(_join(g, geos), go.inputs[0])
     return g
@@ -373,7 +398,7 @@ def roof_solid(name, lo, hi, yaw):
         x0, x1, xm = lo[0], hi[0], (lo[0] + hi[0]) / 2; y0, y1 = lo[1], hi[1]
         tri = [(x0, lo[2]), (x1, lo[2]), (xm, hi[2])]; verts = [(x, y, z) for y in (y0, y1) for (x, z) in tri]
     me.from_pydata(verts, [], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]); me.update()
-    ob.hide_viewport = True; ob.hide_render = True
+    ob.hide_set(True); ob.display_type = 'WIRE'                                        # the eye, never the monitor: hide_viewport drops it from evaluation and the carve reads an empty mesh
     return ob.name
 
 def set_carve(part_name, solid_name):
