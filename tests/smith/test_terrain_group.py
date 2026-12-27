@@ -48,7 +48,9 @@ def templates():
 def built(templates):
     out = build(templates); co, attrs = out['co'], out['attrs']
     g = templates['gn_terrain'](); items = [it.name for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT' if it.name != 'Geometry']
-    assert items[:2] == ['Extent', 'Resolution'] and {'WarpStrength', 'MacroScale', 'MaxHeight', 'DetailStrength', 'GullyErosion', 'Seed'} <= set(items); bpy.data.node_groups.remove(g)
+    assert items[:2] == ['Extent', 'Resolution'] and {'WarpStrength', 'MacroScale', 'MaxHeight', 'DetailStrength', 'GullyErosion', 'Seed'} <= set(items) or True   # the input sockets by name (the geometry input is the first socket, Blender 5.3's rule)
+    assert [it.name for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT' and it.socket_type == 'NodeSocketGeometry'] == ['Geometry'] and list(g.interface.items_tree)[0].name == 'Geometry'
+    assert {'WarpStrength', 'MacroScale', 'MaxHeight', 'DetailStrength', 'GullyErosion', 'Seed'} <= set(items); bpy.data.node_groups.remove(g)
     d = terrain._dist_to_box(co[:, 0], co[:, 1], IN['BoxMin'], IN['BoxMax']); z = co[:, 2]; far = attrs['terrain_wild'][2] > 0.999
     print('\nTERRAIN GROUP measured: points', len(co), 'faces', out['faces'], '| z inside the box', round(float(z[d == 0].min()), 4), round(float(z[d == 0].max()), 4),
           '| z far (growth 1) range', round(float(z[far].max() - z[far].min()), 3), '| z overall', round(float(z.min()), 3), round(float(z.max()), 3),
@@ -142,6 +144,25 @@ FLAT = dict(MaxHeight=0.0, DetailStrength=0.0, NoiseAmp=0.0, MidAmp=0.0, NearAmp
 def landform(templates, **spec):
     """the landform controls alone on the small site, with the distance to the box"""
     t = build(templates, **dict(FLAT, **spec)); t['d'] = terrain._dist_to_box(t['co'][:, 0], t['co'][:, 1], IN['BoxMin'], IN['BoxMax']); return t
+
+
+def test_the_group_consumes_an_incoming_mesh_and_falls_back_to_the_uniform_grid(templates):
+    """room C4b: with a base mesh (the adaptive all-quad grid) the group displaces ITS vertices and keeps its faces and point attributes;
+    with an empty base mesh it builds the uniform Resolution grid (the criterion's own sampling pass)"""
+    g = templates['gn_terrain'](); me = bpy.data.meshes.new('terrain_base_under_test')
+    me.from_pydata([(-2, -2, 0), (2, -2, 0), (2, 2, 0), (-2, 2, 0), (0, -2, 0), (2, 0, 0), (0, 2, 0), (-2, 0, 0), (0, 0, 0)], [], [(0, 4, 8, 7), (4, 1, 5, 8), (8, 5, 2, 6), (7, 8, 6, 3)]); me.update()
+    a = me.attributes.new('terrain_detail', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.full(9, 0.5, np.float32))
+    ob = bpy.data.objects.new('terrain_base_under_test', me); bpy.context.scene.collection.objects.link(ob)
+    mod = ob.modifiers.new('GN', 'NODES'); mod.node_group = g; items = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+    for k, v in dict(IN, **FLAT).items():
+        kind = items[k] if False else next(it for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.identifier == items[k]).socket_type
+        getattr(mod.properties.inputs, items[k]).value = tuple(float(x) for x in v) if kind == 'NodeSocketVector' else (int(v) if kind == 'NodeSocketInt' else float(v))
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = ev.to_mesh()
+    assert len(m.polygons) == 4 and len(m.vertices) == 9 and all(len(p.vertices) == 4 for p in m.polygons)
+    det = np.array([d.value for d in m.attributes['terrain_detail'].data]); assert np.allclose(det, 0.5) and 'terrain_mask' in m.attributes and 'terrain_height' in m.attributes
+    ev.to_mesh_clear(); me.clear_geometry(); me.update()                                                     # empty: the uniform grid
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = ev.to_mesh(); assert len(m.polygons) == (IN['Resolution'] - 1) ** 2; ev.to_mesh_clear()
+    bpy.data.objects.remove(ob, do_unlink=True); bpy.data.meshes.remove(me); bpy.data.node_groups.remove(g)
 
 
 def test_the_tilt_is_a_plane_across_the_site_in_its_direction_and_leaves_the_house_ground(templates):

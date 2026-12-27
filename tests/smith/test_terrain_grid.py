@@ -19,9 +19,20 @@ def flat(x, y):
 
 
 def test_templates_give_quads_with_an_even_boundary():
-    assert G.cell_faces(set()) == [(0, 1, 2, 3)]
-    assert len(G.cell_faces({'S'})) == 3 and len(G.cell_faces({'S', 'E'})) == 3 and len(G.cell_faces({'S', 'N'})) == 3 and len(G.cell_faces({'S', 'E', 'N'})) == 4 and len(G.cell_faces(set(G.SIDES))) == 4
-    assert all(len(set(f)) == 4 and 8 in f for sides in ({'S'}, {'S', 'E'}, {'S', 'N'}, {'S', 'E', 'N'}, set(G.SIDES)) for f in G.cell_faces(sides))
+    """a cell's boundary: 4 corners, plus the carried vertices in traversal order; an even count splits by the centre, every quad 4 distinct keys"""
+    assert G.cell_faces({}) == [(('c', 0), ('c', 1), ('c', 2), ('c', 3))]
+    for carry in ({'S': [0.5], 'E': [0.5]}, {'S': [0.5], 'N': [0.5]}, {'S': [0.25, 0.75]}, {s: [0.5] for s in G.SIDES}, {'S': [0.125, 0.5], 'W': [0.875], 'N': [0.5]}):
+        faces = G.cell_faces(carry)
+        assert len(faces) == (4 + sum(len(v) for v in carry.values())) // 2 and all(len(set(f)) == 4 and ('o', 0) in f for f in faces), carry
+    b = G.cell_boundary({'S': [0.75, 0.25, 0.5], 'N': [0.75, 0.25]}); assert b == [('c', 0), ('p', ('S', 0.25)), ('p', ('S', 0.5)), ('p', ('S', 0.75)), ('c', 1), ('c', 2), ('p', ('N', 0.25)), ('p', ('N', 0.75)), ('c', 3), ('c', 0)][:9]   # ascending along the traversal on every side
+
+
+def test_a_handed_vertex_lands_on_the_neighbour_in_absolute_coordinates():
+    """the facing side runs the other way: a quarter near a cell's south-west corner is the neighbour's three quarters from its north-west"""
+    assert G._hand((4, 5, 9), 'S', 0.25, (4, 5, 8)) == 0.75 and G._hand((4, 5, 9), 'W', 0.25, (4, 5, 8)) == 0.75          # same level: mirrored
+    assert G._hand((4, 6, 4), 'N', 0.25, (5, 12, 9)) == 0.375 and G._hand((4, 6, 4), 'N', 0.25, (5, 13, 9)) == 0.875   # coarser: the same absolute spot in the first (i even) or second (i odd) half
+    assert G._hand((4, 6, 4), 'N', 0.5, (5, 12, 9)) == 0.25 and G._hand((5, 12, 9), 'S', 0.5, (4, 6, 4)) is None   # a finer cell's middle is a quarter of the coarse edge; a coarse middle is the finer pair's corner
+    assert G._hand((5, 12, 9), 'S', 0.25, (4, 6, 4)) == 0.5 and G._hand((5, 13, 9), 'S', 0.75, (4, 6, 4)) == 0.5   # finer: the leaf on that half takes the same spot doubled
 
 
 @pytest.mark.parametrize('score,kw', [(hill, dict(base_cell=4.0, min_cell=0.5, slope_tol=0.3, curv_tol=0.1)), (flat, dict(base_cell=4.0, min_cell=0.5)),
@@ -48,19 +59,16 @@ def test_the_criterion_decides_the_levels():
 
 
 def test_the_audit_catches_a_t_junction():
-    """the test can fail: a split skipped by force leaves a vertex inside a coarse edge, and check() says so"""
-    leaves, k0, kmax = G.refine(hill, C, E, 4.0, 0.5, 0.3, 0.1, 0.0, 1.0); leaves = G.grade(leaves); leaves, hang = G.templates(leaves)
-    assert any(hang.values())
-    hang = {c: set() for c in leaves}                                                                   # no templates at all: every midpoint a hanging
-    xy = []; verts = {}; quads = []; unit = E / 2 ** (kmax + 1)
-    def vid(ix, iy):
-        key = (int(ix), int(iy)); v = verts.get(key)
-        if v is None: v = verts[key] = len(xy); xy.append((key[0] * unit, key[1] * unit))
+    """the test can fail: with every template skipped the finer cells' corners hang inside the coarse edges, and check() says so"""
+    leaves, k0, kmax = G.refine(hill, C, E, 4.0, 0.5, 0.3, 0.1, 0.0, 1.0); leaves = G.balance(leaves); assert len(leaves) > (E // 4) ** 2
+    carry = {c: {} for c in leaves}; unit = E / 2 ** (2 * kmax + 2); verts = {}; xy = []; quads = []; cell = []
+    def vid(pt):
+        v = verts.get(pt)
+        if v is None: v = verts[pt] = len(xy); xy.append((-E / 2 + pt[0] * unit, -E / 2 + pt[1] * unit))
         return v
-    for (l, i, j) in sorted(leaves):
-        base = 2 ** (kmax + 1 - l)
-        for f in G.cell_faces(hang[(l, i, j)]): quads.append([vid(i * base + G.OX[t] * base, j * base + G.OY[t] * base) for t in f])
-    g = dict(xy=np.array(xy), quads=np.array(quads, int), cell=np.array([E / 2 ** c[0] for c in sorted(leaves) for _ in G.cell_faces(hang[c])]), levels=dict(k0=k0, kmax=kmax))
+    for c in sorted(leaves):
+        for f in G.cell_faces(carry[c]): quads.append([vid(G._point_xy(c, k, kmax)) for k in f]); cell.append(E / 2 ** c[0])
+    g = dict(xy=np.array(xy), quads=np.array(quads, int), cell=np.array(cell), extent=E, levels=dict(k0=k0, kmax=kmax))
     issues = G.check(g); assert any('T-junction' in s for s in issues), issues
 
 

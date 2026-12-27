@@ -1750,5 +1750,85 @@
    ],
    "props": []
   }
+ },
+ "GeometryNodeSwitch:GEOMETRY": {
+  "default": {
+   "inputs": [
+    [
+     "Switch",
+     "Switch",
+     "BOOLEAN"
+    ],
+    [
+     "False",
+     "False",
+     "GEOMETRY"
+    ],
+    [
+     "True",
+     "True",
+     "GEOMETRY"
+    ]
+   ],
+   "outputs": [
+    [
+     "Output",
+     "Output"
+    ]
+   ],
+   "props": [
+    "bl_idname",
+    "bl_label",
+    "bl_description",
+    "bl_icon",
+    "bl_width_default",
+    "bl_width_min",
+    "bl_width_max",
+    "bl_height_default",
+    "bl_height_min",
+    "bl_height_max",
+    "input_type"
+   ]
+  }
+ },
+ "GeometryNodeSwitch": {
+  "default": {
+   "inputs": [
+    [
+     "Switch",
+     "Switch",
+     "BOOLEAN"
+    ],
+    [
+     "False",
+     "False",
+     "VALUE"
+    ],
+    [
+     "True",
+     "True",
+     "VALUE"
+    ]
+   ],
+   "outputs": [
+    [
+     "Output",
+     "Output"
+    ]
+   ],
+   "props": [
+    "bl_idname",
+    "bl_label",
+    "bl_description",
+    "bl_icon",
+    "bl_width_default",
+    "bl_width_min",
+    "bl_width_max",
+    "bl_height_default",
+    "bl_height_min",
+    "bl_height_max",
+    "input_type"
+   ]
+  }
  }
 }

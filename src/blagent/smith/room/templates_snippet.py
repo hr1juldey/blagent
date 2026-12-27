@@ -418,7 +418,7 @@ def gn_wood():
     0.006 m/m) and the ring width's slow drift along the axis; the board was turned by SawAngle about the axis before sawing (0: plain
     sawn, the face tangent to the rings; pi/2: quarter sawn, the rings cross the face), or by its index in the deck when QuarterEvery > 0
     (every QuarterEvery-th board quarter sawn, read from z / BoardPitch). STORED on POINT: ring_phase, ring_radius, earlywood, end_grain,
-    log_rho (FLOAT) and grain_dir (VECTOR). D = A_Ring (latewood − its mean) + A_Fibre noise in grain-stretched coordinates − A_Check C,
+    log_rho, wood_disp (FLOAT; wood_disp is D itself, the displacement the surface moves by, metres) and grain_dir (VECTOR). D = A_Ring (latewood − its mean) + A_Fibre noise in grain-stretched coordinates − A_Check C,
     C the radial check field, open only within 5 cm of an end or on end grain; Set Position Offset = Normal . D (WOOD_MATHEMATICS 1 to 5).
     The boards arrive as instances and are realized, then subdivided 2^Level per edge (Level 4) so the surface can carry the grain."""
     g = bpy.data.node_groups.get('Wood'); sha = globals().get('TEMPLATES_SHA')
@@ -535,9 +535,11 @@ def gn_wood():
     groove = _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', 1.0, _math(g, 'DIVIDE', _math(g, 'ABSOLUTE', d_k), w_c)), 0.0)
     C = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', groove, opening), _math(g, 'MULTIPLY', near_end, m_face))
     D = _math(g, 'SUBTRACT', _math(g, 'ADD', ring, fib), _math(g, 'MULTIPLY', C, o['A_Check']))
-    # store on POINT, then displace along the normal
+    # store on POINT, then displace along the normal; wood_disp is D itself (metres, the displacement the
+    # surface moves by) so a material's relief can read the measured geometry instead of re-noising (I6)
     geo = _store(g, geo, 'ring_phase', phi); geo = _store(g, geo, 'ring_radius', rho); geo = _store(g, geo, 'earlywood', ew)
     geo = _store(g, geo, 'end_grain', endg); geo = _store(g, geo, 'log_rho', rho); geo = _store(g, geo, 'grain_dir', gdv, dtype='FLOAT_VECTOR')
+    geo = _store(g, geo, 'wood_disp', D)
     sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, sp.inputs['Geometry']); g.links.new(_vmath(g, 'SCALE', nrm.outputs['Normal'], scale=D).outputs['Vector'], sp.inputs['Offset'])
     g.links.new(sp.outputs['Geometry'], go.inputs[0])
     return g
@@ -652,6 +654,7 @@ def gn_terrain():
             bpy.data.node_groups.remove(g)
     g = bpy.data.node_groups.new('Terrain', 'GeometryNodeTree')
     if sha: g['sha'] = sha
+    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')                                 # FIRST: Blender 5.3 feeds the object's mesh only to a geometry input that is the first socket (measured 28 Dec: behind the knobs it arrives empty and the group always fell back to its own grid)
     for k, spec in dict(Extent=(120.0, 1.0, 4000.0)).items():
         v, lo, hi = spec; s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
     _int(g, 'Resolution', 241)
@@ -660,10 +663,11 @@ def gn_terrain():
     for k, spec in dict(Margin=(4.0, 0.0, 200.0), Blend=(12.0, 0.1, 400.0), WaveAmp=(0.02, 0.0, 1.0), NoiseAmp=(1.5, 0.0, 50.0), NoiseScale=(18.0, 0.1, 2000.0),
                         WarpStrength=(1.5, 0.0, 50.0), MacroScale=(0.012, 0.0005, 1.0), MaxHeight=(6.0, 0.0, 100.0), DetailStrength=(1.2, 0.0, 20.0), GullyErosion=(1.5, 0.0, 20.0),
                         MidScale=(0.038, 0.002, 2.0), MidAmp=(0.22, 0.0, 1.0), NearScale=(0.11, 0.01, 4.0), NearAmp=(0.06, 0.0, 1.0),
-                        Tilt=(0.0, -1.0, 1.0), TiltDir=(0.0, -360.0, 360.0), Rise=(0.0, -50.0, 50.0)).items():   # the landform controls of the terrain variants (room C5): a plane slope across the site (rise over run, its direction in degrees from +x), a radial ramp of Rise metres from the margin to the edge (a basin when positive, a mound when negative)
+                        Tilt=(0.0, -1.0, 1.0), TiltDir=(0.0, -360.0, 360.0), Rise=(0.0, -50.0, 50.0),
+                        BaseCell=(3.75, 0.5, 60.0), MinCell=(0.25, 0.05, 10.0), SlopeTol=(0.25, 0.01, 5.0), CurvTol=(0.08, 0.001, 2.0), NearRadius=(12.0, 0.0, 200.0), NearCell=(1.0, 0.1, 30.0)).items():   # the landform controls (room C5) and the adaptive grid's knobs (room C4b: the grid is built by terrain_base from these, the group consumes the mesh)
         v, lo, hi = spec; s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
-    _int(g, 'Seed', 0)
-    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    _int(g, 'Seed', 0); _int(g, 'Adaptive', 1)                                                                               # 1: the adaptive grid on the base mesh (room C4b); 0: the uniform Resolution grid
+    g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
     gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs
     def feed(sock, v):
         if isinstance(v, (int, float)): sock.default_value = float(v)
@@ -754,6 +758,11 @@ def gn_terrain():
     grid = _mk(g, 'GeometryNodeMeshGrid')
     g.links.new(o['Extent'], grid.inputs['Size X']); g.links.new(o['Extent'], grid.inputs['Size Y'])
     g.links.new(o['Resolution'], grid.inputs['Vertices X']); g.links.new(o['Resolution'], grid.inputs['Vertices Y'])
+    # room C4b: the group CONSUMES a mesh when one comes in (the adaptive all-quad grid of terrain_grid.py on the object's base mesh);
+    # an empty base mesh falls back to the uniform grid (the criterion's own sampling pass and the tests)
+    dsize = _mk(g, 'GeometryNodeAttributeDomainSize', component='MESH'); g.links.new(gi.outputs['Geometry'], dsize.inputs['Geometry'])
+    has = _mk(g, 'FunctionNodeCompare', data_type='FLOAT', operation='GREATER_THAN'); g.links.new(dsize.outputs['Face Count'], has.inputs['A']); has.inputs['B'].default_value = 0.0   # a boolean, not a float into a bool socket
+    sw = _mk(g, 'GeometryNodeSwitch', input_type='GEOMETRY'); g.links.new(has.outputs['Result'], sw.inputs['Switch']); g.links.new(grid.outputs['Mesh'], sw.inputs['False']); g.links.new(gi.outputs['Geometry'], sw.inputs['True'])
     pos = _mk(g, 'GeometryNodeInputPosition')
     z0, mask0, growth0 = field(pos.outputs['Position'])
     h = 0.1; acc = None                                                                                                           # the Laplacian: the SAME field at the four offsets
@@ -762,7 +771,7 @@ def gn_terrain():
         off.inputs[1].default_value = (sign * h if ax == 'X' else 0.0, sign * h if ax == 'Y' else 0.0, 0.0)
         zi = field(off.outputs['Vector'])[0]; acc = zi if acc is None else _math(g, 'ADD', acc, zi)
     curv = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', z0, 4.0), acc), h * h)
-    geo = grid.outputs['Mesh']
+    geo = sw.outputs['Output']                                                                                                # the incoming mesh, or the uniform grid when there is none
     for name, value in (('terrain_mask', mask0), ('terrain_curv', curv), ('terrain_wild', growth0)):                            # the field's own readings, stored on the flat grid
         geo = _store(g, geo, name, value)
     setp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, setp.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, z0), setp.inputs['Offset'])
@@ -1090,6 +1099,55 @@ def _gn_object(name, asset, inputs, on, origin, axes, color):
     me.materials.append(wood_material(color) if asset in ('plank', 'frame') else _material(color)); ob['on'] = on; ob['asset'] = asset; ob['kind'] = 'construction'
     ax, ay, az = axes
     ob.matrix_world = Matrix(((ax.x, ay.x, az.x, origin[0]), (ax.y, ay.y, az.y, origin[1]), (ax.z, ay.z, az.z, origin[2]), (0, 0, 0, 1)))
+    if asset == 'terrain' and int(inputs.get('Adaptive', 0)): terrain_base(ob, inputs)                                 # room C4b: the adaptive all-quad grid as the ground's base mesh
+    return ob
+
+
+def terrain_base(ob, inputs):
+    """room C4b: the terrain's base mesh is the adaptive all-quad grid (terrain_grid.py), built from the field's OWN slope and curvature:
+    pass one evaluates this object while its base mesh is still empty (the group falls back to the uniform grid) and reads terrain_slope
+    and terrain_curv on it; the criterion interpolates them; the grid is welded on the half-finest-cell lattice, every face a quad, no
+    T-junction; the object's local frame is the claim's origin, so the vertices are world minus origin. Cached by the landscape inputs
+    and the templates sha (out/room/terrain_grid_cache.npz): the same site and the same knobs give the same mesh. The vertices carry
+    terrain_detail (the finest face's cell size), terrain_lod (its level) and terrain_detail_grad (the level jump across their faces)"""
+    import numpy as np, importlib
+    from blagent.smith.room import terrain_grid as TG; importlib.reload(TG)
+    E = float(inputs['Extent']); R = int(inputs.get('Resolution', 241)); org = ob.matrix_world.translation
+    keys = ('Extent', 'Resolution', 'BoxMin', 'BoxMax', 'Margin', 'Blend', 'WaveAmp', 'NoiseAmp', 'NoiseScale', 'Seed', 'WarpStrength', 'MacroScale', 'MaxHeight', 'DetailStrength', 'GullyErosion',
+            'MidScale', 'MidAmp', 'NearScale', 'NearAmp', 'Tilt', 'TiltDir', 'Rise', 'BaseCell', 'MinCell', 'SlopeTol', 'CurvTol', 'NearRadius', 'NearCell')
+    key = json.dumps({k: inputs.get(k) for k in keys}, sort_keys=True, default=float) + '|' + str(globals().get('TEMPLATES_SHA'))
+    cache = os.path.join(os.path.dirname(os.path.abspath(os.environ.get('BLAGENT_ROOM', '/home/riju279/Documents/code/blagent/out/room'))), 'terrain_grid_cache.npz')
+    g = None
+    if os.path.exists(cache):
+        z = np.load(cache, allow_pickle=False)
+        if str(z['key']) == key: g = dict(xy=z['xy'], quads=z['quads'], cell=z['cell'], level=z['level'], levels=json.loads(str(z['levels'])), leaves=int(z['leaves']), split=int(z['split']), extent=float(z['extent']))
+    if g is None:
+        with bpy.context.temp_override(scene=bpy.data.scenes['Room'], view_layer=bpy.data.scenes['Room'].view_layers[0]):
+            dg = bpy.context.evaluated_depsgraph_get(); ev = ob.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices)
+            co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); co = co + np.array(org)         # world
+            sl = np.empty(n); me.attributes['terrain_slope'].data.foreach_get('value', sl); cv = np.empty(n); me.attributes['terrain_curv'].data.foreach_get('value', cv)
+            ev.to_mesh_clear()
+        xs = np.unique(np.round(co[:, 0], 6)); ys = np.unique(np.round(co[:, 1], 6)); ix = np.searchsorted(xs, np.round(co[:, 0], 6)); iy = np.searchsorted(ys, np.round(co[:, 1], 6))
+        S = np.full((len(ys), len(xs)), 0.0); C = np.full((len(ys), len(xs)), 0.0); S[iy, ix] = sl; C[iy, ix] = cv
+        def bilinear(A, x, y):
+            fx = np.clip((x - xs[0]) / (xs[1] - xs[0]), 0, len(xs) - 1 - 1e-6); fy = np.clip((y - ys[0]) / (ys[1] - ys[0]), 0, len(ys) - 1 - 1e-6)
+            j0 = fx.astype(int); i0 = fy.astype(int); tx = fx - j0; ty = fy - i0
+            return (A[i0, j0] * (1 - tx) * (1 - ty) + A[i0, j0 + 1] * tx * (1 - ty) + A[i0 + 1, j0] * (1 - tx) * ty + A[i0 + 1, j0 + 1] * tx * ty)
+        bmin, bmax = inputs['BoxMin'], inputs['BoxMax']
+        def score(x, y):
+            dist = np.maximum(np.maximum(bmin[0] + org.x - x, x - (bmax[0] + org.x)), 0) + np.maximum(np.maximum(bmin[1] + org.y - y, y - (bmax[1] + org.y)), 0)
+            return dict(slope=bilinear(S, x, y), curv=bilinear(C, x, y), dist=dist)
+        g = TG.adaptive_grid(score, centre=(float(org.x), float(org.y)), extent=E, base_cell=float(inputs.get('BaseCell', 3.75)), min_cell=float(inputs.get('MinCell', 0.25)),
+                             slope_tol=float(inputs.get('SlopeTol', 0.25)), curv_tol=float(inputs.get('CurvTol', 0.08)), near_radius=float(inputs.get('NearRadius', 12.0)), near_cell=float(inputs.get('NearCell', 1.0)))
+        np.savez(cache, xy=g['xy'], quads=g['quads'], cell=g['cell'], level=g['level'], levels=json.dumps(g['levels']), leaves=g['leaves'], split=g['split'], key=key, extent=E)
+    issues = TG.check(g); ob['grid_issues'] = json.dumps(issues[:3]); ob['grid'] = json.dumps(dict(faces=int(len(g['quads'])), leaves=g['leaves'], split=g['split'], **g['levels']))
+    q = g['quads']; nv = len(g['xy']); detail = np.full(nv, np.inf); lod = np.zeros(nv); grad = np.zeros(nv)
+    np.minimum.at(detail, q.ravel(), np.repeat(g['cell'], 4)); np.maximum.at(lod, q.ravel(), np.repeat(np.round(np.log2(E / g['cell'])), 4))
+    lv = np.round(np.log2(E / g['cell'])); lmin = np.full(nv, np.inf); np.maximum.at(grad, q.ravel(), np.repeat(lv, 4)); np.minimum.at(lmin, q.ravel(), np.repeat(lv, 4)); grad = grad - lmin
+    me = ob.data; me.clear_geometry()
+    me.from_pydata([(float(x - org.x), float(y - org.y), 0.0) for x, y in g['xy']], [], [list(map(int, f)) for f in q]); me.update()
+    for name, arr in (('terrain_detail', detail), ('terrain_lod', lod), ('terrain_detail_grad', grad)):
+        a = me.attributes.new(name, 'FLOAT', 'POINT'); a.data.foreach_set('value', arr.astype(np.float32))
     return ob
 
 def apply_constructions(constructions):

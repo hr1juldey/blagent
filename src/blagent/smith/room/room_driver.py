@@ -157,7 +157,8 @@ def terrain_claim(claims, parts):
     box_min = lo + [round(min(float(m.lo[2]) for m in boxes), 4)]; box_max = hi + [round(max(float(m.hi[2]) for m in boxes), 4)]
     new = dict(id='terrain_ground', asset='terrain', on='ground/f5', construction=True, shell=False,
                inputs=dict(Extent=120.0, Resolution=241, Margin=4.0, Blend=12.0, WaveAmp=0.0, NoiseAmp=1.5, NoiseScale=18.0, Seed=7,
-                           WarpStrength=1.5, MacroScale=0.012, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5, MidScale=0.038, MidAmp=0.22, NearScale=0.11, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0),
+                           WarpStrength=1.5, MacroScale=0.012, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5, MidScale=0.038, MidAmp=0.22, NearScale=0.11, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0,
+                           Adaptive=1, BaseCell=3.75, MinCell=0.5, SlopeTol=0.4, CurvTol=0.15, NearRadius=12.0, NearCell=1.0),   # room C4b's knobs, set for the site (28 Dec: 0.25 m cells over the whole gullied far field made 220k faces, 70 percent of them transitions)
                origin=[round((lo[0] + hi[0]) / 2, 4), round((lo[1] + hi[1]) / 2, 4), 0.0], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]],
                lo=None, hi=None, yaw=None, gable=None, color='#6f7a52', line=int(time.time()))
     old = next((c for c in claims if c['id'] == new['id']), None)

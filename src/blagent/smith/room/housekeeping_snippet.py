@@ -422,16 +422,18 @@ def form_rules(dg, sc, wood):
         if worst > 0.003: form['faults'].append(f"tile gap {name}: {worst * 1000:.0f} mm")
     terr = [o for o in sc.objects if o.get('asset') == 'terrain' and o.type == 'MESH']
     for o in terr:
-        ev = o.evaluated_get(dg); me = ev.to_mesh(); nv = len(me.vertices)
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); nv = len(me.vertices); nfaces = len(me.polygons)
         co = np.empty(nv * 3); me.vertices.foreach_get('co', co); z = co.reshape(-1, 3)[:, 2] + o.matrix_world.translation.z
         a = me.attributes.get('terrain_mask'); m = np.zeros(nv)
         if a is not None and a.data_type == 'FLOAT': a.data.foreach_get('value', m)
         ev.to_mesh_clear(); far, inn = z[m < 0.01], z[m >= 0.99]
         relief = float(far.max() - far.min()) if len(far) else 0.0; z_in = [round(float(inn.min()), 4), round(float(inn.max()), 4)] if len(inn) else None
         ok = relief >= 3.0 and z_in is not None and z_in[0] >= -0.011 and z_in[1] <= 0.03
-        form['terrain'] = dict(name=o.name, relief=round(relief, 3), z_in=z_in, far_points=int(len(far)), ok=ok)
+        form['terrain'] = dict(name=o.name, relief=round(relief, 3), z_in=z_in, far_points=int(len(far)), ok=ok, faces=int(nfaces),
+                               grid=json.loads(o['grid']) if o.get('grid') else None, grid_issues=json.loads(o['grid_issues']) if o.get('grid_issues') else [])
         if relief < 3.0: form['faults'].append(f"terrain relief {relief:.2f} m under 3")
         if z_in is None or z_in[0] < -0.011 or z_in[1] > 0.03: form['faults'].append(f"terrain inside the house z {z_in}")
+        if form['terrain']['grid_issues']: form['faults'].append(f"terrain grid: {'; '.join(form['terrain']['grid_issues'])}")   # room C4b: the adaptive grid's own audit (quads, T-junctions)
     missing = [n for n, r in (wood or {}).items() if len(r.get('attrs') or []) < 6 or r.get('displaced') is None]
     form['wood'] = dict(objects=sorted((wood or {}).keys()), missing=missing, ok=not missing)
     form['faults'] += [f"wood missing on {n}" for n in missing]
