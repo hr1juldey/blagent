@@ -252,18 +252,14 @@ def construction_for(k, about, params):
     """the level-two words -> construction dicts for apply_constructions (one object per element; the many live in the node group)"""
     on = about.get('element', ''); mass = on.split('/')[0]
     if k == 'gable' and ('gable' in mass or 'roof' in mass):
-        # the gable is a wall on its wall's top: the long roof's gable on the long wall's end, the tall roof's on the upper floor's front
+        # the gable is a TRIANGULAR PRISM closing its roof's end (room G2): the gable part's own box from the parts file (length along
+        # the ridge, span across, rise up, at the centre of the end plane on the eave); its triangle is the roof's cross-section, so
+        # nothing stands above the slopes. The part must exist: the roofs' ends are named in model_parts.json
         name = mass if 'gable' in mass else mass + '_gable'
-        roof = 'long_roof' if name.startswith('long') else 'tall_roof'; wall = 'long_wall' if name.startswith('long') else 'tall_wall_upper'
-        if roof not in mesh.masses or wall not in mesh.masses: return None, f'{roof} or {wall} is not a mass of the house'
-        r, w = mesh.masses[roof], mesh.masses[wall]; yaw = 0 if name.startswith('long') else 90
-        half_span = ((r.hi[0] - r.lo[0]) if yaw else (r.hi[1] - r.lo[1])) / 2; rise = float(r.hi[2] - r.lo[2]); zr = float(r.hi[2])
-        z0 = float(w.hi[2]) + 0.001
-        if yaw == 0:   # the ridge along x: the wall's depth across; the gable at the wall's far (-x) end plane, inside the wall's footprint
-            c0, c1 = float(w.lo[1]), float(w.hi[1]); width = c1 - c0; zc = zr - (width / 2) * (rise / half_span); along0, along1 = float(w.lo[0]), float(w.lo[0]) + 0.2
-        else:          # the ridge along y: the wall's width across; the gable on the upper floor's front (-y) wall plane
-            c0, c1 = float(w.lo[0]), float(w.hi[0]); width = c1 - c0; zc = zr - (width / 2) * (rise / half_span); along0, along1 = float(w.lo[1]), float(w.lo[1]) + 0.2
-        spec = dict(base=round(width, 3), z0=round(z0, 3), zc=round(zc, 3), zr=round(zr, 3), t=0.2, yaw=yaw, c0=round(c0, 3), c1=round(c1, 3), along0=round(along0, 3), along1=round(along1, 3))
+        part = next((p for p in json.load(open(ROOM / 'model_parts.json'))['parts'] if p['id'] == name), None)
+        if part is None or part.get('asset') != 'gable': return None, f'{name} is not a gable part of the house'
+        a, q = part['at'], part['params']; yaw = part.get('yaw', 0)
+        spec = dict(span=q['span'], rise=q['rise'], eave=a[2], length=q['length'], yaw=yaw, at=a)
         return [dict(id=f'gable_{name}', asset='gable', on=name + '/f2', inputs=spec, gable=spec, color='#5e524a', construction=True, shell=True)], None
     if k == 'stair' and mass in mesh.masses:
         m = mesh.masses[mass]; dx, dy, dz = float(m.hi[0] - m.lo[0]), float(m.hi[1] - m.lo[1]), float(m.hi[2] - m.lo[2])
@@ -319,7 +315,7 @@ def answer(msg):
         if cs is None or why: said.append(why or f'A {k} needs a {"roof mass" if k in ("shingle", "tile") else "face" if k in ("plank", "frame") else "mass" if k == "walls" else "edge"}; you pressed {about.get("element")} ({about.get("kind")}).')
         else:
             constructions += cs; claims_out += [dict(id=c['id'], on=c['on'], asset=c['asset'], construction=True, shell=c.get('shell', False), inputs=c['inputs'], wood=c.get('wood'), origin=c.get('origin'), axes=c.get('axes'), lo=c.get('lo'), hi=c.get('hi'), yaw=c.get('yaw'), carve=c.get('carve'), gable=c.get('gable'), color=c['color']) for c in cs]
-            said.append(f'{k.capitalize()} on {cs[0]["on"].split("/")[0]}: ' + (f'the gable is a wall on its wall\u2019s top: {cs[0]["gable"]["base"]} m wide, ridge at {cs[0]["gable"]["zr"]:.2f} m, its edges on the roof\u2019s slopes.' if k == 'gable' else f'the block itself is now the stair: {cs[0]["inputs"]["Steps"]} steps of {cs[0]["inputs"]["Run"] / cs[0]["inputs"]["Steps"]:.2f} m, stringers and a railing on its open side.' if k == 'stair' else f'{len(cs)} slopes, {cs[0]["inputs"]["L"]} m along the ridge, rise {cs[0]["inputs"]["R"]} m; the tile size and overlap are live in the modifier.' if k in ('shingle', 'tile') else f'the block itself now generates its walls: four panels {cs[0]["inputs"]["t"]} m thick, the openings cut from its claims, the frames on them; thickness, post size and count are live in the modifier.' if k == 'walls' else f'one object, {cs[0]["inputs"]}; the parameters are live in the modifier.'))
+            said.append(f'{k.capitalize()} on {cs[0]["on"].split("/")[0]}: ' + (f'the gable is a triangular prism closing {cs[0]["on"].split("/")[0]}\u2019s end: {cs[0]["gable"]["span"]} m wide at the eave (z {cs[0]["gable"]["eave"]:.2f} m), the ridge at {cs[0]["gable"]["eave"] + cs[0]["gable"]["rise"]:.2f} m, {cs[0]["gable"]["length"]} m thick; nothing above the roof\u2019s slopes.' if k == 'gable' else f'the block itself is now the stair: {cs[0]["inputs"]["Steps"]} steps of {cs[0]["inputs"]["Run"] / cs[0]["inputs"]["Steps"]:.2f} m, stringers and a railing on its open side.' if k == 'stair' else f'{len(cs)} slopes, {cs[0]["inputs"]["L"]} m along the ridge, rise {cs[0]["inputs"]["R"]} m; the tile size and overlap are live in the modifier.' if k in ('shingle', 'tile') else f'the block itself now generates its walls: four panels {cs[0]["inputs"]["t"]} m thick, the openings cut from its claims, the frames on them; thickness, post size and count are live in the modifier.' if k == 'walls' else f'one object, {cs[0]["inputs"]}; the parameters are live in the modifier.'))
         words = []; handled = True
     cut = re.search(r'cut\s+(\d+)\s*(?:by|x|,)\s*(\d+)', text)
     if cut and about.get('kind') == 'face':

@@ -781,18 +781,41 @@ def attach_shell(mass, inputs, openings):
     ob['asset'] = 'walls'; ob['kind'] = 'block'; ob.display_type = 'TEXTURED'
     return ob.name
 
-def make_gable(mass, spec):
-    """the gable block IS the asset (relation exact) and it is a WALL: a pentagon standing on its wall's top, as wide as the wall
-    (spec: base), from the wall top (z0) up to the roof's height at the wall's edges (zc), then to the ridge (zr); its edges lie
-    on the roof's slopes. Thickness along the ridge; placed at the wall's end plane, a millimetre above the wall."""
-    ob = bpy.data.objects[mass]; me = ob.data; me.clear_geometry()
-    base, z0, zc, zr, t, yaw = spec['base'], spec['z0'], spec['zc'], spec['zr'], spec.get('t', 0.2), spec.get('yaw', 0)
-    c0, c1 = spec['c0'], spec['c1']                                                  # the two ends of the wall's width, across the ridge
-    along0, along1 = spec['along0'], spec['along1']                                  # the thickness range along the ridge
-    poly = [(c0, z0), (c1, z0), (c1, zc), ((c0 + c1) / 2, zr), (c0, zc)]
-    if yaw == 0: verts = [(a, c, z) for a in (along0, along1) for (c, z) in poly]      # the ridge along x
-    else: verts = [(c, a, z) for a in (along0, along1) for (c, z) in poly]              # the ridge along y
-    n = len(poly); faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+def _prism(lo, hi, yaw):
+    """a triangular prism as 6 vertices and 5 faces in world coordinates: the triangle with its base corners at the box's bottom corners
+    across the ridge and its apex at the top centre, extruded over the box along the ridge (yaw 0: the ridge along x, the triangle in the
+    y-z plane; else the ridge along y, the triangle in the x-z plane). Faces: the two triangles, the base, the two slopes."""
+    if yaw == 0:
+        y0, y1, ym = lo[1], hi[1], (lo[1] + hi[1]) / 2; x0, x1 = lo[0], hi[0]
+        tri = [(y0, lo[2]), (y1, lo[2]), (ym, hi[2])]; verts = [(x, y, z) for x in (x0, x1) for (y, z) in tri]
+    else:
+        x0, x1, xm = lo[0], hi[0], (lo[0] + hi[0]) / 2; y0, y1 = lo[1], hi[1]
+        tri = [(x0, lo[2]), (x1, lo[2]), (xm, hi[2])]; verts = [(x, y, z) for y in (y0, y1) for (x, z) in tri]
+    return verts, [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]
+
+def gable_box(part):
+    """a part's box as the resolver derives it (ControlMesh.from_parts; pinned equal by test_gable_box_is_the_resolvers_own_box): a
+    gable's or a roof's length along the ridge, span across, rise up, at the centre of its end plane on the eave. -> (lo, hi, yaw)"""
+    a, q, yaw = part['at'], part['params'], part.get('yaw', 0)
+    if part['asset'] in ('roof_slab', 'gable'):
+        L, S = q['length'], q.get('span', 0.2); w, d = (L, S) if yaw == 0 else (S, L); h, z0 = q['rise'], a[2]
+    elif part['asset'] == 'mass': w, d, h, z0 = q['w'], q['d'], q['h'], a[2]
+    elif part['asset'] == 'stair':
+        w, d = (q['run'], q['width']) if yaw in (0, 180) else (q['width'], q['run']); h, z0 = q['rise'], a[2]
+    else: w, d, h, z0 = 1.0, 1.0, 1.0, a[2]
+    return (a[0] - w / 2, a[1] - d / 2, z0), (a[0] + w / 2, a[1] + d / 2, z0 + h), yaw
+
+def make_gable(mass, lo, hi, yaw):
+    """the gable block IS the asset (relation exact): a TRIANGULAR PRISM closing its roof's end (the owner, 27 Dec: "a triangle proper",
+    never a plank): the roof's cross-section triangle over the part's own box, the eave corners at the box's width on its bottom, the
+    ridge at the top centre, extruded over the part's length along the ridge, centred on the part's position; 6 vertices, 5 faces.
+    Its sloped edges lie in the roof's slopes, so no corner stands above them. The mesh is in world coordinates; the object keeps its
+    name, material and lo/hi (the audit's envelope). A hand duplicate that shared another block's mesh gets its own (both showed the
+    front gable's geometry)."""
+    ob = bpy.data.objects[mass]
+    if ob.data.users > 1: ob.data = ob.data.copy()
+    me = ob.data; me.clear_geometry()
+    verts, faces = _prism([float(v) for v in lo], [float(v) for v in hi], yaw)
     me.from_pydata(verts, [], faces); me.update()
     if not me.materials: me.materials.append(_material('#5e524a'))
     ob['asset'] = 'gable'; ob['kind'] = 'block'; ob.display_type = 'TEXTURED'
@@ -864,13 +887,8 @@ def roof_solid(name, lo, hi, yaw):
     if ob is None:
         ob = bpy.data.objects.new(name, bpy.data.meshes.new(name)); bpy.data.scenes['Room'].collection.objects.link(ob); ob['kind'] = 'data'; ob['on'] = name.replace('roof_solid_', '') + '/f5'; ob['asset'] = 'roof_solid'
     me = ob.data; me.clear_geometry()
-    if yaw == 0:
-        y0, y1, ym = lo[1], hi[1], (lo[1] + hi[1]) / 2; x0, x1 = lo[0], hi[0]
-        tri = [(y0, lo[2]), (y1, lo[2]), (ym, hi[2])]; verts = [(x, y, z) for x in (x0, x1) for (y, z) in tri]
-    else:
-        x0, x1, xm = lo[0], hi[0], (lo[0] + hi[0]) / 2; y0, y1 = lo[1], hi[1]
-        tri = [(x0, lo[2]), (x1, lo[2]), (xm, hi[2])]; verts = [(x, y, z) for y in (y0, y1) for (x, z) in tri]
-    me.from_pydata(verts, [], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]); me.update()
+    verts, faces = _prism([float(v) for v in lo], [float(v) for v in hi], yaw)
+    me.from_pydata(verts, [], faces); me.update()
     ob.hide_set(True); ob.display_type = 'WIRE'                                        # the eye, never the monitor: hide_viewport drops it from evaluation and the carve reads an empty mesh
     return ob.name
 
@@ -882,7 +900,8 @@ def set_carve(part_name, solid_name):
 
 def apply_shells(shells, claims, parts=()):
     """shell claims ([{on: <mass>/fN, inputs}]) -> the openings of each mass from ALL its claims, the Walls modifier on the block;
-    a stair shell -> the Stair modifier on its block; an exact claim (a gable) -> the block's own mesh"""
+    a stair shell -> the Stair modifier on its block; an exact claim (a gable) -> the block's own mesh, the triangular prism over the
+    part's box (the block loop of rebuild builds the same prism for every gable part)"""
     boxes = {p['id']: p for p in parts}
     import numpy as np
     out = []
@@ -891,7 +910,9 @@ def apply_shells(shells, claims, parts=()):
         if asset == 'stair':
             out.append(dict(mass=attach_stair(mass, list(s['lo']), s['inputs']))); continue
         if asset == 'gable':
-            out.append(dict(mass=make_gable(mass, s['gable']))); continue
+            ob = bpy.data.objects[mass]
+            lo, hi, yaw = gable_box(boxes[mass]) if mass in boxes else (ob['lo'], ob['hi'], (s.get('gable') or {}).get('yaw', 0))      # the part's own box; a block without a part: its live box and the claim's yaw
+            out.append(dict(mass=make_gable(mass, lo, hi, yaw))); continue
         name, n = make_openings(mass, claims)
         out.append(dict(mass=attach_shell(mass, s['inputs'], name), openings=n))
     return out

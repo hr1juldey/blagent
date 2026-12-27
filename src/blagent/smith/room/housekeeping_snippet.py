@@ -264,17 +264,23 @@ def rebuild(claims, parts):
     # the control mesh's BLOCKS follow the file (hand edits are adopted into the file before any rebuild): an existing block is re-placed and
     # re-sized, a missing one created; the live box, the roof solids and the audit then agree with the file (27 Dec: the ground wall's block
     # stayed 1.89 m in the scene while its shell had grown to 1.93)
+    parts_by_id = {p['id']: p for p in parts}
     for m in mesh.masses.values():
         lo, hi = m.lo, m.hi; size = hi - lo; c = (lo + hi) / 2
         ob = sc.objects.get(m.name)
         if ob is None:
             ob = bpy.data.objects.new(m.name, bpy.data.meshes.new(m.name)); sc.collection.objects.link(ob); ob['asset'] = 'mass'
+        if ob.data.users > 1: ob.data = ob.data.copy()                               # a hand duplicate shares its mesh (the back gable was a linked copy of the front one): every block writes its own
         # the block's origin stays at the world origin and its mesh IS the box in world coordinates (the shells are built in world
         # coordinates inside the object: a moved origin would displace every wall)
         me = ob.data; me.clear_geometry()
-        me.from_pydata([(float(lo[0]), float(lo[1]), float(lo[2])), (float(hi[0]), float(lo[1]), float(lo[2])), (float(hi[0]), float(hi[1]), float(lo[2])), (float(lo[0]), float(hi[1]), float(lo[2])),
-                        (float(lo[0]), float(lo[1]), float(hi[2])), (float(hi[0]), float(lo[1]), float(hi[2])), (float(hi[0]), float(hi[1]), float(hi[2])), (float(lo[0]), float(hi[1]), float(hi[2]))], [],
-                       [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); me.update()
+        part = parts_by_id.get(m.name)
+        if part is not None and part.get('asset') == 'gable':                        # a gable part is a TRIANGULAR PRISM over its own box, never a box (room G2: the owner's "triangle proper")
+            make_gable(m.name, [float(v) for v in lo], [float(v) for v in hi], part.get('yaw', 0))
+        else:
+            me.from_pydata([(float(lo[0]), float(lo[1]), float(lo[2])), (float(hi[0]), float(lo[1]), float(lo[2])), (float(hi[0]), float(hi[1]), float(lo[2])), (float(lo[0]), float(hi[1]), float(lo[2])),
+                            (float(lo[0]), float(lo[1]), float(hi[2])), (float(hi[0]), float(lo[1]), float(hi[2])), (float(hi[0]), float(hi[1]), float(hi[2])), (float(lo[0]), float(hi[1]), float(hi[2]))], [],
+                           [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); me.update()
         if not me.materials: me.materials.append(bpy.data.materials.get('Room_#888888') or bpy.data.materials.new('Room_#888888'))
         ob.matrix_world = Matrix.Identity(4); ob['lo'] = lo.tolist(); ob['hi'] = hi.tolist(); ob['kind'] = 'block'
     constructions = [c for c in claims if c.get('construction') and not c.get('shell')]; shells = [c for c in claims if c.get('shell')]
