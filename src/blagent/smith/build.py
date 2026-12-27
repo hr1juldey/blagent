@@ -129,8 +129,6 @@ def room_dims(cam, room):
             out['ceiling'] = cam.world(cam.vx, v, cam.floor_depth(depth_row))[2]
         except (TypeError, ValueError) as e:
             raise ValueError(f'ceiling must be [row above horizon, floor row below horizon] or "none", got {c!r}') from e
-    if room.get('asset'):
-        out['ceiling'] = 1000.0                 # asset mode: open sky, and the gate's ceiling half-space with it
     return out
 
 
@@ -172,12 +170,6 @@ def build_room(cam, spec, R, col, feats=None):
     flights = [parts.stairs_layout(cam, it, R) for it in spec['items'] if it['kind'] == 'stairs']
     recess = next((f for f in flights if f['reach'] > back), None)   # the flight climbs past the back wall's plane
     far = recess['reach'] + RECESS_GAP if recess else back            # the plane of the back wall behind the stairs
-    if room.get('asset'):                                            # ASSET MODE (27 Dec 2026, owner: "grey boxing and blockout"):
-        o = Obj('ground')                                            # the thing stands on open ground: the ground is one slab,
-        o.add('slab', 'concrete', *c('floor'), A=(xl, FRONT, -0.015), B=(xr, FRONT, -0.015),   # never three thousand tiles; no
-              C=(xr, far + 2.0, -0.015), D=(xl, far + 2.0, -0.015), Thickness=0.03, Wobble=0.0)   # walls, no ceiling
-        o.build()
-        return
     if feats is None:
         feats, _ = features.derive(cam, R, dict(items=spec['items'], room=spec.get('room') or {}), recess)
     C = features.cut(cam, R, feats, recess)
