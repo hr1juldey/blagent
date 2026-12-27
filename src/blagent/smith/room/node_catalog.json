@@ -4,13 +4,11 @@
    "inputs": [
     [
      "A",
-     "A",
-     "NodeSocketFloat"
+     "A"
     ],
     [
      "B",
-     "B",
-     "NodeSocketFloat"
+     "B"
     ]
    ],
    "outputs": [
@@ -20,10 +18,8 @@
     ]
    ],
    "props": [
-    "panel_states",
     "operation",
-    "data_type",
-    "mode"
+    "data_type"
    ]
   }
  },
@@ -507,13 +503,11 @@
    "inputs": [
     [
      "Object",
-     "Object",
-     "NodeSocketObject"
+     "Object"
     ],
     [
      "As Instance",
-     "As Instance",
-     "NodeSocketBool"
+     "As Instance"
     ]
    ],
    "outputs": [
@@ -539,7 +533,6 @@
     ]
    ],
    "props": [
-    "panel_states",
     "transform_space"
    ]
   }
@@ -802,18 +795,15 @@
    "inputs": [
     [
      "X",
-     "X",
-     "NodeSocketFloat"
+     "X"
     ],
     [
      "Y",
-     "Y",
-     "NodeSocketFloat"
+     "Y"
     ],
     [
      "Z",
-     "Z",
-     "NodeSocketFloat"
+     "Z"
     ]
    ],
    "outputs": [
@@ -822,9 +812,7 @@
      "Vector"
     ]
    ],
-   "props": [
-    "panel_states"
-   ]
+   "props": []
   }
  },
  "ShaderNodeMath": {
@@ -864,8 +852,7 @@
    "inputs": [
     [
      "Vector",
-     "Vector",
-     "NodeSocketVector"
+     "Vector"
     ]
    ],
    "outputs": [
@@ -882,8 +869,262 @@
      "Z"
     ]
    ],
+   "props": []
+  }
+ },
+ "GeometryNodeAttributeStatistic": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Attribute",
+     "Attribute"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mean",
+     "Mean"
+    ],
+    [
+     "Median",
+     "Median"
+    ],
+    [
+     "Sum",
+     "Sum"
+    ],
+    [
+     "Min",
+     "Min"
+    ],
+    [
+     "Max",
+     "Max"
+    ],
+    [
+     "Range",
+     "Range"
+    ],
+    [
+     "Standard Deviation",
+     "Standard Deviation"
+    ],
+    [
+     "Variance",
+     "Variance"
+    ]
+   ],
    "props": [
-    "panel_states"
+    "data_type",
+    "domain"
+   ]
+  }
+ },
+ "GeometryNodeRaycast": {
+  "default": {
+   "inputs": [
+    [
+     "Target Geometry",
+     "Target Geometry"
+    ],
+    [
+     "Attribute",
+     "Attribute"
+    ],
+    [
+     "Interpolation",
+     "Interpolation"
+    ],
+    [
+     "Source Position",
+     "Source Position"
+    ],
+    [
+     "Ray Direction",
+     "Ray Direction"
+    ],
+    [
+     "Ray Length",
+     "Ray Length"
+    ]
+   ],
+   "outputs": [
+    [
+     "Is Hit",
+     "Is Hit"
+    ],
+    [
+     "Hit Position",
+     "Hit Position"
+    ],
+    [
+     "Hit Normal",
+     "Hit Normal"
+    ],
+    [
+     "Hit Distance",
+     "Hit Distance"
+    ],
+    [
+     "Attribute",
+     "Attribute"
+    ]
+   ],
+   "props": [
+    "data_type"
+   ]
+  }
+ },
+ "FunctionNodeAlignRotationToVector": {
+  "default": {
+   "inputs": [
+    [
+     "Rotation",
+     "Rotation"
+    ],
+    [
+     "Factor",
+     "Factor"
+    ],
+    [
+     "Vector",
+     "Vector"
+    ]
+   ],
+   "outputs": [
+    [
+     "Rotation",
+     "Rotation"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "GeometryNodeSetShadeSmooth": {
+  "default": {
+   "inputs": [
+    [
+     "Mesh",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Shade Smooth",
+     "Shade Smooth"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "domain"
+   ]
+  }
+ },
+ "ShaderNodeVectorRotate": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "Center",
+     "Center"
+    ],
+    [
+     "Axis",
+     "Axis"
+    ],
+    [
+     "Angle",
+     "Angle"
+    ],
+    [
+     "Rotation",
+     "Rotation"
+    ]
+   ],
+   "outputs": [
+    [
+     "Vector",
+     "Vector"
+    ]
+   ],
+   "props": [
+    "rotation_type"
+   ]
+  }
+ },
+ "ShaderNodeVectorMath": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "Vector",
+     "Vector_001"
+    ],
+    [
+     "Vector",
+     "Vector_002"
+    ],
+    [
+     "Scale",
+     "Scale"
+    ]
+   ],
+   "outputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "Value",
+     "Value"
+    ]
+   ],
+   "props": [
+    "operation"
+   ]
+  }
+ },
+ "FunctionNodeBooleanMath": {
+  "default": {
+   "inputs": [
+    [
+     "Boolean",
+     "Boolean"
+    ],
+    [
+     "Boolean",
+     "Boolean_001"
+    ]
+   ],
+   "outputs": [
+    [
+     "Boolean",
+     "Boolean"
+    ]
+   ],
+   "props": [
+    "operation"
    ]
   }
  }
