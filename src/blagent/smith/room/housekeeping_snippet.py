@@ -74,7 +74,68 @@ def audit(claims):
                     key = (A[0], B[0]); agg[key] = agg.get(key, [0, 0.0]); agg[key][0] += 1; agg[key][1] += vol
     overlaps = [[a, b, n, round(v, 5)] for (a, b), (n, v) in sorted(agg.items())]
     internal = [[a, n, round(v, 5)] for a, (n, v) in sorted(internal.items())]
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal,
+    # openings: common sense as rules (the owner, 27 Dec): every window and door has its cut in its wall; a cutter lies inside one face,
+    # two wall thicknesses from every edge and from any corner where a wall, roof or base meets it; no two cutters on one face overlap
+    openings_bad = []
+    FR = ((-1, 0, 0, 0, 1, 0, 0, 0, 1), (1, 0, 0, 0, 1, 0, 0, 0, 1), (0, -1, 0, 1, 0, 0, 0, 0, 1), (0, 1, 0, 1, 0, 0, 0, 0, 1), (0, 0, -1, 1, 0, 0, 0, 1, 0), (0, 0, 1, 1, 0, 0, 0, 1, 0))
+    def face_frame(lo, hi, N):
+        n, tu, tv = [Vector(FR[N][i:i + 3]) for i in (0, 3, 6)]; d = hi - lo
+        W, H = (d.x, d.z) if abs(n.y) else ((d.y, d.z) if abs(n.x) else (d.x, d.y))
+        return (lo + hi) / 2 + n * d / 2, n, tu, tv, W, H
+    walls = {o.name: o for o in sc.objects if 'lo' in o.keys() and any(k in o.name for k in ('wall', 'roof', 'gable', 'base'))}
+    for o in parts:
+        if o.get('asset') not in ('window', 'door'): continue
+        mass = o['on'].split('/')[0]; face = int(o['on'].split('/f')[1].split('/')[0]); mo = bpy.data.objects.get(mass)
+        om = bpy.data.objects.get('openings_' + mass)
+        if mo is None or 'lo' not in mo.keys() or om is None or not len(om.data.vertices): openings_bad.append([o.name, 'no cut in its wall']); continue
+        u, v, w, h, fa = [om.data.attributes.get(n) for n in ('u', 'v', 'w', 'h', 'face')]
+        if not (u and v and w and h and fa): openings_bad.append([o.name, 'cut mesh without attributes']); continue
+        ids = {it.name: it.identifier for it in o.modifiers[0].node_group.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'} if o.modifiers else {}
+        t = float(getattr(o.modifiers[0].properties.inputs, ids['t']).value) if 't' in ids else 0.2
+        origin = o.matrix_world.translation; lo, hi = Vector(mo['lo']), Vector(mo['hi']); found = False
+        for k in range(len(om.data.vertices)):
+            if int(fa.data[k].value) != face: continue
+            cu, cv, cw, ch = float(u.data[k].value), float(v.data[k].value), float(w.data[k].value), float(h.data[k].value)
+            c, n, tu, tv, W, H = face_frame(lo, hi, face); centre = c + tu * ((cu - 0.5) * W) + tv * ((cv - 0.5) * H)
+            if (centre - origin).length > 0.06: continue
+            found = True
+            # how an opening sits in a wall: two thicknesses clear of each side (a corner where another wall meets counts), a lintel of one
+            # thickness above, and a door reaches its floor (its bottom is exempt); a window keeps one thickness of sill below it
+            is_door = o.get('asset') == 'door'; ms, mt, mb = 2 * t, t, (0.0 if is_door else t)
+            for label, pos, size, ext, need in (('u-', cu, W, cw, ms), ('u+', 1 - cu, W, cw, ms), ('v+', 1 - cv, H, ch, mt), ('v-', cv, H, ch, mb)):
+                if pos * size - ext / 2 < need - 1e-6: openings_bad.append([o.name, 'cutter too close to a face edge (sides two wall thicknesses, lintel one, a door reaches its floor)', label, round(pos * size - ext / 2, 3), 'need', round(need, 3)])
+            # a wall, roof or base of another mass meeting the wall beside the cutter (along the face only: above and below are stacking, not corners)
+            box_lo = centre - tu * (cw / 2 + ms) - tv * (ch / 2) - n * (t + 0.01); box_hi = centre + tu * (cw / 2 + ms) + tv * (ch / 2) + n * 0.01
+            blo, bhi = Vector([min(box_lo[i], box_hi[i]) for i in range(3)]), Vector([max(box_lo[i], box_hi[i]) for i in range(3)])
+            for wn, wo in walls.items():
+                if wn == mass or 'lo' not in wo.keys(): continue
+                wlo, whi = Vector(wo['lo']), Vector(wo['hi'])
+                if all(blo[i] < whi[i] - 1e-6 and wlo[i] < bhi[i] - 1e-6 for i in range(3)): openings_bad.append([o.name, 'another mass meets the wall at the cutter (a corner or an abutting wall)', wn])
+        if not found: openings_bad.append([o.name, 'no cut at its position'])
+        # the truth test of a cut: a ray through the opening's centre against the wall's OWN geometry passes, the wall beside it stops
+        try:
+            wo = mo.evaluated_get(dg); inv = wo.matrix_world.inverted(); R = o.matrix_world.to_3x3(); nn = (R @ Vector((0, 1, 0))).normalized(); sd = (R @ Vector((1, 0, 0))).normalized()
+            def wall_hit(pw):
+                oo = inv @ pw; dd = (inv.to_3x3() @ nn).normalized(); h = wo.ray_cast(oo, dd, distance=3.0); return bool(h[0])
+            c0 = o.matrix_world.translation - nn * 0.6
+            if found and wall_hit(c0): openings_bad.append([o.name, 'the wall is still solid behind the opening (no hole)'])
+            if found and not wall_hit(c0 + sd * 0.75): openings_bad.append([o.name, 'the wall beside the opening is not solid'])
+        except Exception as e: openings_bad.append([o.name, 'hole test failed: ' + str(e)[:80]])
+    for mass in {o['on'].split('/')[0] for o in parts if o.get('asset') in ('window', 'door')}:
+        om = bpy.data.objects.get('openings_' + mass)
+        if om is None: continue
+        fa, u, v, w, h = [om.data.attributes.get(n) for n in ('face', 'u', 'v', 'w', 'h')]
+        if not (fa and u and v and w and h): continue
+        for i in range(len(om.data.vertices)):
+            for j in range(i + 1, len(om.data.vertices)):
+                if fa.data[i].value != fa.data[j].value: continue
+                if abs(u.data[i].value - u.data[j].value) * 1.0 < 1e-6: pass
+                omass = bpy.data.objects.get(mass)
+                if omass and 'lo' in omass.keys():
+                    W, H = face_frame(Vector(omass['lo']), Vector(omass['hi']), int(fa.data[i].value))[4:6]
+                    if abs((u.data[i].value - u.data[j].value) * W) < (w.data[i].value + w.data[j].value) / 2 - 1e-6 and abs((v.data[i].value - v.data[j].value) * H) < (h.data[i].value + h.data[j].value) / 2 - 1e-6:
+                        openings_bad.append(['openings_' + mass, 'two cutters overlap on face ' + str(fa.data[i].value), i, j])
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, openings=openings_bad,
                 loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 def rebuild(claims, parts):
