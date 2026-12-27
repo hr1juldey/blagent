@@ -77,6 +77,7 @@ def audit(claims):
                         lo_ = [min(v.co[k] for v in me.vertices) for k in range(3)]; hi_ = [max(v.co[k] for v in me.vertices) for k in range(3)]; cl = [(lo_[k] + hi_[k]) / 2 for k in range(3)]
                         boxes[f'{o.name}#real'] = boxes[f'{o.name}#real'][:7] + ([[mw[k][r] for k in range(3)] for r in range(3)], [sum(mw[r][k] * cl[k] for k in range(3)) + mw[r][3] for r in range(3)], [(hi_[k] - lo_[k]) / 2 for k in range(3)])
             ev.to_mesh_clear()
+    mirrored = sorted(o.name for o in parts if o.matrix_world.to_3x3().determinant() < 0)   # a reflected frame (scale -1): never a placement, always a bug (27 Dec)
     overlaps = []
     agg = {}; internal = {}; contacts = []; worst = [0.0]
     CONTACT_TOL = 0.0005   # TOL['contact'] of the templates: an overlap shallower than this in every axis is a contact, not a collision
@@ -168,7 +169,7 @@ def audit(claims):
                     W, H = face_frame(Vector(omass['lo']), Vector(omass['hi']), int(fa.data[i].value))[4:6]
                     if abs((u.data[i].value - u.data[j].value) * W) < (w.data[i].value + w.data[j].value) / 2 - 1e-6 and abs((v.data[i].value - v.data[j].value) * H) < (h.data[i].value + h.data[j].value) / 2 - 1e-6:
                         openings_bad.append(['openings_' + mass, 'two cutters overlap on face ' + str(fa.data[i].value), i, j])
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, openings=openings_bad,
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, mirrored=mirrored, openings=openings_bad,
                 loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 
