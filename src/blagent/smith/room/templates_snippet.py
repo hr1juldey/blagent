@@ -98,10 +98,13 @@ def gn_tile_slope():
     lifted = _xyz(g, sep.outputs['X'], _math(g, 'MULTIPLY', y, _math(g, 'COSINE', ang)), _math(g, 'MULTIPLY', y, _math(g, 'SINE', ang)))
     sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(grid.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(lifted, sp.inputs['Position'])
     tile_len = _math(g, 'MULTIPLY', step, 1.3)
-    tile = _cube(g, _math(g, 'MULTIPLY', o['TileW'], 0.96), tile_len, o['Thick'])
-    loft = _math(g, 'MULTIPLY', o['Loft'], math.pi / 180.0)
+    pitch = _math(g, 'DIVIDE', o['L'], cols)                                                  # a tile is exactly one column wide: edge to edge, no gap (the owner, 27 Dec: a uniform gap lets water and light through); the rows overlap 30 percent as before
+    tile = _cube(g, pitch, tile_len, o['Thick'])
+    # a shingle RESTS on the course below (the owner, 27 Dec: the rows overlapped in plan but the meshes met nothing): its lower end sits
+    # on the top of the course below, 1 mm into it, and it tilts just enough that its upper end returns to the slope: tan(loft) = Thick / step
+    loft = _math(g, 'ARCTAN2', o['Thick'], step)
     tilt = _math(g, 'SUBTRACT', ang, loft)
-    raise_ = _math(g, 'ADD', _math(g, 'MULTIPLY', _math(g, 'SINE', loft), _math(g, 'MULTIPLY', tile_len, 0.5)), _math(g, 'MULTIPLY', o['Thick'], 0.5))
+    raise_ = _math(g, 'ADD', _math(g, 'SUBTRACT', o['Thick'], 0.001), _math(g, 'ADD', _math(g, 'MULTIPLY', _math(g, 'SINE', loft), _math(g, 'MULTIPLY', tile_len, 0.5)), _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Thick'], 0.5), _math(g, 'COSINE', loft))))
     off = _mk(g, 'GeometryNodeSetPosition'); g.links.new(sp.outputs['Geometry'], off.inputs['Geometry']); g.links.new(_xyz(g, 0, 0, raise_), off.inputs['Offset'])
     if o.get('Carve') is None:
         g.links.new(_inst(g, off.outputs['Geometry'], tile, _xyz(g, tilt, 0, 0)), go.inputs[0]); return g
@@ -115,11 +118,12 @@ def gn_tile_slope():
             for nm in ('Axis', 'Sign', 'Ridge'): g.interface.new_socket(pre + nm, in_out='INPUT', socket_type='NodeSocketFloat')
         for nm in ('CarveAx0', 'CarveAx1', 'CarveAx2', 'CarveObj'): g.interface.new_socket(nm, in_out='INPUT', socket_type='NodeSocketVector')   # this claim's local frame (rotated or mirrored) and its origin
         g.interface.new_socket('Carve2On', in_out='INPUT', socket_type='NodeSocketFloat')
-    pos = _mk(g, 'GeometryNodeInputPosition'); tile_w = _math(g, 'MULTIPLY', o['TileW'], 0.96)
+        g.interface.new_socket('CarveSlabT', in_out='INPUT', socket_type='NodeSocketFloat')   # a roof is a SLAB of this thickness under its slope surface, not the blockout prism: tiles deeper than this under a partner's eave are in the air, kept (the owner, 27 Dec)
+    pos = _mk(g, 'GeometryNodeInputPosition'); tile_w = pitch
     def inside(P, pre):                                                   # P inside the solid of one slope: below its surface, above its base, within its box, on its side of the ridge
         rel = _mk(g, 'ShaderNodeVectorMath', operation='SUBTRACT'); g.links.new(P, rel.inputs[0]); g.links.new(o[pre + 'Origin'], rel.inputs[1])
         dot = _mk(g, 'ShaderNodeVectorMath', operation='DOT_PRODUCT'); g.links.new(rel.outputs['Vector'], dot.inputs[0]); g.links.new(o[pre + 'Normal'], dot.inputs[1])
-        below = _math(g, 'LESS_THAN', dot.outputs['Value'], 0.0)
+        below = _math(g, 'MULTIPLY', _math(g, 'LESS_THAN', dot.outputs['Value'], 0.0), _math(g, 'GREATER_THAN', dot.outputs['Value'], _math(g, 'MULTIPLY', o['CarveSlabT'], -1.0)))   # inside the slab: under its surface and no deeper than its thickness
         sepP = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(P, sepP.inputs[0]); sepLo = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o[pre + 'Min'], sepLo.inputs[0]); sepHi = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o[pre + 'Max'], sepHi.inputs[0])
         inbox = 1.0
         for ax in ('X', 'Y', 'Z'):

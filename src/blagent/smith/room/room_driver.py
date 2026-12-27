@@ -44,6 +44,7 @@ def valley_claims(claims, parts):
     when a corner lies inside), and a flashing strip is laid along the exact intersection line of the two slope planes, 7 cm above their
     bisector (over the tiles). Returns the ids re-claimed."""
     import math
+    claims = H.read_claims(ROOM)                                   # ALWAYS the claims as re-derived this run (27 Dec: the old axes gave the tall tiles a carve in a mirrored frame)
     roofs = {p['id']: p for p in parts if p.get('asset') == 'roof_slab'}
     def box(p):
         a, q, yaw = p['at'], p['params'], p.get('yaw', 0); L, S = q['length'], q['span']; w, dd = (L, S) if yaw == 0 else (S, L)
@@ -76,7 +77,7 @@ def valley_claims(claims, parts):
                 if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0); continue
                 ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.14 for k in range(3))   # the partner's SOLID includes its tile layer and the valley leg: 14 cm over its plane, so a kept tile clears by 4 mm the leg that rises from the fold
                 inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0})
-            inputs.update(CarveAx0=[ax[0][k] for k in range(3)], CarveAx1=[ax[1][k] for k in range(3)], CarveAx2=[ax[2][k] for k in range(3)], CarveObj=list(c['origin']))   # columns: local -> world
+            inputs.update(CarveAx0=[ax[0][k] for k in range(3)], CarveAx1=[ax[1][k] for k in range(3)], CarveAx2=[ax[2][k] for k in range(3)], CarveObj=list(c['origin']), CarveSlabT=0.35)   # columns: local -> world; a roof slab is 35 cm thick under its surface
             new = dict(c, inputs=inputs, carve=tall)
             if new['inputs'] != c.get('inputs') or tall != c.get('carve'): H.append_claim(ROOM, new); done.append(c['id'])
             if R['yaw'] == Q['yaw']: continue
@@ -98,14 +99,14 @@ def valley_claims(claims, parts):
                 keep = [(x, y, z) for (x, y, z) in pts if ((yr[0] - 1e-6 <= y <= yr[1] + 1e-6) if R['yaw'] == 0 else (xr[0] - 1e-6 <= x <= xr[1] + 1e-6))
                         and R['lo'][0] - 1e-6 <= x <= R['hi'][0] + 1e-6 and R['lo'][1] - 1e-6 <= y <= R['hi'][1] + 1e-6 and R['z0'] - 1e-6 <= z <= R['hi'][2] + 1e-6]
                 if len(keep) == 2 and math.dist(keep[0], keep[1]) > 0.05:
-                    nR = unit(nR); nq = unit(n_q); D = unit(tuple(keep[1][i] - keep[0][i] for i in range(3))); mid = tuple((keep[0][i] + keep[1][i]) / 2 for i in range(3)); L = round(math.dist(keep[0], keep[1]) - 0.02, 3)   # the leg stays within the carved segment: beyond it the tiles are kept and the leg's foot is low
+                    nR = unit(nR); nq = unit(n_q); D = unit(tuple(keep[1][i] - keep[0][i] for i in range(3))); mid = tuple((keep[0][i] + keep[1][i]) / 2 for i in range(3)); L = round(math.dist(keep[0], keep[1]), 3)   # exactly the carved segment: an overhang meets kept tiles
                     pair = (m, letter, tall, ql) if m < tall else (tall, ql, m, letter); base = 'valley_%s_%s_%s_%s' % pair
                     for side, (n_own, n_other, who) in enumerate(((nR, nq, m if m < tall else tall), (nq, nR, tall if m < tall else m))):
                         t = (n_own[1] * D[2] - n_own[2] * D[1], n_own[2] * D[0] - n_own[0] * D[2], n_own[0] * D[1] - n_own[1] * D[0]); t = unit(t)
                         if t[0] * n_other[0] + t[1] * n_other[1] + t[2] * n_other[2] < 0: t = tuple(-x for x in t)      # toward this slope's own kept tiles (outside the other solid)
                         # a BENT flashing: this leg starts at the fold line and rises outward over its slope, 13 cm up at 22 cm out; the tiles stop
                         # where the leg would be lower than their tops (the carve plane is raised for it), so the bare strip lies under the legs
-                        RISE, RUN = 0.13, 0.22; W_ = math.hypot(RISE, RUN)
+                        RISE, RUN = 0.125, 0.126; W_ = math.hypot(RISE, RUN)           # low: it clears the tiles only where tiles exist (kept from 12.6 cm out, tops at 6.9 cm), then lies flat (the owner, 27 Dec: the steep V left the bare strip showing)
                         a_ = unit(tuple(t[k] * RUN + n_own[k] * RISE for k in range(3))); np_ = unit((D[1] * a_[2] - D[2] * a_[1], D[2] * a_[0] - D[0] * a_[2], D[0] * a_[1] - D[1] * a_[0]))
                         org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.009) + n_own[k] * 0.003 for k in range(3))          # from 5 mm past the fold (the two legs meet within their thickness otherwise), its foot 3 mm over the slope (on it, never in it), up this slope
                         strips.append(dict(id=f'{base}_{side}a', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=round(W_, 4), T=0.004),
@@ -114,7 +115,7 @@ def valley_claims(claims, parts):
                         # the flat outer plate: on the slope from the riser's top edge outward 18 cm, parallel to the slope 13 cm over its plane (the flashing lies on the tiles)
                         FB = 0.18; org_b = tuple(mid[k] + t[k] * (RUN + 0.010 + FB / 2) + n_own[k] * (RISE + 0.003) for k in range(3))          # 6 mm past the riser's top edge (4 mm clear of its thickness)
                         strips.append(dict(id=f'{base}_{side}b', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=FB, T=0.004),
-                                           origin=[round(v, 4) for v in org_b], axes=[[round(v, 4) for v in D], [round(v, 4) for v in t], [round(v, 4) for v in n_own]],
+                                           origin=[round(v, 4) for v in org_b], axes=[[round(v, 4) for v in D], [round(v, 4) for v in t], [round(v, 4) for v in unit((D[1] * t[2] - D[2] * t[1], D[2] * t[0] - D[0] * t[2], D[0] * t[1] - D[1] * t[0]))]],   # the third axis is the cross product: a left-handed frame is a mirror (scale -1)
                                            lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
     have = {c['id'] for c in claims}
     for c in claims:                                                   # the first valley's strips (named without the partner's slope) are superseded
@@ -154,7 +155,7 @@ def rederive_claims(claims, parts):
             m = masses[mass]; lo, hi = m.lo, m.hi; dx, dy, dz = [float(v) for v in (hi - lo)[:3]]
             L, S, R = (dx, dy, dz) if dx >= dy else (dy, dx, dz); cx, cy, ze = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]
             if dx >= dy: A = dict(origin=[cx, cy - S / 2, ze], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]); B = dict(origin=[cx, cy + S / 2, ze], axes=[[-1, 0, 0], [0, -1, 0], [0, 0, 1]])
-            else: A = dict(origin=[cx - S / 2, cy, ze], axes=[[0, 1, 0], [1, 0, 0], [0, 0, 1]]); B = dict(origin=[cx + S / 2, cy, ze], axes=[[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
+            else: A = dict(origin=[cx - S / 2, cy, ze], axes=[[0, -1, 0], [1, 0, 0], [0, 0, 1]]); B = dict(origin=[cx + S / 2, cy, ze], axes=[[0, 1, 0], [-1, 0, 0], [0, 0, 1]])   # ridge along y: right-handed frames (the owner, 27 Dec: a swapped pair is a mirror, Blender shows it as scale -1)
             new = dict(c, inputs=dict(c['inputs'], L=round(L, 3), S=round(S, 3), R=round(R, 3)), **(A if c['id'].rsplit('_', 1)[-1] == 'A' else B))
         if new and any(new[k] != c.get(k) for k in ('origin', 'axes', 'inputs')):
             H.append_claim(ROOM, new); done.append(c['id'])
