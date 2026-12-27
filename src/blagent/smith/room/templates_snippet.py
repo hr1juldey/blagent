@@ -73,9 +73,10 @@ def _cube(g, sx, sy, sz):
 def _line(g, count, start, step):
     l = _mk(g, 'GeometryNodeMeshLine'); g.links.new(count, l.inputs['Count']); l.inputs['Start Location'].default_value = start; l.inputs['Offset'].default_value = step; return l.outputs['Mesh']
 
-def _inst(g, points, inst, rot=None):
+def _inst(g, points, inst, rot=None, scale=None):
     i = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(points, i.inputs['Points']); g.links.new(inst, i.inputs['Instance'])
     if rot is not None: g.links.new(rot, i.inputs['Rotation'])
+    if scale is not None: g.links.new(scale, i.inputs['Scale'])                                               # a field: per point (Blender 5.3: the Cube's Size takes no field, a member's size goes here)
     return i.outputs['Instances']
 
 def _join(g, geos):
@@ -972,7 +973,12 @@ def gn_stair():
     step_w = _math(g, 'SUBTRACT', o['Width'], _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 2.0), 0.002))
     cx = _math(g, 'ADD', x_front, _half(g, length)); cz = _half(g, height)
     sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(_xyz(g, cx, _math(g, 'ADD', _half(g, step_w), _math(g, 'ADD', o['Thick'], 0.001)), cz), sp.inputs['Position'])
-    st = _inst(g, sp.outputs['Geometry'], _wood(g, _cube(g, length, step_w, height), axis=(0, 1, 0), level=3, length=step_w))   # a tread is a board: its grain along the stair's width
+    # a tread is a UNIT cube scaled per point to its own board (Blender 5.3 measured: a field into the Cube's Size is an invalid link, the
+    # treads fell away on the first rebuild; 28 Dec), realized so the wood is cut on the real board, its grain along the stair's width
+    unit = _cube(g, 1.0, 1.0, 1.0)
+    st_i = _inst(g, sp.outputs['Geometry'], unit, scale=_xyz(g, length, step_w, height))
+    st_r = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(st_i, st_r.inputs['Geometry'])
+    st = _wood(g, st_r.outputs['Geometry'], axis=(0, 1, 0), level=3, length=step_w)
     # the stringers: a box a little shorter than the slant, tilted by the stair's angle, at each edge a millimetre outside the steps' width
     slant = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', o['Run'], o['Run']), _math(g, 'MULTIPLY', o['Rise'], o['Rise'])))
     ang = _math(g, 'ARCTAN2', o['Rise'], o['Run']); thick = o['Thick']

@@ -435,6 +435,13 @@ def form_rules(dg, sc, wood):
     missing = [n for n, r in (wood or {}).items() if len(r.get('attrs') or []) < 6 or r.get('displaced') is None]
     form['wood'] = dict(objects=sorted((wood or {}).keys()), missing=missing, ok=not missing)
     form['faults'] += [f"wood missing on {n}" for n in missing]
+    # every harness group's links are valid (28 Dec: a field into the Cube's Size is an invalid link in Blender 5.3; the stair's treads fell
+    # away on the first rebuild and nothing said so): a harness group is a GeometryNodeTree that carries the templates sha
+    bad = {g.name: [f"{l.from_node.name}.{l.from_socket.name} -> {l.to_node.name}.{l.to_socket.name}" for l in g.links if not l.is_valid]
+           for g in bpy.data.node_groups if g.bl_idname == 'GeometryNodeTree' and g.get('sha')}
+    bad = {k: v for k, v in bad.items() if v}
+    form['gn'] = dict(groups=sorted(g.name for g in bpy.data.node_groups if g.bl_idname == 'GeometryNodeTree' and g.get('sha')), invalid=bad, ok=not bad)
+    form['faults'] += [f"gn link invalid in {k}: {v[0]}" + (f" (+{len(v) - 1})" if len(v) > 1 else '') for k, v in bad.items()]
     return form
 
 def rebuild(claims, parts):
