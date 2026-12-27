@@ -69,9 +69,13 @@ def rederive_claims(claims, parts):
     from blagent.smith import elements as E
     mesh = E.ControlMesh.from_parts(parts); masses = {m.name: m for m in mesh.masses.values()}; done = []
     for c in claims:
-        if c.get('superseded') or not c.get('construction') or c.get('shell'): continue
+        if c.get('superseded') or not (c.get('construction') or c.get('shell')): continue
         a, on = c.get('asset'), c.get('on', ''); mass = on.split('/')[0]; new = None
-        if a in ('window', 'door') and c.get('at') and 'u' in c['at']:          # an opening's frame from its (u, v) on the face: x along u, y the normal, z down v
+        if c.get('shell') and a in ('walls', 'stair') and mass in masses:      # a shell's box from its block's CURRENT box (it kept claim-time numbers: the ground wall stayed 1.89 m)
+            m = masses[mass]; lo, hi = m.lo, m.hi; dx, dy, dz = [float(v) for v in (hi - lo)[:3]]
+            if a == 'walls': new = dict(c, inputs=dict(c['inputs'], Cx=round(float((lo[0] + hi[0]) / 2), 4), Cy=round(float((lo[1] + hi[1]) / 2), 4), Cz=round(float((lo[2] + hi[2]) / 2), 4), L=round(dx, 4), D=round(dy, 4), H=round(dz, 4)))
+            else: new = dict(c, inputs=dict(c['inputs'], Run=round(dx, 4), Width=round(dy, 4), Rise=round(dz, 4)), lo=[round(float(v), 4) for v in lo], hi=None)
+        elif a in ('window', 'door') and c.get('at') and 'u' in c['at']:          # an opening's frame from its (u, v) on the face: x along u, y the normal, z down v
             p = mesh.resolve(c)
             if p.refused: continue
             al, nm = np.array(p.along, float), np.array(p.normal, float); r4 = lambda v: [round(float(x), 4) for x in v]
@@ -94,6 +98,8 @@ def _templates():
     import hashlib
     t = (CODE / 'templates_snippet.py').read_text(); return "TEMPLATES_SHA = '%s'\n" % hashlib.sha1(t.encode()).hexdigest() + t
 def housekeeping(claims, parts, call):
+    problems = H.check_nodes((CODE / 'templates_snippet.py').read_text(), CODE / 'node_catalog.json')
+    if problems: return {'status': 'refused', 'message': 'pre-flight: ' + '; '.join(problems[:6])}
     code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py')) + _templates() + '\n' + open(CODE / 'housekeeping_snippet.py').read() + f'\nprint(json.dumps({call}))'
     return rt(code)
 def focus_of(text):

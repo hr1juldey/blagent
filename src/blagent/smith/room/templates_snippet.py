@@ -6,6 +6,14 @@ group that exists is reused), each object is an empty mesh plus the modifier wit
 'asset' so organize() files it. Local frames: x across (L), y the normal (depth), z up (H); a slope's origin is its eave
 centre with +y toward the ridge. The objects use the material of their first slot for every instance."""
 
+# THE TOLERANCE POLICY (the owner, 27 Dec: small enough to be realistic, never colliding, never a huge gap); every clearance in the assets and
+# the audit reads these, never a number written per fix
+TOL = dict(cut=0.003,          # an opening's cut is this much larger than its asset all round: the installation clearance a frame is shimmed into; the frame's faces project past the wall and cover it
+           member=0.001,       # members that meet keep this gap (no shared face or volume)
+           contact=0.0005,     # the audit's line between a contact (an overlap shallower than this in every axis: a rounding, a shim) and a collision
+           hinge_gap=0.002, latch_gap=0.003, floor_gap=0.005, head_gap=0.002, sill_gap=0.003,   # how a leaf and a sash hang and sit
+           board_gap=0.004, pane_gap=0.001)
+
 def _mk(g, t, **kw):
     n = g.nodes.new(t)
     for k, v in kw.items(): setattr(n, k, v)
@@ -64,6 +72,7 @@ def _join(g, geos):
     return j.outputs[0]
 
 def _half(g, x):
+    if isinstance(x, (int, float)): return x / 2.0
     n = _mk(g, 'ShaderNodeMath', operation='DIVIDE'); g.links.new(x, n.inputs[0]); n.inputs[1].default_value = 2.0; return n.outputs[0]
 
 def gn_tile_slope():
@@ -133,9 +142,29 @@ def gn_framed_wall():
     if 'Openings' not in [it.name for it in g.interface.items_tree if it.item_type == 'SOCKET']: g.interface.new_socket('Openings', in_out='INPUT', socket_type='NodeSocketGeometry')
     o = gi.outputs; n = _math(g, 'MAXIMUM', _math(g, 'ROUND', o['N']), 2.0); pitch = _math(g, 'DIVIDE', o['L'], _math(g, 'SUBTRACT', n, 1.0))
     line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, _math(g, 'MULTIPLY', o['L'], -0.5), 0, 0), line.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), line.inputs['Offset'])
+    # the posts are PLANNED around the openings (the owner, 27 Dec: a beam never crosses a door or a window): each post reads its nearest
+    # opening's position and width (sampled on the openings' points), and a post that would stand inside the opening moves to that opening's
+    # jamb line and becomes its stud; the rails are cut by the openings' cutters in the panel group, so the opening's own head and sill
+    # are the rails there. KeepClear stays as a last guard for an opening without a width (a point without attributes)
+    size = _mk(g, 'GeometryNodeAttributeDomainSize', component='POINTCLOUD'); g.links.new(o['Openings'], size.inputs['Geometry'])
+    has_open = _math(g, 'GREATER_THAN', size.outputs[0], 0.5)
     prox = _mk(g, 'GeometryNodeProximity', target_element='POINTS'); g.links.new(o['Openings'], prox.inputs['Target']); g.links.new(line.outputs['Mesh'], prox.inputs['Geometry'])
     near = _mk(g, 'FunctionNodeCompare', data_type='FLOAT', operation='LESS_THAN'); g.links.new(prox.outputs['Distance'], near.inputs['A']); g.links.new(o['KeepClear'], near.inputs['B'])
     dele = _mk(g, 'GeometryNodeDeleteGeometry', domain='POINT', mode='ALL'); g.links.new(line.outputs['Mesh'], dele.inputs['Geometry']); g.links.new(near.outputs['Result'], dele.inputs['Selection'])
+    # a post inside its nearest opening moves to the jamb line: x = x_o + sign(x - x_o) * (w_o/2 + Post/2 + 1 mm)
+    sn = _mk(g, 'GeometryNodeSampleNearest'); g.links.new(o['Openings'], sn.inputs['Geometry'])
+    for attr in ('domain', 'sample_domain'):
+        if hasattr(sn, attr): setattr(sn, attr, 'POINT')
+    pos = _mk(g, 'GeometryNodeInputPosition'); g.links.new(pos.outputs['Position'], sn.inputs['Sample Position'])
+    si = _mk(g, 'GeometryNodeSampleIndex', data_type='FLOAT'); g.links.new(o['Openings'], si.inputs['Geometry']); g.links.new(_attr(g, 'w', 'FLOAT'), si.inputs['Value']); g.links.new(sn.outputs['Index'], si.inputs['Index'])
+    sp_ = _mk(g, 'GeometryNodeSampleIndex', data_type='FLOAT_VECTOR'); g.links.new(o['Openings'], sp_.inputs['Geometry']); g.links.new(pos.outputs['Position'], sp_.inputs['Value']); g.links.new(sn.outputs['Index'], sp_.inputs['Index'])
+    sep_p = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(sp_.outputs['Value'], sep_p.inputs[0]); sep_x = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos.outputs['Position'], sep_x.inputs[0])
+    dx = _math(g, 'SUBTRACT', sep_x.outputs['X'], sep_p.outputs['X']); adx = _math(g, 'ABSOLUTE', dx)
+    inside = _math(g, 'MULTIPLY', has_open, _math(g, 'LESS_THAN', adx, _math(g, 'ADD', _math(g, 'MULTIPLY', si.outputs['Value'], 0.5), _half(g, o['Post']))))
+    sgn = _math(g, 'SIGN', dx); newx = _math(g, 'ADD', sep_p.outputs['X'], _math(g, 'MULTIPLY', sgn, _math(g, 'ADD', _math(g, 'MULTIPLY', si.outputs['Value'], 0.5), _math(g, 'ADD', _half(g, o['Post']), 0.001))))
+    x_final = _math(g, 'ADD', sep_x.outputs['X'], _math(g, 'MULTIPLY', inside, _math(g, 'SUBTRACT', newx, sep_x.outputs['X'])))
+    mv = _mk(g, 'GeometryNodeSetPosition'); g.links.new(dele.outputs['Geometry'], mv.inputs['Geometry']); g.links.new(_xyz(g, x_final, 0, 0), mv.inputs['Position'])
+    dele = mv
     # the posts run in three segments BETWEEN the horizontal members, a millimetre clear of each (no shared face or volume)
     half_post = _half(g, o['Post']); rail_t = _math(g, 'MULTIPLY', o['Post'], 0.8); half_H = _half(g, o['H'])
     sill_z = _math(g, 'SUBTRACT', half_H, half_post); plate_z = _math(g, 'SUBTRACT', half_post, half_H)          # local +z is the bottom edge, -z the top
@@ -163,42 +192,117 @@ def gn_railing():
     g.links.new(_join(g, [balusters, rail]), go.inputs[0])
     return g
 
-def gn_opening():
-    """Opening (local: x across W, y the wall depth with -y OUTWARD, z = -v so UP IS LOCAL -z): a frame of jambs, a head and a
-    deeper sill of section Frame, filling the wall's depth t; mullions; a pane recessed to mid depth. It sits in a cut made
-    2 cm larger than W x H, so nothing intersects. A door is the same with Mullions 0 and a board for the pane."""
-    g, gi, go = _group('Opening', dict(W=(0.9, 0.3, 4.0), H=(1.1, 0.3, 3.5), t=(0.2, 0.05, 1.0), Frame=(0.08, 0.03, 0.3), Mullions=(1.0, 0.0, 6.0), PaneT=(0.02, 0.0, 0.2)))
-    if gi is None: return g
-    o = gi.outputs; F, W, H, t = o['Frame'], o['W'], o['H'], o['t']; hf = _half(g, F)
-    jamb_h = _math(g, 'SUBTRACT', H, 0.002)                                                   # the jambs a millimetre short of the opening's full height
-    td = _math(g, 'ADD', t, 0.02)                                                             # every member projects a centimetre past each wall face (no coplanar face)
-    def member(sx, sz, x, z):
+def _opening_frame(g, W, H, t, F, sill):
+    """the outer frame every opening shares: two jambs a millimetre inside the cut's sides, a head a millimetre clear of them at the top
+    (up is -z), a sill for a window only; every member projects a centimetre past each wall face (no coplanar face)"""
+    hf = _half(g, F); td = _math(g, 'ADD', t, 0.02)
+    def member(sx, sz, x, y, z):
         n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, sx, td, sz), n.inputs['Geometry']); g.links.new(_xyz(g, x, 0, z), n.inputs['Translation']); return n.outputs['Geometry']
-    jx = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', _half(g, W), hf), 0.001)                  # jambs a millimetre inside the cut's sides
-    inner = _math(g, 'SUBTRACT', W, _math(g, 'ADD', _math(g, 'MULTIPLY', F, 2.0), 0.004))   # the head and sill a millimetre clear of each jamb
-    sill_t = _math(g, 'MULTIPLY', F, 1.5)
-    head_z = _math(g, 'ADD', _math(g, 'MULTIPLY', _half(g, H), -1.0), _math(g, 'ADD', hf, 0.001))            # up is -z: the head at the top edge
-    sill_z = _math(g, 'SUBTRACT', _half(g, H), _math(g, 'SUBTRACT', _half(g, sill_t), 0.001))                # the sill at the bottom edge
-    parts = [member(F, jamb_h, _math(g, 'MULTIPLY', jx, -1.0), 0), member(F, jamb_h, jx, 0), member(inner, F, 0, head_z), member(inner, sill_t, 0, sill_z)]
-    # the pane per light (between two mullions or a mullion and a jamb) and the mullions between the head and the sill, a millimetre clear of both
-    head_bottom = _math(g, 'ADD', head_z, hf); sill_top = _math(g, 'SUBTRACT', sill_z, _half(g, sill_t))
-    mid = _half(g, _math(g, 'ADD', head_bottom, sill_top))                                     # the clear opening's centre: halfway between the sill's top and the head's bottom
-    clear_h = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', sill_top, head_bottom), 0.002)
-    n = _math(g, 'MAXIMUM', _math(g, 'FLOOR', o['Mullions']), 0.0); pitch = _math(g, 'DIVIDE', inner, _math(g, 'ADD', n, 1.0))
-    x0 = _math(g, 'MULTIPLY', _half(g, inner), -1.0)
-    line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, _math(g, 'ADD', x0, pitch), 0, mid), line.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), line.inputs['Offset'])   # mullions one pitch in: between the lights
-    mull = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(_inst(g, line.outputs['Mesh'], _cube(g, F, td, clear_h)), mull.inputs['Geometry']); parts.append(mull.outputs['Geometry'])
-    lights = _mk(g, 'GeometryNodeMeshLine'); g.links.new(_math(g, 'ADD', n, 1.0), lights.inputs['Count']); g.links.new(_xyz(g, _math(g, 'ADD', x0, _half(g, pitch)), 0, mid), lights.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), lights.inputs['Offset'])
-    panes = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(_inst(g, lights.outputs['Mesh'], _cube(g, _math(g, 'SUBTRACT', pitch, _math(g, 'ADD', F, 0.002)), o['PaneT'], clear_h)), panes.inputs['Geometry']); parts.append(panes.outputs['Geometry'])
+    m = TOL['member']
+    jamb_h = _math(g, 'SUBTRACT', H, 2 * m)
+    jx = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', _half(g, W), hf), m)
+    inner = _math(g, 'SUBTRACT', W, _math(g, 'ADD', _math(g, 'MULTIPLY', F, 2.0), 4 * m))
+    head_z = _math(g, 'ADD', _math(g, 'MULTIPLY', _half(g, H), -1.0), _math(g, 'ADD', hf, m))
+    parts = [member(F, jamb_h, _math(g, 'MULTIPLY', jx, -1.0), 0, 0), member(F, jamb_h, jx, 0, 0), member(inner, F, 0, 0, head_z)]
+    sill_t = _math(g, 'MULTIPLY', F, 1.5); sill_z = _math(g, 'SUBTRACT', _half(g, H), _math(g, 'ADD', _half(g, sill_t), m))
+    if sill: parts.append(member(inner, sill_t, 0, 0, sill_z))
+    return parts, dict(jx=jx, inner=inner, head_z=head_z, td=td, hf=hf, sill_t=sill_t, sill_z=sill_z)
+
+def gn_door():
+    """Door: a frame (jambs and a head, NO sill: the passage is clear to the floor) and a plank LEAF hung on one jamb (Hinge: 0 left, 1 right),
+    a 2 mm gap at the hinge side and 3 mm at the latch side, 5 mm over the floor and 2 mm under the head; the leaf's outer face flush with the
+    wall's outer face (+y is outward; the door opens inward), a stop strip on the closing side only, two hinges on the hinge jamb, a handle on
+    the latch side. Local: x across, y the normal, up is -z."""
+    g, gi, go = _group('Door', dict(W=(0.9, 0.5, 2.0), H=(2.0, 1.6, 3.2), t=(0.2, 0.05, 1.0), Frame=(0.06, 0.03, 0.15), Leaf=(0.045, 0.03, 0.1), Hinge=(0.0, 0.0, 1.0), Boards=(6.0, 3.0, 16.0)))
+    if gi is None: return g
+    o = gi.outputs; W, H, t, F, Leaf, Hinge, n = o['W'], o['H'], o['t'], o['Frame'], o['Leaf'], o['Hinge'], o['Boards']
+    parts, fr = _opening_frame(g, W, H, t, F, sill=False)
+    # the leaf: from the floor (the opening's bottom, +H/2) with a 5 mm gap, to the head's bottom with a 2 mm gap; x from the hinge jamb's
+    # inner face + 2 mm to the latch jamb's inner face - 3 mm (the hinge side chosen: 0 = left (-x), 1 = right (+x))
+    leaf_h = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', H, F), TOL['head_gap'] + TOL['floor_gap'])
+    gap_h, gap_l = TOL['hinge_gap'], TOL['latch_gap']
+    x_hinge = _math(g, 'ADD', _math(g, 'MULTIPLY', fr['jx'], -1.0), _math(g, 'ADD', fr['hf'], gap_h))         # the left jamb's inner face + 2 mm
+    x_latch = _math(g, 'SUBTRACT', fr['jx'], _math(g, 'ADD', fr['hf'], gap_l))                                 # the right jamb's inner face - 3 mm
+    hinge_left = _math(g, 'LESS_THAN', Hinge, 0.5)
+    def pick(if_left, if_right): return _math(g, 'ADD', _math(g, 'MULTIPLY', if_left, hinge_left), _math(g, 'MULTIPLY', if_right, _math(g, 'SUBTRACT', 1.0, hinge_left)))
+    x0 = pick(x_hinge, _math(g, 'MULTIPLY', x_latch, -1.0)); x1 = pick(x_latch, _math(g, 'MULTIPLY', x_hinge, -1.0))   # the leaf's hinge edge and latch edge
+    leaf_w = _math(g, 'SUBTRACT', x1, x0); cx = _half(g, _math(g, 'ADD', x0, x1))
+    y_face = _half(g, t)                                                                                       # the leaf's outer face: flush with the wall's outer face
+    leaf_cy = _math(g, 'SUBTRACT', y_face, _half(g, Leaf))
+    z_bot = _math(g, 'SUBTRACT', _half(g, H), TOL['floor_gap']); cz = _math(g, 'SUBTRACT', z_bot, _half(g, leaf_h))
+    # the leaf as vertical boards with 4 mm gaps, the outermost board a millimetre narrower at the latch edge (a planed edge)
+    nb = _math(g, 'MAXIMUM', _math(g, 'ROUND', n), 3.0); bw = _math(g, 'SUBTRACT', _math(g, 'DIVIDE', leaf_w, nb), TOL['board_gap'])
+    bl = _mk(g, 'GeometryNodeMeshLine'); g.links.new(nb, bl.inputs['Count']); g.links.new(_xyz(g, _math(g, 'ADD', x0, _math(g, 'MULTIPLY', bw, 0.5)), leaf_cy, cz), bl.inputs['Start Location']); g.links.new(_xyz(g, _math(g, 'ADD', bw, TOL['board_gap']), 0, 0), bl.inputs['Offset'])
+    parts.append(_inst(g, bl.outputs['Mesh'], _cube(g, bw, Leaf, leaf_h)))
+    # the stop: a 2 x 1 cm strip on the closing side only (the latch jamb's inner edge and along the head), on the outer face, a millimetre proud
+    stop_y = _math(g, 'ADD', y_face, 0.001); stop_d = 0.01; stop_w = 0.02
+    def stop(sx, sz, x, z):
+        n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, sx, stop_d, sz), n.inputs['Geometry']); g.links.new(_xyz(g, x, _math(g, 'ADD', stop_y, 0.005), z), n.inputs['Translation']); return n.outputs['Geometry']
+    sx_latch = pick(_math(g, 'ADD', fr['jx'], _math(g, 'MULTIPLY', fr['hf'], -1.0)), _math(g, 'ADD', _math(g, 'MULTIPLY', fr['jx'], -1.0), fr['hf']))
+    latch_edge = pick(fr['jx'], _math(g, 'MULTIPLY', fr['jx'], -1.0))                  # the latch jamb's centre; its inner face is a half frame inward
+    latch_inner = pick(_math(g, 'SUBTRACT', latch_edge, fr['hf']), _math(g, 'ADD', latch_edge, fr['hf']))
+    parts.append(stop(stop_w, _math(g, 'SUBTRACT', leaf_h, 0.002), pick(_math(g, 'SUBTRACT', latch_inner, _math(g, 'ADD', stop_w, 0.001)), _math(g, 'ADD', latch_inner, _math(g, 'ADD', stop_w, 0.001))), cz))
+    # the head stop runs from the hinge edge to a millimetre short of the latch stop (one strip, never crossing at the corner), below the head's bottom edge
+    hs_w = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', leaf_w, stop_w), 0.004); hs_cx = pick(_math(g, 'ADD', x0, _math(g, 'MULTIPLY', hs_w, 0.5)), _math(g, 'SUBTRACT', x1, _math(g, 'MULTIPLY', hs_w, 0.5)))
+    parts.append(stop(hs_w, stop_w, hs_cx, _math(g, 'ADD', _math(g, 'ADD', fr['head_z'], fr['hf']), _math(g, 'ADD', stop_w, 0.001))))
+    # hinges: two blocks on the hinge jamb's inner edge, straddling jamb and leaf, on the outer face a millimetre proud
+    hx = pick(_math(g, 'ADD', _math(g, 'MULTIPLY', fr['jx'], -1.0), fr['hf']), _math(g, 'SUBTRACT', fr['jx'], fr['hf']))
+    for frac in (0.22, 0.78):
+        hz = _math(g, 'SUBTRACT', z_bot, _math(g, 'MULTIPLY', leaf_h, frac))
+        n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, 0.06, 0.004, 0.08), n.inputs['Geometry']); g.links.new(_xyz(g, hx, _math(g, 'ADD', _math(g, 'ADD', y_face, 0.01), TOL['member'] + 0.002), hz), n.inputs['Translation']); parts.append(n.outputs['Geometry'])   # a plate on the frame's outer face (which projects a centimetre past the wall), a millimetre proud, its centre half its thickness further out
+    # the handle: a knob on the latch side, on the leaf's inner face, 1.05 m up from its bottom
+    kx = pick(_math(g, 'SUBTRACT', x1, 0.07), _math(g, 'ADD', x0, 0.07))
+    n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, 0.04, 0.03, 0.04), n.inputs['Geometry']); g.links.new(_xyz(g, kx, _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', y_face, Leaf), TOL['member'] + 0.015), _math(g, 'SUBTRACT', z_bot, 1.05)), n.inputs['Translation']); parts.append(n.outputs['Geometry'])   # a millimetre proud of the leaf's inner face
     g.links.new(_join(g, parts), go.inputs[0])
     return g
 
-GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_opening, door=gn_opening)
-RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut')
-"""the relation of an asset to its block (the owner, 27 Dec: "the relation and correlation of the blockout with its actual
-asset differs asset to asset"): exact = the block is the asset; detail = added on the surface, the block stays; faces = the
-block's faces become instances, the block goes to wire; shell = the block's faces become panels with booleans and the block's
-own geometry is replaced (the modifier sits ON the block object); cut = the block stays and the network carves it."""
+def gn_window():
+    """Casement window: the outer frame with a sill; a SASH hung on one jamb (Hinge: 0 left, 1 right) with a 2 mm gap at the hinge side,
+    3 mm at the latch side, 2 mm under the head and 3 mm over the sill, set 1.5 cm back into the frame's rebate; the glazing bars INSIDE the
+    sash (Mullions), a pane per light 1 mm clear of the sash; a stop strip on the closing side only; two hinges on the hinge jamb."""
+    g, gi, go = _group('Window', dict(W=(0.9, 0.3, 3.0), H=(1.1, 0.3, 3.0), t=(0.2, 0.05, 1.0), Frame=(0.08, 0.03, 0.2), Mullions=(1.0, 0.0, 6.0), PaneT=(0.006, 0.0, 0.05), Hinge=(0.0, 0.0, 1.0), BarAt=(0.5, 0.1, 0.9)))
+    if gi is None: return g
+    o = gi.outputs; W, H, t, F, Mull, PaneT, Hinge = o['W'], o['H'], o['t'], o['Frame'], o['Mullions'], o['PaneT'], o['Hinge']
+    parts, fr = _opening_frame(g, W, H, t, F, sill=True)
+    Fs = _math(g, 'MULTIPLY', F, 0.6); sd = 0.04; hfs = _half(g, Fs)                          # the sash's member and its depth
+    hinge_left = _math(g, 'LESS_THAN', Hinge, 0.5)
+    def pick(l, r): return _math(g, 'ADD', _math(g, 'MULTIPLY', l, hinge_left), _math(g, 'MULTIPLY', r, _math(g, 'SUBTRACT', 1.0, hinge_left)))
+    # the sash's opening: between the outer frame's jambs (2 mm at the hinge side, 3 mm at the latch), 2 mm under the head, 3 mm over the sill
+    jx_in = _math(g, 'SUBTRACT', fr['jx'], fr['hf']); head_b = _math(g, 'ADD', fr['head_z'], fr['hf']); sill_t_ = _math(g, 'SUBTRACT', fr['sill_z'], _half(g, fr['sill_t']))
+    x_h = _math(g, 'MULTIPLY', _math(g, 'ADD', _math(g, 'MULTIPLY', jx_in, -1.0), TOL['hinge_gap']), 1.0); x_l = _math(g, 'SUBTRACT', jx_in, TOL['latch_gap'])
+    sx0 = pick(x_h, _math(g, 'MULTIPLY', x_l, -1.0)); sx1 = pick(x_l, _math(g, 'MULTIPLY', x_h, -1.0))
+    sz0 = _math(g, 'ADD', head_b, TOL['head_gap']); sz1 = _math(g, 'SUBTRACT', sill_t_, TOL['sill_gap'])            # up is -z: sz0 the top, sz1 the bottom
+    sw = _math(g, 'SUBTRACT', sx1, sx0); sh = _math(g, 'SUBTRACT', sz1, sz0); scx = _half(g, _math(g, 'ADD', sx0, sx1)); scz = _half(g, _math(g, 'ADD', sz0, sz1))
+    y_out = _math(g, 'SUBTRACT', _math(g, 'ADD', _half(g, t), 0.01), 0.015); y_c = _math(g, 'SUBTRACT', y_out, 0.02)   # 1.5 cm behind the frame's outer face
+    def sash(sx, sz, x, z):
+        n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, sx, sd, sz), n.inputs['Geometry']); g.links.new(_xyz(g, x, y_c, z), n.inputs['Translation']); return n.outputs['Geometry']
+    parts += [sash(Fs, sh, _math(g, 'ADD', sx0, hfs), scz), sash(Fs, sh, _math(g, 'SUBTRACT', sx1, hfs), scz), sash(_math(g, 'SUBTRACT', sw, _math(g, 'MULTIPLY', Fs, 2.0)), Fs, scx, _math(g, 'ADD', sz0, hfs)), sash(_math(g, 'SUBTRACT', sw, _math(g, 'MULTIPLY', Fs, 2.0)), Fs, scx, _math(g, 'SUBTRACT', sz1, hfs))]
+    # the lights: between the sash's members, split by the glazing bars (Mullions vertical), each a pane 1 mm clear, in the sash's inner third
+    lw = _math(g, 'SUBTRACT', sw, _math(g, 'MULTIPLY', Fs, 2.0)); lh = _math(g, 'SUBTRACT', sh, _math(g, 'MULTIPLY', Fs, 2.0))
+    # the glazing bar's place is PLANNING (BarAt: its fraction along the sash's light, 0.5 the middle, 0.8 a wide and a narrow light); the lights
+    # are the two spans either side of it (one light when Mullions is 0), each a pane a millimetre clear, against the sash's inner face
+    n = _math(g, 'MAXIMUM', _math(g, 'FLOOR', Mull), 0.0); bx = 0.04; BarAt = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', o['BarAt'], 0.1), 0.9)
+    lx0 = _math(g, 'ADD', sx0, Fs); bar_x = _math(g, 'ADD', lx0, _math(g, 'MULTIPLY', lw, BarAt))
+    has_bar = _math(g, 'GREATER_THAN', n, 0.5); bar_len = _math(g, 'MULTIPLY', lh, has_bar)
+    bar = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'MULTIPLY', bx, has_bar), sd, bar_len), bar.inputs['Geometry']); g.links.new(_xyz(g, bar_x, y_c, scz), bar.inputs['Translation']); parts.append(bar.outputs['Geometry'])
+    wA = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', lw, BarAt), _math(g, 'MULTIPLY', _half(g, bx), has_bar)); wB = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', lw, _math(g, 'SUBTRACT', 1.0, BarAt)), _math(g, 'MULTIPLY', _half(g, bx), has_bar))
+    y_pane = _math(g, 'SUBTRACT', y_c, _math(g, 'SUBTRACT', 0.02, _math(g, 'ADD', PaneT, TOL['pane_gap'])))   # against the sash's inner face, a millimetre clear
+    for wx, cx_ in ((wA, _math(g, 'ADD', lx0, _half(g, wA))), (wB, _math(g, 'SUBTRACT', _math(g, 'ADD', lx0, lw), _half(g, wB)))):
+        pn = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', wx, 2 * TOL['pane_gap']), PaneT, _math(g, 'SUBTRACT', lh, 2 * TOL['pane_gap'])), pn.inputs['Geometry']); g.links.new(_xyz(g, cx_, y_pane, scz), pn.inputs['Translation']); parts.append(pn.outputs['Geometry'])
+    # the stop on the closing side only (the latch jamb and the head and the sill of the outer frame, at the sash's outer face + 1 mm)
+    st_y = _math(g, 'ADD', y_out, 0.001); st_d = 0.01
+    def stop(sx, sz, x, z):
+        nn = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, sx, st_d, sz), nn.inputs['Geometry']); g.links.new(_xyz(g, x, _math(g, 'ADD', st_y, _half(g, st_d)), z), nn.inputs['Translation']); return nn.outputs['Geometry']
+    # the stop sits beside the latch jamb's inner face, under the head's bottom edge and over the sill's top edge, a millimetre clear of each
+    st_x = pick(_math(g, 'SUBTRACT', jx_in, 0.011), _math(g, 'ADD', _math(g, 'MULTIPLY', jx_in, -1.0), 0.011))   # beside the latch jamb's inner face, toward the opening (it sat inside the jamb once)
+    hs_w = _math(g, 'SUBTRACT', sw, 0.023); hs_cx = pick(_math(g, 'ADD', sx0, _math(g, 'MULTIPLY', hs_w, 0.5)), _math(g, 'SUBTRACT', sx1, _math(g, 'MULTIPLY', hs_w, 0.5)))   # the head and sill stops stop a millimetre short of the latch stop
+    parts += [stop(0.02, sh, st_x, scz), stop(hs_w, 0.02, hs_cx, _math(g, 'ADD', sz0, 0.011)), stop(hs_w, 0.02, hs_cx, _math(g, 'SUBTRACT', sz1, 0.011))]
+    hx = pick(_math(g, 'ADD', _math(g, 'MULTIPLY', jx_in, -1.0), 0.025), _math(g, 'SUBTRACT', jx_in, 0.025))
+    for frac in (0.15, 0.85):
+        hz = _math(g, 'ADD', sz0, _math(g, 'MULTIPLY', sh, frac))
+        nn = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, 0.05, 0.004, 0.06), nn.inputs['Geometry']); g.links.new(_xyz(g, hx, _math(g, 'ADD', _math(g, 'ADD', y_out, 0.015), TOL['member'] + 0.002), hz), nn.inputs['Translation']); parts.append(nn.outputs['Geometry'])   # a plate on the frame's outer face, a millimetre proud
+    g.links.new(_join(g, parts), go.inputs[0])
+    return g
 
 def _int(g, name, v):
     s = g.interface.new_socket(name, in_out='INPUT', socket_type='NodeSocketInt'); s.default_value = v; return s
@@ -227,12 +331,15 @@ def _transform(g, geo, translation=(0, 0, 0), rot_z=0.0):
 def gn_wall_panel():
     """WallPanel (local: x across W, y the thickness t with -y OUTWARD, z up H): the panel, the openings of this face cut
     out of it by a boolean (points with attributes face, u, v, w, h from the Openings object), the frame on the outer surface."""
-    g = bpy.data.node_groups.get('WallPanel')
+    g = bpy.data.node_groups.get('WallPanel'); sha = globals().get('TEMPLATES_SHA')
     if g is not None:
-        go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
-        if go and go[0].inputs[0].is_linked: return g
-        bpy.data.node_groups.remove(g)
+        if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None          # rebuilt when its builder's text changed
+        else:
+            go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+            if go and go[0].inputs[0].is_linked: return g
+            bpy.data.node_groups.remove(g)
     g = bpy.data.node_groups.new('WallPanel', 'GeometryNodeTree')
+    if sha: g['sha'] = sha
     for k, (v, lo, hi) in dict(W=(7.0, 0.5, 60.0), H=(3.0, 0.5, 12.0), t=(0.2, 0.05, 1.0), Post=(0.2, 0.08, 0.6)).items():
         s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
     _int(g, 'Face', 2); _int(g, 'N', 4); _int(g, 'FlipU', 0); _obj(g, 'Openings')
@@ -249,26 +356,36 @@ def gn_wall_panel():
     sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(dele.outputs['Geometry'], sp.inputs['Geometry']); g.links.new(_xyz(g, x, 0, z), sp.inputs['Position'])
     inst = _inst(g, sp.outputs['Geometry'], _cube(g, 1.0, 1.0, 1.0)); g.links.new(_xyz(g, w, _math(g, 'MULTIPLY', o['t'], 3.0), h), inst.node.inputs['Scale']) if hasattr(inst, 'node') else None
     real = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(inst, real.inputs['Geometry'])
-    bool_ = _mk(g, 'GeometryNodeMeshBoolean', operation='DIFFERENCE'); g.links.new(panel, bool_.inputs['Mesh 1']); g.links.new(real.outputs['Geometry'], bool_.inputs['Mesh 2'])
+    # the frame (posts, sill, plate, rail) is planned around the openings and then passes under the SAME cutters as the panel: the
+    # cutters span 3t across the wall, the frame on the outer surface lies within that; a rail crossing an opening is removed there
+    # and the opening's own head and sill are the rails (the owner, 27 Dec: the beams were never cut)
+    flat = _mk(g, 'GeometryNodeSetPosition'); g.links.new(dele.outputs['Geometry'], flat.inputs['Geometry']); g.links.new(_xyz(g, x, 0, 0), flat.inputs['Position'])
+    fr = _gn_sub(g, gn_framed_wall(), L=o['W'], H=o['H'], Post=o['Post'], N=o['N'], KeepClear=0.0)
+    g.links.new(flat.outputs['Geometry'], fr.inputs['Openings'])
+    frame = _transform(g, fr.outputs[0], (0, _math(g, 'MULTIPLY', _math(g, 'ADD', _math(g, 'ADD', _half(g, o['t']), _math(g, 'MULTIPLY', o['Post'], 0.35)), 0.001), -1.0), 0))
+    freal = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(frame, freal.inputs['Geometry'])
+    both = _join(g, [panel, freal.outputs['Geometry']])
+    bool_ = _mk(g, 'GeometryNodeMeshBoolean', operation='DIFFERENCE'); g.links.new(both, bool_.inputs['Mesh 1']); g.links.new(real.outputs['Geometry'], bool_.inputs['Mesh 2'])
     for nm in ('Self Intersection', 'Hole Tolerant'):
         if nm in bool_.inputs: bool_.inputs[nm].default_value = True
-    # this face's openings as points at their horizontal position on the post line (the clearance test for the frame's posts)
-    flat = _mk(g, 'GeometryNodeSetPosition'); g.links.new(dele.outputs['Geometry'], flat.inputs['Geometry']); g.links.new(_xyz(g, x, 0, 0), flat.inputs['Position'])
-    fr = _gn_sub(g, gn_framed_wall(), L=o['W'], H=o['H'], Post=o['Post'], N=o['N'], KeepClear=0.6)
-    g.links.new(flat.outputs['Geometry'], fr.inputs['Openings'])
-    frame = _transform(g, fr.outputs[0], (0, _math(g, 'MULTIALLY' if False else 'MULTIPLY', _math(g, 'ADD', _math(g, 'ADD', _half(g, o['t']), _math(g, 'MULTIPLY', o['Post'], 0.35)), 0.001), -1.0), 0))
-    g.links.new(_join(g, [bool_.outputs['Mesh'], frame]), go.inputs[0])
+    g.links.new(bool_.outputs['Mesh'], go.inputs[0])
     return g
+
+GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door)
+RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut')
 
 def gn_walls():
     """Walls (a shell ON the block object): the block's box (centre, L, D, H) gives four face panels cut inward by t, with the
     openings of each face cut out, each framed; the block's own geometry is not passed, so the block IS replaced by its asset."""
-    g = bpy.data.node_groups.get('Walls')
+    g = bpy.data.node_groups.get('Walls'); sha = globals().get('TEMPLATES_SHA')
     if g is not None:
-        go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
-        if go and go[0].inputs[0].is_linked: return g
-        bpy.data.node_groups.remove(g)
+        if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None          # rebuilt when its builder's text changed
+        else:
+            go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+            if go and go[0].inputs[0].is_linked: return g
+            bpy.data.node_groups.remove(g)
     g = bpy.data.node_groups.new('Walls', 'GeometryNodeTree')
+    if sha: g['sha'] = sha
     for k, (v, lo, hi) in dict(Cx=(7.0, -100.0, 100.0), Cy=(15.0, -100.0, 100.0), Cz=(2.0, -10.0, 50.0), L=(7.8, 0.5, 60.0), D=(5.0, 0.5, 60.0), H=(3.5, 0.5, 12.0), t=(0.2, 0.05, 1.0), Post=(0.2, 0.08, 0.6)).items():
         s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
     _int(g, 'N', 4); _obj(g, 'Openings')
@@ -293,9 +410,17 @@ def make_openings(mass, claims):
     me = bpy.data.meshes.get('openings_' + mass) or bpy.data.meshes.new('openings_' + mass); me.clear_geometry()
     rows = [c for c in claims if c.get('on', '').startswith(mass + '/f') and c.get('asset') in ('window', 'door') and c.get('at') and 'u' in c['at']]   # every window and door claim cuts (27 Dec: the old filter took only non-constructions, so no wall was ever cut)
     me.from_pydata([(0, 0, 0)] * len(rows), [], [])
-    clear = 0.02                                                      # the cut is 2 cm larger than the opening's frame all round, so the window asset sits in it without intersecting
+    clear = TOL['cut']                                                 # the cut is the asset's box plus the installation clearance (TOL)
+    # the cutters come from the assets' OWN built boxes (local x across, z up/down), the asset's blockout box as its Boolean stand-in (the owner);
+    # a claim whose asset is not built yet falls back to its stated size
+    sizes = []
+    for c in rows:
+        ob = bpy.data.objects.get('P_' + c['id'])
+        if ob is not None and ob.type == 'MESH':
+            bb = [Vector(v) for v in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).bound_box]; sizes.append((max(v.x for v in bb) - min(v.x for v in bb), max(v.z for v in bb) - min(v.z for v in bb)))
+        else: sizes.append((c['size']['w'], c['size']['h']))
     for name, dtype, vals in (('face', 'INT', [int(c['on'].split('/f')[1].split('/')[0]) for c in rows]), ('u', 'FLOAT', [c['at']['u'] for c in rows]), ('v', 'FLOAT', [c['at']['v'] for c in rows]),
-                              ('w', 'FLOAT', [c['size']['w'] + 2 * clear for c in rows]), ('h', 'FLOAT', [c['size']['h'] + 2 * clear for c in rows])):
+                              ('w', 'FLOAT', [sz[0] + 2 * clear for sz in sizes]), ('h', 'FLOAT', [sz[1] + 2 * clear for sz in sizes])):
         a = me.attributes.get(name) or me.attributes.new(name, dtype, 'POINT'); a.data.foreach_set('value', vals)
     ob = bpy.data.objects.get('openings_' + mass)
     if ob is None:
@@ -440,7 +565,9 @@ def _gn_object(name, asset, inputs, on, origin, axes, color):
     me = bpy.data.meshes.new(name); ob = bpy.data.objects.new(name, me); bpy.data.scenes['Room'].collection.objects.link(ob)
     mod = ob.modifiers.new('GN', 'NODES'); mod.node_group = g
     ids = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
-    for k, v in inputs.items(): getattr(mod.properties.inputs, ids[k]).value = float(v)        # Blender 5: mod.properties.inputs.<identifier>.value
+    for k, v in inputs.items():
+        if k not in ids: continue                                                     # an input the group does not have (a window key on a door) is ignored, never a KeyError
+        getattr(mod.properties.inputs, ids[k]).value = float(v)        # Blender 5: mod.properties.inputs.<identifier>.value
     me.materials.append(_material(color)); ob['on'] = on; ob['asset'] = asset; ob['kind'] = 'construction'
     ax, ay, az = axes
     ob.matrix_world = Matrix(((ax.x, ay.x, az.x, origin[0]), (ax.y, ay.y, az.y, origin[1]), (ax.z, ay.z, az.z, origin[2]), (0, 0, 0, 1)))
