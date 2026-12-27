@@ -1287,6 +1287,77 @@
    ]
   }
  },
+ "ShaderNodeTexVoronoi": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "W",
+     "W"
+    ],
+    [
+     "Scale",
+     "Scale"
+    ],
+    [
+     "Detail",
+     "Detail"
+    ],
+    [
+     "Roughness",
+     "Roughness"
+    ],
+    [
+     "Lacunarity",
+     "Lacunarity"
+    ],
+    [
+     "Smoothness",
+     "Smoothness"
+    ],
+    [
+     "Exponent",
+     "Exponent"
+    ],
+    [
+     "Randomness",
+     "Randomness"
+    ]
+   ],
+   "outputs": [
+    [
+     "Distance",
+     "Distance"
+    ],
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Position",
+     "Position"
+    ],
+    [
+     "W",
+     "W"
+    ],
+    [
+     "Radius",
+     "Radius"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "voronoi_dimensions",
+    "distance",
+    "feature",
+    "normalize"
+   ]
+  }
+ },
  "ShaderNodeTexWhiteNoise": {
   "default": {
    "inputs": [

@@ -616,15 +616,32 @@ def gn_strip():
     o = gi.outputs; g.links.new(_cube(g, o['L'], o['W'], o['T']), go.inputs[0]); return g
 
 def gn_terrain():
-    """Terrain (room C2): the ground DISPLACED, a surface the harness can spawn vegetation on. The object's origin sits at the box's
-    centre on z 0 (the claim places it there), so a grid of Extent by Extent centred on the local origin IS centred on the box, and the
-    field is evaluated in WORLD coordinates (the local position plus the box centre): room/terrain.py's z(x, y) exactly.
-    d = the xy distance to the box (0 inside); mask = 1 - smoothstep(Margin, Margin + Blend, d); waves = WaveAmp (sin(2.1 x + 0.3)
-    cos(1.7 y - 0.2) + 0.5 sin(3.3 (x + y))) / 1.5; noise = Noise Texture (fbm, 4 octaves, roughness 0.5, scale 1 / NoiseScale, its W
-    from Seed x 0.01 so seeds differ) - 0.5; growth = smoothstep(Margin, Margin + 3 Blend + 10, d);
-    z = mask waves + (1 - mask) NoiseAmp growth noise - 0.01 (1 - smoothstep(0, 0.5, d)). STORED on the points: terrain_mask,
-    terrain_curv (the Laplacian of the SAME field at four offsets of 0.1 m, the reference's stencil: positive on hill tops) and
-    terrain_wild (the growth). Relation detail: the flat ground mass stays as the audit's reference plane at z 0."""
+    """Terrain (room C2; the macro relief of room C3): the ground DISPLACED, a surface the harness can spawn vegetation on. The object's
+    origin sits at the box's centre on z 0 (the claim places it there), so a grid of Extent by Extent centred on the local origin IS
+    centred on the box, and the field is evaluated in WORLD coordinates (the local position plus the box centre).
+    THE GATE (the house's flat ground, C2): d = the xy distance to the box (0 inside); mask = 1 - smoothstep(Margin, Margin + Blend, d);
+    growth = smoothstep(Margin, Margin + 3 Blend + 10, d); gate = (1 - mask) growth: exactly 0 under the box and out to the margin,
+    rising over the blend, full far out, so the far field's amplitude grows with the distance as before. Inside: waves = WaveAmp
+    (sin(2.1 x + 0.3) cos(1.7 y - 0.2) + 0.5 sin(3.3 (x + y))) / 1.5, the reference field of room/terrain.py unchanged to the metre.
+    Far out, EVERY stage below is multiplied by the gate (the 4D fbm of C2, its W from Seed x 0.01, centred, as the noise was):
+    1. domain warp: Q = P + the seed's lattice offset + WarpStrength (Noise3D(P).colour - 0.5) x 2, a 3-octave fbm at the macro scale
+       (the warp's peak is WarpStrength; the ridge lines bend with it);
+    2. ridged macro: Noise RIDGED_MULTIFRACTAL (normalize off, detail 6, roughness 0.52, lacunarity 2.1) at MacroScale (a frequency:
+       1 / the wavelength), remapped by a smoothstep from 0 to RIDGE_TOP into a 0..1 mountain mask, x MaxHeight. MEASURED in the live
+       5.3 on this site (27 Dec): the raw ridge noise spans 0 to 0.29 (median 0.03, p90 0.125, p99 0.233), so RIDGE_TOP 0.22 puts the
+       crest lines at MaxHeight and leaves the plains near 0 (the note's 0.15..1.65 was written for another build: here 0.6 m hills);
+    3. masked crags: HYBRID_MULTIFRACTAL (detail 8, roughness 0.6) at 6.5 x the macro scale, centred already (measured -0.68..0.86),
+       x DetailStrength x the mountain mask: the valleys stay sediment-flat, the peaks get rock;
+    4. slope-cut gullies: a FIRST Set Position of the field, then steepness = (1 - N.up) / (1 - cos 30 deg) clamped (a 30 degree slope
+       cuts at full depth: the raw 1 - N.up is 0.06 on a 20 degree flank and would cut 9 cm), a Voronoi DISTANCE_TO_EDGE at 10 x the
+       macro scale (cells 10 to 14 m at the default, measured) at the warped position, inverted by a smoothstep (1 on the cell edge,
+       0 at 0.08 of its distance unit: about 2 m each side, a groove 4 m wide, the walls resolved by the 0.5 m grid) and kept only
+       where the edge RUNS DOWN the slope (its direction, perpendicular to the gradient of its distance, against the normal's xy:
+       an edge across the slope is a contour and cuts nothing; the first build carved the whole cellular network and read as cracked
+       plates), depth = steepness x edge x GullyErosion x the gate, subtracted along z by a SECOND Set Position;
+    5. attributes after the last displacement: terrain_height (the final z) and terrain_slope (1 - N.up after it: 0 flat, 0.29 at 45
+       degrees), besides terrain_mask, terrain_curv (the Laplacian of the SAME field at four offsets of 0.1 m, the reference's stencil:
+       positive on hill tops) and terrain_wild (the growth). Relation detail: the flat ground mass stays as the audit's reference plane."""
     g = bpy.data.node_groups.get('Terrain'); sha = globals().get('TEMPLATES_SHA')
     if g is not None:
         if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None          # rebuilt when its builder's text changed
@@ -639,7 +656,8 @@ def gn_terrain():
     _int(g, 'Resolution', 241)
     for k, v in (('BoxMin', (-10.0, -10.0, 0.0)), ('BoxMax', (10.0, 10.0, 6.0))):
         s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketVector'); s.default_value = v
-    for k, spec in dict(Margin=(4.0, 0.0, 200.0), Blend=(12.0, 0.1, 400.0), WaveAmp=(0.02, 0.0, 1.0), NoiseAmp=(1.5, 0.0, 50.0), NoiseScale=(18.0, 0.1, 2000.0)).items():
+    for k, spec in dict(Margin=(4.0, 0.0, 200.0), Blend=(12.0, 0.1, 400.0), WaveAmp=(0.02, 0.0, 1.0), NoiseAmp=(1.5, 0.0, 50.0), NoiseScale=(18.0, 0.1, 2000.0),
+                        WarpStrength=(1.5, 0.0, 50.0), MacroScale=(0.012, 0.0005, 1.0), MaxHeight=(6.0, 0.0, 100.0), DetailStrength=(1.2, 0.0, 20.0), GullyErosion=(1.5, 0.0, 20.0)).items():
         v, lo, hi = spec; s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
     _int(g, 'Seed', 0)
     g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
@@ -647,11 +665,12 @@ def gn_terrain():
     def feed(sock, v):
         if isinstance(v, (int, float)): sock.default_value = float(v)
         else: g.links.new(v, sock)
-    def sm(value, a, b):
-        """smoothstep(a, b, value), clamped: a Map Range in smoothstep interpolation from 0 to 1; a and b are numbers or sockets"""
+    def sm(value, a, b, flip=False):
+        """smoothstep(a, b, value), clamped: a Map Range in smoothstep interpolation from 0 to 1; flip: the ramp DOWN from 1 at a to 0 at b;
+        a and b are numbers or sockets"""
         mr = _mk(g, 'ShaderNodeMapRange', data_type='FLOAT', interpolation_type='SMOOTHSTEP', clamp=True)
         feed(mr.inputs['Value'], value); feed(mr.inputs['From Min'], a); feed(mr.inputs['From Max'], b)
-        mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 1.0; return mr.outputs['Result']
+        mr.inputs['To Min'].default_value = 1.0 if flip else 0.0; mr.inputs['To Max'].default_value = 0.0 if flip else 1.0; return mr.outputs['Result']
     centre = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(o['BoxMin'], centre.inputs[0]); g.links.new(o['BoxMax'], centre.inputs[1])   # the box centre: the world position of the local origin
     halfc = _mk(g, 'ShaderNodeVectorMath', operation='SCALE'); g.links.new(centre.outputs['Vector'], halfc.inputs[0]); halfc.inputs['Scale'].default_value = 0.5
     sc = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(halfc.outputs['Vector'], sc.inputs[0])
@@ -660,10 +679,37 @@ def gn_terrain():
     w_seed = _mk(g, 'ShaderNodeMath', operation='MULTIPLY'); g.links.new(o['Seed'], w_seed.inputs[0]); w_seed.inputs[1].default_value = 0.01    # the noise's fourth dimension: seeds differ
     n_scale = _math(g, 'DIVIDE', 1.0, o['NoiseScale'])                                                                        # the node's scale is a frequency: 1 / the wavelength in metres
     grow_far = _math(g, 'ADD', _math(g, 'MULTIPLY', o['Blend'], 3.0), _math(g, 'ADD', o['Margin'], 10.0))
-    def field(P):
-        """z, mask and growth of the field at a LOCAL position P on the flat grid (z 0)"""
+    offx = _math(g, 'MULTIPLY', o['Seed'], 13.17); offy = _math(g, 'MULTIPLY', o['Seed'], 7.31)                               # the macro textures' lattice offset (metres): seeds differ
+    RIDGE_TOP = 0.22                                                                                                           # measured (the docstring): the raw ridge noise's p99 on this site
+    def world(P):
+        """a LOCAL position P on the flat grid -> (its Separate XYZ, world x, world y)"""
         spp = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(P, spp.inputs[0])
-        wx = _math(g, 'ADD', spp.outputs['X'], sc.outputs['X']); wy = _math(g, 'ADD', spp.outputs['Y'], sc.outputs['Y'])            # world x, y
+        return spp, _math(g, 'ADD', spp.outputs['X'], sc.outputs['X']), _math(g, 'ADD', spp.outputs['Y'], sc.outputs['Y'])
+    def warp(wx, wy):
+        """stage 1: the warped WORLD position (z 0) of a world xy: the fbm's colour channels centred, doubled, x WarpStrength"""
+        px = _math(g, 'ADD', wx, offx); py = _math(g, 'ADD', wy, offy)
+        wn = _mk(g, 'ShaderNodeTexNoise', noise_dimensions='3D', noise_type='FBM')
+        g.links.new(_xyz(g, px, py, 0.0), wn.inputs['Vector']); g.links.new(o['MacroScale'], wn.inputs['Scale'])
+        wn.inputs['Detail'].default_value = 3.0; wn.inputs['Roughness'].default_value = 0.5
+        wc = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(wn.outputs['Color'], wc.inputs[0])
+        qx = _math(g, 'ADD', px, _math(g, 'MULTIPLY', o['WarpStrength'], _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', wc.outputs['X'], 0.5), 2.0)))
+        qy = _math(g, 'ADD', py, _math(g, 'MULTIPLY', o['WarpStrength'], _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', wc.outputs['Y'], 0.5), 2.0)))
+        return _xyz(g, qx, qy, 0.0)
+    def macro(Q):
+        """stages 2 and 3 at a warped world position Q: the stack in metres (the mountain x MaxHeight + the crags) and the mountain mask"""
+        rn = _mk(g, 'ShaderNodeTexNoise', noise_dimensions='3D', noise_type='RIDGED_MULTIFRACTAL', normalize=False)
+        g.links.new(Q, rn.inputs['Vector']); g.links.new(o['MacroScale'], rn.inputs['Scale'])
+        rn.inputs['Detail'].default_value = 6.0; rn.inputs['Roughness'].default_value = 0.52; rn.inputs['Lacunarity'].default_value = 2.1
+        mountain = sm(rn.outputs['Factor'], 0.0, RIDGE_TOP)
+        hn = _mk(g, 'ShaderNodeTexNoise', noise_dimensions='3D', noise_type='HYBRID_MULTIFRACTAL')
+        g.links.new(Q, hn.inputs['Vector']); g.links.new(_math(g, 'MULTIPLY', o['MacroScale'], 6.5), hn.inputs['Scale'])
+        hn.inputs['Detail'].default_value = 8.0; hn.inputs['Roughness'].default_value = 0.6
+        crag = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', hn.outputs['Factor'], o['DetailStrength']), mountain)
+        return _math(g, 'ADD', _math(g, 'MULTIPLY', mountain, o['MaxHeight']), crag), mountain
+    def field(P):
+        """z, mask and growth of the WHOLE field at a LOCAL position P on the flat grid (z 0): the waves x mask + the gate x (the macro
+        stack + NoiseAmp x the centred noise) - the centimetre under the floors"""
+        spp, wx, wy = world(P)
         dx = _math(g, 'MAXIMUM', _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', smin.outputs['X'], wx), 0.0), _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', wx, smax.outputs['X']), 0.0))
         dy = _math(g, 'MAXIMUM', _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', smin.outputs['Y'], wy), 0.0), _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', wy, smax.outputs['Y']), 0.0))
         d = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', dx, dx), _math(g, 'MULTIPLY', dy, dy)))                          # the xy distance to the box, 0 inside
@@ -671,12 +717,14 @@ def gn_terrain():
         growth = sm(d, o['Margin'], grow_far)
         waves = _math(g, 'MULTIPLY', o['WaveAmp'], _math(g, 'DIVIDE', _math(g, 'ADD', _math(g, 'MULTIPLY', _math(g, 'SINE', _math(g, 'ADD', _math(g, 'MULTIPLY', wx, 2.1), 0.3)), _math(g, 'COSINE', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', wy, 1.7), 0.2))),
                                                               _math(g, 'MULTIPLY', 0.5, _math(g, 'SINE', _math(g, 'MULTIPLY', _math(g, 'ADD', wx, wy), 3.3)))), 1.5))
+        stack, _ = macro(warp(wx, wy))                                                                                            # stages 1 to 3 at the warped position
         nz = _mk(g, 'ShaderNodeTexNoise', noise_dimensions='4D', noise_type='FBM')
         g.links.new(_xyz(g, wx, wy, 0.0), nz.inputs['Vector']); g.links.new(w_seed.outputs[0], nz.inputs['W']); g.links.new(n_scale, nz.inputs['Scale'])
         nz.inputs['Detail'].default_value = 4.0; nz.inputs['Roughness'].default_value = 0.5
         noise = _math(g, 'SUBTRACT', nz.outputs['Factor'], 0.5)                                                                   # centred
-        wild = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['NoiseAmp'], growth), noise)
-        z = _math(g, 'SUBTRACT', _math(g, 'ADD', _math(g, 'MULTIPLY', mask, waves), _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, mask), wild)),
+        gate = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, mask), growth)                                                     # 0 under the box, 1 far out
+        far = _math(g, 'ADD', stack, _math(g, 'MULTIPLY', o['NoiseAmp'], noise))
+        z = _math(g, 'SUBTRACT', _math(g, 'ADD', _math(g, 'MULTIPLY', mask, waves), _math(g, 'MULTIPLY', gate, far)),
                   _math(g, 'MULTIPLY', 0.01, _math(g, 'SUBTRACT', 1.0, sm(d, 0.0, 0.5))))                                       # the centimetre under the floors
         return z, mask, growth
     grid = _mk(g, 'GeometryNodeMeshGrid')
@@ -690,11 +738,39 @@ def gn_terrain():
         off.inputs[1].default_value = (sign * h if ax == 'X' else 0.0, sign * h if ax == 'Y' else 0.0, 0.0)
         zi = field(off.outputs['Vector'])[0]; acc = zi if acc is None else _math(g, 'ADD', acc, zi)
     curv = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', z0, 4.0), acc), h * h)
-    setp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(grid.outputs['Mesh'], setp.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, z0), setp.inputs['Offset'])
-    geo = setp.outputs['Geometry']
-    for name, value in (('terrain_mask', mask0), ('terrain_curv', curv), ('terrain_wild', growth0)):
-        st = _mk(g, 'GeometryNodeStoreNamedAttribute', data_type='FLOAT', domain='POINT'); st.inputs['Name'].default_value = name
-        g.links.new(geo, st.inputs['Geometry']); g.links.new(value, st.inputs['Value']); geo = st.outputs['Geometry']
+    geo = grid.outputs['Mesh']
+    for name, value in (('terrain_mask', mask0), ('terrain_curv', curv), ('terrain_wild', growth0)):                            # the field's own readings, stored on the flat grid
+        geo = _store(g, geo, name, value)
+    setp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, setp.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, z0), setp.inputs['Offset'])
+    geo = setp.outputs['Geometry']                                                                                                # the FIRST Set Position: the surface now has the real slopes
+    # stage 4: the gullies, cut where the displaced surface is steep, along the Voronoi cell edges of the warped position that RUN DOWN
+    # the slope (the edge's direction is perpendicular to the gradient of its distance, taken at two offsets of 0.3 m; the downslope
+    # direction is the normal's xy), by the gate
+    nrm = _mk(g, 'GeometryNodeInputNormal'); sepN = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(nrm.outputs['Normal'], sepN.inputs[0])
+    steep = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', 1.0, _vmath(g, 'DOT_PRODUCT', nrm.outputs['Normal'], (0.0, 0.0, 1.0)).outputs['Value']), 1.0 - math.cos(math.radians(30.0)))
+    steep = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', steep, 0.0), 1.0)                                                            # clamped: full depth from a 30 degree slope
+    spp_, wx_, wy_ = world(pos.outputs['Position'])
+    Q = warp(wx_, wy_); qs = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(Q, qs.inputs[0])
+    GULLY_SCALE = 10.0; EDGE_W = 0.08; hg = 0.3                                                                                 # the gully lattice at 10 x the macro scale; the groove's half width in the edge distance (about 2 m each side: the distance rises about 0.04 per metre, measured)
+    def edge_distance(qx, qy):
+        vor = _mk(g, 'ShaderNodeTexVoronoi', voronoi_dimensions='3D', feature='DISTANCE_TO_EDGE')
+        g.links.new(_xyz(g, qx, qy, 0.0), vor.inputs['Vector']); g.links.new(_math(g, 'MULTIPLY', o['MacroScale'], GULLY_SCALE), vor.inputs['Scale']); return vor.outputs['Distance']
+    e0 = edge_distance(qs.outputs['X'], qs.outputs['Y'])
+    gx = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', edge_distance(_math(g, 'ADD', qs.outputs['X'], hg), qs.outputs['Y']), e0), hg)       # the gradient of the edge distance
+    gy = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', edge_distance(qs.outputs['X'], _math(g, 'ADD', qs.outputs['Y'], hg)), e0), hg)
+    along = _math(g, 'DIVIDE', _math(g, 'ABSOLUTE', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', gy, -1.0), sepN.outputs['X']), _math(g, 'MULTIPLY', gx, sepN.outputs['Y']))),
+                  _math(g, 'ADD', _math(g, 'MULTIPLY', _vmath(g, 'LENGTH', _xyz(g, gx, gy, 0.0)).outputs['Value'], _vmath(g, 'LENGTH', _xyz(g, sepN.outputs['X'], sepN.outputs['Y'], 0.0)).outputs['Value']), 1e-6))
+    along = _math(g, 'MULTIPLY', along, along)                                                                                  # an edge across the slope (a contour) cuts nothing; one down the slope cuts fully; a diagonal a quarter
+    edge = _math(g, 'MULTIPLY', sm(e0, 0.0, EDGE_W, flip=True), along)                                                           # 1 on the cell edge, 0 at EDGE_W of its distance unit
+    gate = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, mask0), growth0)
+    gully = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', steep, edge), _math(g, 'MULTIPLY', o['GullyErosion'], gate))
+    setp2 = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, setp2.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, _math(g, 'MULTIPLY', gully, -1.0)), setp2.inputs['Offset'])
+    geo = setp2.outputs['Geometry']                                                                                               # the SECOND Set Position: the carve
+    # stage 5: the readings of the FINAL surface
+    posF = _mk(g, 'GeometryNodeInputPosition'); sepF = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(posF.outputs['Position'], sepF.inputs[0])
+    geo = _store(g, geo, 'terrain_height', sepF.outputs['Z'])
+    nrmF = _mk(g, 'GeometryNodeInputNormal')
+    geo = _store(g, geo, 'terrain_slope', _math(g, 'SUBTRACT', 1.0, _vmath(g, 'DOT_PRODUCT', nrmF.outputs['Normal'], (0.0, 0.0, 1.0)).outputs['Value']))
     g.links.new(geo, go.inputs[0])
     return g
 

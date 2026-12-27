@@ -17,11 +17,12 @@ LOOKS = dict(
     back_piers_low=dict(centre=(13.7, 16.8, 1.0), radius=5.5, az=215, el=4),
     upper_windows=dict(centre=(13.7, 10.7, 4.6), radius=5.5, az=0, el=8),
     front=dict(centre=(9.5, 14.5, 4.0), radius=17.0, az=325, el=14),
-    terrain=dict(centre=(10.2, 13.2, 0.5), radius=52.0, az=325, el=24),      # the whole site: the hills start past the 16 m ring and grow to 50 m from the house
+    terrain=dict(centre=(9.5, 14.5, 2.0), radius=70.0, az=325, el=22),      # the whole site (room C3): the hills rise past the 16 m ring and carry ridges and gullies; the ground under the house stays flat
     tall_upper_left=dict(centre=(11.6, 10.7, 4.9), radius=2.6, az=0, el=4),
     porch_left=dict(centre=(10.8, 9.3, 2.0), radius=2.6, az=340, el=8),
     deck=dict(centre=(13.75, 8.34, 1.55), radius=1.6, az=330, el=35),
     back_roof=dict(centre=(10.6, 14.5, 7.0), radius=4.5, az=150, el=28),
+    back_gable=dict(centre=(13.9, 18.6, 7.5), radius=5.5, az=180, el=12),
 )
 SETUP = '''import bpy, json, math
 from mathutils import Euler

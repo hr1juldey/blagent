@@ -38,6 +38,12 @@ def apply(placements, snippets=('apply_snippet.py', 'organize_snippet.py', 'hous
 def _j(x):
     """a value for a call string: the JSON text as a Python literal, parsed inside Blender (so True and None arrive as themselves)"""
     return f'json.loads({json.dumps(x)!r})'
+def eave_point(part, letter):
+    """a shingle claim's origin: the middle of its slope's eave line (the TileSlope rises from it): slope A is the -y (yaw 0) or -x
+    (yaw 90) eave, slope B the other; in the roof part's own numbers"""
+    a, q, yaw = part['at'], part['params'], part.get('yaw', 0); half = float(q['span']) / 2; sgn = -1.0 if letter == 'A' else 1.0
+    return [round(float(a[0] + (0.0 if yaw == 0 else sgn * half)), 4), round(float(a[1] + (sgn * half if yaw == 0 else 0.0)), 4), round(float(a[2]), 4)]
+
 def valley_claims(claims, parts):
     """the valley as geometry (the owner, 27 Dec: merge the roofs properly, no 5 or 10 cm gaps): for two shingled roofs whose boxes intersect,
     each slope's tiles are tested EXACTLY against the other roof's near slope (its plane, box and ridge side passed to TileSlope; a tile goes
@@ -69,11 +75,11 @@ def valley_claims(claims, parts):
         partners = [n for n in shingled if n != m and hit(B[m], B[n])]
         if not partners:
             # no roof meets this one any more: its tiles carry NO carve (28 Dec: the porch lowered under the tall eave and both roofs kept
-            # their old 45 degree planes, which ate the tall eave's tiles over the porch); the sizes still follow the part
+            # their old 45 degree planes, which ate the tall eave's tiles over the porch); the sizes and the eave point follow the part
             for c in shingled[m]:
-                fresh = {k: v for k, v in c['inputs'].items() if not k.startswith('Carve')}; p_ = roofs[m]['params']
+                fresh = {k: v for k, v in c['inputs'].items() if not k.startswith('Carve')}; p_ = roofs[m]['params']; org = eave_point(roofs[m], c['id'].rsplit('_', 1)[-1])
                 fresh.update(L=round(float(p_['length']), 3), S=round(float(p_['span']), 3), R=round(float(p_['rise']), 3))
-                if fresh != c.get('inputs') or c.get('carve'): H.append_claim(ROOM, dict(c, inputs=fresh, carve=None)); done.append(c['id'])
+                if fresh != c.get('inputs') or c.get('carve') or [round(float(v), 4) for v in c.get('origin') or []] != org: H.append_claim(ROOM, dict(c, inputs=fresh, carve=None, origin=org)); done.append(c['id'])
             continue
         R = B[m]; tall = max(partners, key=lambda n: B[n]['hi'][2]); Q = B[tall]
         above = 1.0 if (R['hi'][2] < Q['hi'][2] - 1e-6 and R['hi'][2] > Q['z0'] + 1e-6) else 0.0     # room V: this roof is the lower one and its ridge stands over the partner's eave: its tiles over the partner's surface go
@@ -82,13 +88,14 @@ def valley_claims(claims, parts):
             letter = c['id'].rsplit('_', 1)[-1]; ax = c['axes']
             inputs = dict(c['inputs'])
             p_ = roofs[m]['params']; inputs.update(L=round(float(p_['length']), 3), S=round(float(p_['span']), 3), R=round(float(p_['rise']), 3))   # the shingle's sizes follow its roof's part every cycle (28 Dec: the porch lowered to rise 1.1 and its tiles would have kept 3.0)
+            org = eave_point(roofs[m], letter)                                                                                   # and its eave point too (the long wing's eave lowered to 3.7, 28 Dec)
             for pre, pl in (('Carve', planes[0]), ('Carve2', planes[1] if len(planes) > 1 else None)):
                 if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0, Carve2Above=0.0); continue
                 ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.03 for k in range(3))   # the partner's SOLID plus its tile layer only: 3 cm over its plane (the tiles are 3.5 cm thick, their tops within 2 cm of the row's uphill end); the old 11.5 cm pulled every tile half a metre back from the valley and ate the tall eave's tiles (the owner, 28 Dec)
                 inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0, pre + 'Above': above})
             inputs.update(CarveAx0=[ax[0][k] for k in range(3)], CarveAx1=[ax[1][k] for k in range(3)], CarveAx2=[ax[2][k] for k in range(3)], CarveObj=list(c['origin']), CarveSlabT=0.35)   # columns: local -> world; a roof slab is 35 cm thick under its surface
-            new = dict(c, inputs=inputs, carve=tall)
-            if new['inputs'] != c.get('inputs') or tall != c.get('carve'): H.append_claim(ROOM, new); done.append(c['id'])
+            new = dict(c, inputs=inputs, carve=tall, origin=org)
+            if new['inputs'] != c.get('inputs') or tall != c.get('carve') or [round(float(v), 4) for v in c.get('origin') or []] != org: H.append_claim(ROOM, new); done.append(c['id'])
             if R['yaw'] == Q['yaw']: continue
             kR = R['k']
             for ql, o_q, n_q, axis, sign, ridge in planes:

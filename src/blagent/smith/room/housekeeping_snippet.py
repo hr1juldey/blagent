@@ -54,10 +54,24 @@ def audit(claims):
             if abs(dot(tv, L)) > proj(L, RA, HA) + proj(L, RB, HB): return True
         return False
     terrains = {}
+    import numpy as np
     for o in parts:
         if o.get('asset') == 'terrain':                                                  # the ground (room C2): the house stands IN its box, so it is never an overlap; read on its own
-            ev = o.evaluated_get(dg); me = ev.to_mesh(); names_ = {a.name for a in me.attributes}
-            terrains[o.name] = dict(name=o.name, has_mask='terrain_mask' in names_, has_curv='terrain_curv' in names_, faces=len(me.polygons)); ev.to_mesh_clear()
+            ev = o.evaluated_get(dg); me = ev.to_mesh(); names_ = {a.name for a in me.attributes}; nv = len(me.vertices)
+            co = np.empty(nv * 3); me.vertices.foreach_get('co', co); z = co.reshape(-1, 3)[:, 2] + o.matrix_world.translation.z      # the world z of every point
+            def attr(nm):
+                a = me.attributes.get(nm); v = np.empty(nv)
+                if a is None or a.data_type != 'FLOAT': return None
+                a.data.foreach_get('value', v); return v
+            mask, wild, slope = attr('terrain_mask'), attr('terrain_wild'), attr('terrain_slope')
+            def rng(sel): return [round(float(z[sel].min()), 4), round(float(z[sel].max()), 4)] if sel.any() else None
+            far = wild > 0.999 if wild is not None else np.zeros(nv, bool)
+            terrains[o.name] = dict(name=o.name, has_mask='terrain_mask' in names_, has_curv='terrain_curv' in names_, has_height='terrain_height' in names_, has_slope='terrain_slope' in names_, faces=len(me.polygons),
+                                    z_in=rng(mask >= 1.0) if mask is not None else None,                        # under the box and out to the margin (the gate is 0): the waves a centimetre down
+                                    z_far=[rng(far), int(far.sum())] if wild is not None else None,             # the far field (growth 1): the macro relief's range and its points
+                                    slope_far=round(float(slope[far].max()), 4) if slope is not None and far.any() else None,   # 1 - N.up: 0 flat, 0.29 at 45 degrees
+                                    z_all=rng(np.ones(nv, bool)))
+            ev.to_mesh_clear()
             continue
         if o.get('asset') in ('window', 'door', 'plank') or not o.name in inst:
             ev = o.evaluated_get(dg); me = ev.to_mesh()
