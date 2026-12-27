@@ -1,0 +1,312 @@
+{
+ "parts": [
+  {
+   "id": "footing1",
+   "asset": "mass",
+   "at": [
+    10.674134143908859,
+    7.333541953925186,
+    0.0
+   ],
+   "yaw": 0,
+   "assumed": [],
+   "params": {
+    "w": 0.42508283871407393,
+    "d": 0.251830858582065,
+    "h": 1.3135134807206195
+   }
+  },
+  {
+   "id": "footing2",
+   "asset": "mass",
+   "at": [
+    13.918304724887818,
+    7.342834823646999,
+    0.0
+   ],
+   "yaw": 0,
+   "assumed": [],
+   "params": {
+    "w": 0.42508283871407393,
+    "d": 0.251830858582065,
+    "h": 1.3135134807206195
+   }
+  },
+  {
+   "id": "footing3",
+   "asset": "mass",
+   "at": [
+    13.918304724887818,
+    7.342834823646999,
+    0.0
+   ],
+   "yaw": 0,
+   "assumed": [],
+   "params": {
+    "w": 0.42508283871407393,
+    "d": 0.251830858582065,
+    "h": 1.3135134807206195
+   }
+  },
+  {
+   "id": "porch_deck",
+   "asset": "mass",
+   "at": [
+    13.26007249910137,
+    8.404800538583928,
+    1.3135134807206195
+   ],
+   "yaw": 0,
+   "assumed": [
+    "y"
+   ],
+   "params": {
+    "w": 6.19028388801283,
+    "d": 2.4000000000000004,
+    "h": 0.25
+   }
+  },
+  {
+   "id": "post1",
+   "asset": "mass",
+   "at": [
+    8.095245272565617,
+    5.631737937635379,
+    1.3135134807206195
+   ],
+   "yaw": 0,
+   "assumed": [
+    "x",
+    "y"
+   ],
+   "params": {
+    "w": 0.34999999999999964,
+    "d": 0.34999999999999964,
+    "h": 2.1762066123897936
+   }
+  },
+  {
+   "id": "post2",
+   "asset": "mass",
+   "at": [
+    10.551336556552762,
+    5.638773368035,
+    1.3135134807206195
+   ],
+   "yaw": 0,
+   "assumed": [],
+   "params": {
+    "w": 0.34999999999999964,
+    "d": 0.34999999999999964,
+    "h": 2.1762066123897936
+   }
+  },
+  {
+   "id": "post3",
+   "asset": "mass",
+   "at": [
+    10.551336556552762,
+    5.638773368035,
+    1.3135134807206195
+   ],
+   "yaw": 0,
+   "assumed": [],
+   "params": {
+    "w": 0.34999999999999964,
+    "d": 0.34999999999999964,
+    "h": 2.1762066123897936
+   }
+  },
+  {
+   "id": "long_base",
+   "asset": "mass",
+   "at": [
+    7.0885093490111135,
+    14.763890485771599,
+    0.0
+   ],
+   "yaw": 0,
+   "assumed": [
+    "x"
+   ],
+   "params": {
+    "w": 7.800000000000001,
+    "d": 4.969283058873234,
+    "h": 1.3947842013822296
+   }
+  },
+  {
+   "id": "tall_wall",
+   "asset": "mass",
+   "at": [
+    13.082566644819206,
+    12.183055339559939,
+    1.5635134807206195
+   ],
+   "yaw": 0,
+   "assumed": [
+    "y",
+    "h"
+   ],
+   "params": {
+    "w": 7.040969602838494,
+    "d": 10.130953351296554,
+    "h": 4.512678249794278
+   }
+  },
+  {
+   "id": "long_wall",
+   "asset": "mass",
+   "at": [
+    7.0885093490111135,
+    14.763890485771599,
+    1.3947842013822296
+   ],
+   "yaw": 0,
+   "assumed": [
+    "h"
+   ],
+   "params": {
+    "w": 7.800000000000001,
+    "d": 4.969283058873234,
+    "h": 3.6007442813752464
+   }
+  },
+  {
+   "id": "side_deck",
+   "asset": "mass",
+   "at": [
+    8.63076464344249,
+    10.990095473889667,
+    0.0
+   ],
+   "yaw": 0,
+   "assumed": [
+    "x"
+   ],
+   "params": {
+    "w": 1.8626343999149366,
+    "d": 3.0289101912421366,
+    "h": 1.544816959885482
+   }
+  },
+  {
+   "id": "long_roof",
+   "asset": "roof_slab",
+   "at": [
+    7.427639150378789,
+    14.763890485771599,
+    4.995528482757476
+   ],
+   "yaw": 0,
+   "assumed": [
+    "far"
+   ],
+   "params": {
+    "length": 11.309854988880835,
+    "span": 12.110008510188003,
+    "rise": 4.281277213251415
+   }
+  },
+  {
+   "id": "long_roof_gable",
+   "asset": "gable",
+   "at": [
+    3.2885093490111132,
+    14.763890485771599,
+    4.995528482757476
+   ],
+   "yaw": 0,
+   "assumed": [
+    "gable"
+   ],
+   "params": {
+    "length": 0.2,
+    "span": 4.969283058873234,
+    "rise": 1.7568012696483222
+   }
+  },
+  {
+   "id": "tall_roof",
+   "asset": "roof_slab",
+   "at": [
+    13.082566644819206,
+    10.11697132795161,
+    6.076191730514897
+   ],
+   "yaw": 90,
+   "assumed": [],
+   "params": {
+    "length": 7.263922741279069,
+    "span": 9.338962270189164,
+    "rise": 4.967603376485154
+   }
+  },
+  {
+   "id": "tall_roof_gable",
+   "asset": "gable",
+   "at": [
+    13.082566644819206,
+    7.217578663911662,
+    6.076191730514897
+   ],
+   "yaw": 90,
+   "assumed": [
+    "gable"
+   ],
+   "params": {
+    "length": 0.2,
+    "span": 7.040969602838494,
+    "rise": 3.7452495642303703
+   }
+  },
+  {
+   "id": "steps",
+   "asset": "stair",
+   "at": [
+    8.89651406077115,
+    9.074750962417472,
+    0.0
+   ],
+   "yaw": 0,
+   "assumed": [],
+   "params": {
+    "run": 0.9961818434030061,
+    "width": 1.568604086442038,
+    "rise": 1.5635134807206195,
+    "steps": 6
+   }
+  }
+ ],
+ "refused": {},
+ "source": {
+  "footing1.near": "engine",
+  "footing1.x": "driver: the expert pixel (the root claim)",
+  "footing1.y": "engine, retry",
+  "footing1.top": "engine, retry",
+  "footing2.near": "engine",
+  "footing3.near": "engine, retry",
+  "porch_deck.near": "driver: the expert pixel (after a refusal)",
+  "porch_deck.x": "driver: the expert pixel (after a refusal)",
+  "post1.near": "engine",
+  "post1.top": "engine",
+  "post2.near": "engine, retry",
+  "post3.near": "engine, retry",
+  "long_base.near": "driver: the expert pixel (after a refusal)",
+  "long_base.y": "driver: the expert pixel (after a refusal)",
+  "long_base.top": "driver: the expert pixel (after a refusal)",
+  "tall_wall.near": "engine",
+  "tall_wall.x": "engine",
+  "side_deck.near": "driver: the expert pixel (after a refusal)",
+  "side_deck.y": "driver: the expert pixel (after a refusal)",
+  "side_deck.top": "driver: the expert pixel (after a refusal)",
+  "long_roof.apex": "engine",
+  "long_roof.eave": "engine",
+  "tall_roof.apex": "engine",
+  "tall_roof.eave": "engine",
+  "tall_roof.far": "engine",
+  "steps.foot_a": "engine",
+  "steps.foot_b": "engine",
+  "steps.top": "engine"
+ }
+}
