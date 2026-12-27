@@ -19,7 +19,7 @@ def audit(claims):
     sc = bpy.data.scenes['Room']; tree = json.load(open(ROOM + '/tree.json'))
     masses = {m for ms in tree['House'].values() for m in ms}; parts = [o for o in sc.objects if o.name.startswith('P_')]
     data = [o for o in sc.objects if o.get('kind') == 'data']
-    shelled = {o.name for o in sc.objects if o.modifiers and getattr(o.modifiers[0], 'node_group', None) and o.modifiers[0].node_group.name == 'Walls'}
+    shelled = {o.name for o in sc.objects if (o.modifiers and getattr(o.modifiers[0], 'node_group', None) and o.modifiers[0].node_group.name in ('Walls', 'Stair')) or o.get('asset') in ('gable',)}
     loose = [o.name for o in sc.objects if o.name not in masses and o.name not in [p.name for p in parts] and o not in data]
     orphan = [o.name for o in parts if not o.get('on') or o['on'].split('/')[0] not in masses]
     have = {o.name[2:] for o in parts}
@@ -70,6 +70,11 @@ def rebuild(claims, parts):
     from blagent.smith import elements as E
     mesh = E.ControlMesh.from_parts(parts); placements = []; refused = []
     constructions = [c for c in claims if c.get('construction') and not c.get('shell')]; shells = [c for c in claims if c.get('shell')]
+    solids = {}
+    for c in constructions:                                            # the valley: each roof's solid prism, for the other roof's carve
+        if c.get('carve'):
+            m = mesh.masses[c['on'].split('/')[0]]; p = next((x for x in parts if x['id'] == c['on'].split('/')[0]), {})
+            solids[c['on'].split('/')[0]] = roof_solid('roof_solid_' + c['on'].split('/')[0], [float(v) for v in m.lo], [float(v) for v in m.hi], p.get('yaw', 0))
     for c in claims:
         if c.get('construction'): continue
         p = mesh.resolve(c)
@@ -77,7 +82,9 @@ def rebuild(claims, parts):
         placements.append(dict(id=c['id'], kind=p.kind, on=c['on'], asset=c['id'].split('_')[0], position=[float(v) for v in p.position], normal=[float(v) for v in p.normal],
                                along=[float(v) for v in p.along] if p.along is not None else None, size=[float(v) for v in p.size], color=c.get('color', '#888888')))
     made = apply_placements(placements); made += apply_constructions(constructions)
-    for s in shells: made.append(apply_shells([s], claims)[0]['mass'])
+    for c in constructions:
+        if c.get('carve'): set_carve('P_' + c['id'], 'roof_solid_' + c['carve'])
+    for s in shells: made.append(apply_shells([s], claims, parts)[0]['mass'])
     organize()
     return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused)
 

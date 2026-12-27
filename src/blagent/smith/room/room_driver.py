@@ -12,8 +12,8 @@ mesh = E.ControlMesh.from_parts(json.load(open(ROOM / 'model_parts.json'))['part
 KINDS = dict(window=dict(kind='face', size=dict(w=0.8, h=1.0, d=0.12), color='#15110c'), door=dict(kind='face', size=dict(w=0.95, h=2.0, d=0.14), color='#3c302c'),
             post=dict(kind='edge', size=dict(w=0.22, h=2.2, l=0.22), color='#5e524a'), beam=dict(kind='edge', size=dict(w=0.18, h=0.2, l=1.0), color='#5e524a'),
             pier=dict(kind='vertex', size=dict(w=0.5, h=1.2), color='#7d7267'),
-            shingle=dict(construction=True), tile=dict(construction=True), plank=dict(construction=True), frame=dict(construction=True), rail=dict(construction=True), walls=dict(construction=True))
-CONSTRUCTIONS = ('shingle', 'tile', 'plank', 'frame', 'rail', 'walls')
+            shingle=dict(construction=True), tile=dict(construction=True), plank=dict(construction=True), frame=dict(construction=True), rail=dict(construction=True), walls=dict(construction=True), gable=dict(construction=True), stair=dict(construction=True))
+CONSTRUCTIONS = ('shingle', 'tile', 'plank', 'frame', 'rail', 'walls', 'gable', 'stair')
 def rt(code, port=9876, timeout=120):
     s = socket.create_connection(('127.0.0.1', port), timeout=timeout); s.sendall(json.dumps(dict(type='execute_code', params=dict(code=code))).encode())
     buf = b''
@@ -87,6 +87,25 @@ def after(msg, said, vocabulary):
 def construction_for(k, about, params):
     """the level-two words -> construction dicts for apply_constructions (one object per element; the many live in the node group)"""
     on = about.get('element', ''); mass = on.split('/')[0]
+    if k == 'gable' and ('gable' in mass or 'roof' in mass):
+        # the gable is a wall on its wall's top: the long roof's gable on the long wall's end, the tall roof's on the upper floor's front
+        name = mass if 'gable' in mass else mass + '_gable'
+        roof = 'long_roof' if name.startswith('long') else 'tall_roof'; wall = 'long_wall' if name.startswith('long') else 'tall_wall_upper'
+        if roof not in mesh.masses or wall not in mesh.masses: return None, f'{roof} or {wall} is not a mass of the house'
+        r, w = mesh.masses[roof], mesh.masses[wall]; yaw = 0 if name.startswith('long') else 90
+        half_span = ((r.hi[0] - r.lo[0]) if yaw else (r.hi[1] - r.lo[1])) / 2; rise = float(r.hi[2] - r.lo[2]); zr = float(r.hi[2])
+        z0 = float(w.hi[2]) + 0.001
+        if yaw == 0:   # the ridge along x: the wall's depth across; the gable at the wall's far (-x) end plane, inside the wall's footprint
+            c0, c1 = float(w.lo[1]), float(w.hi[1]); width = c1 - c0; zc = zr - (width / 2) * (rise / half_span); along0, along1 = float(w.lo[0]), float(w.lo[0]) + 0.2
+        else:          # the ridge along y: the wall's width across; the gable on the upper floor's front (-y) wall plane
+            c0, c1 = float(w.lo[0]), float(w.hi[0]); width = c1 - c0; zc = zr - (width / 2) * (rise / half_span); along0, along1 = float(w.lo[1]), float(w.lo[1]) + 0.2
+        spec = dict(base=round(width, 3), z0=round(z0, 3), zc=round(zc, 3), zr=round(zr, 3), t=0.2, yaw=yaw, c0=round(c0, 3), c1=round(c1, 3), along0=round(along0, 3), along1=round(along1, 3))
+        return [dict(id=f'gable_{name}', asset='gable', on=name + '/f2', inputs=spec, gable=spec, color='#5e524a', construction=True, shell=True)], None
+    if k == 'stair' and mass in mesh.masses:
+        m = mesh.masses[mass]; dx, dy, dz = float(m.hi[0] - m.lo[0]), float(m.hi[1] - m.lo[1]), float(m.hi[2] - m.lo[2])
+        steps = max(2, round(dz / 0.19))
+        return [dict(id=f'stair_{mass}', asset='stair', on=mass + '/f2', inputs=dict(Run=round(dx, 3), Rise=round(dz, 3), Width=round(dy, 3), Steps=steps, Rail=0.95, Thick=0.08),
+                      lo=[round(float(v), 4) for v in m.lo], color='#8f7d62', construction=True, shell=True)], None
     if k == 'walls' and mass in mesh.masses:
         m = mesh.masses[mass]; lo, hi = m.lo, m.hi
         inputs = dict(Cx=round(float((lo[0] + hi[0]) / 2), 3), Cy=round(float((lo[1] + hi[1]) / 2), 3), Cz=round(float((lo[2] + hi[2]) / 2), 3), L=round(float(hi[0] - lo[0]), 3), D=round(float(hi[1] - lo[1]), 3), H=round(float(hi[2] - lo[2]), 3), t=0.2, Post=0.2, N=max(2, round(float(hi[0] - lo[0]) / 2.2) + 1))
@@ -96,11 +115,12 @@ def construction_for(k, about, params):
     if k in ('shingle', 'tile'):
         m = mesh.masses.get(mass)
         if m is None: return None, f'{mass} is not a mass of the house'
+        other = 'tall_roof' if mass == 'long_roof' else 'long_roof' if mass == 'tall_roof' else None      # the valley partner
         lo, hi = m.lo, m.hi; dx, dy, dz = float(hi[0] - lo[0]), float(hi[1] - lo[1]), float(hi[2] - lo[2]); cx, cy, ze = float((lo[0] + hi[0]) / 2), float((lo[1] + hi[1]) / 2), float(lo[2])
         L, S, R = (dx, dy, dz) if dx >= dy else (dy, dx, dz); inputs = dict(L=round(L, 3), S=round(S, 3), R=round(R, 3), **params)
         if dx >= dy: A = dict(origin=[cx, cy - S / 2, ze], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]); B = dict(origin=[cx, cy + S / 2, ze], axes=[[-1, 0, 0], [0, -1, 0], [0, 0, 1]])
         else: A = dict(origin=[cx - S / 2, cy, ze], axes=[[0, 1, 0], [1, 0, 0], [0, 0, 1]]); B = dict(origin=[cx + S / 2, cy, ze], axes=[[0, -1, 0], [-1, 0, 0], [0, 0, 1]])
-        return [dict(id=f'shingle_{mass}_A', asset='shingle', on=mass + '/f5', inputs=inputs, color='#d1bba8', construction=True, **A), dict(id=f'shingle_{mass}_B', asset='shingle', on=mass + '/f5', inputs=inputs, color='#d1bba8', construction=True, **B)], None
+        return [dict(id=f'shingle_{mass}_A', asset='shingle', on=mass + '/f5', inputs=inputs, color='#d1bba8', construction=True, carve=other, **A), dict(id=f'shingle_{mass}_B', asset='shingle', on=mass + '/f5', inputs=inputs, color='#d1bba8', construction=True, carve=other, **B)], None
     if k == 'plank' and about.get('kind') == 'face':
         f = mesh.face(on); c, n, tu, tv = [float(v) for v in f.centre], [float(v) for v in f.normal], [float(v) for v in f.tu], [float(v) for v in f.tv]
         return [dict(id=f'plank_{on.replace("/", "_")}', asset='plank', on=on, inputs=dict(L=round(f.width, 3), W=round(f.height, 3), **params), color='#a89a82', construction=True, origin=c, axes=[tu, n, [-tv[0], -tv[1], -tv[2]]])], None
@@ -130,12 +150,12 @@ def answer(msg):
     n = nums[0] / 1000 if nums and nums[0] > 10 else (nums[0] if nums else None)
     words = [k for k in KINDS if k in text]
     if words and words[0] in CONSTRUCTIONS and about.get('element'):
-        k = words[0]; params = dict(shingle=dict(TileW=n) if n else {}, plank=dict(PlankW=n) if n else {}, frame=dict(N=int(n)) if n else {}, rail=dict(H=n) if n else {}, walls=(dict(N=int(n)) if 'post' in text else dict(t=n)) if n else {})[k]
+        k = words[0]; params = dict(shingle=dict(TileW=n) if n else {}, plank=dict(PlankW=n) if n else {}, frame=dict(N=int(n)) if n else {}, rail=dict(H=n) if n else {}, walls=(dict(N=int(n)) if 'post' in text else dict(t=n)) if n else {}, gable={}, stair=dict(Steps=int(n)) if n else {})[k]
         cs, why = construction_for(k, about, params)
         if cs is None or why: said.append(why or f'A {k} needs a {"roof mass" if k in ("shingle", "tile") else "face" if k in ("plank", "frame") else "mass" if k == "walls" else "edge"}; you pressed {about.get("element")} ({about.get("kind")}).')
         else:
-            constructions += cs; claims_out += [dict(id=c['id'], on=c['on'], asset=c['asset'], construction=True, shell=c.get('shell', False), inputs=c['inputs'], origin=c.get('origin'), axes=c.get('axes'), color=c['color']) for c in cs]
-            said.append(f'{k.capitalize()} on {cs[0]["on"].split("/")[0]}: ' + (f'{len(cs)} slopes, {cs[0]["inputs"]["L"]} m along the ridge, rise {cs[0]["inputs"]["R"]} m; the tile size and overlap are live in the modifier.' if k in ('shingle', 'tile') else f'the block itself now generates its walls: four panels {cs[0]["inputs"]["t"]} m thick, the openings cut from its claims, the frames on them; thickness, post size and count are live in the modifier.' if k == 'walls' else f'one object, {cs[0]["inputs"]}; the parameters are live in the modifier.'))
+            constructions += cs; claims_out += [dict(id=c['id'], on=c['on'], asset=c['asset'], construction=True, shell=c.get('shell', False), inputs=c['inputs'], origin=c.get('origin'), axes=c.get('axes'), lo=c.get('lo'), hi=c.get('hi'), yaw=c.get('yaw'), carve=c.get('carve'), gable=c.get('gable'), color=c['color']) for c in cs]
+            said.append(f'{k.capitalize()} on {cs[0]["on"].split("/")[0]}: ' + (f'the gable is a wall on its wall\u2019s top: {cs[0]["gable"]["base"]} m wide, ridge at {cs[0]["gable"]["zr"]:.2f} m, its edges on the roof\u2019s slopes.' if k == 'gable' else f'the block itself is now the stair: {cs[0]["inputs"]["Steps"]} steps of {cs[0]["inputs"]["Run"] / cs[0]["inputs"]["Steps"]:.2f} m, stringers and a railing on its open side.' if k == 'stair' else f'{len(cs)} slopes, {cs[0]["inputs"]["L"]} m along the ridge, rise {cs[0]["inputs"]["R"]} m; the tile size and overlap are live in the modifier.' if k in ('shingle', 'tile') else f'the block itself now generates its walls: four panels {cs[0]["inputs"]["t"]} m thick, the openings cut from its claims, the frames on them; thickness, post size and count are live in the modifier.' if k == 'walls' else f'one object, {cs[0]["inputs"]}; the parameters are live in the modifier.'))
         words = []; handled = True
     cut = re.search(r'cut\s+(\d+)\s*(?:by|x|,)\s*(\d+)', text)
     if cut and about.get('kind') == 'face':
@@ -179,7 +199,7 @@ def answer(msg):
     if constructions:
         shells = [c for c in constructions if c.get('shell')]; others = [c for c in constructions if not c.get('shell')]
         code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py', 'templates_snippet.py'))
-        code += f'\nmade = apply_constructions({_j(others)})\nshells = apply_shells({_j(shells)}, {_j(H.read_claims(ROOM))})\nprint(json.dumps(dict(made=made, shells=shells, filed=organize())))'
+        code += f'\nmade = apply_constructions({_j(others)})\nshells = apply_shells({_j(shells)}, {_j(H.read_claims(ROOM))}, {_j(json.load(open(ROOM / "model_parts.json"))["parts"])})\nprint(json.dumps(dict(made=made, shells=shells, filed=organize())))'
         r = rt(code); said.append('(built)' if r and r.get('status') == 'success' else f'(build failed: {str(r)[:200]})')
         # a shell carries its own frame: a standalone frame on a face of a shelled mass is superseded (the append-only way back)
         shelled = {s['on'].split('/')[0] for s in shells}
