@@ -226,16 +226,31 @@ def wood_audit(parts=None):
             attrs, co1, n1, has = evaluated()
             for k in saved: set_amp(k, 0.0)
             _, co0, n0, _ = evaluated()
-            if n0 != n1 or n0 == 0:
-                rows[ob.name] = dict(attrs=attrs, displaced=None, error=f'vertex count {n1} against {n0}')
-            else:
-                # a shell's boolean re-triangulates its cut faces when the frame moves by a hair, so index-wise pairs there are unrelated
-                # vertices: a pair counts when it lies within 5 mm (the same point, moved by the displacement); the others are reported
-                dz = [(co1[i] - co0[i]).length for i in range(n1)]
-                near = [d for d in dz if d < 0.005]; unmatched = len(dz) - len(near)
-                rows[ob.name] = dict(attrs=attrs, displaced=round(max(near) if near else 0.0, 6), verts=n1, unmatched=unmatched, stage=kind,
-                                     note='a shell: the panel and the frame together; the cut faces are left out of the pair' if kind == 'shell' else None,
+            if n0 == 0 or n1 == 0:
+                rows[ob.name] = dict(attrs=attrs, displaced=None, error=f'empty evaluated mesh: {n1} against {n0}')
+            elif n0 != n1 or kind == 'shell':
+                # a shell's EXACT boolean re-triangulates its cut faces when the frame moves by a hair (the vertex count itself changes), so
+                # the undeformed points are paired with their NEAREST deformed point within 5 mm: a pair is the same point moved by the
+                # displacement; the rest are the re-cut faces, reported as unmatched
+                import mathutils
+                # a pair can be a displacement only up to the sum of the three amplitudes (D is bounded by them by construction); a nearer
+                # pair beyond it is a re-cut face's vertex that landed elsewhere, counted as recut and left out of the reading
+                bound = float(sum(saved.values())) + 0.0005
+                kd = mathutils.kdtree.KDTree(n1)
+                for i in range(n1): kd.insert(co1[i], i)
+                kd.balance()
+                near_rows = []; unmatched = 0; recut = 0
+                for i in range(n0):
+                    hit, _, dist = kd.find(co0[i])
+                    if hit is None or dist >= 0.005: unmatched += 1
+                    elif dist > bound: recut += 1
+                    else: near_rows.append(dist)
+                rows[ob.name] = dict(attrs=attrs, displaced=round(max(near_rows) if near_rows else 0.0, 6), verts=n1, verts_undeformed=n0, unmatched=unmatched, recut=recut, bound=round(bound, 6), stage=kind,
+                                     note='a shell: the panel and the frame together; pairs by nearest point within 5 mm and the amplitudes bound; re-cut faces left out' if kind == 'shell' else None,
                                      types={k: list(v) for k, v in has.items()})
+            else:
+                dz = [(co1[i] - co0[i]).length for i in range(n1)]
+                rows[ob.name] = dict(attrs=attrs, displaced=round(max(dz), 6), verts=n1, unmatched=0, stage=kind, types={k: list(v) for k, v in has.items()})
         except Exception as e:
             rows[ob.name] = dict(attrs=[], displaced=None, error=str(e)[:120])
         finally:
