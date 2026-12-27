@@ -1,0 +1,2282 @@
+{
+ "wall_right_of_door": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 48% of patch, stretch x/y 0.3; region 1: 38% of patch, stretch x/y 0.3; region 2: 14% of patch, stretch x/y 0.4. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "wall_right_of_window": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 65% of patch, stretch x/y 0.3; region 1: 25% of patch, stretch x/y 0.5; region 2: 10% of patch, stretch x/y 0.4. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "wall_left_lower": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 56% of patch, stretch x/y 0.4; region 1: 44% of patch, stretch x/y 0.4. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "n_regions": 2
+ },
+ "sari_alcove_top": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 29% of patch, stretch x/y 0.6; region 1: 26% of patch, stretch x/y 0.5; region 2: 22% of patch, stretch x/y 0.4; region 3: 22% of patch, stretch x/y 0.3. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 4,
+     "maxItems": 4
+    }
+   }
+  },
+  "n_regions": 4
+ },
+ "sari_alcove_low": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 51% of patch, stretch x/y 1.5; region 1: 29% of patch, stretch x/y 0.8; region 2: 11% of patch, stretch x/y 0.1; region 3: 9% of patch, stretch x/y 7.4. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 4,
+     "maxItems": 4
+    }
+   }
+  },
+  "n_regions": 4
+ },
+ "red_sari": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 34% of patch, stretch x/y 1.0; region 1: 29% of patch, stretch x/y 1.0; region 2: 26% of patch, stretch x/y 1.0; region 3: 12% of patch, stretch x/y 0.2. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 4,
+     "maxItems": 4
+    }
+   }
+  },
+  "n_regions": 4
+ },
+ "grey_towel": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 87% of patch, stretch x/y 1.2; region 1: 13% of patch, stretch x/y 1.2. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "n_regions": 2
+ },
+ "peach_cloth": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 78% of patch, stretch x/y 0.6; region 1: 22% of patch, stretch x/y 0.6. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "n_regions": 2
+ },
+ "orange_cloth": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 47% of patch, stretch x/y 1.1; region 1: 38% of patch, stretch x/y 1.1; region 2: 15% of patch, stretch x/y 0.7. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "white_cloth": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 61% of patch, stretch x/y 0.9; region 1: 24% of patch, stretch x/y 1.2; region 2: 15% of patch, stretch x/y 0.7. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "pink_scarf": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 62% of patch, stretch x/y 0.4; region 1: 38% of patch, stretch x/y 0.4. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "n_regions": 2
+ },
+ "orange_print": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 54% of patch, stretch x/y 1.5; region 1: 46% of patch, stretch x/y 1.5. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "n_regions": 2
+ },
+ "dark_cloth": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 55% of patch, stretch x/y 0.7; region 1: 40% of patch, stretch x/y 0.9; region 2: 5% of patch, stretch x/y 0.7. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "ceiling_tin": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 58% of patch, stretch x/y 0.2; region 1: 42% of patch, stretch x/y 0.2. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "n_regions": 2
+ },
+ "blue_drum": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 71% of patch, stretch x/y 1.9; region 1: 21% of patch, stretch x/y 2.3; region 2: 7% of patch, stretch x/y 5.2. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "corrugated_sheet": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 52% of patch, stretch x/y 0.1; region 1: 41% of patch, stretch x/y 0.1; region 2: 8% of patch, stretch x/y 1.0. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "stairs_tread": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 45% of patch, stretch x/y 0.8; region 1: 29% of patch, stretch x/y 0.8; region 2: 26% of patch, stretch x/y 0.8. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "upper_door": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 50% of patch, stretch x/y 2.3; region 1: 29% of patch, stretch x/y 1.5; region 2: 21% of patch, stretch x/y 1.9. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ },
+ "meter_box": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 69% of patch, stretch x/y 0.5; region 1: 31% of patch, stretch x/y 0.5. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 2,
+     "maxItems": 2
+    }
+   }
+  },
+  "n_regions": 2
+ },
+ "floor_open": {
+  "prompt": "Image: first tile is a flat surface patch; each next tile marks one measured region in magenta, in order. region 0: 36% of patch, stretch x/y 1.7; region 1: 32% of patch, stretch x/y 0.6; region 2: 32% of patch, stretch x/y 1.3. Return the layers bottom first (the substrate, then what sits on it). Use lighting_only for a region that is only shadow or highlight. width_m = real width of the patch. light = colour cast of the scene light. Judge materials; numbers are already measured.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "surface",
+    "width_m",
+    "base_albedo",
+    "light",
+    "layers"
+   ],
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "surface": {
+     "enum": [
+      "wall",
+      "floor"
+     ]
+    },
+    "width_m": {
+     "type": "number",
+     "minimum": 0.02,
+     "maximum": 20
+    },
+    "base_albedo": {
+     "enum": [
+      "very_dark",
+      "dark",
+      "mid",
+      "light",
+      "white"
+     ]
+    },
+    "light": {
+     "enum": [
+      "neutral",
+      "warm",
+      "cool",
+      "green"
+     ]
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "region",
+       "substance",
+       "finish",
+       "relief",
+       "pattern",
+       "cause"
+      ],
+      "properties": {
+       "region": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+       },
+       "substance": {
+        "enum": [
+         "dielectric",
+         "metal",
+         "lighting_only"
+        ]
+       },
+       "finish": {
+        "enum": [
+         "mirror",
+         "gloss",
+         "satin",
+         "matte",
+         "rough"
+        ]
+       },
+       "relief": {
+        "enum": [
+         "flat",
+         "fine",
+         "medium",
+         "deep"
+        ]
+       },
+       "pattern": {
+        "enum": [
+         "noise",
+         "cells",
+         "rings",
+         "bricks"
+        ]
+       },
+       "cause": {
+        "enum": [
+         "none",
+         "edge",
+         "cavity",
+         "up",
+         "low"
+        ]
+       }
+      }
+     },
+     "minItems": 3,
+     "maxItems": 3
+    }
+   }
+  },
+  "n_regions": 3
+ }
+}

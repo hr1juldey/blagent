@@ -1,0 +1,1070 @@
+{
+ "wall_right_of_door": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 6.2,
+    "usage": {
+     "completion_tokens": 237,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 827,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "total_tokens": 1064
+    },
+    "raw_content": "{\n  \"name\": \"weathered teal wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"mid\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"rough\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"medium\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"fine\",\n      \"pattern\": \"rings\",\n      \"cause\": \"up\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "weathered teal wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "mid",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "rough",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "medium",
+     "pattern": "bricks",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "fine",
+     "pattern": "rings",
+     "cause": "up"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "wall_right_of_window": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.9,
+    "usage": {
+     "completion_tokens": 236,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 827,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1063
+    },
+    "raw_content": "{\n  \"name\": \"teal wall patch\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"mid\",\n  \"light\": \"cool\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"rough\",\n      \"relief\": \"medium\",\n      \"pattern\": \"rings\",\n      \"cause\": \"low\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "teal wall patch",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "mid",
+   "light": "cool",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "rough",
+     "relief": "medium",
+     "pattern": "rings",
+     "cause": "low"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "wall_left_lower": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.0,
+    "usage": {
+     "completion_tokens": 175,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 708,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "total_tokens": 883
+    },
+    "raw_content": "{\n  \"name\": \"wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"light\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"fine\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"flat\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "light",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "fine",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "flat",
+     "pattern": "cells",
+     "cause": "edge"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "sari_alcove_top": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 7.5,
+    "usage": {
+     "completion_tokens": 295,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 956,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1251
+    },
+    "raw_content": "{\n  \"name\": \"red floral curtain\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"dark\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"gloss\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"deep\",\n      \"pattern\": \"rings\",\n      \"cause\": \"cavity\"\n    },\n    {\n      \"region\": 3,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"rough\",\n      \"relief\": \"flat\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"up\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "red floral curtain",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "dark",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "gloss",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "deep",
+     "pattern": "rings",
+     "cause": "cavity"
+    },
+    {
+     "region": 3,
+     "substance": "lighting_only",
+     "finish": "rough",
+     "relief": "flat",
+     "pattern": "bricks",
+     "cause": "up"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "sari_alcove_low": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 7.2,
+    "usage": {
+     "completion_tokens": 292,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 955,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1247
+    },
+    "raw_content": "{\n  \"name\": \"wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"dark\",\n  \"light\": \"cool\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"rough\",\n      \"relief\": \"deep\",\n      \"pattern\": \"rings\",\n      \"cause\": \"cavity\"\n    },\n    {\n      \"region\": 3,\n      \"substance\": \"metal\",\n      \"finish\": \"gloss\",\n      \"relief\": \"medium\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"up\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "dark",
+   "light": "cool",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "rough",
+     "relief": "deep",
+     "pattern": "rings",
+     "cause": "cavity"
+    },
+    {
+     "region": 3,
+     "substance": "metal",
+     "finish": "gloss",
+     "relief": "medium",
+     "pattern": "bricks",
+     "cause": "up"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "red_sari": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.9,
+    "usage": {
+     "completion_tokens": 295,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 956,
+     "prompt_tokens_details": {
+      "cached_tokens": 947
+     },
+     "total_tokens": 1251
+    },
+    "raw_content": "{\n  \"name\": \"red floral fabric\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"dark\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"fine\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"dielectric\",\n      \"finish\": \"gloss\",\n      \"relief\": \"deep\",\n      \"pattern\": \"rings\",\n      \"cause\": \"cavity\"\n    },\n    {\n      \"region\": 3,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"rough\",\n      \"relief\": \"flat\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"up\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "red floral fabric",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "dark",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "fine",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "dielectric",
+     "finish": "gloss",
+     "relief": "deep",
+     "pattern": "rings",
+     "cause": "cavity"
+    },
+    {
+     "region": 3,
+     "substance": "lighting_only",
+     "finish": "rough",
+     "relief": "flat",
+     "pattern": "bricks",
+     "cause": "up"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "grey_towel": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 4.5,
+    "usage": {
+     "completion_tokens": 176,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 708,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 884
+    },
+    "raw_content": "{\n  \"name\": \"curtain\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"light\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"low\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "curtain",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "light",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "low"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "peach_cloth": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 4.5,
+    "usage": {
+     "completion_tokens": 175,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 708,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 883
+    },
+    "raw_content": "{\n  \"name\": \"wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"mid\",\n  \"light\": \"warm\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"low\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "mid",
+   "light": "warm",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "low"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "orange_cloth": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 6.0,
+    "usage": {
+     "completion_tokens": 237,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 827,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1064
+    },
+    "raw_content": "{\n  \"name\": \"warm wall patch\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"mid\",\n  \"light\": \"warm\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"rings\",\n      \"cause\": \"cavity\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "warm wall patch",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "mid",
+   "light": "warm",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "rings",
+     "cause": "cavity"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "white_cloth": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.6,
+    "usage": {
+     "completion_tokens": 235,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 827,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1062
+    },
+    "raw_content": "{\n  \"name\": \"patch\",\n  \"surface\": \"floor\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"light\",\n  \"light\": \"warm\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"rings\",\n      \"cause\": \"low\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "patch",
+   "surface": "floor",
+   "width_m": 1.2,
+   "base_albedo": "light",
+   "light": "warm",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "rings",
+     "cause": "low"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "pink_scarf": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 4.3,
+    "usage": {
+     "completion_tokens": 175,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 708,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 883
+    },
+    "raw_content": "{\n  \"name\": \"patch\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"light\",\n  \"light\": \"warm\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "patch",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "light",
+   "light": "warm",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "orange_print": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 4.4,
+    "usage": {
+     "completion_tokens": 176,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 708,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 884
+    },
+    "raw_content": "{\n  \"name\": \"brick wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"mid\",\n  \"light\": \"warm\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"rough\",\n      \"relief\": \"medium\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"edge\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "brick wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "mid",
+   "light": "warm",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "rough",
+     "relief": "medium",
+     "pattern": "bricks",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "edge"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "dark_cloth": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.7,
+    "usage": {
+     "completion_tokens": 235,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 826,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1061
+    },
+    "raw_content": "{\n  \"name\": \"wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"dark\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"deep\",\n      \"pattern\": \"rings\",\n      \"cause\": \"cavity\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "dark",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "deep",
+     "pattern": "rings",
+     "cause": "cavity"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "ceiling_tin": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 4.6,
+    "usage": {
+     "completion_tokens": 177,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 708,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 885
+    },
+    "raw_content": "{\n  \"name\": \"weathered wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"dark\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"rough\",\n      \"relief\": \"medium\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"edge\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "weathered wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "dark",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "rough",
+     "relief": "medium",
+     "pattern": "bricks",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "edge"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "blue_drum": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 6.1,
+    "usage": {
+     "completion_tokens": 238,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 826,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1064
+    },
+    "raw_content": "{\n  \"name\": \"Astra paint can\",\n  \"surface\": \"wall\",\n  \"width_m\": 0.3,\n  \"base_albedo\": \"mid\",\n  \"light\": \"cool\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"gloss\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"matte\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"rings\",\n      \"cause\": \"cavity\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "Astra paint can",
+   "surface": "wall",
+   "width_m": 0.3,
+   "base_albedo": "mid",
+   "light": "cool",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "gloss",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "matte",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "rings",
+     "cause": "cavity"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "corrugated_sheet": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 6.0,
+    "usage": {
+     "completion_tokens": 238,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 826,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1064
+    },
+    "raw_content": "{\n  \"name\": \"corrugated wall\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"mid\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"deep\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"rings\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"up\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "corrugated wall",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "mid",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "deep",
+     "pattern": "bricks",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "rings",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "up"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "stairs_tread": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.9,
+    "usage": {
+     "completion_tokens": 236,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 827,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1063
+    },
+    "raw_content": "{\n  \"name\": \"weathered wall patch\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"mid\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"rough\",\n      \"relief\": \"deep\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"medium\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"satin\",\n      \"relief\": \"flat\",\n      \"pattern\": \"rings\",\n      \"cause\": \"up\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "weathered wall patch",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "mid",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "rough",
+     "relief": "deep",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "medium",
+     "pattern": "cells",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "satin",
+     "relief": "flat",
+     "pattern": "rings",
+     "cause": "up"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "upper_door": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.7,
+    "usage": {
+     "completion_tokens": 238,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 827,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1065
+    },
+    "raw_content": "{\n  \"name\": \"wooden_cabinet\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"light\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"up\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"low\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "wooden_cabinet",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "light",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "bricks",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "up"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "low"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "meter_box": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 4.4,
+    "usage": {
+     "completion_tokens": 175,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 708,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 883
+    },
+    "raw_content": "{\n  \"name\": \"corner\",\n  \"surface\": \"wall\",\n  \"width_m\": 1.2,\n  \"base_albedo\": \"light\",\n  \"light\": \"warm\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"noise\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"fine\",\n      \"pattern\": \"cells\",\n      \"cause\": \"edge\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "corner",
+   "surface": "wall",
+   "width_m": 1.2,
+   "base_albedo": "light",
+   "light": "warm",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "noise",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "fine",
+     "pattern": "cells",
+     "cause": "edge"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ },
+ "floor_open": {
+  "attempts": [
+   {
+    "attempt": 1,
+    "seconds": 5.9,
+    "usage": {
+     "completion_tokens": 240,
+     "completion_tokens_details": {
+      "reasoning_tokens": 0
+     },
+     "prompt_tokens": 827,
+     "prompt_tokens_details": {
+      "cached_tokens": 268
+     },
+     "total_tokens": 1067
+    },
+    "raw_content": "{\n  \"name\": \"blue_pot_on_tiled_floor\",\n  \"surface\": \"floor\",\n  \"width_m\": 0.3,\n  \"base_albedo\": \"mid\",\n  \"light\": \"neutral\",\n  \"layers\": [\n    {\n      \"region\": 0,\n      \"substance\": \"dielectric\",\n      \"finish\": \"matte\",\n      \"relief\": \"flat\",\n      \"pattern\": \"bricks\",\n      \"cause\": \"none\"\n    },\n    {\n      \"region\": 1,\n      \"substance\": \"dielectric\",\n      \"finish\": \"satin\",\n      \"relief\": \"medium\",\n      \"pattern\": \"noise\",\n      \"cause\": \"edge\"\n    },\n    {\n      \"region\": 2,\n      \"substance\": \"lighting_only\",\n      \"finish\": \"gloss\",\n      \"relief\": \"fine\",\n      \"pattern\": \"rings\",\n      \"cause\": \"up\"\n    }\n  ]\n}",
+    "validate_errors": []
+   }
+  ],
+  "answer": {
+   "name": "blue_pot_on_tiled_floor",
+   "surface": "floor",
+   "width_m": 0.3,
+   "base_albedo": "mid",
+   "light": "neutral",
+   "layers": [
+    {
+     "region": 0,
+     "substance": "dielectric",
+     "finish": "matte",
+     "relief": "flat",
+     "pattern": "bricks",
+     "cause": "none"
+    },
+    {
+     "region": 1,
+     "substance": "dielectric",
+     "finish": "satin",
+     "relief": "medium",
+     "pattern": "noise",
+     "cause": "edge"
+    },
+    {
+     "region": 2,
+     "substance": "lighting_only",
+     "finish": "gloss",
+     "relief": "fine",
+     "pattern": "rings",
+     "cause": "up"
+    }
+   ]
+  },
+  "validate_errors_final": []
+ }
+}
