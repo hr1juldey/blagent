@@ -1,0 +1,422 @@
+[
+ {
+  "id": "footing1",
+  "role": "near",
+  "mark": 8,
+  "engine": [
+   1009.0,
+   837.0
+  ],
+  "expert": [
+   1003,
+   840
+  ],
+  "px_error": 6.7,
+  "seconds": 2.1
+ },
+ {
+  "id": "footing1",
+  "role": "x",
+  "mark": 11,
+  "engine": [
+   1009.0,
+   837.0
+  ],
+  "expert": [
+   1030,
+   832
+  ],
+  "px_error": 21.6,
+  "seconds": 2.0
+ },
+ {
+  "id": "footing1",
+  "role": "y",
+  "mark": 1,
+  "engine": [
+   1027.0,
+   830.0
+  ],
+  "expert": [
+   972,
+   832
+  ],
+  "px_error": 55.0,
+  "seconds": 1.9
+ },
+ {
+  "id": "footing1",
+  "role": "top",
+  "mark": 17,
+  "engine": [
+   1009.0,
+   837.0
+  ],
+  "expert": [
+   1003,
+   762
+  ],
+  "px_error": 75.2,
+  "seconds": 2.1
+ },
+ {
+  "id": "footing2",
+  "role": "near",
+  "mark": 18,
+  "engine": [
+   1111.0,
+   789.0
+  ],
+  "expert": [
+   1112,
+   792
+  ],
+  "px_error": 3.2,
+  "seconds": 2.0
+ },
+ {
+  "id": "footing3",
+  "role": "near",
+  "mark": 16,
+  "engine": [
+   1111.0,
+   789.0
+  ],
+  "expert": [
+   1187,
+   756
+  ],
+  "px_error": 82.9,
+  "seconds": 1.9
+ },
+ {
+  "id": "porch_deck",
+  "role": "near",
+  "mark": 20,
+  "engine": [
+   1111.0,
+   789.0
+  ],
+  "expert": [
+   1177,
+   697
+  ],
+  "px_error": 113.2,
+  "seconds": 2.0
+ },
+ {
+  "id": "porch_deck",
+  "role": "x",
+  "mark": 36,
+  "engine": [
+   891.0,
+   749.0
+  ],
+  "expert": [
+   972,
+   752
+  ],
+  "px_error": 81.1,
+  "seconds": 2.0
+ },
+ {
+  "id": "post1",
+  "role": "near",
+  "mark": 18,
+  "engine": [
+   1009.0,
+   837.0
+  ],
+  "expert": [
+   1005,
+   755
+  ],
+  "px_error": 82.1,
+  "seconds": 2.0
+ },
+ {
+  "id": "post1",
+  "role": "top",
+  "mark": 32,
+  "engine": [
+   999.0,
+   659.0
+  ],
+  "expert": [
+   1005,
+   662
+  ],
+  "px_error": 6.7,
+  "seconds": 2.1
+ },
+ {
+  "id": "post2",
+  "role": "near",
+  "mark": 23,
+  "engine": [
+   1111.0,
+   789.0
+  ],
+  "expert": [
+   1104,
+   724
+  ],
+  "px_error": 65.4,
+  "seconds": 2.0
+ },
+ {
+  "id": "post3",
+  "role": "near",
+  "mark": 20,
+  "engine": [
+   1111.0,
+   789.0
+  ],
+  "expert": [
+   1179,
+   697
+  ],
+  "px_error": 114.4,
+  "seconds": 2.1
+ },
+ {
+  "id": "long_base",
+  "role": "near",
+  "mark": 8,
+  "engine": [
+   434.0,
+   856.0
+  ],
+  "expert": [
+   440,
+   857
+  ],
+  "px_error": 6.1,
+  "seconds": 2.0
+ },
+ {
+  "id": "long_base",
+  "role": "y",
+  "mark": 0,
+  "engine": [
+   449.0,
+   853.0
+  ],
+  "expert": [
+   365,
+   770
+  ],
+  "px_error": 118.1,
+  "seconds": 2.0
+ },
+ {
+  "id": "long_base",
+  "role": "top",
+  "mark": 36,
+  "engine": [
+   529.0,
+   737.0
+  ],
+  "expert": [
+   440,
+   766
+  ],
+  "px_error": 93.6,
+  "seconds": 2.0
+ },
+ {
+  "id": "tall_wall",
+  "role": "near",
+  "mark": 16,
+  "engine": [
+   980.0,
+   754.0
+  ],
+  "expert": [
+   915,
+   712
+  ],
+  "px_error": 77.4,
+  "seconds": 2.0
+ },
+ {
+  "id": "tall_wall",
+  "role": "x",
+  "mark": 18,
+  "engine": [
+   1175.0,
+   682.0
+  ],
+  "expert": [
+   1102,
+   667
+  ],
+  "px_error": 74.5,
+  "seconds": 2.0
+ },
+ {
+  "id": "side_deck",
+  "role": "near",
+  "mark": 2,
+  "engine": [
+   799.0,
+   820.0
+  ],
+  "expert": [
+   787,
+   837
+  ],
+  "px_error": 20.8,
+  "seconds": 2.0
+ },
+ {
+  "id": "side_deck",
+  "role": "y",
+  "mark": 15,
+  "engine": [
+   758.0,
+   825.0
+  ],
+  "expert": [
+   682,
+   785
+  ],
+  "px_error": 85.9,
+  "seconds": 2.0
+ },
+ {
+  "id": "side_deck",
+  "role": "top",
+  "mark": 1,
+  "engine": [
+   759.0,
+   739.0
+  ],
+  "expert": [
+   787,
+   742
+  ],
+  "px_error": 28.2,
+  "seconds": 2.0
+ },
+ {
+  "id": "long_roof",
+  "role": "apex",
+  "mark": 15,
+  "engine": [
+   294.0,
+   260.0
+  ],
+  "expert": [
+   327,
+   310
+  ],
+  "px_error": 59.9,
+  "seconds": 2.0
+ },
+ {
+  "id": "long_roof",
+  "role": "eave",
+  "mark": 7,
+  "engine": [
+   384.0,
+   541.0
+  ],
+  "expert": [
+   395,
+   542
+  ],
+  "px_error": 11.0,
+  "seconds": 2.0
+ },
+ {
+  "id": "tall_roof",
+  "role": "apex",
+  "mark": 1,
+  "engine": [
+   1143.0,
+   170.0
+  ],
+  "expert": [
+   1127,
+   215
+  ],
+  "px_error": 47.8,
+  "seconds": 2.0
+ },
+ {
+  "id": "tall_roof",
+  "role": "eave",
+  "mark": 15,
+  "engine": [
+   969.0,
+   451.0
+  ],
+  "expert": [
+   990,
+   455
+  ],
+  "px_error": 21.4,
+  "seconds": 2.1
+ },
+ {
+  "id": "tall_roof",
+  "role": "far",
+  "mark": 15,
+  "engine": [
+   848.0,
+   300.0
+  ],
+  "expert": [
+   742,
+   312
+  ],
+  "px_error": 106.7,
+  "seconds": 2.0
+ },
+ {
+  "id": "steps",
+  "role": "foot_a",
+  "mark": 32,
+  "engine": [
+   876.0,
+   848.0
+  ],
+  "expert": [
+   882,
+   857
+  ],
+  "px_error": 10.8,
+  "seconds": 2.0
+ },
+ {
+  "id": "steps",
+  "role": "foot_b",
+  "mark": 2,
+  "engine": [
+   799.0,
+   820.0
+  ],
+  "expert": [
+   817,
+   820
+  ],
+  "px_error": 18.0,
+  "seconds": 2.0
+ },
+ {
+  "id": "steps",
+  "role": "top",
+  "mark": 30,
+  "engine": [
+   953.0,
+   750.0
+  ],
+  "expert": [
+   972,
+   735
+  ],
+  "px_error": 24.2,
+  "seconds": 2.1
+ }
+]
