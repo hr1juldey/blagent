@@ -114,7 +114,8 @@ class ControlMesh:
             if sz[0] > f.width + 1e-9: return refuse(f'w = {sz[0]} is wider than the face ({f.width:.2f} m)')
             if sz[1] > f.height + 1e-9: return refuse(f'h = {sz[1]} is taller than the face ({f.height:.2f} m)')
             normal = -f.normal if claim.get('flip') else f.normal
-            pos = f.lo + f.tu * u * f.width + f.tv * v * f.height + normal * off          # the point ON the face (the asset's origin), pushed out by the offset
+            plane = f.normal * np.dot(f.centre - f.lo, f.normal)                          # lo is the block's min corner: +x/+y/+z faces sit a block away
+            pos = f.lo + plane + f.tu * u * f.width + f.tv * v * f.height + normal * off  # the point ON the face (the asset's origin), pushed out by the offset
             return Placement(claim.get('id', ''), name, 'face', pos, normal, f.tu, sz)
         if name in s.edges:
             e = s.edges[name]; t = float(at.get('t', 0.5)); sz = size3('edge')

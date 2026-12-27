@@ -79,6 +79,14 @@ def _half(g, x):
     if isinstance(x, (int, float)): return x / 2.0
     n = _mk(g, 'ShaderNodeMath', operation='DIVIDE'); g.links.new(x, n.inputs[0]); n.inputs[1].default_value = 2.0; return n.outputs[0]
 
+def _slope_top(g, geo, width, slope):
+    """the top face of a post cut at a slope rising along +x: its -x edge stays, its +x edge rises by width * slope (a handrail's
+    underside is tilted; a flat-topped post either runs into it or leaves a wedge of daylight under it)"""
+    pos = _mk(g, 'GeometryNodeInputPosition'); sep = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos.outputs[0], sep.inputs[0])
+    top = _math(g, 'GREATER_THAN', sep.outputs['Z'], 0.0)
+    rise = _math(g, 'MULTIPLY', _math(g, 'ADD', sep.outputs['X'], _half(g, width)), slope)
+    p = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, p.inputs['Geometry']); g.links.new(top, p.inputs['Selection']); g.links.new(_xyz(g, 0, 0, rise), p.inputs['Offset']); return p.outputs[0]
+
 def gn_tile_slope():
     """TileSlope: tiles in rows up a slope of rise R over a half-span S/2; L along the ridge. Points are tile centres; their
     positions are lifted by atan2(R, S/2) about x; the instances carry the slope angle MINUS a loft, so each tile's downhill
@@ -750,7 +758,8 @@ def make_openings(mass, claims):
     for c in rows:
         ob = bpy.data.objects.get('P_' + c['id'])
         if ob is not None and ob.type == 'MESH':
-            bb = [Vector(v) for v in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).bound_box]; sizes.append((max(v.x for v in bb) - min(v.x for v in bb), max(v.z for v in bb) - min(v.z for v in bb)))
+            bb = [Vector(v) for v in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).bound_box]; # an asset Blender has not evaluated (another scene active, a hidden collection) reports an empty box and cut a 6 mm hole: never cut less than claimed
+            sizes.append((max(max(v.x for v in bb) - min(v.x for v in bb), c['size']['w']), max(max(v.z for v in bb) - min(v.z for v in bb), c['size']['h'])))
         else: sizes.append((c['size']['w'], c['size']['h']))
     for name, dtype, vals in (('kind', 'FLOAT', [1.0 if c.get('asset') == 'window' else 0.0 for c in rows]), ('face', 'INT', [int(c['on'].split('/f')[1].split('/')[0]) for c in rows]), ('u', 'FLOAT', [c['at']['u'] for c in rows]), ('v', 'FLOAT', [c['at']['v'] for c in rows]),
                               ('w', 'FLOAT', [sz[0] + 2 * clear for sz in sizes]), ('h', 'FLOAT', [sz[1] + 2 * clear for sz in sizes])):
@@ -832,9 +841,10 @@ def gn_stair():
     bpos = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], bpos.inputs['Geometry'])
     g.links.new(_xyz(g, _math(g, 'ADD', x_front, _math(g, 'MULTIPLY', tread, 0.5)), rail_y, _math(g, 'ADD', height, 0.001)), bpos.inputs['Position'])
     bh = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', _math(g, 'ADD', o['Rail'], _math(g, 'MULTIPLY', riser, 0.5)), half_rail), 0.002)
-    geos.append(_inst(g, bpos.outputs['Geometry'], _lift(g, _cube(g, o['Thick'], o['Thick'], bh), _half(g, bh))))
+    bh = _math(g, 'SUBTRACT', bh, _math(g, 'MULTIPLY', _half(g, o['Thick']), _math(g, 'DIVIDE', o['Rise'], o['Run'])))      # the top's downhill corner (at -x, where the rail's underside is lowest) clears it
+    geos.append(_inst(g, bpos.outputs['Geometry'], _lift(g, _slope_top(g, _cube(g, o['Thick'], o['Thick'], bh), o['Thick'], _math(g, 'DIVIDE', o['Rise'], o['Run'])), _half(g, bh))))   # the rest of the top rises with the slope: 2 mm under the handrail all along
     hr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), _math(g, 'MULTIPLY', thick, 1.2), _math(g, 'MULTIPLY', thick, 1.2)), hr.inputs['Geometry'])
-    g.links.new(tilt, hr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), rail_y, _math(g, 'ADD', _math(g, 'ADD', _half(g, o['Rise']), _math(g, 'MULTIPLY', riser, 0.5)), o['Rail'])), hr.inputs['Translation'])   # the nosing line at mid-run is Rise/2 + riser/2
+    g.links.new(tilt, hr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), rail_y, _math(g, 'ADD', _math(g, 'ADD', _half(g, o['Rise']), riser), o['Rail'])), hr.inputs['Translation'])   # the nosing line at mid-run is Rise/2 + riser (nosing i at x = i treads, z = (i + 1) risers)
     geos.append(hr.outputs['Geometry'])
     g.links.new(_join(g, geos), go.inputs[0])
     return g

@@ -337,11 +337,14 @@ def answer(msg):
         if k in ('window', 'door') and about.get('kind') == 'face':
             # an opening is an asset (jambs, head, sill, mullions, a pane) in a cut 2 cm larger: never a box through the panel
             f = mesh.face(target); tu, tv, nm = [float(v) for v in f.tu], [float(v) for v in f.tv], [float(v) for v in f.normal]
-            c = [float(v) for v in f.lo] + np.array(tu) * at['u'] * f.width + np.array(tv) * at['v'] * f.height
-            cs = [dict(id=claim['id'], asset=k, on=target, construction=True, inputs=dict(W=size['w'], H=size['h'], t=0.2, Frame=0.08, Mullions=1 if k == 'window' else 0, PaneT=0.02 if k == 'window' else 0.05),
-                      color=spec['color'], origin=[float(v) for v in c], axes=[tu, nm, [-tv[0], -tv[1], -tv[2]]])]
-            constructions += cs; claims_out += [dict(id=cs[0]['id'], on=target, asset=k, construction=True, at=at, size=size, inputs=cs[0]['inputs'], origin=cs[0]['origin'], axes=cs[0]['axes'], color=spec['color'])]
-            said.append(f'A {k} {size["w"]:.2f} by {size["h"]:.2f} m on {target} at u {at["u"]:.2f} v {at["v"]:.2f}: frame, sill, {"mullion and pane" if k == "window" else "board"}; the cut in the wall is 2 cm larger all round.')
+            pl = mesh.resolve(dict(id=claim['id'], on=target, at=at, size=size))      # on THIS face, the +x/+y ones too
+            if pl.refused: said.append(pl.refused)                                   # a window wider than its face is refused in words, never built at the origin
+            else:
+                c = [float(v) for v in pl.position]
+                cs = [dict(id=claim['id'], asset=k, on=target, construction=True, inputs=dict(W=size['w'], H=size['h'], t=0.2, Frame=0.08, Mullions=1 if k == 'window' else 0, PaneT=0.02 if k == 'window' else 0.05),
+                          color=spec['color'], origin=c, axes=[tu, nm, [-tv[0], -tv[1], -tv[2]]])]
+                constructions += cs; claims_out += [dict(id=cs[0]['id'], on=target, asset=k, construction=True, at=at, size=size, inputs=cs[0]['inputs'], origin=cs[0]['origin'], axes=cs[0]['axes'], color=spec['color'])]
+                said.append(f'A {k} {size["w"]:.2f} by {size["h"]:.2f} m on {target} at u {at["u"]:.2f} v {at["v"]:.2f}: frame, sill, {"mullion and pane" if k == "window" else "board"}; the cut in the wall is 2 cm larger all round.')
             handled = True
         elif about.get('kind') == 'face' and spec['kind'] == 'edge':
             # a post on a face: stand it at the face's point, on the surface
@@ -378,6 +381,10 @@ def cycle(*looks):
     t0 = time.time(); claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
     rederive_claims(claims, parts); valley_claims(claims, parts); claims = H.read_claims(ROOM)
     rb = result(housekeeping(claims, parts, f'rebuild({_j(claims)}, {_j(parts)})')); t1 = time.time()
+    from blagent.smith import validate
+    from blagent.smith.room import lane
+    try: holes = validate.run(lane.SocketLane(), fix=False)                     # the cycle REPORTS what stands in an opening; the carve is a decision (--fix), never a side effect of the cycle (the owner, 28 Dec)
+    except Exception as e: holes = dict(left=[], error=str(e)[:200])            # not checked is not a fault: it is said in words
     au = housekeeping(claims, parts, f'audit({_j(claims)})'); sc = result(au); t2 = time.time()
     import subprocess
     views = []
@@ -387,8 +394,9 @@ def cycle(*looks):
     except Exception as e: views = [f'looks failed: {e}']
     t3 = time.time()
     bad = sum(len(sc.get(k) or []) for k in ('overlaps', 'openings', 'loose', 'orphan', 'missing', 'unfiled')) + sum(1 for r in (sc.get('internal') or []) if r[1] > 0)
-    verdict = f"{'CLEAN' if bad == 0 else 'FAULTS ' + str(bad)} | masses {sc.get('masses')} constructions {sc.get('constructions')} instances {sc.get('instances')} | collisions {sum(r[1] for r in (sc.get('internal') or []))} between {len(sc.get('overlaps') or [])} openings {len(sc.get('openings') or [])} loose {len(sc.get('loose') or [])} missing {len(sc.get('missing') or [])} | rebuild {t1 - t0:.0f}s audit {t2 - t1:.0f}s looks {t3 - t2:.0f}s"
-    (ROOM / 'cycle.json').write_text(json.dumps(dict(verdict=verdict, rebuild=rb, scene=sc, views=views, seconds=dict(rebuild=round(t1 - t0, 1), audit=round(t2 - t1, 1), looks=round(t3 - t2, 1))), indent=1))
+    bad += len(holes['left'])                                                    # anything still standing in a window or a door
+    verdict = f"{'CLEAN' if bad == 0 else 'FAULTS ' + str(bad)} | masses {sc.get('masses')} constructions {sc.get('constructions')} instances {sc.get('instances')} | collisions {sum(r[1] for r in (sc.get('internal') or []))} between {len(sc.get('overlaps') or [])} openings {len(sc.get('openings') or [])} loose {len(sc.get('loose') or [])} missing {len(sc.get('missing') or [])} holes {len(holes['left'])}{' (NOT CHECKED: ' + holes['error'] + ')' if holes.get('error') else ''} | rebuild {t1 - t0:.0f}s audit {t2 - t1:.0f}s looks {t3 - t2:.0f}s"
+    (ROOM / 'cycle.json').write_text(json.dumps(dict(verdict=verdict, rebuild=rb, holes=holes, scene=sc, views=views, seconds=dict(rebuild=round(t1 - t0, 1), audit=round(t2 - t1, 1), looks=round(t3 - t2, 1))), indent=1))
     print(verdict); return verdict
 
 def main():
