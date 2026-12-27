@@ -420,8 +420,91 @@ def gn_strip():
     if gi is None: return g
     o = gi.outputs; g.links.new(_cube(g, o['L'], o['W'], o['T']), go.inputs[0]); return g
 
-GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door, strip=gn_strip)
-RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut', strip='detail')
+def gn_terrain():
+    """Terrain (room C2): the ground DISPLACED, a surface the harness can spawn vegetation on. The object's origin sits at the box's
+    centre on z 0 (the claim places it there), so a grid of Extent by Extent centred on the local origin IS centred on the box, and the
+    field is evaluated in WORLD coordinates (the local position plus the box centre): room/terrain.py's z(x, y) exactly.
+    d = the xy distance to the box (0 inside); mask = 1 - smoothstep(Margin, Margin + Blend, d); waves = WaveAmp (sin(2.1 x + 0.3)
+    cos(1.7 y - 0.2) + 0.5 sin(3.3 (x + y))) / 1.5; noise = Noise Texture (fbm, 4 octaves, roughness 0.5, scale 1 / NoiseScale, its W
+    from Seed x 0.01 so seeds differ) - 0.5; growth = smoothstep(Margin, Margin + 3 Blend + 10, d);
+    z = mask waves + (1 - mask) NoiseAmp growth noise - 0.01 (1 - smoothstep(0, 0.5, d)). STORED on the points: terrain_mask,
+    terrain_curv (the Laplacian of the SAME field at four offsets of 0.1 m, the reference's stencil: positive on hill tops) and
+    terrain_wild (the growth). Relation detail: the flat ground mass stays as the audit's reference plane at z 0."""
+    g = bpy.data.node_groups.get('Terrain'); sha = globals().get('TEMPLATES_SHA')
+    if g is not None:
+        if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None          # rebuilt when its builder's text changed
+        else:
+            go_ = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+            if go_ and go_[0].inputs[0].is_linked: return g
+            bpy.data.node_groups.remove(g)
+    g = bpy.data.node_groups.new('Terrain', 'GeometryNodeTree')
+    if sha: g['sha'] = sha
+    for k, spec in dict(Extent=(120.0, 1.0, 4000.0)).items():
+        v, lo, hi = spec; s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
+    _int(g, 'Resolution', 241)
+    for k, v in (('BoxMin', (-10.0, -10.0, 0.0)), ('BoxMax', (10.0, 10.0, 6.0))):
+        s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketVector'); s.default_value = v
+    for k, spec in dict(Margin=(4.0, 0.0, 200.0), Blend=(12.0, 0.1, 400.0), WaveAmp=(0.02, 0.0, 1.0), NoiseAmp=(1.5, 0.0, 50.0), NoiseScale=(18.0, 0.1, 2000.0)).items():
+        v, lo, hi = spec; s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
+    _int(g, 'Seed', 0)
+    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs
+    def feed(sock, v):
+        if isinstance(v, (int, float)): sock.default_value = float(v)
+        else: g.links.new(v, sock)
+    def sm(value, a, b):
+        """smoothstep(a, b, value), clamped: a Map Range in smoothstep interpolation from 0 to 1; a and b are numbers or sockets"""
+        mr = _mk(g, 'ShaderNodeMapRange', data_type='FLOAT', interpolation_type='SMOOTHSTEP', clamp=True)
+        feed(mr.inputs['Value'], value); feed(mr.inputs['From Min'], a); feed(mr.inputs['From Max'], b)
+        mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 1.0; return mr.outputs['Result']
+    centre = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(o['BoxMin'], centre.inputs[0]); g.links.new(o['BoxMax'], centre.inputs[1])   # the box centre: the world position of the local origin
+    halfc = _mk(g, 'ShaderNodeVectorMath', operation='SCALE'); g.links.new(centre.outputs['Vector'], halfc.inputs[0]); halfc.inputs['Scale'].default_value = 0.5
+    sc = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(halfc.outputs['Vector'], sc.inputs[0])
+    smin = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o['BoxMin'], smin.inputs[0])
+    smax = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o['BoxMax'], smax.inputs[0])
+    w_seed = _mk(g, 'ShaderNodeMath', operation='MULTIPLY'); g.links.new(o['Seed'], w_seed.inputs[0]); w_seed.inputs[1].default_value = 0.01    # the noise's fourth dimension: seeds differ
+    n_scale = _math(g, 'DIVIDE', 1.0, o['NoiseScale'])                                                                        # the node's scale is a frequency: 1 / the wavelength in metres
+    grow_far = _math(g, 'ADD', _math(g, 'MULTIPLY', o['Blend'], 3.0), _math(g, 'ADD', o['Margin'], 10.0))
+    def field(P):
+        """z, mask and growth of the field at a LOCAL position P on the flat grid (z 0)"""
+        spp = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(P, spp.inputs[0])
+        wx = _math(g, 'ADD', spp.outputs['X'], sc.outputs['X']); wy = _math(g, 'ADD', spp.outputs['Y'], sc.outputs['Y'])            # world x, y
+        dx = _math(g, 'MAXIMUM', _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', smin.outputs['X'], wx), 0.0), _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', wx, smax.outputs['X']), 0.0))
+        dy = _math(g, 'MAXIMUM', _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', smin.outputs['Y'], wy), 0.0), _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', wy, smax.outputs['Y']), 0.0))
+        d = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', dx, dx), _math(g, 'MULTIPLY', dy, dy)))                          # the xy distance to the box, 0 inside
+        mask = _math(g, 'SUBTRACT', 1.0, sm(d, o['Margin'], _math(g, 'ADD', o['Margin'], o['Blend'])))
+        growth = sm(d, o['Margin'], grow_far)
+        waves = _math(g, 'MULTIPLY', o['WaveAmp'], _math(g, 'DIVIDE', _math(g, 'ADD', _math(g, 'MULTIPLY', _math(g, 'SINE', _math(g, 'ADD', _math(g, 'MULTIPLY', wx, 2.1), 0.3)), _math(g, 'COSINE', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', wy, 1.7), 0.2))),
+                                                              _math(g, 'MULTIPLY', 0.5, _math(g, 'SINE', _math(g, 'MULTIPLY', _math(g, 'ADD', wx, wy), 3.3)))), 1.5))
+        nz = _mk(g, 'ShaderNodeTexNoise', noise_dimensions='4D', noise_type='FBM')
+        g.links.new(_xyz(g, wx, wy, 0.0), nz.inputs['Vector']); g.links.new(w_seed.outputs[0], nz.inputs['W']); g.links.new(n_scale, nz.inputs['Scale'])
+        nz.inputs['Detail'].default_value = 4.0; nz.inputs['Roughness'].default_value = 0.5
+        noise = _math(g, 'SUBTRACT', nz.outputs['Factor'], 0.5)                                                                   # centred
+        wild = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['NoiseAmp'], growth), noise)
+        z = _math(g, 'SUBTRACT', _math(g, 'ADD', _math(g, 'MULTIPLY', mask, waves), _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, mask), wild)),
+                  _math(g, 'MULTIPLY', 0.01, _math(g, 'SUBTRACT', 1.0, sm(d, 0.0, 0.5))))                                       # the centimetre under the floors
+        return z, mask, growth
+    grid = _mk(g, 'GeometryNodeMeshGrid')
+    g.links.new(o['Extent'], grid.inputs['Size X']); g.links.new(o['Extent'], grid.inputs['Size Y'])
+    g.links.new(o['Resolution'], grid.inputs['Vertices X']); g.links.new(o['Resolution'], grid.inputs['Vertices Y'])
+    pos = _mk(g, 'GeometryNodeInputPosition')
+    z0, mask0, growth0 = field(pos.outputs['Position'])
+    h = 0.1; acc = None                                                                                                           # the Laplacian: the SAME field at the four offsets
+    for ax, sign in (('X', 1.0), ('X', -1.0), ('Y', 1.0), ('Y', -1.0)):
+        off = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(pos.outputs['Position'], off.inputs[0])
+        off.inputs[1].default_value = (sign * h if ax == 'X' else 0.0, sign * h if ax == 'Y' else 0.0, 0.0)
+        zi = field(off.outputs['Vector'])[0]; acc = zi if acc is None else _math(g, 'ADD', acc, zi)
+    curv = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', z0, 4.0), acc), h * h)
+    setp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(grid.outputs['Mesh'], setp.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, z0), setp.inputs['Offset'])
+    geo = setp.outputs['Geometry']
+    for name, value in (('terrain_mask', mask0), ('terrain_curv', curv), ('terrain_wild', growth0)):
+        st = _mk(g, 'GeometryNodeStoreNamedAttribute', data_type='FLOAT', domain='POINT'); st.inputs['Name'].default_value = name
+        g.links.new(geo, st.inputs['Geometry']); g.links.new(value, st.inputs['Value']); geo = st.outputs['Geometry']
+    g.links.new(geo, go.inputs[0])
+    return g
+
+GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door, strip=gn_strip, terrain=gn_terrain)
+RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut', strip='detail', terrain='detail')
 
 def gn_walls():
     """Walls (a shell ON the block object): the block's box (centre, L, D, H) gives four face panels cut inward by t, with the

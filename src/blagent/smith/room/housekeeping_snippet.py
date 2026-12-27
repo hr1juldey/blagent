@@ -53,7 +53,12 @@ def audit(claims):
             L = [x / ln for x in L]
             if abs(dot(tv, L)) > proj(L, RA, HA) + proj(L, RB, HB): return True
         return False
+    terrains = {}
     for o in parts:
+        if o.get('asset') == 'terrain':                                                  # the ground (room C2): the house stands IN its box, so it is never an overlap; read on its own
+            ev = o.evaluated_get(dg); me = ev.to_mesh(); names_ = {a.name for a in me.attributes}
+            terrains[o.name] = dict(name=o.name, has_mask='terrain_mask' in names_, has_curv='terrain_curv' in names_, faces=len(me.polygons)); ev.to_mesh_clear()
+            continue
         if o.get('asset') in ('window', 'door', 'plank') or not o.name in inst:
             ev = o.evaluated_get(dg); me = ev.to_mesh()
             if len(me.vertices):
@@ -170,7 +175,7 @@ def audit(claims):
                     if abs((u.data[i].value - u.data[j].value) * W) < (w.data[i].value + w.data[j].value) / 2 - 1e-6 and abs((v.data[i].value - v.data[j].value) * H) < (h.data[i].value + h.data[j].value) / 2 - 1e-6:
                         openings_bad.append(['openings_' + mass, 'two cutters overlap on face ' + str(fa.data[i].value), i, j])
     return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, mirrored=mirrored, openings=openings_bad,
-                loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
+                loose=loose, orphan=orphan, missing=missing, terrain=(terrains[min(terrains)] if terrains else None), terrains=len(terrains), unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 
 def purge_empty():

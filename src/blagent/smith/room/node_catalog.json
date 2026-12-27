@@ -1127,5 +1127,146 @@
     "operation"
    ]
   }
+ },
+ "GeometryNodeStoreNamedAttribute": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Name",
+     "Name"
+    ],
+    [
+     "Value",
+     "Value"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "data_type",
+    "domain"
+   ]
+  }
+ },
+ "ShaderNodeTexNoise": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "W",
+     "W"
+    ],
+    [
+     "Scale",
+     "Scale"
+    ],
+    [
+     "Detail",
+     "Detail"
+    ],
+    [
+     "Roughness",
+     "Roughness"
+    ],
+    [
+     "Lacunarity",
+     "Lacunarity"
+    ],
+    [
+     "Offset",
+     "Offset"
+    ],
+    [
+     "Gain",
+     "Gain"
+    ],
+    [
+     "Distortion",
+     "Distortion"
+    ]
+   ],
+   "outputs": [
+    [
+     "Factor",
+     "Fac"
+    ],
+    [
+     "Color",
+     "Color"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "noise_dimensions",
+    "noise_type",
+    "normalize"
+   ]
+  }
+ },
+ "ShaderNodeMapRange": {
+  "default": {
+   "inputs": [
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "From Min",
+     "From Min"
+    ],
+    [
+     "From Max",
+     "From Max"
+    ],
+    [
+     "To Min",
+     "To Min"
+    ],
+    [
+     "To Max",
+     "To Max"
+    ],
+    [
+     "Steps",
+     "Steps"
+    ],
+    [
+     "Vector",
+     "Vector"
+    ]
+   ],
+   "outputs": [
+    [
+     "Result",
+     "Result"
+    ],
+    [
+     "Vector",
+     "Vector"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "clamp",
+    "interpolation_type",
+    "data_type"
+   ]
+  }
  }
 }

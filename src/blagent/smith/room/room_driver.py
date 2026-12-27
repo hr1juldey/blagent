@@ -129,6 +129,24 @@ def valley_claims(claims, parts):
     if isinstance(stale, list) and stale: print('removed superseded:', stale)
     return done
 
+def terrain_claim(claims, parts):
+    """the Terrain construction (room C2), derived from the parts like every other construction: its box is the bounding box of every
+    mass part except the ground (at and params through the resolver's own masses, a roof's yaw included) with half a metre added in
+    plan; the object's origin sits at the box's centre on z 0 with identity axes, so the group's grid is centred on the house and its
+    field is read in world coordinates. Returns the claim when it is missing or its inputs, origin or axes differ, else None."""
+    from blagent.smith import elements as E
+    boxes = [m for n, m in E.ControlMesh.from_parts(parts).masses.items() if n != 'ground']
+    if not boxes: return None
+    lo = [round(min(float(m.lo[i]) for m in boxes) - 0.5, 4) for i in range(2)]; hi = [round(max(float(m.hi[i]) for m in boxes) + 0.5, 4) for i in range(2)]
+    box_min = lo + [round(min(float(m.lo[2]) for m in boxes), 4)]; box_max = hi + [round(max(float(m.hi[2]) for m in boxes), 4)]
+    new = dict(id='terrain_ground', asset='terrain', on='ground/f5', construction=True, shell=False,
+               inputs=dict(Extent=120.0, Resolution=241, BoxMin=box_min, BoxMax=box_max, Margin=4.0, Blend=12.0, WaveAmp=0.02, NoiseAmp=1.5, NoiseScale=18.0, Seed=7),
+               origin=[round((lo[0] + hi[0]) / 2, 4), round((lo[1] + hi[1]) / 2, 4), 0.0], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+               lo=None, hi=None, yaw=None, gable=None, color='#6f7a52', line=int(time.time()))
+    old = next((c for c in claims if c['id'] == new['id']), None)
+    if old and all(old.get(k) == new[k] for k in ('inputs', 'origin', 'axes')): return None
+    return new
+
 def rederive_claims(claims, parts):
     """a construction's frame and sizes come from its block's CURRENT box at every build, never from the numbers frozen at claim time
     (27 Dec: the owner widened the porch deck by hand and its planks kept the old length, crossing the side deck's). Planks and frames from
@@ -159,6 +177,8 @@ def rederive_claims(claims, parts):
             new = dict(c, inputs=dict(c['inputs'], L=round(L, 3), S=round(S, 3), R=round(R, 3)), **(A if c['id'].rsplit('_', 1)[-1] == 'A' else B))
         if new and any(new[k] != c.get(k) for k in ('origin', 'axes', 'inputs')):
             H.append_claim(ROOM, new); done.append(c['id'])
+    tc = terrain_claim(claims, parts)                                                  # the terrain follows the house: appended when missing or changed
+    if tc: H.append_claim(ROOM, tc); done.append(tc['id'])
     return done
 def _templates():
     """the templates with the stamp of their text: a group in the file whose stamp differs is rebuilt (a stale template is never reused)"""
