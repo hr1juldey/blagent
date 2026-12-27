@@ -4,7 +4,8 @@ Room B, 27 Dec 2026. The mathematics a plank carries, written as expressions a g
 reference implementation (`src/blagent/smith/wood.py`, pure numpy, no Blender) and its tests
 (`tests/smith/test_wood.py`). Read this before building the Planks group's grain, before the nail, beam end and door
 leaf details of room D, before any weathering rule. Every formula below is in wood.py under the name on its
-`wood.py:` line; the tests pin the ones that can be measured (section 9).
+`wood.py:` line; the tests pin the ones that can be measured (section 9); the sources are section 10, every
+quotation of section 0 checked against its source text on 27 Dec 2026.
 
 Conventions. A point of the plank is p = (x, y, z) in plank-local metres: x along the length (the grain), y through
 the thickness (the wide face's normal), z across the width; the box is x in [−L/2, L/2], y in [−T/2, T/2],
@@ -27,7 +28,7 @@ Every statement in this section is from the cited source; the formula it feeds i
    latewood."[1] New wood is laid down outside the old: the rings are nested shells around the pith.[1] **Feeds:** the
    ring field (section 2): latewood is the outer band of every ring, phi = 0 at a ring boundary, phi = 1 at the next.
 2. Ring width and the latewood share. "The growth ring width can vary anywhere between 2 mm through to 20 mm,
-   generally decreasing further away from the pith".[15] "The early season growth in a tree, which produces earlywood
+   generally decreasing further away from the pith" (citing Ivković et al. 2013).[15] "The early season growth in a tree, which produces earlywood
    (periclinal growth), accounts for 40–80% of a ring's growth in width for a year", so the latewood share is 20 to
    60 percent of a ring.[16] **Feeds:** ring_w (default 4 mm), the trend with the cone radius (a_r < 0: narrower toward
    the bark), latewood_frac (default 0.25).
@@ -50,9 +51,9 @@ Every statement in this section is from the cited source; the formula it feeds i
    rings, producing flatsawn or plainsawn lumber ... and (b) radially from the pith or parallel to the rays, producing
    quartersawn lumber"; "In commercial practice, lumber with rings at angles of 45° to 90° to the wide surface is
    called quartersawn, and lumber with rings at angles of 0° to 45° to the wide surface is called plainsawn."[2] The
-   trade splits the lower half further: "if the angle of the rings to the face is 0 to 30 degrees the board is flat
-   sawn; if the angle is 60 to 90 degrees the board is quarter sawn. In between, 30 to 60 degrees, is bastard or rift
-   sawn. Flat sawn lumber has tapered cathedral grain, while quarter sawn lumber has long straight grain lines."[14]
+   trade splits the lower half further by the ring angle to the face: "About 0 to 30 degrees" plain sawn, whose face
+   shows "Arches and flames (cathedrals)"; "About 30 to 60 degrees" rift sawn, "Straight, uniform, little fleck";
+   "About 60 to 90 degrees" quarter sawn, "Straight, with ray fleck".[14]
    **Feeds:** section 3's classes use the trade's 30 / 60 degree boundaries (the FPL's 45 degree line is the
    plain-or-quarter split without a rift class).
 7. Shrinkage and the fibre saturation point. "Tangential shrinkage is about twice as great as radial."[2] The
@@ -78,7 +79,7 @@ Every statement in this section is from the cited source; the formula it feeds i
 9. End grain against long grain. "The end grain of wood absorbs moisture much faster than does the face grain, and
    finishes generally fail in the end grain first"; "the end grain of wood, the most absorptive of the wood
    surfaces".[7] "wood absorbs moisture much faster through its end grain (longitudinal direction) than through
-   transverse directions"[13]; "Diffusion in the longitudinal direction is about 10 to 15 times faster than radial or
+   transverse directions" (quoting Shmulsky and Jones 2019)[13]; "Diffusion in the longitudinal direction is about 10 to 15 times faster than radial or
    tangential diffusion, and radial diffusion is somewhat faster than tangential diffusion."[5] Nails "driven parallel
    to the wood fibers (that is, into the end of the piece)" lose withdrawal resistance: "in the softer woods drops to
    75% or even 50% of the resistance obtained when the nail is driven perpendicular to the grain", and laterally
@@ -94,8 +95,9 @@ Every statement in this section is from the cited source; the formula it feeds i
     for the latewood of softwood species (estimated at 3 mm per century, compared to 6 mm for earlywood of
     softwoods)"; "the erosion rate per unit time depended predominantly on the wood density ... approximately linear
     within a wood density range of 0.3–1.0 g/cm3"; the changes "occur to a depth of only 0.05-2.5 mm".[11] Measured
-    over 8 to 16 years near Madison, Wisconsin, earlywood and latewood erode at 77 and 44 µm/year (Douglas-fir,
-    vertical grain), 59.5 and 34 (southern pine), 42 and 35 (ponderosa pine), 58 and 39 (western hemlock).[12] Decay:
+   near Madison, Wisconsin: over years 8 to 16, earlywood and latewood erode at 77 and 44 µm/year (Douglas-fir,
+   vertical grain) and 59.5 and 34 (southern pine); over years 0 to 10, at 42 and 35 (ponderosa pine) and 58 and 39
+   (western hemlock).[12] Decay:
     "Serious decay occurs only when the moisture content of the wood is above the fiber saturation point (average
     30%)"; "wood will not decay if it is kept air dry, and decay already present from prior infection will not
     progress."[6] "Wood kept constantly dry does not decay"; "Wood deteriorates more rapidly in warm, humid areas
@@ -107,7 +109,7 @@ Every statement in this section is from the cited source; the formula it feeds i
     one-half its thickness and no closer to the end than the thickness of the piece."[4] Quarter sawn timber's
     disadvantages include "Nailing on face more prone to splitting"; back (plain) sawn timber's advantages include
     "Less prone to splitting when nailing".[10] The tension perpendicular to the grain of clear softwood scales as
-    3,800 G^0.78 kPa green (G the specific gravity),[3] so the latewood holds a crack better than the earlywood.
+    3,800 G^0.78 kPa green (G the specific gravity; Table 4–3, metric),[3] so the latewood holds a crack better than the earlywood.
     **Feeds:** damage_nail (the head crushes the earlywood; the split along the rings when the ring angle is small).
 
 ## 1. The log frame: the pith axis and the coordinates (rho, theta, s)
@@ -135,7 +137,7 @@ s is the arc length along the axis to the point of the axis nearest p (the neare
 radial projection of the in-plane part w_par, exact for every point within R of the axis); rho is the distance from
 the axis in the cross-section plane; theta the angle around it, measured from the bend direction b (at s) toward n.
 d is the signed in-plane coordinate toward b, u the out-of-plane one. The map is exact for the arc (the round trip in
-the test reproduces p to 1e-14) and exact for the straight axis.
+the probe of 27 Dec 2026 reproduces p to 1.1e-14 on the default arc, 5.6e-17 on the straight axis; the test's bar is 1e-10) and exact for the straight axis.
 
 The matrix the task asks for is the straight case: the plank-to-log rotation has the frame's vectors as rows and the
 translation is −(that) p0, in homogeneous coordinates
@@ -232,7 +234,7 @@ has zero mean and moves no volume. The earlywood attribute is E = 1 − L.
 wood.py: `ring_phase(rho_c, s, plank)`, `latewood(phi, plank)`, `latewood_mean(plank)`, `latewood_profile(phi, plank)`,
 `earlywood(phi, plank)`
 
-2.4 The drying strain of a ring layer, for the split and the checks. Shrinkage follows density,[11] so the latewood
+2.4 The drying strain of a ring layer, for the split and the checks. Shrinkage follows density ("the swelling of wood is directly proportional to specific gravity"[7]), so the latewood
 shrinks more than the earlywood by r_eps = latewood_shrink (default 1.5):
 
     eps(phi) = eps_t (1 + (r_eps − 1) L(phi))            [m/m]
@@ -327,11 +329,13 @@ figure the trade calls rift: straight, uniform, little fleck.[14]
 d(x) = d0 + x² / (2R) when the axis bends away from the face (the default), d0 − x² / (2R) toward it. The family
 becomes z_N(x) = ± sqrt((R_N − k_t x)² − d(x)²): bending away, the inner rings close into loops around the centre
 (the pith is nearest there) and the branches stay concave (z z'' = k_t² − d'² − d/R − z'² < 0); bending toward, the
-lines are open and convex. Measured with wood.py on the default 2 m plank: the defaults (bend away 0.03, taper
-0.006, drift 0.03) keep one sign on every branch; the drift alone with a straight axis (taper 0.006, a_s 0.03) gives
-the branches an inflection, because the drift's tilt of the ring shells (3.2) competes with the taper's; the pure
-cone family and the pure bend family each keep one sign. The cathedral's one-sign law is the cone family's; a real
-board's figure wobbles with its years.
+lines are open and convex. Measured with wood.py on the default 2 m plank (27 Dec 2026: eight branches of four rings,
+the signed curvature sampled every 2 cm of length away from the apex): the defaults (bend away 0.03, taper
+0.006, drift 0.03) keep one sign on every branch (592 of 592 samples negative); the drift alone with a straight axis
+(taper 0.006, a_s 0.03) gives the branches an inflection (336 negative against 362 positive), because the drift's
+tilt of the ring shells (3.2) competes with the taper's; the pure cone family (624 of 624) and the pure bend family
+(596 of 596) each keep one sign; the bend toward the face turns them (432 positive against 80). The cathedral's
+one-sign law is the cone family's; a real board's figure wobbles with its years.
 
 GN recipe: beta from two Dot Products, two Absolutes and an Arctan2; g_vec from the stored attributes plus the
 drift scalars; t_line = Normalize(Cross Product(g, n_f)); the classes from two Math Compare nodes.
@@ -620,3 +624,63 @@ tests/smith/test_wood.py (PYTHONPATH=src .venv/bin/python -m pytest -x -q tests/
 12. `test_volumes_are_positive_and_consistent`: V > 0 and within a percent of V0 under the default displacement; the
     uniform offset's first-order volume is exact to the edge terms; the cutter integral of a 3.5 mm nail hole equals
     its volume; the empty call returns V0.
+
+## 10. References
+
+Every quotation in section 0 was checked against these texts on 27 Dec 2026. [1] to [7] are chapters of one book, the
+1999 Wood Handbook (FPL–GTR–113), each a separate PDF on the Forest Products Laboratory's site.
+
+[1] Forest Products Laboratory. 1999. Wood handbook: wood as an engineering material. Gen. Tech. Rep. FPL–GTR–113.
+    Madison, WI: U.S. Department of Agriculture, Forest Service, Forest Products Laboratory. 463 p. Chapter 2,
+    Structure of Wood (the pith, earlywood and latewood, Figure 2–1 labelling the pith F).
+    https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch02.pdf
+[2] Ibid., chapter 3, Physical Properties and Moisture Relations of Wood (W. Simpson, A. TenWolde): Plainsawn and
+    Quartersawn 3–2, Decorative Features 3–2, Green Wood and Fiber Saturation Point 3–5, Shrinkage 3–7, Decay
+    Resistance. https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch03.pdf
+[3] Ibid., chapter 4, Mechanical Properties of Wood (D. W. Green, J. E. Winandy, D. E. Kretschmann): Knots 4–27, Slope
+    of Grain 4–28, Annual Ring Orientation 4–30, Table 4–3 (metric), the regression equations of strength on specific
+    gravity (tension perpendicular to grain 3,800 G^0.78 kPa green).
+    https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch04.pdf
+[4] Ibid., chapter 7, Fastenings (L. A. Soltis): Nails 7–2, the loss of withdrawal and lateral resistance when a nail
+    is driven into the end grain, the edge and end distances. https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch07.pdf
+[5] Ibid., chapter 12, Drying and Control of Moisture Content and Dimensional Changes (W. T. Simpson): Drying Mechanism
+    12–6 (the diffusion ratios), Drying Defects 12–9 (surface and end checks), Table 12–5, the dimensional change
+    coefficients. https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch12.pdf
+[6] Ibid., chapter 13, Biodeterioration of Wood (T. L. Highley): Decay 13–3 (moisture and temperature), the end coating
+    of logs. https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch13.pdf
+[7] Ibid., chapter 15, Finishing of Wood (R. S. Williams): Wood Properties 15–1 (swelling proportional to specific
+    gravity), Table 15–1, characteristics of selected woods for painting (shrinkage, flat grain and vertical grain:
+    southern pine 8 and 5), Weathering 15–6 (the 6 mm a century, the checks, the greying, lignin), the end grain as
+    the most absorptive surface. https://www.woodweb.com/Resources/wood_eng_handbook/Ch15.pdf
+[8] Larsen, D. R. 2016. Simple taper: taper equations for the field forester. In: Proceedings of the 20th Central
+    Hardwood Forest Conference. Gen. Tech. Rep. NRS–P–167. Newtown Square, PA: U.S. Department of Agriculture, Forest
+    Service, Northern Research Station: 265–279. Table 1, average taper rates by species in diameter per unit height
+    (shortleaf pine −0.0132, loblolly pine −0.0142, white oak −0.0169).
+    https://www.fs.usda.gov/nrs/pubs/gtr/gtr-nrs-p-167papers/27-larsen_2016-CHFC.pdf
+[9] Leung, L. H.; Evans, P. D. 2020. Shelling of growth rings at softwood surfaces exposed to natural weathering.
+    Coatings 10(9): 862. https://doi.org/10.3390/coatings10090862
+[10] WoodSolutions (Forest and Wood Products Australia). Sawn timber: the advantages and disadvantages of quarter
+    sawn, back sawn and radial sawn timber. https://www.woodsolutions.com.au/wood-species/wood-products/sawn-timber
+    (read 27 Dec 2026).
+[11] Feist, W. C. 1990. Outdoor wood weathering and protection. In: Rowell, R. M.; Barbour, R. J., eds. Archaeological
+    wood: properties, chemistry, and preservation. Advances in Chemistry Series 225. Washington, DC: American Chemical
+    Society: 263–298 (the erosion by density, the 3 and 6 mm a century, the 0.05 to 2.5 mm depth). The depth sentence
+    is also in Feist, W. C.; Hon, D. N.-S. 1984. Chemistry of weathering and protection. Advances in Chemistry Series
+    207: 401–451. https://www.fpl.fs.usda.gov/documnts/pdf1988/feist88b.pdf
+[12] Williams, R. S.; Knaebe, M. T.; Sotos, P. G.; Feist, W. C. 2001. Erosion rates of wood during natural weathering.
+    Part I: effects of grain angle and surface texture. Wood and Fiber Science 33(1): 31–42 (Table 4, years 8 to 16:
+    Douglas-fir 77 and 44, southern pine 59.5 and 34 µm/year). Williams, R. S.; Knaebe, M. T.; Feist, W. C. 2001.
+    Part II: earlywood and latewood erosion rates. Wood and Fiber Science 33(1): 43–49 (Table 3, years 0 to 10:
+    ponderosa pine 42 and 35, western hemlock 58 and 39 µm/year).
+    https://www.fpl.fs.usda.gov/documnts/pdf2001/willi01a.pdf and https://research.fs.usda.gov/download/treesearch/5984.pdf
+[13] Imamura, F. B. T.; Chen, Y.; et al. 2025. Dimensional changes of cross-laminated timber basement walls under
+    ambient humidity variation. BioResources 20(2): 4568–4589 (the end-grain sentence cites Shmulsky, R.; Jones, P. D.
+    2019. Forest products and wood science: an introduction. Wiley). https://doi.org/10.15376/biores.20.2.4568-4589
+[14] OscarOno Paris. Quarter sawn vs plain sawn oak flooring: what's the difference (the table of the ring angle to
+    the face: plain sawn 0 to 30 degrees, rift sawn 30 to 60, quarter sawn 60 to 90).
+    https://oscarono.fr/talks/plain-sawn-vs-quarter-sawn-oak-what-s-the-difference (read 27 Dec 2026).
+[15] Grant, P.; Psaltis, S.; Shirmohammadi, M.; Turner, I. 2024. Image-based mesh generation for constructing a virtual
+    representation of engineered wood product samples. European Journal of Wood and Wood Products 82: 1963–1980 (the
+    ring-width sentence cites Ivković, M. et al. 2013). https://doi.org/10.1007/s00107-024-02132-9
+[16] Domec, J.-C.; Gartner, B. L. 2002. How do water transport and water storage differ in coniferous earlywood and
+    latewood? Journal of Experimental Botany 53(379): 2369–2379. https://doi.org/10.1093/jxb/erf100
