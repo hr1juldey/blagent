@@ -1,0 +1,890 @@
+{
+ "FunctionNodeCompare": {
+  "default": {
+   "inputs": [
+    [
+     "A",
+     "A",
+     "NodeSocketFloat"
+    ],
+    [
+     "B",
+     "B",
+     "NodeSocketFloat"
+    ]
+   ],
+   "outputs": [
+    [
+     "Result",
+     "Result"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "operation",
+    "data_type",
+    "mode"
+   ]
+  }
+ },
+ "GeometryNodeAttributeDomainSize": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "outputs": [
+    [
+     "Point Count",
+     "Point Count"
+    ],
+    [
+     "Edge Count",
+     "Edge Count"
+    ],
+    [
+     "Face Count",
+     "Face Count"
+    ],
+    [
+     "Face Corner Count",
+     "Face Corner Count"
+    ],
+    [
+     "Spline Count",
+     "Spline Count"
+    ],
+    [
+     "Instance Count",
+     "Instance Count"
+    ],
+    [
+     "Layer Count",
+     "Layer Count"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "component"
+   ]
+  }
+ },
+ "GeometryNodeDeleteGeometry": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Selection",
+     "Selection",
+     "NodeSocketBool"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "mode",
+    "domain"
+   ]
+  }
+ },
+ "GeometryNodeGroup": {
+  "default": {
+   "inputs": [],
+   "outputs": [],
+   "props": [
+    "panel_states",
+    "node_tree"
+   ]
+  }
+ },
+ "GeometryNodeInputIndex": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Index",
+     "Index"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeInputNamedAttribute": {
+  "default": {
+   "inputs": [
+    [
+     "Name",
+     "Name",
+     "NodeSocketString"
+    ]
+   ],
+   "outputs": [
+    [
+     "Attribute",
+     "Attribute"
+    ],
+    [
+     "Exists",
+     "Exists"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "data_type"
+   ]
+  }
+ },
+ "GeometryNodeInputPosition": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Position",
+     "Position"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeInstanceOnPoints": {
+  "default": {
+   "inputs": [
+    [
+     "Points",
+     "Points",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Selection",
+     "Selection",
+     "NodeSocketBool"
+    ],
+    [
+     "Instance",
+     "Instance",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Pick Instance",
+     "Pick Instance",
+     "NodeSocketBool"
+    ],
+    [
+     "Instance Index",
+     "Instance Index",
+     "NodeSocketInt"
+    ],
+    [
+     "Rotation",
+     "Rotation",
+     "NodeSocketRotation"
+    ],
+    [
+     "Scale",
+     "Scale",
+     "NodeSocketVectorXYZ"
+    ]
+   ],
+   "outputs": [
+    [
+     "Instances",
+     "Instances"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeJoinGeometry": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeMeshBoolean": {
+  "DIFFERENCE": {
+   "inputs": [
+    [
+     "Mesh 1",
+     "Mesh 1",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Mesh 2",
+     "Mesh 2",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Self Intersection",
+     "Self Intersection",
+     "NodeSocketBool"
+    ],
+    [
+     "Hole Tolerant",
+     "Hole Tolerant",
+     "NodeSocketBool"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ],
+    [
+     "Intersecting Edges",
+     "Intersecting Edges"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "operation",
+    "solver"
+   ]
+  },
+  "INTERSECT": {
+   "inputs": [
+    [
+     "Mesh 1",
+     "Mesh 1",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Mesh",
+     "Mesh 2",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Self Intersection",
+     "Self Intersection",
+     "NodeSocketBool"
+    ],
+    [
+     "Hole Tolerant",
+     "Hole Tolerant",
+     "NodeSocketBool"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ],
+    [
+     "Intersecting Edges",
+     "Intersecting Edges"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "operation",
+    "solver"
+   ]
+  },
+  "UNION": {
+   "inputs": [
+    [
+     "Mesh 1",
+     "Mesh 1",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Mesh",
+     "Mesh 2",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Self Intersection",
+     "Self Intersection",
+     "NodeSocketBool"
+    ],
+    [
+     "Hole Tolerant",
+     "Hole Tolerant",
+     "NodeSocketBool"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ],
+    [
+     "Intersecting Edges",
+     "Intersecting Edges"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "operation",
+    "solver"
+   ]
+  }
+ },
+ "GeometryNodeMeshCube": {
+  "default": {
+   "inputs": [
+    [
+     "Size",
+     "Size",
+     "NodeSocketVectorTranslation"
+    ],
+    [
+     "Vertices X",
+     "Vertices X",
+     "NodeSocketInt"
+    ],
+    [
+     "Vertices Y",
+     "Vertices Y",
+     "NodeSocketInt"
+    ],
+    [
+     "Vertices Z",
+     "Vertices Z",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ],
+    [
+     "UV Map",
+     "UV Map"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeMeshGrid": {
+  "default": {
+   "inputs": [
+    [
+     "Size X",
+     "Size X",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Size Y",
+     "Size Y",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Vertices X",
+     "Vertices X",
+     "NodeSocketInt"
+    ],
+    [
+     "Vertices Y",
+     "Vertices Y",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ],
+    [
+     "UV Map",
+     "UV Map"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeMeshLine": {
+  "default": {
+   "inputs": [
+    [
+     "Count",
+     "Count",
+     "NodeSocketInt"
+    ],
+    [
+     "Resolution",
+     "Resolution",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Start Location",
+     "Start Location",
+     "NodeSocketVectorTranslation"
+    ],
+    [
+     "Offset",
+     "Offset",
+     "NodeSocketVectorTranslation"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "mode",
+    "count_mode"
+   ]
+  }
+ },
+ "GeometryNodeMeshToPoints": {
+  "default": {
+   "inputs": [
+    [
+     "Mesh",
+     "Mesh",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Selection",
+     "Selection",
+     "NodeSocketBool"
+    ],
+    [
+     "Position",
+     "Position",
+     "NodeSocketVector"
+    ],
+    [
+     "Radius",
+     "Radius",
+     "NodeSocketFloatDistance"
+    ]
+   ],
+   "outputs": [
+    [
+     "Points",
+     "Points"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "mode"
+   ]
+  }
+ },
+ "GeometryNodeObjectInfo": {
+  "default": {
+   "inputs": [
+    [
+     "Object",
+     "Object",
+     "NodeSocketObject"
+    ],
+    [
+     "As Instance",
+     "As Instance",
+     "NodeSocketBool"
+    ]
+   ],
+   "outputs": [
+    [
+     "Transform",
+     "Transform"
+    ],
+    [
+     "Location",
+     "Location"
+    ],
+    [
+     "Rotation",
+     "Rotation"
+    ],
+    [
+     "Scale",
+     "Scale"
+    ],
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "transform_space"
+   ]
+  }
+ },
+ "GeometryNodeProximity": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Target",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Group ID",
+     "Group ID",
+     "NodeSocketInt"
+    ],
+    [
+     "Sample Position",
+     "Source Position",
+     "NodeSocketVector"
+    ],
+    [
+     "Sample Group ID",
+     "Sample Group ID",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Position",
+     "Position"
+    ],
+    [
+     "Distance",
+     "Distance"
+    ],
+    [
+     "Is Valid",
+     "Is Valid"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "target_element"
+   ]
+  }
+ },
+ "GeometryNodeRealizeInstances": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Selection",
+     "Selection",
+     "NodeSocketBool"
+    ],
+    [
+     "Realize All",
+     "Realize All",
+     "NodeSocketBool"
+    ],
+    [
+     "Depth",
+     "Depth",
+     "NodeSocketInt"
+    ],
+    [
+     "Preserve Normals",
+     "Preserve Normals",
+     "NodeSocketBool"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "realize_to_point_domain"
+   ]
+  }
+ },
+ "GeometryNodeSampleIndex": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Value",
+     "Value",
+     "NodeSocketFloat"
+    ],
+    [
+     "Index",
+     "Index",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Value",
+     "Value"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "data_type",
+    "domain",
+    "clamp"
+   ]
+  }
+ },
+ "GeometryNodeSampleNearest": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Sample Position",
+     "Sample Position",
+     "NodeSocketVector"
+    ]
+   ],
+   "outputs": [
+    [
+     "Index",
+     "Index"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "domain"
+   ]
+  }
+ },
+ "GeometryNodeSetPosition": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Selection",
+     "Selection",
+     "NodeSocketBool"
+    ],
+    [
+     "Position",
+     "Position",
+     "NodeSocketVector"
+    ],
+    [
+     "Offset",
+     "Offset",
+     "NodeSocketVectorTranslation"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeTransform": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Mode",
+     "Mode",
+     "NodeSocketMenu"
+    ],
+    [
+     "Translation",
+     "Translation",
+     "NodeSocketVectorTranslation"
+    ],
+    [
+     "Rotation",
+     "Rotation",
+     "NodeSocketRotation"
+    ],
+    [
+     "Scale",
+     "Scale",
+     "NodeSocketVectorXYZ"
+    ],
+    [
+     "Transform",
+     "Transform",
+     "NodeSocketMatrix"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "NodeGroupInput": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "",
+     "__extend__"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "NodeGroupOutput": {
+  "default": {
+   "inputs": [
+    [
+     "",
+     "__extend__",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "outputs": [],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "ShaderNodeCombineXYZ": {
+  "default": {
+   "inputs": [
+    [
+     "X",
+     "X",
+     "NodeSocketFloat"
+    ],
+    [
+     "Y",
+     "Y",
+     "NodeSocketFloat"
+    ],
+    [
+     "Z",
+     "Z",
+     "NodeSocketFloat"
+    ]
+   ],
+   "outputs": [
+    [
+     "Vector",
+     "Vector"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "ShaderNodeMath": {
+  "default": {
+   "inputs": [
+    [
+     "Value",
+     "Value",
+     "NodeSocketFloat"
+    ],
+    [
+     "Value",
+     "Value_001",
+     "NodeSocketFloat"
+    ],
+    [
+     "Value",
+     "Value_002",
+     "NodeSocketFloat"
+    ]
+   ],
+   "outputs": [
+    [
+     "Value",
+     "Value"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "operation",
+    "use_clamp"
+   ]
+  }
+ },
+ "ShaderNodeSeparateXYZ": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector",
+     "NodeSocketVector"
+    ]
+   ],
+   "outputs": [
+    [
+     "X",
+     "X"
+    ],
+    [
+     "Y",
+     "Y"
+    ],
+    [
+     "Z",
+     "Z"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ }
+}

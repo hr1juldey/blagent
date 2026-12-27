@@ -55,6 +55,34 @@ def scope(claims, masses):
     """the claims that sit on those masses (the focus's half of the world)"""
     return [c for c in claims if c['on'].split('/')[0] in masses]
 
+def check_nodes(templates_text, catalog_path=None):
+    """PRE-FLIGHT (the owner, 27 Dec: read the nodes' information before building, do not discover sockets by failing): every socket name the
+    templates use must exist on its node type in the catalog pulled from Blender (room/node_catalog.json). Associates each `var = _mk(g, 'Type'`
+    with the `var.inputs['X']` / `var.outputs['X']` used later in the same function, plus the fixed names inside the helper functions.
+    Returns a list of problems; empty means safe to send."""
+    import re, json, pathlib
+    cat_path = pathlib.Path(catalog_path or pathlib.Path(__file__).parent / 'room' / 'node_catalog.json')
+    cat = json.load(open(cat_path)) if cat_path.exists() else {}
+    problems = []
+    helper_types = {'_cube': 'GeometryNodeMeshCube', '_line': 'GeometryNodeMeshLine', '_inst': 'GeometryNodeInstanceOnPoints', '_math': 'ShaderNodeMath', '_lift': 'GeometryNodeSetPosition', '_xyz': 'ShaderNodeCombineXYZ'}
+    # split into functions
+    funcs = re.split(r'\n(?=def )', templates_text)
+    for f in funcs:
+        m = re.match(r'def (\w+)\(', f)
+        if not m: continue
+        fname = m.group(1)
+        types = {m.group(1): m.group(2) for m in re.finditer(r"(\w+) = _mk\(g, '(\w+)'", f)}
+        if fname in helper_types and not types:
+            types = {'n' if re.search(r"\bn\.inputs\[", f) else 'x': helper_types[fname]}
+        for var, typ in types.items():
+            if typ not in cat or 'error' in cat[typ]: problems.append(f'{fname}: node type {typ} not in the catalog'); continue
+            ins = {i[0] for k in cat[typ].values() for i in k.get('inputs', [])} | {i[1] for k in cat[typ].values() for i in k.get('inputs', [])}; outs = {o[0] for k in cat[typ].values() for o in k.get('outputs', [])} | {o[1] for k in cat[typ].values() for o in k.get('outputs', [])}   # a socket answers to its name or its identifier (the proximity node's target: name Geometry, identifier Target)
+            for name in re.findall(re.escape(var) + r"\.inputs\['([^']+)'\]", f):
+                if name not in ins: problems.append(f'{fname}: {typ} has no input "{name}" (has {sorted(ins)})')
+            for name in re.findall(re.escape(var) + r"\.outputs\['([^']+)'\]", f):
+                if name not in outs: problems.append(f'{fname}: {typ} has no output "{name}" (has {sorted(outs)})')
+    return problems
+
 def check_snippets(room, order=('apply_snippet.py', 'organize_snippet.py', 'templates_snippet.py', 'housekeeping_snippet.py'), allow=('bpy',)):
     """rule 2: each snippet's loaded names are its own imports, its own definitions, builtins, or the names of the snippets before it in the order"""
     problems, known = [], set(allow); room = pathlib.Path(room)

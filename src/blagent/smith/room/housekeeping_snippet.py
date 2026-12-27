@@ -60,7 +60,8 @@ def audit(claims):
                     boxes[f'{o.name}#real'] = (o.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))
             ev.to_mesh_clear()
     overlaps = []
-    agg = {}; internal = {}
+    agg = {}; internal = {}; contacts = []; worst = [0.0]
+    CONTACT_TOL = 0.0005   # TOL['contact'] of the templates: an overlap shallower than this in every axis is a contact, not a collision
     names = sorted(boxes); loft = {o.name for o in parts if o.get('asset') == 'shingle'}
     for i, a in enumerate(names):
         for b in names[i + 1:]:
@@ -68,12 +69,18 @@ def audit(claims):
             if A[1] < B[4] - 1e-6 and B[1] < A[4] - 1e-6 and A[2] < B[5] - 1e-6 and B[2] < A[5] - 1e-6 and A[3] < B[6] - 1e-6 and B[3] < A[6] - 1e-6:
                 vol = (min(A[4], B[4]) - max(A[1], B[1])) * (min(A[5], B[5]) - max(A[2], B[2])) * (min(A[6], B[6]) - max(A[3], B[3]))
                 if vol > 1e-6:
+                    depth = float(min(min(A[4], B[4]) - max(A[1], B[1]), min(A[5], B[5]) - max(A[2], B[2]), min(A[6], B[6]) - max(A[3], B[3])))   # the shallowest axis of the overlap
+                    contact = depth <= CONTACT_TOL                                                                                    # a contact (within half a millimetre in every axis) is not a collision
                     if A[0] == B[0]:
-                        if A[0] not in loft: internal[A[0]] = internal.get(A[0], [0, 0.0]); internal[A[0]][0] += 1; internal[A[0]][1] += vol      # members of ONE construction inside each other (shingles loft by design: not counted)
+                        if A[0] not in loft:
+                            internal[A[0]] = internal.get(A[0], [0, 0.0, 0.0]); internal[A[0]][0] += 1; internal[A[0]][1] += vol; internal[A[0]][2] = max(internal[A[0]][2], depth)
+                            if contact: internal[A[0]][0] -= 1; internal[A[0]][1] -= vol; contacts.append([A[0], a, b, round(depth, 5)])
+                            elif depth > worst[0]: worst[:] = [depth, A[0], B[0], [round(v, 4) for v in A[1:]], [round(v, 4) for v in B[1:]]]
                         continue
+                    if contact: contacts.append([A[0], B[0], round(depth, 5)]); continue
                     key = (A[0], B[0]); agg[key] = agg.get(key, [0, 0.0]); agg[key][0] += 1; agg[key][1] += vol
     overlaps = [[a, b, n, round(v, 5)] for (a, b), (n, v) in sorted(agg.items())]
-    internal = [[a, n, round(v, 5)] for a, (n, v) in sorted(internal.items())]
+    internal = [[a, n, round(v, 5), round(d, 5)] for a, (n, v, d) in sorted(internal.items(), key=lambda kv: -kv[1][1])]
     # openings: common sense as rules (the owner, 27 Dec): every window and door has its cut in its wall; a cutter lies inside one face,
     # two wall thicknesses from every edge and from any corner where a wall, roof or base meets it; no two cutters on one face overlap
     openings_bad = []
@@ -83,6 +90,7 @@ def audit(claims):
         W, H = (d.x, d.z) if abs(n.y) else ((d.y, d.z) if abs(n.x) else (d.x, d.y))
         return (lo + hi) / 2 + n * d / 2, n, tu, tv, W, H
     walls = {o.name: o for o in sc.objects if 'lo' in o.keys() and any(k in o.name for k in ('wall', 'roof', 'gable', 'base'))}
+    slabs = {o.name: o for o in sc.objects if 'lo' in o.keys() and any(k in o.name for k in ('floor', 'deck', 'beam'))}; slabs.update(walls)   # what may rest over an opening as its lintel
     for o in parts:
         if o.get('asset') not in ('window', 'door'): continue
         mass = o['on'].split('/')[0]; face = int(o['on'].split('/f')[1].split('/')[0]); mo = bpy.data.objects.get(mass)
@@ -102,10 +110,17 @@ def audit(claims):
             # how an opening sits in a wall: two thicknesses clear of each side (a corner where another wall meets counts), a lintel of one
             # thickness above, and a door reaches its floor (its bottom is exempt); a window keeps one thickness of sill below it
             is_door = o.get('asset') == 'door'; ms, mt, mb = 2 * t, t, (0.0 if is_door else t)
-            for label, pos, size, ext, need in (('u-', cu, W, cw, ms), ('u+', 1 - cu, W, cw, ms), ('v+', 1 - cv, H, ch, mt), ('v-', cv, H, ch, mb)):
-                if pos * size - ext / 2 < need - 1e-6: openings_bad.append([o.name, 'cutter too close to a face edge (sides two wall thicknesses, lintel one, a door reaches its floor)', label, round(pos * size - ext / 2, 3), 'need', round(need, 3)])
+            for label, pos, size, ext, need in (('u-', cu, W, cw, ms), ('u+', 1 - cu, W, cw, ms), ('v-', cv, H, ch, mb)):
+                if pos * size - ext / 2 < need - 1e-6: openings_bad.append([o.name, 'cutter too close to a face edge (sides two wall thicknesses; a door reaches its floor)', label, round(pos * size - ext / 2, 3), 'need', round(need, 3)])
+            # above the opening: a lintel of one wall thickness, OR a slab or beam of another mass resting within 2 cm over the head (it is the lintel)
+            above = (1 - cv) * H - ch / 2; head_top = hi.z - above
+            if above < t - 1e-6 and not any(wn != mass and 'lo' in wo.keys() and abs(float(wo['lo'][2]) - head_top) <= 0.05 and float(wo['lo'][0]) <= centre.x and float(wo['hi'][0]) >= centre.x and float(wo['lo'][1]) <= centre.y and float(wo['hi'][1]) >= centre.y for wn, wo in slabs.items()):
+                openings_bad.append([o.name, 'no lintel: less than one wall thickness above the opening and no slab resting over it', round(above, 3)])
+            if is_door and (float(ids and getattr(o.modifiers[0].properties.inputs, ids['H']).value) - float(getattr(o.modifiers[0].properties.inputs, ids['Frame']).value)) < 1.8 - 1e-6:
+                openings_bad.append([o.name, 'a door under 1.8 m of clear height (everyone hits their head)'])
             # a wall, roof or base of another mass meeting the wall beside the cutter (along the face only: above and below are stacking, not corners)
-            box_lo = centre - tu * (cw / 2 + ms) - tv * (ch / 2) - n * (t + 0.01); box_hi = centre + tu * (cw / 2 + ms) + tv * (ch / 2) + n * 0.01
+            ch0 = ch - 0.006                                                                                                                    # the opening's own height (without the cut's clearance): a wall stacked above is not a corner
+            box_lo = centre - tu * (cw / 2 + ms) - tv * (ch0 / 2) - n * (t + 0.01); box_hi = centre + tu * (cw / 2 + ms) + tv * (ch0 / 2) + n * 0.01
             blo, bhi = Vector([min(box_lo[i], box_hi[i]) for i in range(3)]), Vector([max(box_lo[i], box_hi[i]) for i in range(3)])
             for wn, wo in walls.items():
                 if wn == mass or 'lo' not in wo.keys(): continue
@@ -135,7 +150,7 @@ def audit(claims):
                     W, H = face_frame(Vector(omass['lo']), Vector(omass['hi']), int(fa.data[i].value))[4:6]
                     if abs((u.data[i].value - u.data[j].value) * W) < (w.data[i].value + w.data[j].value) / 2 - 1e-6 and abs((v.data[i].value - v.data[j].value) * H) < (h.data[i].value + h.data[j].value) / 2 - 1e-6:
                         openings_bad.append(['openings_' + mass, 'two cutters overlap on face ' + str(fa.data[i].value), i, j])
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, openings=openings_bad,
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, openings=openings_bad,
                 loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 def rebuild(claims, parts):
@@ -147,6 +162,22 @@ def rebuild(claims, parts):
     import numpy as np
     from blagent.smith import elements as E
     mesh = E.ControlMesh.from_parts(parts); placements = []; refused = []
+    # the control mesh's BLOCKS follow the file (hand edits are adopted into the file before any rebuild): an existing block is re-placed and
+    # re-sized, a missing one created; the live box, the roof solids and the audit then agree with the file (27 Dec: the ground wall's block
+    # stayed 1.89 m in the scene while its shell had grown to 1.93)
+    for m in mesh.masses.values():
+        lo, hi = m.lo, m.hi; size = hi - lo; c = (lo + hi) / 2
+        ob = sc.objects.get(m.name)
+        if ob is None:
+            ob = bpy.data.objects.new(m.name, bpy.data.meshes.new(m.name)); sc.collection.objects.link(ob); ob['asset'] = 'mass'
+        # the block's origin stays at the world origin and its mesh IS the box in world coordinates (the shells are built in world
+        # coordinates inside the object: a moved origin would displace every wall)
+        me = ob.data; me.clear_geometry()
+        me.from_pydata([(float(lo[0]), float(lo[1]), float(lo[2])), (float(hi[0]), float(lo[1]), float(lo[2])), (float(hi[0]), float(hi[1]), float(lo[2])), (float(lo[0]), float(hi[1]), float(lo[2])),
+                        (float(lo[0]), float(lo[1]), float(hi[2])), (float(hi[0]), float(lo[1]), float(hi[2])), (float(hi[0]), float(hi[1]), float(hi[2])), (float(lo[0]), float(hi[1]), float(hi[2]))], [],
+                       [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); me.update()
+        if not me.materials: me.materials.append(bpy.data.materials.get('Room_#888888') or bpy.data.materials.new('Room_#888888'))
+        ob.matrix_world = Matrix.Identity(4); ob['lo'] = lo.tolist(); ob['hi'] = hi.tolist(); ob['kind'] = 'block'
     constructions = [c for c in claims if c.get('construction') and not c.get('shell')]; shells = [c for c in claims if c.get('shell')]
     solids = {}
     for c in constructions:                                            # the valley: each roof's solid prism, for the other roof's carve
