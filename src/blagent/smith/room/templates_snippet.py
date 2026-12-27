@@ -291,7 +291,7 @@ def make_openings(mass, claims):
     """the openings of a mass from its claims (windows and doors on its faces): one mesh, a vertex per opening with attributes
     face, u, v, w, h; hidden in the viewport and the render, read by the Walls group"""
     me = bpy.data.meshes.get('openings_' + mass) or bpy.data.meshes.new('openings_' + mass); me.clear_geometry()
-    rows = [c for c in claims if c.get('on', '').startswith(mass + '/f') and not c.get('construction') and c.get('at') and 'u' in c['at']]
+    rows = [c for c in claims if c.get('on', '').startswith(mass + '/f') and c.get('asset') in ('window', 'door') and c.get('at') and 'u' in c['at']]   # every window and door claim cuts (27 Dec: the old filter took only non-constructions, so no wall was ever cut)
     me.from_pydata([(0, 0, 0)] * len(rows), [], [])
     clear = 0.02                                                      # the cut is 2 cm larger than the opening's frame all round, so the window asset sits in it without intersecting
     for name, dtype, vals in (('face', 'INT', [int(c['on'].split('/f')[1].split('/')[0]) for c in rows]), ('u', 'FLOAT', [c['at']['u'] for c in rows]), ('v', 'FLOAT', [c['at']['v'] for c in rows]),
