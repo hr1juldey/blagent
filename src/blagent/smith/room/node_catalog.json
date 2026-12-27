@@ -1128,6 +1128,24 @@
    ]
   }
  },
+ "GeometryNodeInputNormal": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Normal",
+     "Normal"
+    ],
+    [
+     "True Normal",
+     "True Normal"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
  "GeometryNodeStoreNamedAttribute": {
   "default": {
    "inputs": [
@@ -1267,6 +1285,399 @@
     "interpolation_type",
     "data_type"
    ]
+  }
+ },
+ "ShaderNodeTexWhiteNoise": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "W",
+     "W"
+    ]
+   ],
+   "outputs": [
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "Color",
+     "Color"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "noise_dimensions"
+   ]
+  }
+ },
+ "GeometryNodeCaptureAttribute": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "Value",
+     "Value_001"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "Value",
+     "Value_001"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "domain",
+    "capture_items"
+   ]
+  }
+ },
+ "GeometryNodeSubdivideMesh": {
+  "default": {
+   "inputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ],
+    [
+     "Level",
+     "Level"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "ShaderNodeMix": {
+  "VECTOR": {
+   "inputs": [
+    [
+     "Factor",
+     "Factor_Float"
+    ],
+    [
+     "Factor",
+     "Factor_Vector"
+    ],
+    [
+     "A",
+     "A_Float"
+    ],
+    [
+     "B",
+     "B_Float"
+    ],
+    [
+     "A",
+     "A_Vector"
+    ],
+    [
+     "B",
+     "B_Vector"
+    ],
+    [
+     "A",
+     "A_Color"
+    ],
+    [
+     "B",
+     "B_Color"
+    ],
+    [
+     "A",
+     "A_Rotation"
+    ],
+    [
+     "B",
+     "B_Rotation"
+    ]
+   ],
+   "outputs": [
+    [
+     "Result",
+     "Result_Float"
+    ],
+    [
+     "Result",
+     "Result_Vector"
+    ],
+    [
+     "Result",
+     "Result_Color"
+    ],
+    [
+     "Result",
+     "Result_Rotation"
+    ]
+   ],
+   "props": [
+    "data_type",
+    "factor_mode",
+    "blend_type",
+    "clamp_factor",
+    "clamp_result"
+   ]
+  }
+ },
+ "ShaderNodeOutputMaterial": {
+  "default": {
+   "inputs": [
+    [
+     "Surface",
+     "Surface"
+    ],
+    [
+     "Volume",
+     "Volume"
+    ],
+    [
+     "Displacement",
+     "Displacement"
+    ],
+    [
+     "Thickness",
+     "Thickness"
+    ]
+   ],
+   "outputs": [],
+   "props": []
+  }
+ },
+ "ShaderNodeBsdfPrincipled": {
+  "default": {
+   "inputs": [
+    [
+     "Base Color",
+     "Base Color"
+    ],
+    [
+     "Metallic",
+     "Metallic"
+    ],
+    [
+     "Roughness",
+     "Roughness"
+    ],
+    [
+     "IOR",
+     "IOR"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ],
+    [
+     "Thin Wall",
+     "Thin Wall"
+    ],
+    [
+     "Normal",
+     "Normal"
+    ],
+    [
+     "Weight",
+     "Weight"
+    ],
+    [
+     "Diffuse Roughness",
+     "Diffuse Roughness"
+    ],
+    [
+     "Subsurface Weight",
+     "Subsurface Weight"
+    ],
+    [
+     "Subsurface Radius",
+     "Subsurface Radius"
+    ],
+    [
+     "Subsurface Scale",
+     "Subsurface Scale"
+    ],
+    [
+     "Subsurface IOR",
+     "Subsurface IOR"
+    ],
+    [
+     "Subsurface Anisotropy",
+     "Subsurface Anisotropy"
+    ],
+    [
+     "Specular IOR Level",
+     "Specular IOR Level"
+    ],
+    [
+     "Specular Tint",
+     "Specular Tint"
+    ],
+    [
+     "Anisotropic",
+     "Anisotropic"
+    ],
+    [
+     "Anisotropic Rotation",
+     "Anisotropic Rotation"
+    ],
+    [
+     "Tangent",
+     "Tangent"
+    ],
+    [
+     "Transmission Weight",
+     "Transmission Weight"
+    ],
+    [
+     "Transmission Dispersion Scale",
+     "Transmission Dispersion Scale"
+    ],
+    [
+     "Transmission Dispersion Abbe Number",
+     "Transmission Dispersion Abbe Number"
+    ],
+    [
+     "Coat Weight",
+     "Coat Weight"
+    ],
+    [
+     "Coat Roughness",
+     "Coat Roughness"
+    ],
+    [
+     "Coat IOR",
+     "Coat IOR"
+    ],
+    [
+     "Coat Tint",
+     "Coat Tint"
+    ],
+    [
+     "Coat Normal",
+     "Coat Normal"
+    ],
+    [
+     "Sheen Weight",
+     "Sheen Weight"
+    ],
+    [
+     "Sheen Roughness",
+     "Sheen Roughness"
+    ],
+    [
+     "Sheen Tint",
+     "Sheen Tint"
+    ],
+    [
+     "Emission Color",
+     "Emission Color"
+    ],
+    [
+     "Emission Strength",
+     "Emission Strength"
+    ],
+    [
+     "Thin Film Thickness",
+     "Thin Film Thickness"
+    ],
+    [
+     "Thin Film IOR",
+     "Thin Film IOR"
+    ]
+   ],
+   "outputs": [
+    [
+     "BSDF",
+     "BSDF"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "ShaderNodeAttribute": {
+  "default": {
+   "inputs": [
+    [
+     "LightIndex",
+     "LightIndex"
+    ]
+   ],
+   "outputs": [
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "Factor",
+     "Fac"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ]
+   ],
+   "props": [
+    "attribute_type",
+    "attribute_name"
+   ]
+  }
+ },
+ "ShaderNodeValToRGB": {
+  "default": {
+   "inputs": [
+    [
+     "Factor",
+     "Fac"
+    ]
+   ],
+   "outputs": [
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ]
+   ],
+   "props": []
   }
  }
 }

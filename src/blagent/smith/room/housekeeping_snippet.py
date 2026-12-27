@@ -175,7 +175,73 @@ def audit(claims):
                     if abs((u.data[i].value - u.data[j].value) * W) < (w.data[i].value + w.data[j].value) / 2 - 1e-6 and abs((v.data[i].value - v.data[j].value) * H) < (h.data[i].value + h.data[j].value) / 2 - 1e-6:
                         openings_bad.append(['openings_' + mass, 'two cutters overlap on face ' + str(fa.data[i].value), i, j])
     return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, mirrored=mirrored, openings=openings_bad,
-                loose=loose, orphan=orphan, missing=missing, terrain=(terrains[min(terrains)] if terrains else None), terrains=len(terrains), unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
+                loose=loose, orphan=orphan, missing=missing, terrain=(terrains[min(terrains)] if terrains else None), terrains=len(terrains), unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll, wood=wood_audit())
+
+
+WOOD_ATTRS = ('ring_phase', 'ring_radius', 'earlywood', 'end_grain', 'grain_dir', 'log_rho')
+
+def wood_audit(parts=None):
+    """the Wood stage on every plank object (a Wood modifier) and every walls shell (the Wood stage inside its Walls group, on the frame's
+    beams): the six grain attributes present on the EVALUATED mesh, and the displacement as the max |offset| of the evaluated mesh against
+    the same mesh with the three amplitudes zeroed (the undeformed boards), in metres; bounds 0 to 2.5 mm. On a shell the mesh is the
+    whole wall (panel, frame, cuts): the attributes count when the frame's points carry them (any point with grain_dir set), and the
+    displacement is the max over the mesh (the panel does not move: its points have no member axis and a zero amplitude path... it moves
+    by the same ring field, so the shell's reading is the panel's and the beams' together). The values are saved and restored."""
+    sc = bpy.data.scenes['Room']
+    rows = {}
+    targets = []
+    def wood_nodes(tree, depth=0):
+        """every Wood group node in a tree, through its sub-groups (the Walls group holds WallPanel, which holds the Wood stage)"""
+        found = []
+        if tree is None or depth > 6: return found
+        for n in tree.nodes:
+            if n.bl_idname == 'GeometryNodeGroup' and getattr(n, 'node_tree', None):
+                if n.node_tree.name == 'Wood': found.append(n)
+                else: found += wood_nodes(n.node_tree, depth + 1)
+        return found
+    for ob in sc.objects:
+        mods = [m for m in ob.modifiers if m.name == 'Wood' and getattr(m, 'node_group', None)]
+        if mods and (ob.name.startswith('P_plank_') or ob.name.startswith('P_frame_')): targets.append((ob, ('modifier', mods[0]))); continue
+        for m in ob.modifiers:
+            if m.type != 'NODES' or not getattr(m, 'node_group', None) or ob.name.startswith('P_'): continue
+            wn = wood_nodes(m.node_group)
+            if wn: targets.append((ob, ('shell', wn)))
+    for ob, (kind, handles) in targets:
+        g = handles.node_group if kind == 'modifier' else handles[0].node_tree
+        ids = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+        names = {it.identifier: it.name for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+        amps = ('A_Ring', 'A_Fibre', 'A_Check')
+        if kind == 'modifier':
+            mod = handles; saved = {k: getattr(mod.properties.inputs, ids[k]).value for k in amps}
+            def set_amp(k, v): setattr(getattr(mod.properties.inputs, ids[k]), 'value', v)
+        else:
+            node = handles[0]; saved = {k: node.inputs[k].default_value for k in amps}
+            def set_amp(k, v): node.inputs[k].default_value = v
+        def evaluated():
+            ob.update_tag(); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ev = ob.evaluated_get(dg); me = ev.to_mesh()
+            attrs = sorted(a.name for a in me.attributes if a.name in WOOD_ATTRS and a.domain == 'POINT')
+            co = [v.co.copy() for v in me.vertices]; n = len(co); has = {a.name: (a.data_type, a.domain) for a in me.attributes if a.name in WOOD_ATTRS}
+            ev.to_mesh_clear(); return attrs, co, n, has
+        try:
+            attrs, co1, n1, has = evaluated()
+            for k in saved: set_amp(k, 0.0)
+            _, co0, n0, _ = evaluated()
+            if n0 != n1 or n0 == 0:
+                rows[ob.name] = dict(attrs=attrs, displaced=None, error=f'vertex count {n1} against {n0}')
+            else:
+                # a shell's boolean re-triangulates its cut faces when the frame moves by a hair, so index-wise pairs there are unrelated
+                # vertices: a pair counts when it lies within 5 mm (the same point, moved by the displacement); the others are reported
+                dz = [(co1[i] - co0[i]).length for i in range(n1)]
+                near = [d for d in dz if d < 0.005]; unmatched = len(dz) - len(near)
+                rows[ob.name] = dict(attrs=attrs, displaced=round(max(near) if near else 0.0, 6), verts=n1, unmatched=unmatched, stage=kind,
+                                     note='a shell: the panel and the frame together; the cut faces are left out of the pair' if kind == 'shell' else None,
+                                     types={k: list(v) for k, v in has.items()})
+        except Exception as e:
+            rows[ob.name] = dict(attrs=[], displaced=None, error=str(e)[:120])
+        finally:
+            for k, v in saved.items(): set_amp(k, v)
+        ob.update_tag()
+    return rows
 
 
 def purge_empty():
@@ -226,9 +292,25 @@ def rebuild(claims, parts):
     made = apply_placements(placements); made += apply_constructions(constructions)
     for c in constructions:
         if c.get('carve'): set_carve('P_' + c['id'], 'roof_solid_' + c['carve'])
+    # ROOFS MEET AS GEOMETRY (the owner, 27 Dec: the tall eave passed through the long roof and its bare prism showed as a hole):
+    # two roof masses whose boxes intersect cut each other, a Boolean difference each way, so neither prism shows where it enters
+    # the other; the tiles' carve then only has to clear the surviving surfaces
+    def _rbox(p):
+        a, q, yaw = p['at'], p['params'], p.get('yaw', 0); L, S = q['length'], q['span']; w, dd = (L, S) if yaw == 0 else (S, L)
+        return (a[0] - w / 2, a[1] - dd / 2, a[2], a[0] + w / 2, a[1] + dd / 2, a[2] + q['rise'])
+    roofs = [p for p in parts if p.get('asset') == 'roof_slab' and p['id'] in sc.objects]; met = []
+    for i in range(len(roofs)):
+        for j in range(i + 1, len(roofs)):
+            A, B = _rbox(roofs[i]), _rbox(roofs[j])
+            if all(A[k] < B[k + 3] - 1e-6 and B[k] < A[k + 3] - 1e-6 for k in range(3)):
+                for x, y in ((roofs[i], roofs[j]), (roofs[j], roofs[i])):
+                    ob = sc.objects[x['id']]; nm = 'Meet_' + y['id']
+                    if nm not in ob.modifiers:
+                        m = ob.modifiers.new(nm, 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = sc.objects[y['id']]; m.solver = 'EXACT'
+                    met.append(nm)
     for s in shells: made.append(apply_shells([s], claims, parts)[0]['mass'])
     organize(); purge_empty()
-    return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused)
+    return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused, roofs_met=met)
 
 def set_focus(path):
     """hide every collection outside the focus path (the eye icon; reversible); 'House' shows all"""

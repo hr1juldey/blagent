@@ -75,7 +75,7 @@ def valley_claims(claims, parts):
             inputs = dict(c['inputs'])
             for pre, pl in (('Carve', planes[0]), ('Carve2', planes[1] if len(planes) > 1 else None)):
                 if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0); continue
-                ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.14 for k in range(3))   # the partner's SOLID includes its tile layer and the valley leg: 14 cm over its plane, so a kept tile clears by 4 mm the leg that rises from the fold
+                ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.115 for k in range(3))   # the partner's SOLID includes its tile layer only: 7 cm over its plane (the tiles' tops); the flashing's own clearance is the slab band's job, so an eave passing above the other roof's tiles keeps its tiles
                 inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0})
             inputs.update(CarveAx0=[ax[0][k] for k in range(3)], CarveAx1=[ax[1][k] for k in range(3)], CarveAx2=[ax[2][k] for k in range(3)], CarveObj=list(c['origin']), CarveSlabT=0.35)   # columns: local -> world; a roof slab is 35 cm thick under its surface
             new = dict(c, inputs=inputs, carve=tall)
@@ -108,7 +108,7 @@ def valley_claims(claims, parts):
                         # where the leg would be lower than their tops (the carve plane is raised for it), so the bare strip lies under the legs
                         RISE, RUN = 0.125, 0.126; W_ = math.hypot(RISE, RUN)           # low: it clears the tiles only where tiles exist (kept from 12.6 cm out, tops at 6.9 cm), then lies flat (the owner, 27 Dec: the steep V left the bare strip showing)
                         a_ = unit(tuple(t[k] * RUN + n_own[k] * RISE for k in range(3))); np_ = unit((D[1] * a_[2] - D[2] * a_[1], D[2] * a_[0] - D[0] * a_[2], D[0] * a_[1] - D[1] * a_[0]))
-                        org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.009) + n_own[k] * 0.003 for k in range(3))          # from 5 mm past the fold (the two legs meet within their thickness otherwise), its foot 3 mm over the slope (on it, never in it), up this slope
+                        org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.016) + n_own[k] * 0.003 for k in range(3))          # from 5 mm past the fold (the two legs meet within their thickness otherwise), its foot 3 mm over the slope (on it, never in it), up this slope
                         strips.append(dict(id=f'{base}_{side}a', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=round(W_, 4), T=0.004),
                                            origin=[round(v, 4) for v in org], axes=[[round(v, 4) for v in D], [round(v, 4) for v in a_], [round(v, 4) for v in np_]],
                                            lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
@@ -318,7 +318,7 @@ def answer(msg):
         cs, why = construction_for(k, about, params)
         if cs is None or why: said.append(why or f'A {k} needs a {"roof mass" if k in ("shingle", "tile") else "face" if k in ("plank", "frame") else "mass" if k == "walls" else "edge"}; you pressed {about.get("element")} ({about.get("kind")}).')
         else:
-            constructions += cs; claims_out += [dict(id=c['id'], on=c['on'], asset=c['asset'], construction=True, shell=c.get('shell', False), inputs=c['inputs'], origin=c.get('origin'), axes=c.get('axes'), lo=c.get('lo'), hi=c.get('hi'), yaw=c.get('yaw'), carve=c.get('carve'), gable=c.get('gable'), color=c['color']) for c in cs]
+            constructions += cs; claims_out += [dict(id=c['id'], on=c['on'], asset=c['asset'], construction=True, shell=c.get('shell', False), inputs=c['inputs'], wood=c.get('wood'), origin=c.get('origin'), axes=c.get('axes'), lo=c.get('lo'), hi=c.get('hi'), yaw=c.get('yaw'), carve=c.get('carve'), gable=c.get('gable'), color=c['color']) for c in cs]
             said.append(f'{k.capitalize()} on {cs[0]["on"].split("/")[0]}: ' + (f'the gable is a wall on its wall\u2019s top: {cs[0]["gable"]["base"]} m wide, ridge at {cs[0]["gable"]["zr"]:.2f} m, its edges on the roof\u2019s slopes.' if k == 'gable' else f'the block itself is now the stair: {cs[0]["inputs"]["Steps"]} steps of {cs[0]["inputs"]["Run"] / cs[0]["inputs"]["Steps"]:.2f} m, stringers and a railing on its open side.' if k == 'stair' else f'{len(cs)} slopes, {cs[0]["inputs"]["L"]} m along the ridge, rise {cs[0]["inputs"]["R"]} m; the tile size and overlap are live in the modifier.' if k in ('shingle', 'tile') else f'the block itself now generates its walls: four panels {cs[0]["inputs"]["t"]} m thick, the openings cut from its claims, the frames on them; thickness, post size and count are live in the modifier.' if k == 'walls' else f'one object, {cs[0]["inputs"]}; the parameters are live in the modifier.'))
         words = []; handled = True
     cut = re.search(r'cut\s+(\d+)\s*(?:by|x|,)\s*(\d+)', text)

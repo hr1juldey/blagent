@@ -14,6 +14,7 @@ LOOKS = dict(
     tall_upper_left=dict(centre=(11.6, 10.7, 4.9), radius=2.6, az=0, el=4),
     porch_left=dict(centre=(10.8, 9.3, 2.0), radius=2.6, az=340, el=8),
     deck=dict(centre=(13.75, 8.34, 1.55), radius=1.6, az=330, el=35),
+    back_roof=dict(centre=(10.6, 14.5, 7.0), radius=4.5, az=150, el=28),
 )
 SETUP = '''import bpy, json, math
 from mathutils import Euler

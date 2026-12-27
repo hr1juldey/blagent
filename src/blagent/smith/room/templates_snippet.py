@@ -39,6 +39,10 @@ def _lift(g, geo, z):
     """move a mesh up by z (its foot to the origin)"""
     p = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, p.inputs['Geometry']); g.links.new(_xyz(g, 0, 0, z), p.inputs['Offset']); return p.outputs[0]
 
+def _member(g, geo, axis):
+    """stamp the member's own length axis on its points (member_axis, VECTOR): the Wood stage takes the grain along it (a post stands, a rail runs)"""
+    return _store(g, geo, 'member_axis', _xyz(g, *axis), dtype='FLOAT_VECTOR')
+
 def _group(name, inputs):
     g = bpy.data.node_groups.get(name); sha = globals().get('TEMPLATES_SHA')
     if g is not None:
@@ -216,10 +220,10 @@ def gn_framed_wall():
     posts = []
     for z0, z1 in seg:
         h = _math(g, 'SUBTRACT', z1, z0); cz = _math(g, 'MULTIPLY', _math(g, 'ADD', z0, z1), 0.5)
-        posts.append(_inst(g, dele.outputs['Geometry'], _lift(g, _cube(g, o['Post'], _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'MAXIMUM', h, 0.01)), cz)))
-    sill = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 2 * m)), sill_z)
-    plate = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 2 * m)), plate_z)
-    rail = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.5), _math(g, 'SUBTRACT', rail_t, 2 * m)), rail_z)
+        posts.append(_inst(g, dele.outputs['Geometry'], _member(g, _lift(g, _cube(g, o['Post'], _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'MAXIMUM', h, 0.01)), cz), (0, 0, 1))))
+    sill = _member(g, _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 2 * m)), sill_z), (1, 0, 0))
+    plate = _member(g, _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 2 * m)), plate_z), (1, 0, 0))
+    rail = _member(g, _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.5), _math(g, 'SUBTRACT', rail_t, 2 * m)), rail_z), (1, 0, 0))
     g.links.new(_join(g, posts + [sill, plate, rail]), go.inputs[0])
     return g
 
@@ -350,6 +354,172 @@ def gn_window():
 def _int(g, name, v):
     s = g.interface.new_socket(name, in_out='INPUT', socket_type='NodeSocketInt'); s.default_value = v; return s
 
+
+def _vmath(g, op, a, b=None, scale=None):
+    """Vector Math with the MATH-NODE TRAP avoided: a number or a socket for either operand; the Scale socket by name"""
+    n = _mk(g, 'ShaderNodeVectorMath', operation=op)
+    for i, v in enumerate((a, b)):
+        if v is None: continue
+        if isinstance(v, (int, float)): n.inputs[i].default_value = (float(v),) * 3
+        elif isinstance(v, (tuple, list)): n.inputs[i].default_value = tuple(float(x) for x in v)
+        else: g.links.new(v, n.inputs[i])
+    if scale is not None:
+        if isinstance(scale, (int, float)): n.inputs['Scale'].default_value = float(scale)
+        else: g.links.new(scale, n.inputs['Scale'])
+    return n
+
+
+def _store(g, geo, name, value, dtype='FLOAT', domain='POINT'):
+    """Store Named Attribute in a geometry chain: the geometry in, the named attribute out; returns the next geometry"""
+    n = _mk(g, 'GeometryNodeStoreNamedAttribute', data_type=dtype, domain=domain); n.inputs['Name'].default_value = name
+    g.links.new(geo, n.inputs['Geometry']); g.links.new(value, n.inputs['Value']); return n.outputs['Geometry']
+
+
+def _smooth(g, x, lo, hi, flip=False):
+    """S(x): the smoothstep 3x² − 2x³ of x mapped from [lo, hi] to [0, 1], clamped (Map Range, smooth step); flip: the ramp DOWN from
+    1 at lo to 0 at hi (S(hi - x), the latewood's exit at a ring boundary)"""
+    n = _mk(g, 'ShaderNodeMapRange', interpolation_type='SMOOTHSTEP', clamp=True)
+    g.links.new(x, n.inputs['Value']); n.inputs['From Min'].default_value = float(lo); n.inputs['From Max'].default_value = float(hi)
+    n.inputs['To Min'].default_value = 1.0 if flip else 0.0; n.inputs['To Max'].default_value = 0.0 if flip else 1.0; return n.outputs['Result']
+
+
+def _frac(g, x):
+    return _math(g, 'FRACT', x)
+
+
+WOOD = dict(LogPith=('NodeSocketVector', (0.0, 0.45, -0.02)), LogAxis=('NodeSocketVector', (1.0, 0.0, 0.0)),
+            RingW=(0.004, 0.0005, 0.05), RingPhase0=(0.0, 0.0, 1.0), SawAngle=(0.0, 0.0, 1.5708), GrainTilt=(0.0, -1.0, 1.0),
+            A_Ring=(0.0012, 0.0, 0.01), A_Fibre=(0.0006, 0.0, 0.01), A_Check=(0.0, 0.0, 0.01), FibreScale=(0.002, 0.0002, 0.02),
+            Thick=(0.04, 0.005, 0.3), Length=(2.0, 0.1, 30.0), BoardPitch=(0.172, 0.05, 0.6))
+
+def gn_wood():
+    """Wood (a modifier stage AFTER Planks or FramedWall on the same object; the geometry passes through): every point gets the grain as
+    named attributes and the surface is displaced along its normal. Plank-local metres: x along the length (the grain), y through the
+    thickness (the wide face's normal), z across the width. The log is a straight pith axis (LogPith, LogAxis) with conical rings (taper
+    0.006 m/m) and the ring width's slow drift along the axis; the board was turned by SawAngle about the axis before sawing (0: plain
+    sawn, the face tangent to the rings; pi/2: quarter sawn, the rings cross the face), or by its index in the deck when QuarterEvery > 0
+    (every QuarterEvery-th board quarter sawn, read from z / BoardPitch). STORED on POINT: ring_phase, ring_radius, earlywood, end_grain,
+    log_rho (FLOAT) and grain_dir (VECTOR). D = A_Ring (latewood − its mean) + A_Fibre noise in grain-stretched coordinates − A_Check C,
+    C the radial check field, open only within 5 cm of an end or on end grain; Set Position Offset = Normal . D (WOOD_MATHEMATICS 1 to 5).
+    The boards arrive as instances and are realized, then subdivided 2^Level per edge (Level 4) so the surface can carry the grain."""
+    g = bpy.data.node_groups.get('Wood'); sha = globals().get('TEMPLATES_SHA')
+    if g is not None:
+        if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None          # rebuilt when its builder's text changed
+        else:
+            go_ = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+            if go_ and go_[0].inputs[0].is_linked: return g
+            bpy.data.node_groups.remove(g)
+    g = bpy.data.node_groups.new('Wood', 'GeometryNodeTree')
+    if sha: g['sha'] = sha
+    # THE GEOMETRY INPUT GOES FIRST: a modifier feeds the object's geometry to the group's geometry input only when it is the FIRST input
+    # socket (measured 27 Dec: a float before it and the group receives nothing; the earlier groups never read their input, so it never showed)
+    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    for k, spec in WOOD.items():
+        if k in ('LogPith', 'LogAxis'): continue
+        v, lo, hi = spec
+        s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
+    for k in ('LogPith', 'LogAxis'):
+        s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketVector'); s.default_value = WOOD[k][1]
+    _int(g, 'Seed', 0); _int(g, 'QuarterEvery', 4); _int(g, 'Level', 5)
+    g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs
+    pos = _mk(g, 'GeometryNodeInputPosition'); nrm = _mk(g, 'GeometryNodeInputNormal')
+    # the log frame: a = the grain axis (the member's own length axis when FramedWall stamped one, else LogAxis), b = (0, 1, 0) made
+    # orthogonal to a (the thickness direction: the pith lies beyond the wide face), n = a x b
+    ma = _mk(g, 'GeometryNodeInputNamedAttribute', data_type='FLOAT_VECTOR'); ma.inputs['Name'].default_value = 'member_axis'
+    # the Mix node's sockets answer to one name three times (A, B, Result): the VECTOR ones are inputs 4, 5 and output 1
+    mix = _mk(g, 'ShaderNodeMix', data_type='VECTOR'); g.links.new(ma.outputs['Exists'], mix.inputs[0]); g.links.new(o['LogAxis'], mix.inputs[4]); g.links.new(ma.outputs['Attribute'], mix.inputs[5])
+    a = _vmath(g, 'NORMALIZE', mix.outputs[1]).outputs['Vector']
+    b0 = _vmath(g, 'SUBTRACT', (0.0, 1.0, 0.0), _vmath(g, 'SCALE', a, scale=_vmath(g, 'DOT_PRODUCT', (0.0, 1.0, 0.0), a).outputs['Value']).outputs['Vector']).outputs['Vector']
+    b = _vmath(g, 'NORMALIZE', b0).outputs['Vector']; n_ = _vmath(g, 'CROSS_PRODUCT', a, b).outputs['Vector']
+    # the board turned by SawAngle about the axis through the pith (plain sawn: the face tangent to the rings; quarter sawn: the pith in the
+    # width direction); with QuarterEvery > 0 the angle comes from the board's index in the deck (every QuarterEvery-th board quarter sawn)
+    sep = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos.outputs['Position'], sep.inputs[0])
+    idx = _math(g, 'ROUND', _math(g, 'DIVIDE', sep.outputs['Z'], o['BoardPitch']))
+    quarter = _math(g, 'LESS_THAN', _math(g, 'FLOORED_MODULO', idx, o['QuarterEvery']), 0.5)
+    has_q = _math(g, 'GREATER_THAN', o['QuarterEvery'], 0.5)
+    saw = _math(g, 'ADD', _math(g, 'MULTIPLY', o['SawAngle'], _math(g, 'SUBTRACT', 1.0, has_q)), _math(g, 'MULTIPLY', has_q, _math(g, 'MULTIPLY', quarter, 1.5708)))
+    # the sawing turns the LOG about the board's own length axis through the board's centre (never about the pith: the rings are cylinders
+    # around the pith, so a turn about the pith's own axis changes nothing, measured): plain sawn the pith lies beyond the wide face
+    # (LogPith's y), quarter sawn it lies in the face plane along the width (the offset turned a quarter). The board's centre is z = idx BoardPitch
+    centre = _xyz(g, 0.0, 0.0, _math(g, 'MULTIPLY', idx, o['BoardPitch']))
+    poff = _vmath(g, 'SUBTRACT', o['LogPith'], centre).outputs['Vector']
+    rot = _mk(g, 'ShaderNodeVectorRotate', rotation_type='AXIS_ANGLE'); g.links.new(poff, rot.inputs['Vector']); g.links.new(a, rot.inputs['Axis']); g.links.new(saw, rot.inputs['Angle'])
+    pith = _vmath(g, 'ADD', centre, rot.outputs['Vector']).outputs['Vector']               # the pith as this board was sawn from the log
+    rel = _vmath(g, 'SUBTRACT', pos.outputs['Position'], pith).outputs['Vector']
+    s = _vmath(g, 'DOT_PRODUCT', rel, a).outputs['Value']; d = _vmath(g, 'DOT_PRODUCT', rel, b).outputs['Value']; u = _vmath(g, 'DOT_PRODUCT', rel, n_).outputs['Value']
+    rho = _vmath(g, 'LENGTH', _xyz(g, d, u, 0.0)).outputs['Value']; theta = _math(g, 'ARCTAN2', u, d)
+    # the rings: cones around the pith (taper k_t), the ring width's drift along the axis g(s) = 1 + a_s sin(2 pi s / lambda), counted from the
+    # plank's centre (rho_c0 = |LogPith|): n = (rho_c / g − rho_c0) / RingW; phi = frac(n + RingPhase0)
+    rho_c = _math(g, 'ADD', rho, _math(g, 'MULTIPLY', s, 0.006))
+    gs = _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', 0.03, _math(g, 'SINE', _math(g, 'MULTIPLY', s, 2.0944))))          # 2 pi / 3.0 m
+    rho_c0 = _vmath(g, 'LENGTH', poff).outputs['Value']                   # |LogPith - the board's centre|: the cone radius at the board's centre
+    # the ring count is the integral of d rho / w with the ring width's trend across the radius (drift_r = -0.15, narrower toward the bark):
+    # G(x) = (1 + a) rho_c0 / a . ln(1 + a x / rho_c0), the one logarithm of the model (2.2); n = (G(rho_c) / g(s) - G(rho_c0)) / RingW
+    ar = -0.15
+    Gc = _math(g, 'MULTIPLY', _math(g, 'DIVIDE', _math(g, 'MULTIPLY', _math(g, 'ADD', 1.0, ar), rho_c0), ar), _math(g, 'LOGARITHM', _math(g, 'ADD', 1.0, _math(g, 'DIVIDE', _math(g, 'MULTIPLY', ar, rho_c), rho_c0)), 2.718281828))
+    G0 = _math(g, 'MULTIPLY', _math(g, 'DIVIDE', _math(g, 'MULTIPLY', _math(g, 'ADD', 1.0, ar), rho_c0), ar), _math(g, 'LOGARITHM', _math(g, 'ADD', 1.0, ar), 2.718281828))
+    nring = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', _math(g, 'DIVIDE', Gc, gs), G0), o['RingW'])
+    phi = _frac(g, _math(g, 'ADD', nring, o['RingPhase0']))
+    # the latewood mask: a band of 0.25 entered through a smoothstep of 0.08 at phi = 0.75, left through a half one at the boundary
+    # (the density jump is real); its mean 0.25 − 3 . 0.08 / 32 = 0.2425; earlywood = 1 − L
+    L = _math(g, 'MULTIPLY', _smooth(g, phi, 0.75 - 0.04, 0.75 + 0.04), _smooth(g, phi, 1.0 - 0.04, 1.0 + 0.04, flip=True))   # entered at phi = 1 - f_lw = 0.75, left at the boundary (a ramp DOWN)
+    ew = _math(g, 'SUBTRACT', 1.0, L)
+    # the fibre direction: the axis tilted by GrainTilt about the thickness direction (spiral grain in the ring's tangent plane); end grain
+    # where the face normal is within 20 degrees of it.
+    # A realized cube is FLAT shaded: the Normal node on POINT averages the faces at a corner (54.7 degrees everywhere), so the flag is
+    # taken on the FACE domain (the face normal, exact), captured there, and a POINT is end grain when any of its faces is (a box: 8 per board)
+    # the tilt is ABOUT the thickness direction b (the document: grain_dir = cos(tilt) e_s + sin(tilt) e_theta, e_theta = e_s x e_rho;
+    # turning the axis about ITSELF would change nothing, measured in the group's test)
+    gd = _mk(g, 'ShaderNodeVectorRotate', rotation_type='AXIS_ANGLE'); g.links.new(a, gd.inputs['Vector']); g.links.new(b, gd.inputs['Axis']); g.links.new(o['GrainTilt'], gd.inputs['Angle'])
+    gdv = _vmath(g, 'NORMALIZE', gd.outputs['Vector']).outputs['Vector']
+    nrm_f = _mk(g, 'GeometryNodeInputNormal')                                  # the face normal when the field is evaluated on FACE
+    cosg = _math(g, 'ABSOLUTE', _vmath(g, 'DOT_PRODUCT', nrm_f.outputs['Normal'], gdv).outputs['Value'])
+    endg_face = _math(g, 'LESS_THAN', _math(g, 'ARCCOSINE', _math(g, 'MINIMUM', cosg, 1.0)), 0.3491)      # 20 degrees
+    # the boards arrive as INSTANCES from Planks (Instance on Points): realize them so every board's own points carry the grain; the
+    # end-grain flag is captured on FACE right after (a field's domain is where it is evaluated), and read on POINT as the share of the
+    # point's faces that are ends (any: 1)
+    real = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(gi.outputs['Geometry'], real.inputs['Geometry'])
+    # a board of 8 corners cannot carry a surface: subdivide each edge 2^Level (Level 5: 32 segments; a 2 m board every 6 cm along, a
+    # 16 cm board every 5 mm across, 1.2 mm through a 4 cm thickness) so the grain lines are drawn on the surface and the end faces own
+    # interior points; the ring phase is stored per point and a shader interpolates it, so the lines themselves are exact between points
+    sub = _mk(g, 'GeometryNodeSubdivideMesh'); g.links.new(real.outputs['Geometry'], sub.inputs['Mesh']); g.links.new(o['Level'], sub.inputs['Level'])
+    cap = _mk(g, 'GeometryNodeCaptureAttribute', domain='FACE'); cap.capture_items.new('FLOAT', 'Value'); g.links.new(sub.outputs['Mesh'], cap.inputs['Geometry']); g.links.new(endg_face, cap.inputs['Value'])
+    endg = _math(g, 'GREATER_THAN', cap.outputs['Value'], 0.0)
+    geo = cap.outputs['Geometry']
+    # D(p) = A_Ring (L − mean) + A_Fibre noise(q) − A_Check C(p); q = (s / (0.05 k), d / k, u / k): a noise cell 2 mm across the grain,
+    # 40 mm along it; the texture's [0, 1] remapped to [−1, 1]; the seed offsets the lattice
+    q = _vmath(g, 'DIVIDE', _xyz(g, s, d, u), _xyz(g, _math(g, 'MULTIPLY', o['FibreScale'], 0.05), o['FibreScale'], o['FibreScale'])).outputs['Vector']
+    off = _xyz(g, _math(g, 'MULTIPLY', o['Seed'], 17.0), _math(g, 'MULTIPLY', o['Seed'], 7.0), _math(g, 'MULTIPLY', o['Seed'], 3.0))
+    noise = _mk(g, 'ShaderNodeTexNoise', noise_dimensions='3D'); g.links.new(_vmath(g, 'ADD', q, off).outputs['Vector'], noise.inputs['Vector'])
+    noise.inputs['Scale'].default_value = 1.0; noise.inputs['Detail'].default_value = 3.0; noise.inputs['Roughness'].default_value = 0.5
+    fib = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', noise.outputs['Factor'], 2.0), 1.0), o['A_Fibre'])
+    ring = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', L, 0.2425), o['A_Ring'])
+    # the check field: a radial plane through the plank's centre, a V-groove in the tangential distance rho sin(theta − theta_0) of half-width
+    # 1.5 mm (full plain sawn, a quarter of it quarter sawn), open within 5 cm of an end (exp(−d_end / T)) and on end grain or a plain sawn
+    # face (sin² beta, beta the angle of the face's normal to the ring tangent)
+    d_end = _math(g, 'SUBTRACT', _math(g, 'DIVIDE', o['Length'], 2.0), _math(g, 'ABSOLUTE', sep.outputs['X']))
+    opening = _math(g, 'EXPONENT', _math(g, 'DIVIDE', _math(g, 'MULTIPLY', d_end, -1.0), o['Thick']))
+    near_end = _math(g, 'LESS_THAN', d_end, 0.05)
+    e_rho = _vmath(g, 'NORMALIZE', _vmath(g, 'ADD', _vmath(g, 'SCALE', b, scale=_math(g, 'COSINE', theta)).outputs['Vector'], _vmath(g, 'SCALE', n_, scale=_math(g, 'SINE', theta)).outputs['Vector']).outputs['Vector']).outputs['Vector']
+    e_th = _vmath(g, 'CROSS_PRODUCT', a, e_rho).outputs['Vector']
+    beta = _math(g, 'ARCTAN2', _math(g, 'ABSOLUTE', _vmath(g, 'DOT_PRODUCT', nrm.outputs['Normal'], e_rho).outputs['Value']), _math(g, 'ABSOLUTE', _vmath(g, 'DOT_PRODUCT', nrm.outputs['Normal'], e_th).outputs['Value']))
+    plain = _math(g, 'MULTIPLY', _math(g, 'SINE', beta), _math(g, 'SINE', beta))
+    m_face = _math(g, 'MAXIMUM', endg, plain)
+    pc = _vmath(g, 'SCALE', pith, scale=-1.0).outputs['Vector']                          # the plank's centre in the log frame
+    theta0 = _math(g, 'ARCTAN2', _vmath(g, 'DOT_PRODUCT', pc, n_).outputs['Value'], _vmath(g, 'DOT_PRODUCT', pc, b).outputs['Value'])
+    d_k = _math(g, 'MULTIPLY', rho, _math(g, 'SINE', _math(g, 'SUBTRACT', theta, theta0)))
+    w_c = _math(g, 'MULTIPLY', 0.0015, _math(g, 'ADD', 0.25, _math(g, 'MULTIPLY', 0.75, _math(g, 'SINE', saw))))
+    groove = _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', 1.0, _math(g, 'DIVIDE', _math(g, 'ABSOLUTE', d_k), w_c)), 0.0)
+    C = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', groove, opening), _math(g, 'MULTIPLY', near_end, m_face))
+    D = _math(g, 'SUBTRACT', _math(g, 'ADD', ring, fib), _math(g, 'MULTIPLY', C, o['A_Check']))
+    # store on POINT, then displace along the normal
+    geo = _store(g, geo, 'ring_phase', phi); geo = _store(g, geo, 'ring_radius', rho); geo = _store(g, geo, 'earlywood', ew)
+    geo = _store(g, geo, 'end_grain', endg); geo = _store(g, geo, 'log_rho', rho); geo = _store(g, geo, 'grain_dir', gdv, dtype='FLOAT_VECTOR')
+    sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, sp.inputs['Geometry']); g.links.new(_vmath(g, 'SCALE', nrm.outputs['Normal'], scale=D).outputs['Vector'], sp.inputs['Offset'])
+    g.links.new(sp.outputs['Geometry'], go.inputs[0])
+    return g
+
 def _obj(g, name):
     return g.interface.new_socket(name, in_out='INPUT', socket_type='NodeSocketObject')
 
@@ -407,7 +577,11 @@ def gn_wall_panel():
     g.links.new(flat.outputs['Geometry'], fr.inputs['Openings'])
     frame = _transform(g, fr.outputs[0], (0, _math(g, 'MULTIPLY', _math(g, 'ADD', _math(g, 'ADD', _half(g, o['t']), _math(g, 'MULTIPLY', o['Post'], 0.35)), 0.001), -1.0), 0))
     freal = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(frame, freal.inputs['Geometry'])
-    both = _join(g, [panel, freal.outputs['Geometry']])
+    # the beams carry their wood: the Wood stage on the realized frame (the pith at (0, 0.6, 0), the grain along each member's own axis as
+    # FramedWall stamped it; Level 4: the members are short), BEFORE the openings' cutters so a cut member keeps its grain on the cut faces
+    fw = _gn_sub(g, gn_wood(), QuarterEvery=0, Level=4, Length=o['W']); fw.inputs['LogPith'].default_value = (0.0, 0.6, 0.0); fw.inputs['LogAxis'].default_value = (1.0, 0.0, 0.0)
+    g.links.new(freal.outputs['Geometry'], fw.inputs['Geometry'])
+    both = _join(g, [panel, fw.outputs[0]])
     bool_ = _mk(g, 'GeometryNodeMeshBoolean', operation='DIFFERENCE'); g.links.new(both, bool_.inputs['Mesh 1']); g.links.new(real.outputs['Geometry'], bool_.inputs['Mesh 2'])
     for nm in ('Self Intersection', 'Hole Tolerant'):
         if nm in bool_.inputs: bool_.inputs[nm].default_value = True
@@ -503,8 +677,35 @@ def gn_terrain():
     g.links.new(geo, go.inputs[0])
     return g
 
-GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door, strip=gn_strip, terrain=gn_terrain)
-RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut', strip='detail', terrain='detail')
+GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door, strip=gn_strip, wood=gn_wood, terrain=gn_terrain)
+RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut', strip='detail', wood='detail', terrain='detail')
+
+WOOD_INPUTS = dict(plank=dict(LogPith=(0.0, 0.45, -0.02), LogAxis=(1.0, 0.0, 0.0), RingW=0.004, RingPhase0=0.0, SawAngle=0.0, GrainTilt=0.02, A_Ring=0.0012, A_Fibre=0.0006),
+                   frame=dict(LogPith=(0.0, 0.6, 0.0), LogAxis=(1.0, 0.0, 0.0), RingW=0.004, RingPhase0=0.0, SawAngle=0.0, GrainTilt=0.02, A_Ring=0.0012, A_Fibre=0.0006))
+
+def attach_wood(name, asset, claim):
+    """the Wood stage as a SECOND modifier after Planks or FramedWall on the object (the geometry passes through it): the pith below the
+    boards' plane for a deck (plain sawn for the floor boards, every fourth board quarter sawn), the pith at (0, 0.6, 0) and the axis along
+    the member's length for a beam; the seed from the claim's id (a stable crc32); sizes from the claim's own inputs"""
+    import zlib
+    ob = bpy.data.objects[name]; g = gn_wood()
+    ids = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+    kinds = {it.name: it.socket_type for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+    for m in [m for m in ob.modifiers if m.name == 'Wood']: ob.modifiers.remove(m)
+    mod = ob.modifiers.new('Wood', 'NODES'); mod.node_group = g            # appended: after the construction in the stack
+    vals = dict(WOOD_INPUTS['plank' if asset == 'plank' else 'frame'])
+    vals.update({k: (tuple(v) if isinstance(v, list) else v) for k, v in (claim.get('wood') or {}).items()})      # the claim's wood wins
+    inp = claim.get('inputs') or {}
+    seed = zlib.crc32(claim['id'].encode()) % 100000
+    if asset == 'plank':
+        vals.update(QuarterEvery=4, BoardPitch=round(float(inp.get('PlankW', 0.16)) + float(inp.get('Gap', 0.012)), 4), Length=float(inp.get('L', 2.0)), Thick=float(inp.get('Thick', 0.04)), Seed=seed)
+    else:
+        vals.update(QuarterEvery=0, Length=float(inp.get('L', 2.0)), Thick=float(inp.get('Post', 0.2)), Seed=seed)
+    for k, v in vals.items():
+        if k not in ids: continue
+        sock = next(it for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.identifier == ids[k])
+        getattr(mod.properties.inputs, ids[k]).value = tuple(float(x) for x in v) if kinds.get(k) == 'NodeSocketVector' else (int(v) if kinds.get(k) == 'NodeSocketInt' else float(v))
+    return mod.name
 
 def gn_walls():
     """Walls (a shell ON the block object): the block's box (centre, L, D, H) gives four face panels cut inward by t, with the
@@ -689,6 +890,25 @@ def _material(color):
     col = color or '#8f7e6c'; rgb = [int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     m = bpy.data.materials.get('Room_' + col) or bpy.data.materials.new('Room_' + col); m.diffuse_color = (*rgb, 1.0); return m
 
+def wood_material(color):
+    """the wood shader of a plank or a beam: the base colour by the stored ring_phase (the latewood band of every ring darker, the earlywood
+    light), the fibre noise as a faint roughness, so a look in MATERIAL preview shows the grain lines the geometry carries"""
+    m = bpy.data.materials.get('Wood_' + (color or '8f7e6c'))
+    if m is not None and m.use_nodes and m.node_tree.nodes.get('WoodRings') is not None: return m
+    col = color or '#a89a82'; rgb = [int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    m = m or bpy.data.materials.new('Wood_' + col); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); out.location = (600, 0)
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled'); bsdf.location = (300, 0); bsdf.inputs['Roughness'].default_value = 0.75
+    attr = nt.nodes.new('ShaderNodeAttribute'); attr.name = 'WoodRings'; attr.attribute_name = 'ring_phase'; attr.location = (-400, 100)
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.location = (-100, 100); ramp.color_ramp.interpolation = 'EASE'
+    ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (rgb[0] * 0.55, rgb[1] * 0.5, rgb[2] * 0.45, 1.0)
+    ramp.color_ramp.elements[1].position = 0.78; ramp.color_ramp.elements[1].color = (*rgb, 1.0)
+    e = ramp.color_ramp.elements.new(0.72); e.color = (rgb[0] * 0.85, rgb[1] * 0.8, rgb[2] * 0.72, 1.0)
+    nt.links.new(attr.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], bsdf.inputs['Base Color'])
+    m.diffuse_color = (*rgb, 1.0)
+    return m
+
 def _gn_object(name, asset, inputs, on, origin, axes, color):
     """one object: empty mesh, the modifier with its inputs by socket identifier, its material in slot 0, 'on' and 'asset'"""
     g = GROUPS[asset]() if callable(GROUPS[asset]) else GROUPS[asset]
@@ -702,16 +922,19 @@ def _gn_object(name, asset, inputs, on, origin, axes, color):
         sock = next(it for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.identifier == ids[k])
         val = tuple(float(x) for x in v) if sock.socket_type == 'NodeSocketVector' else (int(v) if sock.socket_type == 'NodeSocketInt' else float(v))
         getattr(mod.properties.inputs, ids[k]).value = val              # Blender 5: mod.properties.inputs.<identifier>.value (floats, ints, vectors)
-    me.materials.append(_material(color)); ob['on'] = on; ob['asset'] = asset; ob['kind'] = 'construction'
+    me.materials.append(wood_material(color) if asset in ('plank', 'frame') else _material(color)); ob['on'] = on; ob['asset'] = asset; ob['kind'] = 'construction'
     ax, ay, az = axes
     ob.matrix_world = Matrix(((ax.x, ay.x, az.x, origin[0]), (ax.y, ay.y, az.y, origin[1]), (ax.z, ay.z, az.z, origin[2]), (0, 0, 0, 1)))
     return ob
 
 def apply_constructions(constructions):
-    """constructions: [{id, asset (shingle | plank | frame | rail), on, inputs, origin, axes, color}] -> one object each"""
+    """constructions: [{id, asset (shingle | plank | frame | rail), on, inputs, origin, axes, color}] -> one object each; a plank or a
+    frame object gets the Wood stage as its second modifier (the grain as attributes and the surface displaced)"""
     made = []
     for c in constructions:
-        made.append(_gn_object('P_' + c['id'], c['asset'], c['inputs'], c['on'], c['origin'], [Vector(a) for a in c['axes']], c.get('color')).name)
+        ob = _gn_object('P_' + c['id'], c['asset'], c['inputs'], c['on'], c['origin'], [Vector(a) for a in c['axes']], c.get('color'))
+        if c['asset'] in ('plank', 'frame'): attach_wood(ob.name, c['asset'], c)
+        made.append(ob.name)
     return made
 
 def slope_constructions(name, mass, params, color='#d1bba8'):
