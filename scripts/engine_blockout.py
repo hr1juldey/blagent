@@ -25,6 +25,8 @@ def main():
     listed = '; '.join('%s = %s' % (k, h.split(',')[0][:60]) for k, h in sorted(families.items()))
     out = json.loads(json.dumps(spec)); rows = []; tmp = os.path.join(os.path.dirname(dst), 'engine_crops'); os.makedirs(tmp, exist_ok=True)
     for it in out['items']:
+        if 'box' not in it:                                           # a stairs has a first step, not a box: the driver's
+            rows.append((it['id'], it['kind'], '(no box: the driver\'s)', '', '', 0.0)); continue
         u0, v0, u1, v1 = it['box']; m = 30
         crop = os.path.join(tmp, '%s.jpg' % it['id']); im.crop((max(0, u0 - m), max(0, v0 - m), min(im.width, u1 + m), min(im.height, v1 + m))).save(crop)
         card = dict(image=crop, text='This crop is ONE part of a medieval house, pointed out in a photograph (with some margin). '
