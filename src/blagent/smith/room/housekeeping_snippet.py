@@ -175,7 +175,7 @@ def audit(claims):
                     if abs((u.data[i].value - u.data[j].value) * W) < (w.data[i].value + w.data[j].value) / 2 - 1e-6 and abs((v.data[i].value - v.data[j].value) * H) < (h.data[i].value + h.data[j].value) / 2 - 1e-6:
                         openings_bad.append(['openings_' + mass, 'two cutters overlap on face ' + str(fa.data[i].value), i, j])
     return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, mirrored=mirrored, openings=openings_bad,
-                loose=loose, orphan=orphan, missing=missing, shelves=roof_shelf(dg, sc, [o.name for o in sc.objects if o.get('asset') == 'roof_slab'])[0], terrain=(terrains[min(terrains)] if terrains else None), terrains=len(terrains), unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll, wood=wood_audit())
+                loose=loose, orphan=orphan, missing=missing, shelves=roof_shelf(dg, sc, [o.name for o in sc.objects if o.get('asset') == 'roof_slab'])[0], form=form_rules(dg, sc, wood_audit()), terrain=(terrains[min(terrains)] if terrains else None), terrains=len(terrains), unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll, wood=wood_audit())
 
 
 WOOD_ATTRS = ('ring_phase', 'ring_radius', 'earlywood', 'end_grain', 'grain_dir', 'log_rho')
@@ -345,9 +345,10 @@ def meet_cutters(parts, sc):
             m.object = sc.objects[cn]; met.append(nm)
     return met
 
-def roof_shelf(dg, sc, names):
+def roof_shelf(dg, sc, names, min_z=None):
     """room V's audit line: each roof block's BARE horizontal top faces (normal up) with no tile within 0.4 m of the face's centre; the
-    base and the sides never count. -> ({roof: bare m2}, {roof: [(centre, normal, polygon, area)]})"""
+    base and the sides never count; a face under min_z[name] (the eave plane plus a centimetre) never counts either (room AF).
+    -> ({roof: bare m2}, {roof: [(centre, normal, polygon, area)]})"""
     tiles = {}
     for i in dg.object_instances:
         if i.is_instance and i.parent and i.parent.original.get('asset') in ('shingle', 'tile'):
@@ -361,11 +362,66 @@ def roof_shelf(dg, sc, names):
             nrm = (M.to_3x3() @ p.normal).normalized()
             if nrm.z < 0.999: continue
             c = M @ p.center
+            if min_z and c.z < min_z.get(n, -1e9): continue
             if any((t - c).length < 0.4 for t in tiles.get(n, [])): continue
             area += p.area; found.append((c.copy(), nrm.copy(), p.index, p.area))
         ev.to_mesh_clear(); shelf[n] = round(area, 4)
         if found: faces[n] = found
     return shelf, faces
+
+WOOD_SIX = ('ring_phase', 'ring_radius', 'earlywood', 'end_grain', 'grain_dir', 'log_rho')
+
+def form_rules(dg, sc, wood):
+    """room AF (the owner, 27 Dec: the audit must know what each thing IS): FORM checks on the built geometry, each able to fail, every
+    threshold from the parts' own numbers. gable: a triangular prism (6 vertices, 5 faces on the base mesh), its ridge at the eave plus
+    the rise, nothing above the roof's slopes (1 mm). roof: bare upward faces over the eave plane with no tile within 0.4 m (m2, 0 to
+    pass). tiles: the widest gap between neighbouring tiles in a row (3 mm to pass). terrain: the relief outside the house box (3 m to
+    pass) and the z range inside it (a centimetre down, three up). wood: the six grain attributes on every plank, frame and stair."""
+    import numpy as np
+    form = dict(gable=[], bare_roof={}, tile_gap={}, terrain=None, wood=None, faults=[])
+    for ob in sc.objects:
+        if ob.get('asset') != 'gable' or ob.type != 'MESH' or 'lo' not in ob: continue
+        lo, hi = ob['lo'], ob['hi']; cross = 1 if (hi[1] - lo[1]) > (hi[0] - lo[0]) else 0; span = hi[cross] - lo[cross]; rise = hi[2] - lo[2]; mid = (lo[cross] + hi[cross]) / 2   # the cross-section's axis is the WIDE one (the ridge runs along the thin one)
+        me = ob.data; verts = [v.co for v in me.vertices]                     # the base mesh, in world coordinates (the Wood stage subdivides and displaces the evaluated one)
+        ridge = max((v.z for v in verts), default=-1e9); above = max((v.z - (lo[2] + rise * (1 - abs(v[cross] - mid) / (span / 2)))) for v in verts) if verts else 0.0
+        g = dict(name=ob.name, verts=len(me.vertices), faces=len(me.polygons), ridge_err_mm=round((ridge - hi[2]) * 1000, 2), above_mm=round(max(above, 0.0) * 1000, 2))
+        g['ok'] = len(me.vertices) == 6 and len(me.polygons) == 5 and abs(ridge - hi[2]) <= 0.001 and above <= 0.001
+        form['gable'].append(g)
+        if not g['ok']: form['faults'].append(f"gable {ob.name}: {g['verts']} verts, {g['faces']} faces, ridge off {g['ridge_err_mm']} mm, {g['above_mm']} mm above the slopes")
+    roofs = [o for o in sc.objects if o.get('asset') == 'roof_slab' and o.type == 'MESH']
+    shelf, _ = roof_shelf(dg, sc, [o.name for o in roofs], min_z={o.name: float(o['lo'][2]) + 0.01 for o in roofs if 'lo' in o})
+    form['bare_roof'] = shelf
+    form['faults'] += [f"bare roof {n}: {a} m2" for n, a in shelf.items() if a > 0.0]
+    rows = {}
+    for i in dg.object_instances:
+        if i.is_instance and i.parent and i.parent.original.get('asset') in ('shingle', 'tile'):
+            ax = i.parent.matrix_world.to_3x3() @ Vector((1, 0, 0)); ay = i.parent.matrix_world.to_3x3() @ Vector((0, 1, 0))   # the shingle's own frame: x along the ridge (the columns), y up the slope (the rows)
+            p = i.matrix_world.translation; bb = [i.matrix_world @ Vector(c) for c in i.object.bound_box]
+            xs = [b.dot(ax) for b in bb]; w = max(xs) - min(xs)
+            rows.setdefault(i.parent.original.name, {}).setdefault(round(p.dot(ay), 3), []).append((p.dot(ax), w))
+    for name, rws in rows.items():
+        worst = 0.0
+        for r in rws.values():
+            r.sort()
+            worst = max(worst, max((b[0] - a[0]) - (a[1] + b[1]) / 2 for a, b in zip(r, r[1:])) if len(r) > 1 else 0.0, 0.0)
+        form['tile_gap'][name] = round(worst, 4)
+        if worst > 0.003: form['faults'].append(f"tile gap {name}: {worst * 1000:.0f} mm")
+    terr = [o for o in sc.objects if o.get('asset') == 'terrain' and o.type == 'MESH']
+    for o in terr:
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); nv = len(me.vertices)
+        co = np.empty(nv * 3); me.vertices.foreach_get('co', co); z = co.reshape(-1, 3)[:, 2] + o.matrix_world.translation.z
+        a = me.attributes.get('terrain_mask'); m = np.zeros(nv)
+        if a is not None and a.data_type == 'FLOAT': a.data.foreach_get('value', m)
+        ev.to_mesh_clear(); far, inn = z[m < 0.01], z[m >= 0.99]
+        relief = float(far.max() - far.min()) if len(far) else 0.0; z_in = [round(float(inn.min()), 4), round(float(inn.max()), 4)] if len(inn) else None
+        ok = relief >= 3.0 and z_in is not None and z_in[0] >= -0.011 and z_in[1] <= 0.03
+        form['terrain'] = dict(name=o.name, relief=round(relief, 3), z_in=z_in, far_points=int(len(far)), ok=ok)
+        if relief < 3.0: form['faults'].append(f"terrain relief {relief:.2f} m under 3")
+        if z_in is None or z_in[0] < -0.011 or z_in[1] > 0.03: form['faults'].append(f"terrain inside the house z {z_in}")
+    missing = [n for n, r in (wood or {}).items() if len(r.get('attrs') or []) < 6 or r.get('displaced') is None]
+    form['wood'] = dict(objects=sorted((wood or {}).keys()), missing=missing, ok=not missing)
+    form['faults'] += [f"wood missing on {n}" for n in missing]
+    return form
 
 def rebuild(claims, parts):
     """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule"""

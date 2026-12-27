@@ -449,7 +449,10 @@ def gn_wood():
     mix = _mk(g, 'ShaderNodeMix', data_type='VECTOR'); g.links.new(ma.outputs['Exists'], mix.inputs[0]); g.links.new(o['LogAxis'], mix.inputs[4]); g.links.new(ma.outputs['Attribute'], mix.inputs[5])
     a = _vmath(g, 'NORMALIZE', mix.outputs[1]).outputs['Vector']
     b0 = _vmath(g, 'SUBTRACT', (0.0, 1.0, 0.0), _vmath(g, 'SCALE', a, scale=_vmath(g, 'DOT_PRODUCT', (0.0, 1.0, 0.0), a).outputs['Value']).outputs['Vector']).outputs['Vector']
-    b = _vmath(g, 'NORMALIZE', b0).outputs['Vector']; n_ = _vmath(g, 'CROSS_PRODUCT', a, b).outputs['Vector']
+    # a grain axis parallel to (0, 1, 0) (a yaw 90 gable: its ridge along y) leaves b0 zero and the whole frame NaN (28 Dec: both tall gables vanished); then (1, 0, 0) is the reference
+    b1 = _vmath(g, 'SUBTRACT', (1.0, 0.0, 0.0), _vmath(g, 'SCALE', a, scale=_vmath(g, 'DOT_PRODUCT', (1.0, 0.0, 0.0), a).outputs['Value']).outputs['Vector']).outputs['Vector']
+    bsel = _mk(g, 'ShaderNodeMix', data_type='VECTOR'); g.links.new(_math(g, 'LESS_THAN', _vmath(g, 'LENGTH', b0).outputs['Value'], 0.5), bsel.inputs[0]); g.links.new(b0, bsel.inputs[4]); g.links.new(b1, bsel.inputs[5])
+    b = _vmath(g, 'NORMALIZE', bsel.outputs[1]).outputs['Vector']; n_ = _vmath(g, 'CROSS_PRODUCT', a, b).outputs['Vector']
     # the board turned by SawAngle about the axis through the pith (plain sawn: the face tangent to the rings; quarter sawn: the pith in the
     # width direction); with QuarterEvery > 0 the angle comes from the board's index in the deck (every QuarterEvery-th board quarter sawn)
     sep = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos.outputs['Position'], sep.inputs[0])
@@ -835,8 +838,12 @@ def make_gable(mass, lo, hi, yaw):
     for m in [m for m in ob.modifiers if m.name == 'Wood']: ob.modifiers.remove(m)
     mod = ob.modifiers.new('Wood', 'NODES'); mod.node_group = g
     getattr(mod.properties.inputs, ids['LogAxis']).value = (1.0, 0.0, 0.0) if yaw == 0 else (0.0, 1.0, 0.0)
-    getattr(mod.properties.inputs, ids['LogPith']).value = ((0.0, float(lo[1]) - 0.6, float(lo[2])) if yaw == 0 else (float(lo[0]) - 0.6, 0.0, float(lo[2])))
-    for k, v in dict(QuarterEvery=0, Level=4, Length=float((hi[1] - lo[1]) if yaw == 0 else (hi[0] - lo[0]))).items(): getattr(mod.properties.inputs, ids[k]).value = v
+    getattr(mod.properties.inputs, ids['LogPith']).value = (((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2 - 0.6, (lo[2] + hi[2]) / 2) if yaw == 0 else ((lo[0] + hi[0]) / 2 - 0.6, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2))   # the pith beside the FACE'S CENTRE: a gable is 8 m wide, a pith at its eave corner put the far side 9 m from the axis and the ring width's trend left its domain (NaN, 28 Dec: the tall gables vanished)
+    # the Wood stage measures a board's ends from the OBJECT'S ORIGIN (Length / 2 minus |x|): a gable's mesh is in world coordinates, so its
+    # Length is its full extent from the origin (otherwise every point sits past the end, the check field opens to infinity and the mesh is NaN;
+    # 28 Dec, the tall gables vanished); its faces read as boards 0.2 m wide, every fourth quarter sawn
+    reach = max(abs(float(v)) for v in (lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
+    for k, v in dict(QuarterEvery=4, Level=4, Length=round(2 * reach + 0.2, 3), BoardPitch=0.2).items(): getattr(mod.properties.inputs, ids[k]).value = v
     return ob.name
 
 def gn_stair():
