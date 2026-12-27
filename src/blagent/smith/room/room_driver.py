@@ -47,9 +47,33 @@ def focus_of(text):
     want = m.group(1).strip().lower(); paths = H.tree_paths(json.load(open(ROOM / 'tree.json')))
     hit = [p for p in paths if p.lower() == want] or [p for p in paths if p.lower().endswith('/' + want)] or [p for p in paths if want in p.lower()]
     return hit[0] if hit else None
+def adopt_live_edits():
+    """a part the owner moved or turned by hand LEADS: its live matrix is written back into its claim (the append-only way), so a
+    rebuild never undoes a hand edit (27 Dec: the owner shoved the railing into place himself; a rebuild would have pulled it back)"""
+    code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py')) + '''
+import json
+out = []
+for ob in bpy.data.scenes['Room'].objects:
+    if ob.name.startswith('P_') and 'on' in ob.keys():
+        m = ob.matrix_world; ax = [list(m.col[i][:3]) for i in range(3)]
+        out.append(dict(id=ob.name[2:], origin=[round(float(v), 4) for v in m.translation], axes=[[round(c, 4) for c in a] for a in ax]))
+print(json.dumps(out))
+'''
+    live = {o['id']: o for o in result(rt(code)) if isinstance(o, dict) and 'id' in o} if isinstance(result(rt(code)), list) else {}
+    adopted = []
+    for c in H.read_claims(ROOM):
+        o = live.get(c['id'])
+        if not o or not c.get('origin'): continue
+        d = sum((a - b) ** 2 for a, b in zip(o['origin'], c['origin'])) ** 0.5
+        if d > 0.001:
+            c2 = dict(c, origin=o['origin'], axes=o['axes'], adopted=True); H.append_claim(ROOM, c2); adopted.append((c['id'], round(d, 3)))
+    return adopted
+
 def after(msg, said, vocabulary):
     """rule 1 and 4: the scene filed, audited, and the state written after every step"""
     claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
+    adopted = adopt_live_edits()
+    if adopted: said.append('Adopted into the claims (moved by hand): ' + ', '.join(f'{i} by {d} m' for i, d in adopted) + '.'); claims = H.read_claims(ROOM)
     r = housekeeping(claims, parts, 'dict(audit=audit(%s), focus=set_focus(%s))' % (_j(claims), _j(json.load(open(ROOM / 'focus.json')).get('focus', 'House') if (ROOM / 'focus.json').exists() else 'House')))
     try:
         res = result(r); a = res['audit']
