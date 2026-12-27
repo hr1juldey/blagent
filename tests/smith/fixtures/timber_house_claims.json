@@ -1,0 +1,16 @@
+[
+ {"id": "footing1", "near": [1003, 840], "x": [1030, 832], "y": [972, 832], "top": [1003, 762]},
+ {"id": "footing2", "near": [1112, 792], "like": "footing1"},
+ {"id": "footing3", "near": [1187, 756], "like": "footing1"},
+ {"id": "porch_deck", "on": "footing1", "near": [1177, 697], "x": [972, 752], "y": 2.4, "h": 0.25},
+ {"id": "post1", "on": "footing1", "near": [1005, 755], "x": 0.35, "y": 0.35, "top": [1005, 662]},
+ {"id": "post2", "on": "footing2", "near": [1104, 724], "like": "post1"},
+ {"id": "post3", "on": "footing3", "near": [1179, 697], "like": "post1"},
+ {"id": "long_base", "near": [440, 857], "x": 7.8, "y": [365, 770], "top": [440, 766]},
+ {"id": "tall_wall", "on": "porch_deck", "near": [915, 712], "x": [1102, 667], "y": {"flush": "long_base"}},
+ {"id": "long_wall", "on": "long_base", "footprint": "long_base"},
+ {"id": "side_deck", "near": [787, 837], "x": {"meet": "tall_wall"}, "y": [682, 785], "top": [787, 742]},
+ {"id": "long_roof", "kind": "roof", "on": "long_wall", "ridge": "x", "apex": [327, 310], "eave": [395, 542], "far": {"meet": "tall_wall"}},
+ {"id": "tall_roof", "kind": "roof", "on": "tall_wall", "ridge": "y", "apex": [1127, 215], "eave": [990, 455], "far": [742, 312]},
+ {"id": "steps", "kind": "stair", "foot_a": [882, 857], "foot_b": [817, 820], "to": "porch_deck", "top": [972, 735], "steps": 6}
+]

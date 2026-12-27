@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-ROOT = pathlib.Path(__file__).resolve().parents[2] / 'src'
+ROOT = pathlib.Path(__file__).resolve().parents[1] / 'src'
 RELATIVE = re.compile(r'^\s*from \.+[\w.]*\s+import\s|^\s*import \.+')
 
 
