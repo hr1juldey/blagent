@@ -88,14 +88,16 @@ def write_state(room, vocabulary=(), last=None):
                  parts_by_mass=by_mass, vocabulary=sorted(vocabulary), last=last, files=sorted(p.name for p in room.iterdir() if p.is_file()))
     (room / 'state.json').write_text(json.dumps(state, indent=1)); return state
 
-def check(room, vocabulary=()):
-    """rules 1, 2 and 4 on the folder; the scene's half (3, 5) is Blender-side"""
-    room = pathlib.Path(room); problems = []
-    for f in ('model_parts.json', 'tree.json', 'room_blender.py', 'room_driver.py'):
+def check(room, code=None, vocabulary=()):
+    """rules 1, 2 and 4 on the state folder (and the code folder it names: default the package's room/); the scene's half (3, 5) is Blender-side"""
+    room = pathlib.Path(room); problems = []; code = pathlib.Path(code) if code else pathlib.Path(__file__).parent / 'room'
+    for f in ('model_parts.json', 'tree.json'):
         if not (room / f).exists(): problems.append(f'missing {f}')
+    for f in ('room_blender.py', 'room_driver.py', 'apply_snippet.py', 'organize_snippet.py', 'housekeeping_snippet.py'):
+        if not (code / f).exists(): problems.append(f'missing code {f}')
     try: claims = read_claims(room)
     except ValueError as e: problems.append(str(e)); claims = []
-    problems += check_snippets(room)
+    problems += check_snippets(code)
     msg, st = room / 'message.json', room / 'state.json'
     if msg.exists():
         if not st.exists() or st.stat().st_mtime < msg.stat().st_mtime - 1: problems.append('state.json is older than the last message (rule 4)')

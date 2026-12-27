@@ -1,0 +1,53 @@
+import bpy, json, os, sys
+from mathutils import Vector, Matrix
+ROOM = '/home/riju279/Documents/code/blagent/out/room'
+"""The scene's half of the housekeeping standard: audit (rule 3), rebuild from the files (rule 5), focus (rule 7). Uses
+apply_placements (apply_snippet.py) and organize (organize_snippet.py), which come before it in the order."""
+
+def _paths():
+    """every collection under Room/House as (name, path)"""
+    out = []
+    def walk(c, path):
+        out.append((c.name, path + c.name))
+        for ch in c.children: walk(ch, path + c.name + '/')
+    root = bpy.data.collections.get('House')
+    if root: walk(root, '')
+    return out
+
+def audit(claims):
+    """masses, parts, loose parts (no element, or an element of a mass not in the tree), claims without a part"""
+    sc = bpy.data.scenes['Room']; tree = json.load(open(ROOM + '/tree.json'))
+    masses = {m for ms in tree['House'].values() for m in ms}; parts = [o for o in sc.objects if o.name.startswith('P_')]
+    loose = [o.name for o in sc.objects if o.name not in masses and o.name not in [p.name for p in parts]]
+    orphan = [o.name for o in parts if not o.get('on') or o['on'].split('/')[0] not in masses]
+    have = {o.name[2:] for o in parts}; missing = [c['id'] for c in claims if c['id'] not in have]
+    by_coll = {}
+    for o in sc.objects:
+        for c in o.users_collection: by_coll[c.name] = by_coll.get(c.name, 0) + 1
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), loose=loose, orphan=orphan, missing=missing, collections=len(_paths()), by_collection=by_coll)
+
+def rebuild(claims, parts):
+    """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule"""
+    sc = bpy.data.scenes['Room']
+    if 'long_wall' not in sc.objects: return dict(error='no control mesh in the scene: send room_blender.py first, then rebuild')
+    for o in [o for o in sc.objects if o.name.startswith('P_')]: bpy.data.objects.remove(o, do_unlink=True)
+    sys.path.insert(0, '/home/riju279/Documents/code/blagent/src')
+    import numpy as np
+    from blagent.smith import elements as E
+    mesh = E.ControlMesh.from_parts(parts); placements = []; refused = []
+    for c in claims:
+        p = mesh.resolve(c)
+        if p.refused: refused.append(dict(id=c['id'], why=p.refused)); continue
+        placements.append(dict(id=c['id'], kind=p.kind, on=c['on'], asset=c['id'].split('_')[0], position=[float(v) for v in p.position], normal=[float(v) for v in p.normal],
+                               along=[float(v) for v in p.along] if p.along is not None else None, size=[float(v) for v in p.size], color=c.get('color', '#888888')))
+    made = apply_placements(placements); organize()
+    return dict(applied=len(made), refused=refused)
+
+def set_focus(path):
+    """hide every collection outside the focus path (the eye icon; reversible); 'House' shows all"""
+    n = 0
+    for name, p in _paths():
+        if p.split('/')[0] != 'House': continue
+        inside = p == path or p.startswith(path + '/') or path == 'House' or path.startswith(p + '/')
+        bpy.data.collections[name].hide_viewport = not inside; n += 1
+    return dict(focus=path, collections=n)
