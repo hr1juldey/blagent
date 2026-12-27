@@ -44,10 +44,23 @@ def test_the_terrain_claim_is_the_house_box_with_the_origin_at_its_centre(driver
     assert c['id'] == 'terrain_ground' and c['asset'] == 'terrain' and c['on'] == 'ground/f5'
     assert c['construction'] is True and not c.get('shell')
     i = c['inputs']
-    assert (i['Extent'], i['Resolution'], i['Margin'], i['Blend'], i['WaveAmp'], i['NoiseAmp'], i['NoiseScale'], i['Seed']) == (120, 241, 4, 12, 0.02, 1.5, 18, 7)
+    assert (i['Extent'], i['Resolution'], i['Margin'], i['Blend'], i['WaveAmp'], i['NoiseAmp'], i['NoiseScale'], i['Seed']) == (120, 241, 4, 12, 0.0, 1.5, 18, 7)   # the ground under the house flat as a floor (room AF's bound)
+    assert (i['MidScale'], i['MidAmp'], i['NearScale'], i['NearAmp']) == (0.038, 0.22, 0.11, 0.06)                                 # room C3's layers: 26 m waves at 22 percent of MaxHeight, 9 m waves at 6 percent
     assert i['BoxMin'] == [-0.5, -0.5, 0.0] and i['BoxMax'] == [8.5, 8.5, 5.0]      # every mass but the ground: x 0..8, y 0..8, z 0..5; half a metre added in plan
     assert c['origin'] == [4.0, 4.0, 0.0] and c['axes'] == [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
     assert driver.terrain_claim([dict(c, line=1)], PARTS) is None                   # unchanged: nothing to append
+
+
+def test_the_landscape_inputs_persist_while_the_box_follows_the_house(driver):
+    """the box follows the house every cycle; the landscape inputs are the owner's: a tuned WaveAmp, a layer's amplitude or the growth
+    survives the regeneration (28 Dec: the regenerated claim wiped every tuned input each cycle)"""
+    old = driver.terrain_claim([], PARTS); old['inputs'].update(WaveAmp=0.031, NearAmp=0.2, MaxHeight=9.0, Blend=20.0)
+    assert driver.terrain_claim([old], PARTS) is None                                                 # the same house: nothing to append, the tuned claim stands
+    wider = PARTS + [dict(id='wing', asset='mass', at=[12.0, 4.0, 0.0], params=dict(w=4.0, d=4.0, h=3.0))]   # x 10..14: the box grows to the east
+    c = driver.terrain_claim([old], wider)
+    assert c is not None and (c['inputs']['WaveAmp'], c['inputs']['NearAmp'], c['inputs']['MaxHeight'], c['inputs']['Blend']) == (0.031, 0.2, 9.0, 20.0)
+    assert c['inputs']['BoxMax'] != old['inputs']['BoxMax'] and c['origin'] != old['origin']            # a wider house: the box and the origin move, the landscape stays
+    assert c['axes'] == [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
 
 
 def test_the_terrain_claim_is_re_claimed_when_the_house_moves_or_grows(driver):

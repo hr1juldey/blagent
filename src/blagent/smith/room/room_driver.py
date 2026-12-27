@@ -156,10 +156,16 @@ def terrain_claim(claims, parts):
     lo = [round(min(float(m.lo[i]) for m in boxes) - 0.5, 4) for i in range(2)]; hi = [round(max(float(m.hi[i]) for m in boxes) + 0.5, 4) for i in range(2)]
     box_min = lo + [round(min(float(m.lo[2]) for m in boxes), 4)]; box_max = hi + [round(max(float(m.hi[2]) for m in boxes), 4)]
     new = dict(id='terrain_ground', asset='terrain', on='ground/f5', construction=True, shell=False,
-               inputs=dict(Extent=120.0, Resolution=241, BoxMin=box_min, BoxMax=box_max, Margin=4.0, Blend=12.0, WaveAmp=0.02, NoiseAmp=1.5, NoiseScale=18.0, Seed=7),
+               inputs=dict(Extent=120.0, Resolution=241, Margin=4.0, Blend=12.0, WaveAmp=0.0, NoiseAmp=1.5, NoiseScale=18.0, Seed=7,
+                           WarpStrength=1.5, MacroScale=0.012, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5, MidScale=0.038, MidAmp=0.22, NearScale=0.11, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0),
                origin=[round((lo[0] + hi[0]) / 2, 4), round((lo[1] + hi[1]) / 2, 4), 0.0], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]],
                lo=None, hi=None, yaw=None, gable=None, color='#6f7a52', line=int(time.time()))
     old = next((c for c in claims if c['id'] == new['id']), None)
+    # the box follows the house every cycle; the LANDSCAPE inputs (the layers, the waves, the growth) are the owner's and persist from the
+    # last claim (28 Dec: the regenerated claim wiped every tuned input each cycle, and the ground under the house kept its 2 cm waves);
+    # the ground under the house is flat as a floor by default (room AF's bound: inside z within a centimetre)
+    if old: new['inputs'].update({k: v for k, v in old['inputs'].items() if k not in ('BoxMin', 'BoxMax', 'Extent', 'Resolution')})
+    new['inputs'].update(BoxMin=box_min, BoxMax=box_max)
     if old and all(old.get(k) == new[k] for k in ('inputs', 'origin', 'axes')): return None
     return new
 

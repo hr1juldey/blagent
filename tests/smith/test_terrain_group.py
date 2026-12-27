@@ -13,7 +13,8 @@ from blagent.smith.room import terrain
 
 CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
 IN = dict(Extent=40.0, Resolution=101, BoxMin=(-2.0, -2.0, 0.0), BoxMax=(2.0, 2.0, 3.0), Margin=1.0, Blend=2.0,
-          WaveAmp=0.02, NoiseAmp=1.5, NoiseScale=6.0, Seed=7, WarpStrength=1.5, MacroScale=0.05, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5)   # a small site (0.4 m spacing) that still reaches both regimes; its macro at 20 m so the far field holds whole hills
+          WaveAmp=0.02, NoiseAmp=1.5, NoiseScale=6.0, Seed=7, WarpStrength=1.5, MacroScale=0.05, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5,
+          MidScale=0.15, MidAmp=0.22, NearScale=0.4, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0)   # a small site (0.4 m spacing) that still reaches both regimes; its macro at 20 m so the far field holds whole hills
 REF = dict(box_min=IN['BoxMin'], box_max=IN['BoxMax'], margin=IN['Margin'], blend=IN['Blend'],
            wave_amp=IN['WaveAmp'], noise_amp=IN['NoiseAmp'], noise_scale=IN['NoiseScale'], seed=IN['Seed'])
 # the bound of every stage far out: the mountain x MaxHeight, the crags x DetailStrength (the hybrid noise spans -0.68..0.86, measured), the
@@ -113,7 +114,7 @@ def test_the_gullies_lower_steep_ground_only_and_never_the_house_ground(template
     assert np.abs(dz[d <= IN['Margin']]).max() == 0.0                                             # nothing under the box or its margin: the gate
     far = d > IN['Margin'] + IN['Blend']; assert far.sum() > 1000
     assert dz[far].min() < -0.05 and (dz[far] < -1e-4).mean() < 0.5                               # the far field is cut somewhere, on less than half of it (the grooves, not the whole ground)
-    steep = built['attrs']['terrain_slope'][2] > 0.03; gentle = far & (built['attrs']['terrain_slope'][2] <= 0.01)
+    steep = built['attrs']['terrain_slope'][2] > 0.03; gentle = far & (cut['attrs']['terrain_slope'][2] <= 0.01)      # by the UN-cut surface's slope: a groove's own floor is flat and would count as gentle ground
     assert np.abs(dz[gentle]).max() <= 0.05 * IN['GullyErosion']                                   # gentle ground keeps its gullies shallow (a fifth of the depth at most)
     assert (steep & far).sum() > 100 and dz[steep & far].min() < dz[gentle].min() - 0.1             # the deepest cuts sit on steep ground
 
@@ -133,3 +134,28 @@ def test_no_seam_across_the_box_outline_or_the_margin(built):
     for line, limit in ((d == 0, 0.035), (d <= IN['Margin'], 0.04)):                              # a wave's step over 0.4 m plus the centimetre term, never a jump
         cross = line[e[:, 0]] != line[e[:, 1]]; assert cross.sum() > 20
         assert np.abs(z[e[cross, 0]] - z[e[cross, 1]]).max() < limit
+
+
+FLAT = dict(MaxHeight=0.0, DetailStrength=0.0, NoiseAmp=0.0, MidAmp=0.0, NearAmp=0.0, GullyErosion=0.0, WaveAmp=0.0)   # the landform controls alone
+
+
+def landform(templates, **spec):
+    """the landform controls alone on the small site, with the distance to the box"""
+    t = build(templates, **dict(FLAT, **spec)); t['d'] = terrain._dist_to_box(t['co'][:, 0], t['co'][:, 1], IN['BoxMin'], IN['BoxMax']); return t
+
+
+def test_the_tilt_is_a_plane_across_the_site_in_its_direction_and_leaves_the_house_ground(templates):
+    """room C5's first control: Tilt is rise over run along TiltDir (degrees from +x), by the gate: the house's ground stays at the centimetre"""
+    t = landform(templates, Tilt=0.1, TiltDir=0.0); far = t['attrs']['terrain_wild'][2] > 0.999; inside = t['d'] == 0
+    kx = np.polyfit(t['co'][far, 0], t['co'][far, 2], 1)[0]; assert abs(kx - 0.1) < 2e-3 and np.abs(t['co'][inside, 2] + 0.01).max() < 1e-6
+    t = landform(templates, Tilt=0.1, TiltDir=90.0); far = t['attrs']['terrain_wild'][2] > 0.999
+    ky = np.polyfit(t['co'][far, 1], t['co'][far, 2], 1)[0]; kx = np.polyfit(t['co'][far, 0], t['co'][far, 2], 1)[0]; assert abs(ky - 0.1) < 2e-3 and abs(kx) < 2e-3
+
+
+def test_the_rise_is_a_radial_ramp_from_the_margin_to_the_edge(templates):
+    """room C5's second control: Rise metres from the margin out to the edge of the extent, smooth: a basin when positive, a mound when negative"""
+    r = landform(templates, Rise=3.0); z = r['co'][:, 2]; d = r['d']; R = IN['Margin'] + 0.45 * IN['Extent']
+    edge = d >= R - 1.0; assert edge.sum() > 50 and np.abs(z[edge] - 3.0).max() < 0.05                    # full height at the edge
+    assert np.abs(z[d <= IN['Margin']]).max() < 0.011                                                # nothing at the margin beyond the centimetre (which fades over half a metre)
+    far = d > IN['Margin']; order = np.argsort(d[far]); assert np.all(np.diff(z[far][order]) > -0.02)     # rising with the distance (the ramp's own slope, no dips)
+    m = landform(templates, Rise=-2.0); assert np.abs(m['co'][m['d'] >= R - 1.0, 2] + 2.0).max() < 0.05   # a mound: the ground falls away
