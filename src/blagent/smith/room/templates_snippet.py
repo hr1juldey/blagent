@@ -334,12 +334,15 @@ def make_gable(mass, spec):
 def gn_stair():
     """Stair (a shell ON the steps block; local origin at the bottom-front-left corner, the run along +x ascending, the width
     along +y, z up): Steps solid boxes rising to the deck, two stringers slanted under the edges, a railing on the open (-y) side."""
-    g = bpy.data.node_groups.get('Stair')
+    g = bpy.data.node_groups.get('Stair'); sha = globals().get('TEMPLATES_SHA')
     if g is not None:
-        go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
-        if go and go[0].inputs[0].is_linked: return g
-        bpy.data.node_groups.remove(g)
+        if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None          # rebuilt when its builder's text changed (a stale Stair was reused through every rebuild once)
+        else:
+            go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+            if go and go[0].inputs[0].is_linked: return g
+            bpy.data.node_groups.remove(g)
     g = bpy.data.node_groups.new('Stair', 'GeometryNodeTree')
+    if sha: g['sha'] = sha
     for k, (v, l, h) in dict(Run=(1.95, 0.5, 8.0), Rise=(1.5, 0.3, 4.0), Width=(1.65, 0.5, 4.0), Steps=(8.0, 2.0, 24.0), Rail=(0.95, 0.5, 1.5), Thick=(0.08, 0.02, 0.3)).items():
         s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = l; s.max_value = h
     g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
@@ -352,7 +355,7 @@ def gn_stair():
     length = _math(g, 'SUBTRACT', tread, 0.002); height = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', i1, riser), 0.001)
     step_w = _math(g, 'SUBTRACT', o['Width'], _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 2.0), 0.002))
     cx = _math(g, 'ADD', x_front, _half(g, length)); cz = _half(g, height)
-    sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(_xyz(g, cx, _math(g, 'ADD', _half(g, step_w), _math(g, 'ADD', o['Thick'], 0.001))), sp.inputs['Position'])
+    sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(_xyz(g, cx, _math(g, 'ADD', _half(g, step_w), _math(g, 'ADD', o['Thick'], 0.001)), cz), sp.inputs['Position'])
     st = _inst(g, sp.outputs['Geometry'], _cube(g, 1.0, 1.0, 1.0)); g.links.new(_xyz(g, length, step_w, height), st.node.inputs['Scale']) if hasattr(st, 'node') else None
     # the stringers: a box a little shorter than the slant, tilted by the stair's angle, at each edge a millimetre outside the steps' width
     slant = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', o['Run'], o['Run']), _math(g, 'MULTIPLY', o['Rise'], o['Rise'])))
@@ -364,14 +367,16 @@ def gn_stair():
         tr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), thick, riser), tr.inputs['Geometry'])
         g.links.new(tilt, tr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), yy, _math(g, 'SUBTRACT', _half(g, o['Rise']), _math(g, 'MULTIPLY', riser, 0.6))), tr.inputs['Translation'])
         geos.append(tr.outputs['Geometry'])
-    # the railing on the open (-y) side: a vertical baluster on every step a millimetre above its tread, its head a millimetre under the
-    # handrail's underside (the rail's centre line runs a Rail above the nosing line, so the baluster's height is constant)
+    # the railing on the open (-y) side, ON the treads inside the stringer: a baluster at every step's centre, its foot a millimetre above the
+    # tread and its head a millimetre under the handrail's underside; the rail's centre line runs a Rail above the nosing line, so both are constant
+    rail_y = _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 2.0), 0.002)        # clear of the stringer (which ends at Thick) and on the tread (which begins at Thick + 1 mm)
+    half_rail = _math(g, 'DIVIDE', _math(g, 'MULTIPLY', o['Thick'], 0.6), _math(g, 'COSINE', ang))   # the rail's half thickness, vertically
     bpos = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], bpos.inputs['Geometry'])
-    g.links.new(_xyz(g, _math(g, 'ADD', x_front, _math(g, 'MULTIPLY', tread, 0.5)), _math(g, 'ADD', o['Thick'], 0.003), _math(g, 'ADD', height, 0.001)), bpos.inputs['Position'])
-    bh = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', o['Rail'], _math(g, 'MULTIPLY', riser, 0.5)), _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 0.6), 0.003))
+    g.links.new(_xyz(g, _math(g, 'ADD', x_front, _math(g, 'MULTIPLY', tread, 0.5)), rail_y, _math(g, 'ADD', height, 0.001)), bpos.inputs['Position'])
+    bh = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', _math(g, 'ADD', o['Rail'], _math(g, 'MULTIPLY', riser, 0.5)), half_rail), 0.002)
     geos.append(_inst(g, bpos.outputs['Geometry'], _lift(g, _cube(g, o['Thick'], o['Thick'], bh), _half(g, bh))))
-    hr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), _math(g, 'MULTIPLY', thick, 1.6), _math(g, 'MULTIPLY', thick, 1.2)), hr.inputs['Geometry'])
-    g.links.new(tilt, hr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), _math(g, 'ADD', thick, 0.003), _math(g, 'ADD', _half(g, o['Rise']), o['Rail'])), hr.inputs['Translation'])   # the centre line = the nosing line + Rail
+    hr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), _math(g, 'MULTIPLY', thick, 1.2), _math(g, 'MULTIPLY', thick, 1.2)), hr.inputs['Geometry'])
+    g.links.new(tilt, hr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), rail_y, _math(g, 'ADD', _math(g, 'ADD', _half(g, o['Rise']), _math(g, 'MULTIPLY', riser, 0.5)), o['Rail'])), hr.inputs['Translation'])   # the nosing line at mid-run is Rise/2 + riser/2
     geos.append(hr.outputs['Geometry'])
     g.links.new(_join(g, geos), go.inputs[0])
     return g
