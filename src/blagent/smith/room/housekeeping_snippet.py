@@ -24,7 +24,11 @@ def audit(claims):
     by_coll = {}
     for o in sc.objects:
         for c in o.users_collection: by_coll[c.name] = by_coll.get(c.name, 0) + 1
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
+    dg = bpy.context.evaluated_depsgraph_get(); inst = {}
+    for i in dg.object_instances:
+        if i.is_instance and i.parent is not None and i.parent.name.startswith('P_'): inst[i.parent.name] = inst.get(i.parent.name, 0) + 1
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), instances=sum(inst.values()), instances_by_part=inst,
+                loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 def rebuild(claims, parts):
     """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule"""
@@ -35,13 +39,15 @@ def rebuild(claims, parts):
     import numpy as np
     from blagent.smith import elements as E
     mesh = E.ControlMesh.from_parts(parts); placements = []; refused = []
+    constructions = [c for c in claims if c.get('construction')]
     for c in claims:
+        if c.get('construction'): continue
         p = mesh.resolve(c)
         if p.refused: refused.append(dict(id=c['id'], why=p.refused)); continue
         placements.append(dict(id=c['id'], kind=p.kind, on=c['on'], asset=c['id'].split('_')[0], position=[float(v) for v in p.position], normal=[float(v) for v in p.normal],
                                along=[float(v) for v in p.along] if p.along is not None else None, size=[float(v) for v in p.size], color=c.get('color', '#888888')))
-    made = apply_placements(placements); organize()
-    return dict(applied=len(made), refused=refused)
+    made = apply_placements(placements); made += apply_constructions(constructions); organize()
+    return dict(applied=len(made), constructions=len(constructions), refused=refused)
 
 def set_focus(path):
     """hide every collection outside the focus path (the eye icon; reversible); 'House' shows all"""

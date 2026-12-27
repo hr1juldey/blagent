@@ -24,4 +24,8 @@ def organize():
         c = coll(f'{mass}/{kind}', coll(mass, coll(asm, root)))
         for uc in list(ob.users_collection): uc.objects.unlink(ob)
         c.objects.link(ob); filed[c.name] = filed.get(c.name, 0) + 1
+    # a mass with a construction on it shows as wireframe: the blockout stays as the skeleton (proportions, element IDs) and stops hiding what was built on it
+    built = {o['on'].split('/')[0] for o in sc.objects if o.get('kind') == 'construction' and o.get('on')}
+    for o in sc.objects:
+        if o.name in owner: o.display_type = 'WIRE' if o.name in built else 'TEXTURED'
     return filed

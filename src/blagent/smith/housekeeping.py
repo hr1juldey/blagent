@@ -62,7 +62,8 @@ def check_snippets(room, order=('apply_snippet.py', 'organize_snippet.py', 'temp
         try: tree = ast.parse(src)
         except SyntaxError as e: problems.append(f'{name}: syntax error line {e.lineno}: {e.msg}'); continue
         defined = set(dir(builtins)) | {a.asname or a.name.split('.')[0] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-        defined |= {t.arg for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) for t in n.args.args + n.args.kwonlyargs} | {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+        defined |= {t.arg for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) for t in n.args.args + n.args.kwonlyargs + n.args.posonlyargs} | {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+        defined |= {a.arg for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Lambda)) for a in (n.args.kwarg, n.args.vararg) if a is not None}
         for n in ast.walk(tree):
             if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store): defined.add(n.id)
             if isinstance(n, (ast.FunctionDef, ast.Lambda)) and not isinstance(n, ast.FunctionDef): defined |= {t.arg for t in n.args.args}
