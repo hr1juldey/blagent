@@ -175,7 +175,7 @@ def audit(claims):
                     if abs((u.data[i].value - u.data[j].value) * W) < (w.data[i].value + w.data[j].value) / 2 - 1e-6 and abs((v.data[i].value - v.data[j].value) * H) < (h.data[i].value + h.data[j].value) / 2 - 1e-6:
                         openings_bad.append(['openings_' + mass, 'two cutters overlap on face ' + str(fa.data[i].value), i, j])
     return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps, internal=internal, contacts=len(contacts), worst_pair=worst[1:] if worst[0] else None, mirrored=mirrored, openings=openings_bad,
-                loose=loose, orphan=orphan, missing=missing, terrain=(terrains[min(terrains)] if terrains else None), terrains=len(terrains), unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll, wood=wood_audit())
+                loose=loose, orphan=orphan, missing=missing, shelves=roof_shelf(dg, sc, [o.name for o in sc.objects if o.get('asset') == 'roof_slab'])[0], terrain=(terrains[min(terrains)] if terrains else None), terrains=len(terrains), unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll, wood=wood_audit())
 
 
 WOOD_ATTRS = ('ring_phase', 'ring_radius', 'earlywood', 'end_grain', 'grain_dir', 'log_rho')
@@ -252,6 +252,106 @@ def purge_empty():
         if c is not None and not c.objects and not c.children: bpy.data.collections.remove(c)
     return dict(purged=names)
 
+def _roof_box(part):
+    a, q, yaw = part['at'], part['params'], part.get('yaw', 0); L, S = q['length'], q['span']; w, d = (L, S) if yaw == 0 else (S, L)
+    return (a[0] - w / 2, a[1] - d / 2, a[2], a[0] + w / 2, a[1] + d / 2, a[2] + q['rise'])
+
+def _slope_lines(part, slope):
+    """one slope of a roof in its cross-section: (eave (c, z), ridge (c, z), outward normal (not unit), the extrusion axis 0|1, its range).
+    yaw 90 (the ridge along y): A the west slope, B the east; yaw 0 (the ridge along x): A the -y slope, B the +y"""
+    x0, y0, z0, x1, y1, z1 = _roof_box(part); k = 2 * (z1 - z0) / part['params']['span']
+    if part.get('yaw', 0) == 90:
+        cx = (x0 + x1) / 2; n = (-k, 0.0, 1.0) if slope == 'A' else (k, 0.0, 1.0)
+        return ((x0, z0) if slope == 'A' else (x1, z0)), (cx, z1), n, 1, (y0, y1)
+    cy = (y0 + y1) / 2; n = (0.0, -k, 1.0) if slope == 'A' else (0.0, k, 1.0)
+    return ((y0, z0) if slope == 'A' else (y1, z0)), (cy, z1), n, 0, (x0, x1)
+
+def _outward(verts, faces):
+    """every face wound away from the solid's centroid (the EXACT solver reads the winding)"""
+    c = [sum(v[i] for v in verts) / len(verts) for i in range(3)]; out = []
+    for f in faces:
+        p0, p1, p2 = verts[f[0]], verts[f[1]], verts[f[2]]; u = [p1[i] - p0[i] for i in range(3)]; w = [p2[i] - p0[i] for i in range(3)]
+        nrm = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]); fc = [sum(verts[k][i] for k in f) / len(f) - c[i] for i in range(3)]
+        out.append(f if sum(nrm[i] * fc[i] for i in range(3)) > 0 else tuple(reversed(f)))
+    return out
+
+def _extrude(poly, axis, a0, a1):
+    """a cross-section polygon [(c, z)] extruded over [a0, a1] along the other horizontal axis -> 2n verts, n + 2 faces, wound outward"""
+    verts = [(a, c, z) if axis == 0 else (c, a, z) for a in (a0, a1) for c, z in poly]; n = len(poly)
+    faces = [tuple(range(n)), tuple(range(n, 2 * n))[::-1]] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    return verts, _outward(verts, faces)
+
+def meet_cutter_verts(part, slope, T, over=False):
+    """room V: the cutter UNDER one slope of a roof, a slab T thick perpendicular under its surface from the eave to the ridge over the
+    roof's whole length (8 vertices, 6 faces). over=True, the higher roof's cutter applied to the lower roof whose ridge stands over this
+    eave: the wedge ABOVE the slab's floor up to the block's top, so the lower roof loses what pokes out through the surface.
+    -> (verts, faces) in world coordinates"""
+    eave, ridge, n, axis, (a0, a1) = _slope_lines(part, slope); L = math.sqrt(sum(c * c for c in n)); n = tuple(c / L for c in n)   # unit normal; L = sqrt(1 + k^2)
+    foot = lambda p: (p[0] - T * n[1 - axis], p[1] - T * n[2])           # the point T perpendicular under p (the ridge's foot R)
+    line = lambda p: (p[0], p[1] - T * L)                                 # the floor line (parallel to the surface, T perpendicular below it) at p's cross coordinate
+    poly = [line(eave), (eave[0], ridge[1]), ridge, foot(ridge)] if over else [eave, ridge, foot(ridge), line(eave)]   # over: the wedge above the floor up to the block's top
+    return _extrude(poly, axis, a0, a1)
+
+def meet_cutters(parts, sc):
+    """room V: two roofs whose boxes intersect meet by their SLOPE SLABS, never by their boxes (the box cut left a bare shelf at the tall
+    eave). Under each slope of each roof a slab cutter (meet_cutter_verts; the higher roof's grows up when the lower ridge stands over its
+    eave) is a hidden data object filed under its own roof; the partner roof gets a Boolean difference (EXACT) per cutter. Repeatable:
+    every call rebuilds the cutters; a roof gone from the parts takes its cutters and the modifiers that used them away. -> the modifiers"""
+    roofs = [p for p in parts if p.get('asset') == 'roof_slab' and p['id'] in sc.objects]
+    want, pairs = {}, []
+    for x in roofs:
+        for y in roofs:
+            if x['id'] == y['id']: continue
+            A, B = _roof_box(x), _roof_box(y)
+            if not all(A[k] < B[k + 3] - 1e-6 and B[k] < A[k + 3] - 1e-6 for k in range(3)): continue
+            up = A[5] < B[5] - 1e-6 and A[5] > B[2] + 1e-6            # x is the lower roof and its ridge stands over y's eave: y's cutter takes what pokes out through y's slope
+            for s in ('A', 'B'):
+                name = 'MeetCut_' + y['id'] + '_' + s + ('_up' if up else '')
+                if name not in want: want[name] = meet_cutter_verts(y, s, 0.35, over=up) + (y['id'],)
+                pairs.append((x['id'], name))
+    for o in [o for o in sc.objects if o.name.startswith('MeetCut_')]:
+        me = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        if me.users == 0: bpy.data.meshes.remove(me)
+    for name, (verts, faces, owner) in sorted(want.items()):
+        me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
+        ob = bpy.data.objects.new(name, me); host = sc.objects[owner]
+        (host.users_collection[0] if host.users_collection else sc.collection).objects.link(ob)
+        ob.hide_viewport = True; ob.hide_render = True; ob['kind'] = 'data'; ob['on'] = owner + '/f5'; ob['asset'] = 'meet_cutter'   # hidden: the Boolean still reads it
+    mods = {}
+    for r, name in pairs: mods.setdefault(r, {})['Meet_' + name[len('MeetCut_'):]] = name
+    met = []
+    for p in roofs:
+        ob = sc.objects[p['id']]
+        for m in [m for m in ob.modifiers if m.name.startswith('Meet_') and m.name not in mods.get(p['id'], {})]:
+            ob.modifiers.remove(m)                                     # a partner gone from the parts: its modifiers go
+        for nm, cn in sorted(mods.get(p['id'], {}).items()):
+            m = ob.modifiers.get(nm)
+            if m is None: m = ob.modifiers.new(nm, 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'
+            m.object = sc.objects[cn]; met.append(nm)
+    return met
+
+def roof_shelf(dg, sc, names):
+    """room V's audit line: each roof block's BARE horizontal top faces (normal up) with no tile within 0.4 m of the face's centre; the
+    base and the sides never count. -> ({roof: bare m2}, {roof: [(centre, normal, polygon, area)]})"""
+    tiles = {}
+    for i in dg.object_instances:
+        if i.is_instance and i.parent and i.parent.original.get('asset') in ('shingle', 'tile'):
+            tiles.setdefault((i.parent.original.get('on') or '').split('/')[0], []).append(i.matrix_world.translation.copy())
+    shelf, faces = {}, {}
+    for n in names:
+        ob = sc.objects.get(n)
+        if ob is None or ob.type != 'MESH': continue
+        ev = ob.evaluated_get(dg); me = ev.to_mesh(); M = ev.matrix_world; area, found = 0.0, []
+        for p in me.polygons:
+            nrm = (M.to_3x3() @ p.normal).normalized()
+            if nrm.z < 0.999: continue
+            c = M @ p.center
+            if any((t - c).length < 0.4 for t in tiles.get(n, [])): continue
+            area += p.area; found.append((c.copy(), nrm.copy(), p.index, p.area))
+        ev.to_mesh_clear(); shelf[n] = round(area, 4)
+        if found: faces[n] = found
+    return shelf, faces
+
 def rebuild(claims, parts):
     """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule"""
     sc = bpy.data.scenes['Room']
@@ -298,22 +398,9 @@ def rebuild(claims, parts):
     made = apply_placements(placements); made += apply_constructions(constructions)
     for c in constructions:
         if c.get('carve'): set_carve('P_' + c['id'], 'roof_solid_' + c['carve'])
-    # ROOFS MEET AS GEOMETRY (the owner, 27 Dec: the tall eave passed through the long roof and its bare prism showed as a hole):
-    # two roof masses whose boxes intersect cut each other, a Boolean difference each way, so neither prism shows where it enters
-    # the other; the tiles' carve then only has to clear the surviving surfaces
-    def _rbox(p):
-        a, q, yaw = p['at'], p['params'], p.get('yaw', 0); L, S = q['length'], q['span']; w, dd = (L, S) if yaw == 0 else (S, L)
-        return (a[0] - w / 2, a[1] - dd / 2, a[2], a[0] + w / 2, a[1] + dd / 2, a[2] + q['rise'])
-    roofs = [p for p in parts if p.get('asset') == 'roof_slab' and p['id'] in sc.objects]; met = []
-    for i in range(len(roofs)):
-        for j in range(i + 1, len(roofs)):
-            A, B = _rbox(roofs[i]), _rbox(roofs[j])
-            if all(A[k] < B[k + 3] - 1e-6 and B[k] < A[k + 3] - 1e-6 for k in range(3)):
-                for x, y in ((roofs[i], roofs[j]), (roofs[j], roofs[i])):
-                    ob = sc.objects[x['id']]; nm = 'Meet_' + y['id']
-                    if nm not in ob.modifiers:
-                        m = ob.modifiers.new(nm, 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = sc.objects[y['id']]; m.solver = 'EXACT'
-                    met.append(nm)
+    # ROOFS MEET BY THEIR SLOPE SLABS (room V; the owner, 27 Dec: the box cut left a bare shelf at the tall eave and the long ridge
+    # poked through the tall slope): a slab cutter under each slope, a Boolean per cutter; the tiles' carve then clears the survivors
+    met = meet_cutters(parts, sc)
     for s in shells: made.append(apply_shells([s], claims, parts)[0]['mass'])
     organize(); purge_empty()
     return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused, roofs_met=met)

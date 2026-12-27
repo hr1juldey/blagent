@@ -69,14 +69,15 @@ def valley_claims(claims, parts):
         partners = [n for n in shingled if n != m and hit(B[m], B[n])]
         if not partners: continue
         R = B[m]; tall = max(partners, key=lambda n: B[n]['hi'][2]); Q = B[tall]
+        above = 1.0 if (R['hi'][2] < Q['hi'][2] - 1e-6 and R['hi'][2] > Q['z0'] + 1e-6) else 0.0     # room V: this roof is the lower one and its ridge stands over the partner's eave: its tiles over the partner's surface go
         planes = slopes_of(Q, R)
         for c in shingled[m]:
             letter = c['id'].rsplit('_', 1)[-1]; ax = c['axes']
             inputs = dict(c['inputs'])
             for pre, pl in (('Carve', planes[0]), ('Carve2', planes[1] if len(planes) > 1 else None)):
-                if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0); continue
+                if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0, Carve2Above=0.0); continue
                 ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.115 for k in range(3))   # the partner's SOLID includes its tile layer only: 7 cm over its plane (the tiles' tops); the flashing's own clearance is the slab band's job, so an eave passing above the other roof's tiles keeps its tiles
-                inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0})
+                inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0, pre + 'Above': above})
             inputs.update(CarveAx0=[ax[0][k] for k in range(3)], CarveAx1=[ax[1][k] for k in range(3)], CarveAx2=[ax[2][k] for k in range(3)], CarveObj=list(c['origin']), CarveSlabT=0.35)   # columns: local -> world; a roof slab is 35 cm thick under its surface
             new = dict(c, inputs=inputs, carve=tall)
             if new['inputs'] != c.get('inputs') or tall != c.get('carve'): H.append_claim(ROOM, new); done.append(c['id'])
@@ -390,8 +391,9 @@ def cycle(*looks):
     except Exception as e: views = [f'looks failed: {e}']
     t3 = time.time()
     bad = sum(len(sc.get(k) or []) for k in ('overlaps', 'openings', 'loose', 'orphan', 'missing', 'unfiled')) + sum(1 for r in (sc.get('internal') or []) if r[1] > 0)
-    bad += len(holes['left'])                                                    # anything still standing in a window or a door
-    verdict = f"{'CLEAN' if bad == 0 else 'FAULTS ' + str(bad)} | masses {sc.get('masses')} constructions {sc.get('constructions')} instances {sc.get('instances')} | collisions {sum(r[1] for r in (sc.get('internal') or []))} between {len(sc.get('overlaps') or [])} openings {len(sc.get('openings') or [])} loose {len(sc.get('loose') or [])} missing {len(sc.get('missing') or [])} holes {len(holes['left'])}{' (NOT CHECKED: ' + holes['error'] + ')' if holes.get('error') else ''} | rebuild {t1 - t0:.0f}s audit {t2 - t1:.0f}s looks {t3 - t2:.0f}s"
+    bad += len(holes['left'])                                                    # anything standing in a window or a door
+    bad += sum(1 for v in (sc.get('shelves') or {}).values() if (v or 0) > 0.01)   # a bare horizontal roof face (room V: the shelf)
+    verdict = f"{'CLEAN' if bad == 0 else 'FAULTS ' + str(bad)} | masses {sc.get('masses')} constructions {sc.get('constructions')} instances {sc.get('instances')} | collisions {sum(r[1] for r in (sc.get('internal') or []))} between {len(sc.get('overlaps') or [])} openings {len(sc.get('openings') or [])} loose {len(sc.get('loose') or [])} missing {len(sc.get('missing') or [])} holes {len(holes['left'])}{' (NOT CHECKED: ' + holes['error'] + ')' if holes.get('error') else ''} shelves {json.dumps(sc.get('shelves') or {})} | rebuild {t1 - t0:.0f}s audit {t2 - t1:.0f}s looks {t3 - t2:.0f}s"
     (ROOM / 'cycle.json').write_text(json.dumps(dict(verdict=verdict, rebuild=rb, holes=holes, scene=sc, views=views, seconds=dict(rebuild=round(t1 - t0, 1), audit=round(t2 - t1, 1), looks=round(t3 - t2, 1))), indent=1))
     print(verdict); return verdict
 

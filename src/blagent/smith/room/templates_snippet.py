@@ -130,12 +130,14 @@ def gn_tile_slope():
             for nm in ('Axis', 'Sign', 'Ridge'): g.interface.new_socket(pre + nm, in_out='INPUT', socket_type='NodeSocketFloat')
         for nm in ('CarveAx0', 'CarveAx1', 'CarveAx2', 'CarveObj'): g.interface.new_socket(nm, in_out='INPUT', socket_type='NodeSocketVector')   # this claim's local frame (rotated or mirrored) and its origin
         g.interface.new_socket('Carve2On', in_out='INPUT', socket_type='NodeSocketFloat')
+        g.interface.new_socket('CarveOn', in_out='INPUT', socket_type='NodeSocketFloat').default_value = 1.0   # the first plane's switch (room V): on unless a claim says otherwise
         g.interface.new_socket('CarveSlabT', in_out='INPUT', socket_type='NodeSocketFloat')   # a roof is a SLAB of this thickness under its slope surface, not the blockout prism: tiles deeper than this under a partner's eave are in the air, kept (the owner, 27 Dec)
+        for nm in ('CarveAbove', 'Carve2Above'): g.interface.new_socket(nm, in_out='INPUT', socket_type='NodeSocketFloat')   # room V: 1 = a tile OVER the partner slope's surface (inside its box, on its ridge side) goes too: the lower roof's ridge may not poke through the higher slope
     pos = _mk(g, 'GeometryNodeInputPosition'); tile_w = pitch
-    def inside(P, pre):                                                   # P inside the solid of one slope: below its surface, above its base, within its box, on its side of the ridge
+    def inside(P, pre, above=False):                                       # P inside the solid of one slope: below its surface, above its base, within its box, on its side of the ridge; above=True: over its surface instead
         rel = _mk(g, 'ShaderNodeVectorMath', operation='SUBTRACT'); g.links.new(P, rel.inputs[0]); g.links.new(o[pre + 'Origin'], rel.inputs[1])
         dot = _mk(g, 'ShaderNodeVectorMath', operation='DOT_PRODUCT'); g.links.new(rel.outputs['Vector'], dot.inputs[0]); g.links.new(o[pre + 'Normal'], dot.inputs[1])
-        below = _math(g, 'MULTIPLY', _math(g, 'LESS_THAN', dot.outputs['Value'], 0.0), _math(g, 'GREATER_THAN', dot.outputs['Value'], _math(g, 'MULTIPLY', o['CarveSlabT'], -1.0)))   # inside the slab: under its surface and no deeper than its thickness
+        below = _math(g, 'GREATER_THAN', dot.outputs['Value'], 0.0) if above else _math(g, 'MULTIPLY', _math(g, 'LESS_THAN', dot.outputs['Value'], 0.0), _math(g, 'GREATER_THAN', dot.outputs['Value'], _math(g, 'MULTIPLY', o['CarveSlabT'], -1.0)))   # inside the slab: under its surface and no deeper than its thickness
         sepP = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(P, sepP.inputs[0]); sepLo = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o[pre + 'Min'], sepLo.inputs[0]); sepHi = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o[pre + 'Max'], sepHi.inputs[0])
         inbox = 1.0
         for ax in ('X', 'Y', 'Z'):
@@ -155,9 +157,9 @@ def gn_tile_slope():
                     sc = _mk(g, 'ShaderNodeVectorMath', operation='SCALE'); g.links.new(o[ax], sc.inputs[0]); g.links.new(sepL.outputs['XYZ'[k]], sc.inputs['Scale'])
                     ad = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(wf, ad.inputs[0]); g.links.new(sc.outputs['Vector'], ad.inputs[1]); wf = ad.outputs['Vector']
                 P = wf   # the corner in WORLD coordinates
-                ins = inside(P, 'Carve')
-                ins2 = _math(g, 'MULTIPLY', inside(P, 'Carve2'), o['Carve2On'])                         # a second slope of the partner (the tall roof over both slopes of the long one)
-                ins = _math(g, 'MAXIMUM', ins, ins2)
+                ins = _math(g, 'MULTIPLY', inside(P, 'Carve'), o['CarveOn']); ins2 = _math(g, 'MULTIPLY', inside(P, 'Carve2'), o['Carve2On'])   # a second slope of the partner (the tall roof over both slopes of the long one)
+                ab = _math(g, 'MULTIPLY', inside(P, 'Carve', True), o['CarveAbove']); ab2 = _math(g, 'MULTIPLY', inside(P, 'Carve2', True), _math(g, 'MULTIPLY', o['Carve2On'], o['Carve2Above']))   # over the partner's surface: the lower roof's ridge through the higher slope (room V)
+                ins = _math(g, 'MAXIMUM', _math(g, 'MAXIMUM', ins, ins2), _math(g, 'MAXIMUM', ab, ab2))
                 any_in = ins if any_in is None else _math(g, 'MAXIMUM', any_in, ins)
     sel = _math(g, 'SUBTRACT', 1.0, any_in)                                                            # the tile stays unless a corner is inside the other roof
     iop = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(off.outputs['Geometry'], iop.inputs['Points']); g.links.new(tile, iop.inputs['Instance'])
