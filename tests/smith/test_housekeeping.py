@@ -29,9 +29,9 @@ def test_the_tree_and_its_focus_subtree():
 
 def test_a_snippet_that_uses_a_name_it_does_not_carry_is_caught():
     r = room(__import__('tempfile').mkdtemp())
-    (r / 'apply_snippet.py').write_text('import bpy, json\nfrom mathutils import Vector\ndef f(p):\n    return Vector(p) + OTHER\n')
+    (r / 'code' / 'apply_snippet.py').write_text('import bpy, json\nfrom mathutils import Vector\ndef f(p):\n    return Vector(p) + OTHER\n')
     problems = H.check_snippets(r / 'code'); assert problems and "loads 'OTHER'" in problems[0]
-    (r / 'apply_snippet.py').write_text('import bpy, json\nfrom mathutils import Vector\ndef f(p):\n    v = Vector(p)\n    return [x for x in v] + [n for n in range(3)]\n')
+    (r / 'code' / 'apply_snippet.py').write_text('import bpy, json\nfrom mathutils import Vector\ndef f(p):\n    v = Vector(p)\n    return [x for x in v] + [n for n in range(3)]\n')
     assert H.check_snippets(r / 'code') == []
 
 def test_state_written_after_a_message_and_check_passes():

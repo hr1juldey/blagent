@@ -32,7 +32,7 @@ def result(r):
         except json.JSONDecodeError: continue
     return dict(error=str(r)[:200])
 def apply(placements, snippets=('apply_snippet.py', 'organize_snippet.py', 'housekeeping_snippet.py')):
-    code = ''.join(open(CODE / s).read() + '\n' for s in snippets) + f'\nprint(json.dumps(apply_placements({json.dumps(placements)})))'
+    code = ''.join(open(CODE / s).read() + '\n' for s in snippets) + f'\nprint(json.dumps(dict(made=apply_placements({json.dumps(placements)}), filed=organize())))'
     return rt(code)
 def housekeeping(claims, parts, call):
     code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py', 'housekeeping_snippet.py')) + f'\nprint(json.dumps({call}))'
@@ -51,6 +51,7 @@ def after(msg, said, vocabulary):
         res = result(r); a = res['audit']
         if a['missing']: said.append(f"Re-applying {len(a['missing'])} claim(s) that had no part."); housekeeping(claims, parts, f'rebuild({json.dumps(claims)}, {json.dumps(parts)})')
         if a['loose'] or a['orphan']: said.append(f"Loose: {a['loose'][:4]} orphan: {a['orphan'][:4]} (filed under House/loose until claimed)")
+        if a.get('unfiled'): housekeeping(claims, parts, 'organize()'); said.append(f"Filed {len(a['unfiled'])} part(s) that were still in the master collection.")
     except Exception as e: said.append(f'(audit unreadable: {str(e)[:120]})')
     st = H.write_state(ROOM, vocabulary=vocabulary, last=dict(text=msg.get('text'), about=(msg.get('about') or {}).get('element')))
     with open(ROOM / 'history.jsonl', 'a') as f: f.write(json.dumps(dict(at=msg.get('at'), text=msg.get('text'), about=msg.get('about'), said=said)) + '\n')

@@ -24,7 +24,7 @@ def audit(claims):
     by_coll = {}
     for o in sc.objects:
         for c in o.users_collection: by_coll[c.name] = by_coll.get(c.name, 0) + 1
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), loose=loose, orphan=orphan, missing=missing, collections=len(_paths()), by_collection=by_coll)
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 def rebuild(claims, parts):
     """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule"""
