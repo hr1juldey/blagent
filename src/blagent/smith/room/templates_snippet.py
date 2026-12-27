@@ -119,6 +119,130 @@ def gn_railing():
     return g
 
 GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing)
+RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', block='exact', carve='cut')
+"""the relation of an asset to its block (the owner, 27 Dec: "the relation and correlation of the blockout with its actual
+asset differs asset to asset"): exact = the block is the asset; detail = added on the surface, the block stays; faces = the
+block's faces become instances, the block goes to wire; shell = the block's faces become panels with booleans and the block's
+own geometry is replaced (the modifier sits ON the block object); cut = the block stays and the network carves it."""
+
+def _int(g, name, v):
+    s = g.interface.new_socket(name, in_out='INPUT', socket_type='NodeSocketInt'); s.default_value = v; return s
+
+def _obj(g, name):
+    return g.interface.new_socket(name, in_out='INPUT', socket_type='NodeSocketObject')
+
+def _attr(g, name, dtype):
+    n = _mk(g, 'GeometryNodeInputNamedAttribute', data_type=dtype); n.inputs['Name'].default_value = name; return n.outputs['Attribute']
+
+def _gn_sub(g, group, **inputs):
+    n = _mk(g, 'GeometryNodeGroup', node_tree=group)
+    for k, v in inputs.items():
+        if isinstance(v, bool): n.inputs[k].default_value = int(v)
+        elif isinstance(v, int): n.inputs[k].default_value = v
+        elif isinstance(v, float): n.inputs[k].default_value = v
+        else: g.links.new(v, n.inputs[k])
+    return n
+
+def _transform(g, geo, translation=(0, 0, 0), rot_z=0.0):
+    t = _mk(g, 'GeometryNodeTransform'); g.links.new(geo, t.inputs['Geometry'])
+    if all(isinstance(v, (int, float)) for v in translation): t.inputs['Translation'].default_value = translation
+    else: g.links.new(_xyz(g, *translation), t.inputs['Translation'])
+    t.inputs['Rotation'].default_value = (0, 0, rot_z); return t.outputs['Geometry']
+
+def gn_wall_panel():
+    """WallPanel (local: x across W, y the thickness t with -y OUTWARD, z up H): the panel, the openings of this face cut
+    out of it by a boolean (points with attributes face, u, v, w, h from the Openings object), the frame on the outer surface."""
+    g = bpy.data.node_groups.get('WallPanel')
+    if g is not None:
+        go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+        if go and go[0].inputs[0].is_linked: return g
+        bpy.data.node_groups.remove(g)
+    g = bpy.data.node_groups.new('WallPanel', 'GeometryNodeTree')
+    for k, (v, lo, hi) in dict(W=(7.0, 0.5, 60.0), H=(3.0, 0.5, 12.0), t=(0.2, 0.05, 1.0), Post=(0.2, 0.08, 0.6)).items():
+        s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
+    _int(g, 'Face', 2); _int(g, 'N', 4); _int(g, 'FlipU', 0); _obj(g, 'Openings')
+    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs
+    panel = _cube(g, o['W'], o['t'], o['H'])
+    info = _mk(g, 'GeometryNodeObjectInfo', transform_space='ORIGINAL'); g.links.new(o['Openings'], info.inputs['Object'])
+    pts = _mk(g, 'GeometryNodeMeshToPoints'); g.links.new(info.outputs['Geometry'], pts.inputs['Mesh'])
+    cmp_ = _mk(g, 'FunctionNodeCompare', data_type='INT', operation='NOT_EQUAL'); g.links.new(_attr(g, 'face', 'INT'), cmp_.inputs['A']); g.links.new(o['Face'], cmp_.inputs['B'])
+    dele = _mk(g, 'GeometryNodeDeleteGeometry', domain='POINT', mode='ALL'); g.links.new(pts.outputs['Points'], dele.inputs['Geometry']); g.links.new(cmp_.outputs['Result'], dele.inputs['Selection'])
+    u, v = _attr(g, 'u', 'FLOAT'), _attr(g, 'v', 'FLOAT'); w, h = _attr(g, 'w', 'FLOAT'), _attr(g, 'h', 'FLOAT')
+    x = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', u, 0.5), _math(g, 'MULTIPLY', o['W'], _math(g, 'SUBTRACT', 1.0, _math(g, 'MULTIPLY', o['FlipU'], 2.0))))
+    z = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', v, 0.5), o['H'])
+    sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(dele.outputs['Geometry'], sp.inputs['Geometry']); g.links.new(_xyz(g, x, 0, z), sp.inputs['Position'])
+    inst = _inst(g, sp.outputs['Geometry'], _cube(g, 1.0, 1.0, 1.0)); g.links.new(_xyz(g, w, _math(g, 'MULTIPLY', o['t'], 3.0), h), inst.node.inputs['Scale']) if hasattr(inst, 'node') else None
+    real = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(inst, real.inputs['Geometry'])
+    bool_ = _mk(g, 'GeometryNodeMeshBoolean', operation='DIFFERENCE'); g.links.new(panel, bool_.inputs['Mesh 1']); g.links.new(real.outputs['Geometry'], bool_.inputs['Mesh 2'])
+    for nm in ('Self Intersection', 'Hole Tolerant'):
+        if nm in bool_.inputs: bool_.inputs[nm].default_value = True
+    fr = _gn_sub(g, gn_framed_wall(), L=o['W'], H=o['H'], Post=o['Post'], N=o['N'])
+    frame = _transform(g, fr.outputs[0], (0, _math(g, 'MULTIPLY', _math(g, 'ADD', _half(g, o['t']), _math(g, 'MULTIPLY', o['Post'], 0.35)), -1.0), 0))
+    g.links.new(_join(g, [bool_.outputs['Mesh'], frame]), go.inputs[0])
+    return g
+
+def gn_walls():
+    """Walls (a shell ON the block object): the block's box (centre, L, D, H) gives four face panels cut inward by t, with the
+    openings of each face cut out, each framed; the block's own geometry is not passed, so the block IS replaced by its asset."""
+    g = bpy.data.node_groups.get('Walls')
+    if g is not None:
+        go = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+        if go and go[0].inputs[0].is_linked: return g
+        bpy.data.node_groups.remove(g)
+    g = bpy.data.node_groups.new('Walls', 'GeometryNodeTree')
+    for k, (v, lo, hi) in dict(Cx=(7.0, -100.0, 100.0), Cy=(15.0, -100.0, 100.0), Cz=(2.0, -10.0, 50.0), L=(7.8, 0.5, 60.0), D=(5.0, 0.5, 60.0), H=(3.5, 0.5, 12.0), t=(0.2, 0.05, 1.0), Post=(0.2, 0.08, 0.6)).items():
+        s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
+    _int(g, 'N', 4); _obj(g, 'Openings')
+    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs; P = gn_wall_panel()
+    halfL, halfD = _half(g, o['L']), _half(g, o['D']); ht = _half(g, o['t'])
+    faces = []
+    for name, W, face, flip, rot, pos in (
+        ('front', o['L'], 2, 0, 0.0, (o['Cx'], _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', o['Cy'], halfD), _math(g, 'MULTIPLY', ht, -1.0)), o['Cz'])),
+        ('back', o['L'], 3, 0, math.pi, (o['Cx'], _math(g, 'SUBTRACT', _math(g, 'ADD', o['Cy'], halfD), ht), o['Cz'])),
+        ('left', o['D'], 0, 1, -math.pi / 2, (_math(g, 'ADD', _math(g, 'SUBTRACT', o['Cx'], halfL), ht), o['Cy'], o['Cz'])),
+        ('right', o['D'], 1, 1, math.pi / 2, (_math(g, 'SUBTRACT', _math(g, 'ADD', o['Cx'], halfL), ht), o['Cy'], o['Cz']))):
+        p = _gn_sub(g, P, W=W, H=o['H'], t=o['t'], Post=o['Post'], Face=face, N=o['N'], FlipU=flip)
+        g.links.new(o['Openings'], p.inputs['Openings'])
+        faces.append(_transform(g, p.outputs[0], pos, rot))
+    g.links.new(_join(g, faces), go.inputs[0])
+    return g
+
+def make_openings(mass, claims):
+    """the openings of a mass from its claims (windows and doors on its faces): one mesh, a vertex per opening with attributes
+    face, u, v, w, h; hidden in the viewport and the render, read by the Walls group"""
+    me = bpy.data.meshes.get('openings_' + mass) or bpy.data.meshes.new('openings_' + mass); me.clear_geometry()
+    rows = [c for c in claims if c.get('on', '').startswith(mass + '/f') and not c.get('construction') and c.get('at') and 'u' in c['at']]
+    me.from_pydata([(0, 0, 0)] * len(rows), [], [])
+    for name, dtype, vals in (('face', 'INT', [int(c['on'].split('/f')[1].split('/')[0]) for c in rows]), ('u', 'FLOAT', [c['at']['u'] for c in rows]), ('v', 'FLOAT', [c['at']['v'] for c in rows]),
+                              ('w', 'FLOAT', [c['size']['w'] for c in rows]), ('h', 'FLOAT', [c['size']['h'] for c in rows])):
+        a = me.attributes.get(name) or me.attributes.new(name, dtype, 'POINT'); a.data.foreach_set('value', vals)
+    ob = bpy.data.objects.get('openings_' + mass)
+    if ob is None:
+        ob = bpy.data.objects.new('openings_' + mass, me); bpy.data.scenes['Room'].collection.objects.link(ob); ob['on'] = mass + '/f2'; ob['asset'] = 'openings'; ob['kind'] = 'data'
+    ob.hide_viewport = True; ob.hide_render = True
+    return ob.name, len(rows)
+
+def attach_shell(mass, inputs, openings):
+    """the Walls (or another shell/cut/exact relation) as the block object's own modifier: the block's box is its parameters"""
+    ob = bpy.data.objects[mass]; g = gn_walls(); ids = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+    kinds = {it.name: it.socket_type for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+    for m in [m for m in ob.modifiers if m.name == 'GN']: ob.modifiers.remove(m)
+    mod = ob.modifiers.new('GN', 'NODES'); mod.node_group = g
+    for k, v in inputs.items(): getattr(mod.properties.inputs, ids[k]).value = int(v) if kinds.get(k) == 'NodeSocketInt' else float(v)
+    getattr(mod.properties.inputs, ids['Openings']).value = bpy.data.objects[openings]
+    ob['asset'] = 'walls'; ob['kind'] = 'block'; ob.display_type = 'TEXTURED'
+    return ob.name
+
+def apply_shells(shells, claims):
+    """shell claims ([{on: <mass>/fN, inputs}]) -> the openings of each mass from ALL its claims, the Walls modifier on the block"""
+    out = []
+    for s in shells:
+        mass = s['on'].split('/')[0]
+        name, n = make_openings(mass, claims)
+        out.append(dict(mass=attach_shell(mass, s['inputs'], name), openings=n))
+    return out
 
 def _material(color):
     col = color or '#8f7e6c'; rgb = [int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)]

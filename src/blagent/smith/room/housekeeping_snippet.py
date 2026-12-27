@@ -18,16 +18,19 @@ def audit(claims):
     """masses, parts, loose parts (no element, or an element of a mass not in the tree), claims without a part"""
     sc = bpy.data.scenes['Room']; tree = json.load(open(ROOM + '/tree.json'))
     masses = {m for ms in tree['House'].values() for m in ms}; parts = [o for o in sc.objects if o.name.startswith('P_')]
-    loose = [o.name for o in sc.objects if o.name not in masses and o.name not in [p.name for p in parts]]
+    data = [o for o in sc.objects if o.get('kind') == 'data']
+    shelled = {o.name for o in sc.objects if o.modifiers and getattr(o.modifiers[0], 'node_group', None) and o.modifiers[0].node_group.name == 'Walls'}
+    loose = [o.name for o in sc.objects if o.name not in masses and o.name not in [p.name for p in parts] and o not in data]
     orphan = [o.name for o in parts if not o.get('on') or o['on'].split('/')[0] not in masses]
-    have = {o.name[2:] for o in parts}; missing = [c['id'] for c in claims if c['id'] not in have]
+    have = {o.name[2:] for o in parts}
+    missing = [c['id'] for c in claims if c['id'] not in have and not (c.get('shell') and c['on'].split('/')[0] in shelled)]
     by_coll = {}
     for o in sc.objects:
         for c in o.users_collection: by_coll[c.name] = by_coll.get(c.name, 0) + 1
     dg = bpy.context.evaluated_depsgraph_get(); inst = {}
     for i in dg.object_instances:
         if i.is_instance and i.parent is not None and i.parent.name.startswith('P_'): inst[i.parent.name] = inst.get(i.parent.name, 0) + 1
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), instances=sum(inst.values()), instances_by_part=inst,
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst,
                 loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 def rebuild(claims, parts):
@@ -39,15 +42,17 @@ def rebuild(claims, parts):
     import numpy as np
     from blagent.smith import elements as E
     mesh = E.ControlMesh.from_parts(parts); placements = []; refused = []
-    constructions = [c for c in claims if c.get('construction')]
+    constructions = [c for c in claims if c.get('construction') and not c.get('shell')]; shells = [c for c in claims if c.get('shell')]
     for c in claims:
         if c.get('construction'): continue
         p = mesh.resolve(c)
         if p.refused: refused.append(dict(id=c['id'], why=p.refused)); continue
         placements.append(dict(id=c['id'], kind=p.kind, on=c['on'], asset=c['id'].split('_')[0], position=[float(v) for v in p.position], normal=[float(v) for v in p.normal],
                                along=[float(v) for v in p.along] if p.along is not None else None, size=[float(v) for v in p.size], color=c.get('color', '#888888')))
-    made = apply_placements(placements); made += apply_constructions(constructions); organize()
-    return dict(applied=len(made), constructions=len(constructions), refused=refused)
+    made = apply_placements(placements); made += apply_constructions(constructions)
+    for s in shells: made.append(apply_shells([s], claims)[0]['mass'])
+    organize()
+    return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused)
 
 def set_focus(path):
     """hide every collection outside the focus path (the eye icon; reversible); 'House' shows all"""
