@@ -5,6 +5,10 @@ sys.path.insert(0, '/home/riju279/Documents/code/blagent/src')
 from blagent.smith.room import room_driver as rd
 LOOKS = dict(
     valley=dict(centre=(10.3, 13.4, 6.8), radius=2.4, az=330, el=38),
+    valley_w=dict(centre=(10.1, 14.8, 7.0), radius=3.4, az=268, el=24),       # the two roofs' intersection from the west: the long ridge against the tall west slope
+    valley_sw=dict(centre=(10.2, 13.5, 6.8), radius=3.0, az=300, el=32),      # the long south slope under the tall eave
+    valley_n=dict(centre=(10.2, 16.2, 6.8), radius=3.0, az=235, el=32),       # the long north slope under the tall eave
+    valley_close=dict(centre=(10.2, 14.7, 7.3), radius=1.6, az=285, el=40),   # the ridge end itself
     valley_top=dict(centre=(10.3, 13.4, 6.8), radius=2.4, az=330, el=70),
     back_piers=dict(centre=(13.7, 16.8, 1.0), radius=5.5, az=180, el=12),
     back_piers_low=dict(centre=(13.7, 16.8, 1.0), radius=5.5, az=215, el=4),

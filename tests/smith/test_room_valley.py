@@ -185,7 +185,7 @@ def test_a_tile_of_the_lower_roof_over_the_higher_roofs_surface_goes_with_the_fl
     ids = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
     n = Vector((-1, 0, 1)).normalized(); o = Vector((TALL['at'][0] - TALL['params']['span'] / 2, TALL['at'][1], TALL['at'][2]))
     vals = dict(L=LONG['params']['length'], S=LONG['params']['span'], R=LONG['params']['rise'],
-                CarveOrigin=list(o + n * 0.115), CarveNormal=list(n), CarveMin=[9.815, 7.17, 6.11], CarveMax=[17.955, 19.27, 10.18], CarveAxis=0.0, CarveSign=1.0, CarveRidge=TALL['at'][0], CarveOn=1.0,
+                CarveOrigin=list(o + n * 0.03), CarveNormal=list(n), CarveMin=[9.815, 7.17, 6.11], CarveMax=[17.955, 19.27, 10.18], CarveAxis=0.0, CarveSign=1.0, CarveRidge=TALL['at'][0], CarveOn=1.0,
                 Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0, Carve2Above=0.0,
                 CarveAx0=[1, 0, 0], CarveAx1=[0, 1, 0], CarveAx2=[0, 0, 1], CarveObj=list(LONG['at']), CarveSlabT=T, CarveAbove=0.0)
     for k, v in vals.items(): getattr(mod.properties.inputs, ids[k]).value = tuple(float(x) for x in v) if isinstance(v, list) else float(v)
@@ -194,7 +194,7 @@ def test_a_tile_of_the_lower_roof_over_the_higher_roofs_surface_goes_with_the_fl
             dg = bpy.context.evaluated_depsgraph_get()
             return [i.matrix_world.translation.copy() for i in dg.object_instances if i.is_instance and i.parent is not None and i.parent.name == ob.name]
     def over(p):                                                                             # over the tall west slope's tiles (the raised plane), inside its box, on its ridge side
-        return (p - o).dot(n) > 0.115 + 1e-6 and 9.815 < p.x < 13.885 and 7.17 < p.y < 19.27 and 6.11 < p.z < 10.18
+        return (p - o).dot(n) > 0.03 + 1e-6 and 9.815 < p.x < 13.885 and 7.17 < p.y < 19.27 and 6.11 < p.z < 10.18
     p0 = tiles(); assert p0 and any(over(p) for p in p0), 'the long roof\'s ridge tiles poke over the tall slope before the flag'
     getattr(mod.properties.inputs, ids['CarveAbove']).value = 1.0; bpy.context.view_layer.update(); p1 = tiles()
     assert len(p1) < len(p0) and not any(over(p) for p in p1), (len(p0), len(p1), [tuple(round(c, 3) for c in p) for p in p1 if over(p)][:3])

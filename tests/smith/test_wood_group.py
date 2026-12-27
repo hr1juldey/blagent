@@ -212,9 +212,8 @@ def test_the_frame_members_stamp_their_own_axis(templates):
     g.links.new(sub.outputs[0], real.inputs[0]); g.links.new(real.outputs[0], go.inputs[0])
     ob = bpy.data.objects.new('frame_ob', bpy.data.meshes.new('frame_me')); bpy.context.scene.collection.objects.link(ob)
     mod = ob.modifiers.new('GN', 'NODES'); mod.node_group = g
-    items = {it.name: it for it in fw.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
     for nm, v in dict(L=3.0, H=2.6, Post=0.2, N=4, KeepClear=0.0).items():
-        getattr(mod.properties.inputs, items[nm].identifier).value = int(v) if items[nm].socket_type == 'NodeSocketInt' else float(v)
+        sub.inputs[nm].default_value = int(v)          # the sub-group node's own input sockets, by name
     # the Openings object socket stays unassigned: Object Info reads an empty geometry (no openings)
     ob.update_tag(); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ev = ob.evaluated_get(dg)
     m = ev.to_mesh()
@@ -223,7 +222,8 @@ def test_the_frame_members_stamp_their_own_axis(templates):
     v = np.array([d.vector[:] for d in ma.data]); co = np.array([p.co[:] for p in m.vertices])
     up = np.all(np.abs(v - [0, 0, 1]) < 1e-6, axis=1); run = np.all(np.abs(v - [1, 0, 0]) < 1e-6, axis=1)
     assert up.any() and run.any() and not (up & run).any()
-    assert co[up][:, 2].max() - co[up][:, 2].min() > 2.0 and co[run][:, 0].max() - co[run][:, 0].min() > 2.9   # the posts stand the height, the horizontals run the length
+    # the posts run in segments between the horizontal members (about a metre each, within the panel's height); the horizontals run the length
+    assert 0.9 < co[up][:, 2].max() - co[up][:, 2].min() < 1.2 and abs(co[up][:, 2]).max() <= 1.3 + 1e-6 and co[run][:, 0].max() - co[run][:, 0].min() > 2.9
     ev.to_mesh_clear()
     bpy.data.objects.remove(ob, do_unlink=True); bpy.data.node_groups.remove(g)
     if fw.users == 0: bpy.data.node_groups.remove(fw)

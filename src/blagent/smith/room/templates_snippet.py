@@ -43,6 +43,14 @@ def _member(g, geo, axis):
     """stamp the member's own length axis on its points (member_axis, VECTOR): the Wood stage takes the grain along it (a post stands, a rail runs)"""
     return _store(g, geo, 'member_axis', _xyz(g, *axis), dtype='FLOAT_VECTOR')
 
+def _wood(g, geo, axis=None, level=4, length=1.0):
+    """the Wood stage on a member's OWN mesh before it is instanced or placed (room W2b: a stair's treads, stringers, handrail and
+    balusters carry wood like the frame does): the grain along `axis` in the mesh's local frame (None: along x, the member's length);
+    the pith 0.6 m off so the rings show; the members are short, so Level 4"""
+    if axis is not None: geo = _member(g, geo, axis)
+    w = _gn_sub(g, gn_wood(), QuarterEvery=0, Level=level, Length=length); w.inputs['LogPith'].default_value = (0.0, 0.6, 0.0); w.inputs['LogAxis'].default_value = (1.0, 0.0, 0.0)
+    g.links.new(geo, w.inputs['Geometry']); return w.outputs[0]
+
 def _group(name, inputs):
     g = bpy.data.node_groups.get(name); sha = globals().get('TEMPLATES_SHA')
     if g is not None:
@@ -821,6 +829,14 @@ def make_gable(mass, lo, hi, yaw):
     me.from_pydata(verts, [], faces); me.update()
     if not me.materials: me.materials.append(_material('#5e524a'))
     ob['asset'] = 'gable'; ob['kind'] = 'block'; ob.display_type = 'TEXTURED'
+    # the gable is wood too (room W2b): the Wood stage as its modifier, the grain along the ridge, the pith 0.6 m beside its eave so the
+    # rings show on its faces; the prism's own mesh is in world coordinates and the object's frame is the world's, so the inputs are world
+    g = gn_wood(); ids = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
+    for m in [m for m in ob.modifiers if m.name == 'Wood']: ob.modifiers.remove(m)
+    mod = ob.modifiers.new('Wood', 'NODES'); mod.node_group = g
+    getattr(mod.properties.inputs, ids['LogAxis']).value = (1.0, 0.0, 0.0) if yaw == 0 else (0.0, 1.0, 0.0)
+    getattr(mod.properties.inputs, ids['LogPith']).value = ((0.0, float(lo[1]) - 0.6, float(lo[2])) if yaw == 0 else (float(lo[0]) - 0.6, 0.0, float(lo[2])))
+    for k, v in dict(QuarterEvery=0, Level=4, Length=float((hi[1] - lo[1]) if yaw == 0 else (hi[0] - lo[0]))).items(): getattr(mod.properties.inputs, ids[k]).value = v
     return ob.name
 
 def gn_stair():
@@ -848,7 +864,7 @@ def gn_stair():
     step_w = _math(g, 'SUBTRACT', o['Width'], _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 2.0), 0.002))
     cx = _math(g, 'ADD', x_front, _half(g, length)); cz = _half(g, height)
     sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(line.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(_xyz(g, cx, _math(g, 'ADD', _half(g, step_w), _math(g, 'ADD', o['Thick'], 0.001)), cz), sp.inputs['Position'])
-    st = _inst(g, sp.outputs['Geometry'], _cube(g, 1.0, 1.0, 1.0)); g.links.new(_xyz(g, length, step_w, height), st.node.inputs['Scale']) if hasattr(st, 'node') else None
+    st = _inst(g, sp.outputs['Geometry'], _wood(g, _cube(g, length, step_w, height), axis=(0, 1, 0), level=3, length=step_w))   # a tread is a board: its grain along the stair's width
     # the stringers: a box a little shorter than the slant, tilted by the stair's angle, at each edge a millimetre outside the steps' width
     slant = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', o['Run'], o['Run']), _math(g, 'MULTIPLY', o['Rise'], o['Rise'])))
     ang = _math(g, 'ARCTAN2', o['Rise'], o['Run']); thick = o['Thick']
@@ -858,7 +874,7 @@ def gn_stair():
         yy = _math(g, 'ADD', _math(g, 'MULTIPLY', side, _math(g, 'SUBTRACT', o['Width'], thick)), _half(g, thick))
         tr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), thick, riser), tr.inputs['Geometry'])
         g.links.new(tilt, tr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), yy, _math(g, 'SUBTRACT', _half(g, o['Rise']), _math(g, 'MULTIPLY', riser, 0.6))), tr.inputs['Translation'])
-        geos.append(tr.outputs['Geometry'])
+        geos.append(_wood(g, tr.outputs['Geometry'], axis=(_math(g, 'COSINE', ang), 0, _math(g, 'SINE', ang)), level=4, length=slant))   # a stringer's wood AFTER its tilt: the grain along the slant, in the stair's own frame (a Transform never turns an attribute)
     # the railing on the open (-y) side, ON the treads inside the stringer: a baluster at every step's centre, its foot a millimetre above the
     # tread and its head a millimetre under the handrail's underside; the rail's centre line runs a Rail above the nosing line, so both are constant
     rail_y = _math(g, 'ADD', _math(g, 'MULTIPLY', o['Thick'], 2.0), 0.002)        # clear of the stringer (which ends at Thick) and on the tread (which begins at Thick + 1 mm)
@@ -867,11 +883,13 @@ def gn_stair():
     g.links.new(_xyz(g, _math(g, 'ADD', x_front, _math(g, 'MULTIPLY', tread, 0.5)), rail_y, _math(g, 'ADD', height, 0.001)), bpos.inputs['Position'])
     bh = _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', _math(g, 'ADD', o['Rail'], _math(g, 'MULTIPLY', riser, 0.5)), half_rail), 0.002)
     bh = _math(g, 'SUBTRACT', bh, _math(g, 'MULTIPLY', _half(g, o['Thick']), _math(g, 'DIVIDE', o['Rise'], o['Run'])))      # the top's downhill corner (at -x, where the rail's underside is lowest) clears it
-    geos.append(_inst(g, bpos.outputs['Geometry'], _lift(g, _slope_top(g, _cube(g, o['Thick'], o['Thick'], bh), o['Thick'], _math(g, 'DIVIDE', o['Rise'], o['Run'])), _half(g, bh))))   # the rest of the top rises with the slope: 2 mm under the handrail all along
+    geos.append(_inst(g, bpos.outputs['Geometry'], _lift(g, _wood(g, _slope_top(g, _cube(g, o['Thick'], o['Thick'], bh), o['Thick'], _math(g, 'DIVIDE', o['Rise'], o['Run'])), axis=(0, 0, 1), level=4, length=bh), _half(g, bh))))   # the rest of the top rises with the slope: 2 mm under the handrail all along; a baluster stands: its grain along its height (the cube's z)
     hr = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', slant, _math(g, 'MULTIPLY', riser, 2.0)), _math(g, 'MULTIPLY', thick, 1.2), _math(g, 'MULTIPLY', thick, 1.2)), hr.inputs['Geometry'])
     g.links.new(tilt, hr.inputs['Rotation']); g.links.new(_xyz(g, _half(g, o['Run']), rail_y, _math(g, 'ADD', _math(g, 'ADD', _half(g, o['Rise']), riser), o['Rail'])), hr.inputs['Translation'])   # the nosing line at mid-run is Rise/2 + riser (nosing i at x = i treads, z = (i + 1) risers)
-    geos.append(hr.outputs['Geometry'])
-    g.links.new(_join(g, geos), go.inputs[0])
+    geos.append(_wood(g, hr.outputs['Geometry'], axis=(_math(g, 'COSINE', ang), 0, _math(g, 'SINE', ang)), level=4, length=slant))   # the handrail's wood after its tilt: the grain along the slant
+    # the members are REALIZED here (room W2b): an object-level mesh conversion drops instances and with them every attribute the Wood
+    # stage stored on the treads and the balusters; realized inside the group the grain travels with them (as FramedWall's frame does)
+    real = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(_join(g, geos), real.inputs[0]); g.links.new(real.outputs[0], go.inputs[0])
     return g
 
 def attach_stair(mass, lo, inputs):
