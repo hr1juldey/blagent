@@ -71,7 +71,12 @@ def rederive_claims(claims, parts):
     for c in claims:
         if c.get('superseded') or not c.get('construction') or c.get('shell'): continue
         a, on = c.get('asset'), c.get('on', ''); mass = on.split('/')[0]; new = None
-        if a in ('plank', 'frame') and on in mesh.faces:
+        if a in ('window', 'door') and c.get('at') and 'u' in c['at']:          # an opening's frame from its (u, v) on the face: x along u, y the normal, z down v
+            p = mesh.resolve(c)
+            if p.refused: continue
+            al, nm = np.array(p.along, float), np.array(p.normal, float); r4 = lambda v: [round(float(x), 4) for x in v]
+            new = dict(c, origin=r4(p.position), axes=[r4(al), r4(nm), r4(-np.cross(nm, al))])
+        elif a in ('plank', 'frame') and on in mesh.faces:
             f = mesh.face(on); n, tu, tv = f.normal, f.tu, f.tv; r4 = lambda v: [round(float(x), 4) for x in v]
             size = {'W': round(float(f.height), 3)} if a == 'plank' else {'H': round(float(f.height), 3)}
             new = dict(c, origin=r4(f.centre), axes=[r4(tu), r4(n), r4(-tv)], inputs=dict(c['inputs'], L=round(float(f.width), 3), **size))
