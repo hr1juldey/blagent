@@ -1,4 +1,4 @@
-import bpy, json, os, sys
+import bpy, json, os, sys, math
 from mathutils import Vector, Matrix
 ROOM = '/home/riju279/Documents/code/blagent/out/room'
 """The scene's half of the housekeeping standard: audit (rule 3), rebuild from the files (rule 5), focus (rule 7). Uses
@@ -36,8 +36,23 @@ def audit(claims):
     for i in dg.object_instances:
         if i.is_instance and i.parent is not None and i.parent.name.startswith('P_'):
             inst[i.parent.name] = inst.get(i.parent.name, 0) + 1
-            o = i.object; m = i.matrix_world; pts = [m @ Vector(c) for c in o.bound_box]
-            boxes[f'{i.parent.name}#{len(boxes)}'] = (i.parent.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))
+            o = i.object; m = i.matrix_world; pts = [m @ Vector(c) for c in o.bound_box]; bb = [Vector(c) for c in o.bound_box]
+            hd = [(max(c[k] for c in bb) - min(c[k] for c in bb)) / 2 for k in range(3)]          # the instance is an ORIENTED box: its axes, centre and half sizes travel with it
+            boxes[f'{i.parent.name}#{len(boxes)}'] = (i.parent.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts),
+                                                      [[m[k][r] for k in range(3)] for r in range(3)], [m[r][3] for r in range(3)], hd)   # the COLUMNS: the images of the basis vectors (rows would be the transpose)
+    def separated(A, B):                                           # two ORIENTED boxes by separating axes (a tilted tile's AABB is 26 cm tall against its real 3.5 cm: the AABB lies)
+        RA, TA, HA, RB, TB, HB = A[7], A[8], A[9], B[7], B[8], B[9]
+        def dot(u, v): return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+        def proj(u, R, H): return sum(H[k] * abs(dot(u, R[k])) for k in range(3))          # R[k] is the k-th axis (a column of the matrix)
+        tv = [TA[r] - TB[r] for r in range(3)]; axes = RA + RB
+        for ra in range(3):
+            for rb in range(3): axes.append([RA[ra][(k + 1) % 3] * RB[rb][(k + 2) % 3] - RA[ra][(k + 2) % 3] * RB[rb][(k + 1) % 3] for k in range(3)])
+        for L in axes:
+            ln = math.sqrt(dot(L, L))
+            if ln < 1e-9: continue
+            L = [x / ln for x in L]
+            if abs(dot(tv, L)) > proj(L, RA, HA) + proj(L, RB, HB): return True
+        return False
     for o in parts:
         if o.get('asset') in ('window', 'door', 'plank') or not o.name in inst:
             ev = o.evaluated_get(dg); me = ev.to_mesh()
@@ -58,6 +73,9 @@ def audit(claims):
                         boxes[f'{o.name}#i{k}'] = (o.name, min(p.x for p in ps), min(p.y for p in ps), min(p.z for p in ps), max(p.x for p in ps), max(p.y for p in ps), max(p.z for p in ps))
                 else:
                     boxes[f'{o.name}#real'] = (o.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))
+                    if o.get('asset') == 'strip':                       # a strip is one oriented box: its object frame, its centre and its local half sizes (its AABB lies as much as a tile's)
+                        lo_ = [min(v.co[k] for v in me.vertices) for k in range(3)]; hi_ = [max(v.co[k] for v in me.vertices) for k in range(3)]; cl = [(lo_[k] + hi_[k]) / 2 for k in range(3)]
+                        boxes[f'{o.name}#real'] = boxes[f'{o.name}#real'][:7] + ([[mw[k][r] for k in range(3)] for r in range(3)], [sum(mw[r][k] * cl[k] for k in range(3)) + mw[r][3] for r in range(3)], [(hi_[k] - lo_[k]) / 2 for k in range(3)])
             ev.to_mesh_clear()
     overlaps = []
     agg = {}; internal = {}; contacts = []; worst = [0.0]
@@ -68,7 +86,7 @@ def audit(claims):
             A, B = boxes[a], boxes[b]
             if A[1] < B[4] - 1e-6 and B[1] < A[4] - 1e-6 and A[2] < B[5] - 1e-6 and B[2] < A[5] - 1e-6 and A[3] < B[6] - 1e-6 and B[3] < A[6] - 1e-6:
                 vol = (min(A[4], B[4]) - max(A[1], B[1])) * (min(A[5], B[5]) - max(A[2], B[2])) * (min(A[6], B[6]) - max(A[3], B[3]))
-                if vol > 1e-6:
+                if vol > 1e-6 and (len(A) < 10 or len(B) < 10 or not separated(A, B)):
                     depth = float(min(min(A[4], B[4]) - max(A[1], B[1]), min(A[5], B[5]) - max(A[2], B[2]), min(A[6], B[6]) - max(A[3], B[3])))   # the shallowest axis of the overlap
                     contact = depth <= CONTACT_TOL                                                                                    # a contact (within half a millimetre in every axis) is not a collision
                     if A[0] == B[0]:
@@ -77,7 +95,7 @@ def audit(claims):
                             if contact: internal[A[0]][0] -= 1; internal[A[0]][1] -= vol; contacts.append([A[0], a, b, round(depth, 5)])
                             elif depth > worst[0]: worst[:] = [depth, A[0], B[0], [round(v, 4) for v in A[1:]], [round(v, 4) for v in B[1:]]]
                         continue
-                    if contact: contacts.append([A[0], B[0], round(depth, 5)]); continue
+                    if contact: contacts.append([A[0], B[0], round(depth, 5)]); continue                 # two legs of one flashing meet at the fold: a contact
                     key = (A[0], B[0]); agg[key] = agg.get(key, [0, 0.0]); agg[key][0] += 1; agg[key][1] += vol
     overlaps = [[a, b, n, round(v, 5)] for (a, b), (n, v) in sorted(agg.items())]
     internal = [[a, n, round(v, 5), round(d, 5)] for a, (n, v, d) in sorted(internal.items(), key=lambda kv: -kv[1][1])]

@@ -105,15 +105,45 @@ def gn_tile_slope():
     off = _mk(g, 'GeometryNodeSetPosition'); g.links.new(sp.outputs['Geometry'], off.inputs['Geometry']); g.links.new(_xyz(g, 0, 0, raise_), off.inputs['Offset'])
     if o.get('Carve') is None:
         g.links.new(_inst(g, off.outputs['Geometry'], tile, _xyz(g, tilt, 0, 0)), go.inputs[0]); return g
-    # the valley, per tile: a tile goes when its centre lies inside the other roof's solid or within a tile's reach of its surface (the
-    # proximity of the centre to the solid's faces; no boolean: cuts on lofted tiles left slivers, and this Blender's intersect mode and
-    # extruded solids both misbehaved, measured 27 Dec). A tile is kept or removed whole; the open valley is at most a tile wide
-    info = _mk(g, 'GeometryNodeObjectInfo', transform_space='RELATIVE'); g.links.new(o['Carve'], info.inputs['Object'])
-    prox = _mk(g, 'GeometryNodeProximity'); g.links.new(info.outputs['Geometry'], prox.inputs['Target'])
-    for attr in ('target_element_type', 'element_type'):
-        if hasattr(prox, attr): setattr(prox, attr, 'FACES'); break
-    reach = _math(g, 'ADD', _math(g, 'MULTIPLY', o['TileW'], 0.5), o['Thick'])   # half a tile's width plus its thickness
-    sel = _math(g, 'GREATER_THAN', prox.outputs['Distance'], reach)
+    # the valley, per tile, EXACT: the other roof's near slope as a plane (origin, outward normal), its box and its ridge side are passed in
+    # this object's local frame (a pure translation); a tile goes when any of its EIGHT corners lies inside that solid (below the slope's
+    # surface, above its base, within its box and on the near side of its ridge). A tile whose body does not cross stays; the gap that
+    # remains is where the slopes cross, closed by a flashing strip along the planes' intersection line (the owner, 27 Dec: no 5 or 10 cm gaps)
+    if 'CarveOrigin' not in [it.name for it in g.interface.items_tree if it.item_type == 'SOCKET']:
+        for pre in ('Carve', 'Carve2'):
+            for nm in ('Origin', 'Normal', 'Min', 'Max'): g.interface.new_socket(pre + nm, in_out='INPUT', socket_type='NodeSocketVector')
+            for nm in ('Axis', 'Sign', 'Ridge'): g.interface.new_socket(pre + nm, in_out='INPUT', socket_type='NodeSocketFloat')
+        for nm in ('CarveAx0', 'CarveAx1', 'CarveAx2', 'CarveObj'): g.interface.new_socket(nm, in_out='INPUT', socket_type='NodeSocketVector')   # this claim's local frame (rotated or mirrored) and its origin
+        g.interface.new_socket('Carve2On', in_out='INPUT', socket_type='NodeSocketFloat')
+    pos = _mk(g, 'GeometryNodeInputPosition'); tile_w = _math(g, 'MULTIPLY', o['TileW'], 0.96)
+    def inside(P, pre):                                                   # P inside the solid of one slope: below its surface, above its base, within its box, on its side of the ridge
+        rel = _mk(g, 'ShaderNodeVectorMath', operation='SUBTRACT'); g.links.new(P, rel.inputs[0]); g.links.new(o[pre + 'Origin'], rel.inputs[1])
+        dot = _mk(g, 'ShaderNodeVectorMath', operation='DOT_PRODUCT'); g.links.new(rel.outputs['Vector'], dot.inputs[0]); g.links.new(o[pre + 'Normal'], dot.inputs[1])
+        below = _math(g, 'LESS_THAN', dot.outputs['Value'], 0.0)
+        sepP = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(P, sepP.inputs[0]); sepLo = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o[pre + 'Min'], sepLo.inputs[0]); sepHi = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(o[pre + 'Max'], sepHi.inputs[0])
+        inbox = 1.0
+        for ax in ('X', 'Y', 'Z'):
+            inbox = _math(g, 'MULTIPLY', inbox, _math(g, 'MULTIPLY', _math(g, 'GREATER_THAN', sepP.outputs[ax], sepLo.outputs[ax]), _math(g, 'LESS_THAN', sepP.outputs[ax], sepHi.outputs[ax])))
+        along = _math(g, 'ADD', _math(g, 'MULTIPLY', sepP.outputs['X'], _math(g, 'SUBTRACT', 1.0, o[pre + 'Axis'])), _math(g, 'MULTIPLY', sepP.outputs['Y'], o[pre + 'Axis']))
+        side = _math(g, 'LESS_THAN', _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', along, o[pre + 'Ridge']), o[pre + 'Sign']), 0.0)
+        return _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', below, inbox), side)
+    any_in = None
+    for sx in (-0.5, 0.5):
+        for sy in (-0.5, 0.5):
+            for sz in (-0.5, 0.5):
+                scaled = _mk(g, 'ShaderNodeVectorMath', operation='MULTIPLY'); scaled.inputs[0].default_value = (sx, sy, sz); g.links.new(_xyz(g, tile_w, tile_len, o['Thick']), scaled.inputs[1])
+                rot = _mk(g, 'ShaderNodeVectorRotate', rotation_type='X_AXIS'); g.links.new(scaled.outputs['Vector'], rot.inputs['Vector']); g.links.new(tilt, rot.inputs['Angle'])   # the tile's tilt about x
+                plus = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(rot.outputs['Vector'], plus.inputs[0]); g.links.new(pos.outputs['Position'], plus.inputs[1])
+                sepL = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(plus.outputs['Vector'], sepL.inputs[0]); wf = o['CarveObj']     # world = x*ax0 + y*ax1 + z*ax2 + origin (the claim's frame may be rotated 90 or mirrored)
+                for k, ax in enumerate(('CarveAx0', 'CarveAx1', 'CarveAx2')):
+                    sc = _mk(g, 'ShaderNodeVectorMath', operation='SCALE'); g.links.new(o[ax], sc.inputs[0]); g.links.new(sepL.outputs['XYZ'[k]], sc.inputs['Scale'])
+                    ad = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(wf, ad.inputs[0]); g.links.new(sc.outputs['Vector'], ad.inputs[1]); wf = ad.outputs['Vector']
+                P = wf   # the corner in WORLD coordinates
+                ins = inside(P, 'Carve')
+                ins2 = _math(g, 'MULTIPLY', inside(P, 'Carve2'), o['Carve2On'])                         # a second slope of the partner (the tall roof over both slopes of the long one)
+                ins = _math(g, 'MAXIMUM', ins, ins2)
+                any_in = ins if any_in is None else _math(g, 'MAXIMUM', any_in, ins)
+    sel = _math(g, 'SUBTRACT', 1.0, any_in)                                                            # the tile stays unless a corner is inside the other roof
     iop = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(off.outputs['Geometry'], iop.inputs['Points']); g.links.new(tile, iop.inputs['Instance'])
     g.links.new(_xyz(g, tilt, 0, 0), iop.inputs['Rotation']); g.links.new(sel, iop.inputs['Selection'])
     g.links.new(iop.outputs['Instances'], go.inputs[0])
@@ -166,17 +196,26 @@ def gn_framed_wall():
     mv = _mk(g, 'GeometryNodeSetPosition'); g.links.new(dele.outputs['Geometry'], mv.inputs['Geometry']); g.links.new(_xyz(g, x_final, 0, 0), mv.inputs['Position'])
     dele = mv
     # the posts run in three segments BETWEEN the horizontal members, a millimetre clear of each (no shared face or volume)
-    half_post = _half(g, o['Post']); rail_t = _math(g, 'MULTIPLY', o['Post'], 0.8); half_H = _half(g, o['H'])
+    half_post = _half(g, o['Post']); rail_t = _math(g, 'MULTIPLY', o['Post'], 0.8); half_H = _half(g, o['H']); m = TOL['member']
     sill_z = _math(g, 'SUBTRACT', half_H, half_post); plate_z = _math(g, 'SUBTRACT', half_post, half_H)          # local +z is the bottom edge, -z the top
-    seg = [(_math(g, 'ADD', sill_z, _math(g, 'ADD', half_post, 0.001)), _math(g, 'SUBTRACT', _half(g, rail_t), 0.001)),      # sill top to rail bottom
-           (_math(g, 'ADD', _half(g, rail_t), 0.001), _math(g, 'SUBTRACT', plate_z, _math(g, 'ADD', half_post, 0.001)))]    # rail top to plate bottom
+    # the mid rail runs at the WINDOWS' sill: the lowest sill of the windows whose span contains mid-height (the owner, 27 Dec: a beam
+    # never crosses a window; before, the upper windows half-cut the rail). Doors do not count (they reach the floor); no such window: mid-height
+    kind, vv, hh = _attr(g, 'kind', 'FLOAT'), _attr(g, 'v', 'FLOAT'), _attr(g, 'h', 'FLOAT')
+    sill_v = _math(g, 'SUBTRACT', vv, _math(g, 'MULTIPLY', hh, 0.5))
+    in_span = _math(g, 'MULTIPLY', _math(g, 'GREATER_THAN', kind, 0.5), _math(g, 'MULTIPLY', _math(g, 'LESS_THAN', sill_v, 0.5), _math(g, 'GREATER_THAN', _math(g, 'ADD', vv, _math(g, 'MULTIPLY', hh, 0.5)), 0.5)))
+    pick_v = _math(g, 'ADD', sill_v, _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, in_span), _math(g, 'SUBTRACT', 2.0, sill_v)))      # 2.0 where it does not count
+    stat = _mk(g, 'GeometryNodeAttributeStatistic', data_type='FLOAT', domain='POINT'); g.links.new(o['Openings'], stat.inputs['Geometry']); g.links.new(pick_v, stat.inputs['Attribute'])
+    rail_v = _math(g, 'ADD', 0.5, _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', has_open, _math(g, 'LESS_THAN', stat.outputs['Min'], 1.5)), _math(g, 'SUBTRACT', stat.outputs['Min'], 0.5)))   # v from the face's bottom
+    rail_z = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 0.5, rail_v), o['H'])                                                  # local z (up is -z): the rail's foot
+    seg = [(_math(g, 'ADD', sill_z, _math(g, 'ADD', half_post, m)), _math(g, 'SUBTRACT', rail_z, m)),                       # sill top to the rail's foot
+           (_math(g, 'ADD', _math(g, 'ADD', rail_z, rail_t), m), _math(g, 'SUBTRACT', plate_z, _math(g, 'ADD', half_post, m)))]   # the rail's top to the plate's bottom
     posts = []
     for z0, z1 in seg:
         h = _math(g, 'SUBTRACT', z1, z0); cz = _math(g, 'MULTIPLY', _math(g, 'ADD', z0, z1), 0.5)
-        posts.append(_inst(g, dele.outputs['Geometry'], _lift(g, _cube(g, o['Post'], _math(g, 'MULTIPLY', o['Post'], 0.7), h), cz)))
-    sill = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 0.002), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 0.002)), sill_z)
-    plate = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 0.002), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 0.002)), plate_z)
-    rail = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 0.002), _math(g, 'MULTIPLY', o['Post'], 0.5), _math(g, 'SUBTRACT', rail_t, 0.002)), 0.0)
+        posts.append(_inst(g, dele.outputs['Geometry'], _lift(g, _cube(g, o['Post'], _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'MAXIMUM', h, 0.01)), cz)))
+    sill = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 2 * m)), sill_z)
+    plate = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.7), _math(g, 'SUBTRACT', o['Post'], 2 * m)), plate_z)
+    rail = _lift(g, _cube(g, _math(g, 'SUBTRACT', o['L'], 2 * m), _math(g, 'MULTIPLY', o['Post'], 0.5), _math(g, 'SUBTRACT', rail_t, 2 * m)), rail_z)
     g.links.new(_join(g, posts + [sill, plate, rail]), go.inputs[0])
     return g
 
@@ -371,8 +410,14 @@ def gn_wall_panel():
     g.links.new(bool_.outputs['Mesh'], go.inputs[0])
     return g
 
-GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door)
-RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut')
+def gn_strip():
+    """Strip: a thin slab L along x, W across y, T along z, centred at the origin (a valley flashing along the planes' intersection line, a ridge cap)"""
+    g, gi, go = _group('Strip', dict(L=(1.0, 0.05, 50.0), W=(0.3, 0.02, 2.0), T=(0.004, 0.001, 0.05)))
+    if gi is None: return g
+    o = gi.outputs; g.links.new(_cube(g, o['L'], o['W'], o['T']), go.inputs[0]); return g
+
+GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door, strip=gn_strip)
+RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', stair='shell', block='exact', gable='exact', carve='cut', strip='detail')
 
 def gn_walls():
     """Walls (a shell ON the block object): the block's box (centre, L, D, H) gives four face panels cut inward by t, with the
@@ -419,7 +464,7 @@ def make_openings(mass, claims):
         if ob is not None and ob.type == 'MESH':
             bb = [Vector(v) for v in ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).bound_box]; sizes.append((max(v.x for v in bb) - min(v.x for v in bb), max(v.z for v in bb) - min(v.z for v in bb)))
         else: sizes.append((c['size']['w'], c['size']['h']))
-    for name, dtype, vals in (('face', 'INT', [int(c['on'].split('/f')[1].split('/')[0]) for c in rows]), ('u', 'FLOAT', [c['at']['u'] for c in rows]), ('v', 'FLOAT', [c['at']['v'] for c in rows]),
+    for name, dtype, vals in (('kind', 'FLOAT', [1.0 if c.get('asset') == 'window' else 0.0 for c in rows]), ('face', 'INT', [int(c['on'].split('/f')[1].split('/')[0]) for c in rows]), ('u', 'FLOAT', [c['at']['u'] for c in rows]), ('v', 'FLOAT', [c['at']['v'] for c in rows]),
                               ('w', 'FLOAT', [sz[0] + 2 * clear for sz in sizes]), ('h', 'FLOAT', [sz[1] + 2 * clear for sz in sizes])):
         a = me.attributes.get(name) or me.attributes.new(name, dtype, 'POINT'); a.data.foreach_set('value', vals)
     ob = bpy.data.objects.get('openings_' + mass)
@@ -567,7 +612,9 @@ def _gn_object(name, asset, inputs, on, origin, axes, color):
     ids = {it.name: it.identifier for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'}
     for k, v in inputs.items():
         if k not in ids: continue                                                     # an input the group does not have (a window key on a door) is ignored, never a KeyError
-        getattr(mod.properties.inputs, ids[k]).value = float(v)        # Blender 5: mod.properties.inputs.<identifier>.value
+        sock = next(it for it in g.interface.items_tree if it.item_type == 'SOCKET' and it.identifier == ids[k])
+        val = tuple(float(x) for x in v) if sock.socket_type == 'NodeSocketVector' else (int(v) if sock.socket_type == 'NodeSocketInt' else float(v))
+        getattr(mod.properties.inputs, ids[k]).value = val              # Blender 5: mod.properties.inputs.<identifier>.value (floats, ints, vectors)
     me.materials.append(_material(color)); ob['on'] = on; ob['asset'] = asset; ob['kind'] = 'construction'
     ax, ay, az = axes
     ob.matrix_world = Matrix(((ax.x, ay.x, az.x, origin[0]), (ax.y, ay.y, az.y, origin[1]), (ax.z, ay.z, az.z, origin[2]), (0, 0, 0, 1)))

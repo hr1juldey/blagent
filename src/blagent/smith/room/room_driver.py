@@ -39,29 +39,95 @@ def _j(x):
     """a value for a call string: the JSON text as a Python literal, parsed inside Blender (so True and None arrive as themselves)"""
     return f'json.loads({json.dumps(x)!r})'
 def valley_claims(claims, parts):
-    """the valley as a rule: two shingled roof masses whose boxes intersect cut each other (each one's slopes are carved by the other's
-    solid; the claims re-claimed with carve). Returns the ids re-claimed."""
-    masses = {p['id']: p for p in parts if p.get('asset') in (None, 'mass', 'roof_slab')}
+    """the valley as geometry (the owner, 27 Dec: merge the roofs properly, no 5 or 10 cm gaps): for two shingled roofs whose boxes intersect,
+    each slope's tiles are tested EXACTLY against the other roof's near slope (its plane, box and ridge side passed to TileSlope; a tile goes
+    when a corner lies inside), and a flashing strip is laid along the exact intersection line of the two slope planes, 7 cm above their
+    bisector (over the tiles). Returns the ids re-claimed."""
+    import math
+    roofs = {p['id']: p for p in parts if p.get('asset') == 'roof_slab'}
     def box(p):
-        a, q = p['at'], p['params']
-        if p.get('asset') == 'roof_slab':
-            L, S, h = q['length'], q['span'], q['rise']
-            if p.get('yaw', 0) == 0: return (a[0] - L / 2, a[1] - S / 2, a[2], a[0] + L / 2, a[1] + S / 2, a[2] + h)
-            return (a[0] - S / 2, a[1] - L / 2, a[2], a[0] + S / 2, a[1] + L / 2, a[2] + h)
-        w, d, h = q['w'], q['d'], q['h']; return (a[0] - w / 2, a[1] - d / 2, a[2], a[0] + w / 2, a[1] + d / 2, a[2] + h)
-    def hit(A, B): return A[0] < B[3] - 1e-6 and B[0] < A[3] - 1e-6 and A[1] < B[4] - 1e-6 and B[1] < A[4] - 1e-6 and A[2] < B[5] - 1e-6 and B[2] < A[5] - 1e-6
+        a, q, yaw = p['at'], p['params'], p.get('yaw', 0); L, S = q['length'], q['span']; w, dd = (L, S) if yaw == 0 else (S, L)
+        return dict(lo=(a[0] - w / 2, a[1] - dd / 2, a[2]), hi=(a[0] + w / 2, a[1] + dd / 2, a[2] + q['rise']), cx=a[0], cy=a[1], z0=a[2], rise=q['rise'], span=S, yaw=yaw, k=2 * q['rise'] / S)
+    B = {n: box(p) for n, p in roofs.items()}
+    def hit(A, B_): return all(A['lo'][i] < B_['hi'][i] - 1e-6 and B_['lo'][i] < A['hi'][i] - 1e-6 for i in range(3))
     shingled = {}
     for c in claims:
-        if c.get('asset') in ('shingle', 'tile') and not c.get('superseded') and c['on'].split('/')[0] in masses: shingled.setdefault(c['on'].split('/')[0], []).append(c)
-    done = []
+        if c.get('asset') in ('shingle', 'tile') and not c.get('superseded') and c.get('origin') and c['on'].split('/')[0] in roofs: shingled.setdefault(c['on'].split('/')[0], []).append(c)
+    def unit(v): l = math.sqrt(sum(x * x for x in v)); return tuple(x / l for x in v)
+    def slopes_of(Q, R):                                                  # every slope of Q whose region R's box reaches (a roof can face two of its partner's slopes)
+        out = []
+        if Q['yaw'] == 90:
+            if R['lo'][0] < Q['cx']: out.append(('A', (Q['lo'][0], Q['cy'], Q['z0']), (-Q['k'], 0.0, 1.0), 0, 1.0, Q['cx']))
+            if R['hi'][0] > Q['cx']: out.append(('B', (Q['hi'][0], Q['cy'], Q['z0']), (Q['k'], 0.0, 1.0), 0, -1.0, Q['cx']))
+        else:
+            if R['lo'][1] < Q['cy']: out.append(('A', (Q['cx'], Q['lo'][1], Q['z0']), (0.0, -Q['k'], 1.0), 1, 1.0, Q['cy']))
+            if R['hi'][1] > Q['cy']: out.append(('B', (Q['cx'], Q['hi'][1], Q['z0']), (0.0, Q['k'], 1.0), 1, -1.0, Q['cy']))
+        return out
+    done = []; strips = []
     for m in shingled:
-        partners = [n for n in shingled if n != m and hit(box(masses[m]), box(masses[n]))]
+        partners = [n for n in shingled if n != m and hit(B[m], B[n])]
         if not partners: continue
-        tall = max(partners, key=lambda n: box(masses[n])[5])
+        R = B[m]; tall = max(partners, key=lambda n: B[n]['hi'][2]); Q = B[tall]
+        planes = slopes_of(Q, R)
         for c in shingled[m]:
-            if c.get('carve') == tall: continue
-            H.append_claim(ROOM, dict(c, carve=tall)); done.append(c['id'])          # the same id: the last line wins
+            letter = c['id'].rsplit('_', 1)[-1]; ax = c['axes']
+            inputs = dict(c['inputs'])
+            for pre, pl in (('Carve', planes[0]), ('Carve2', planes[1] if len(planes) > 1 else None)):
+                if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0); continue
+                ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.14 for k in range(3))   # the partner's SOLID includes its tile layer and the valley leg: 14 cm over its plane, so a kept tile clears by 4 mm the leg that rises from the fold
+                inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0})
+            inputs.update(CarveAx0=[ax[0][k] for k in range(3)], CarveAx1=[ax[1][k] for k in range(3)], CarveAx2=[ax[2][k] for k in range(3)], CarveObj=list(c['origin']))   # columns: local -> world
+            new = dict(c, inputs=inputs, carve=tall)
+            if new['inputs'] != c.get('inputs') or tall != c.get('carve'): H.append_claim(ROOM, new); done.append(c['id'])
+            if R['yaw'] == Q['yaw']: continue
+            kR = R['k']
+            for ql, o_q, n_q, axis, sign, ridge in planes:
+                pts = []
+                if R['yaw'] == 0:                                         # this roof's slopes face +-y; param by x (the partner's span axis)
+                    def zq(x): return o_q[2] + (x - o_q[0]) * (-n_q[0] / n_q[2])
+                    x0, x1 = max(R['lo'][0], Q['lo'][0]), min(R['hi'][0], Q['hi'][0]); yr = (R['lo'][1], R['cy']) if letter == 'A' else (R['cy'], R['hi'][1])
+                    for x in (x0, x1):
+                        y = (R['lo'][1] + (zq(x) - R['z0']) / kR) if letter == 'A' else (R['hi'][1] - (zq(x) - R['z0']) / kR); pts.append((x, y, zq(x)))
+                    nR = (0.0, -kR if letter == 'A' else kR, 1.0)
+                else:                                                     # ridge along y, slopes face +-x; param by y
+                    def zq(y): return o_q[2] + (y - o_q[1]) * (-n_q[1] / n_q[2])
+                    y0, y1 = max(R['lo'][1], Q['lo'][1]), min(R['hi'][1], Q['hi'][1]); xr = (R['lo'][0], R['cx']) if letter == 'A' else (R['cx'], R['hi'][0])
+                    for y in (y0, y1):
+                        x = (R['lo'][0] + (zq(y) - R['z0']) / kR) if letter == 'A' else (R['hi'][0] - (zq(y) - R['z0']) / kR); pts.append((x, y, zq(y)))
+                    nR = (-kR if letter == 'A' else kR, 0.0, 1.0)
+                keep = [(x, y, z) for (x, y, z) in pts if ((yr[0] - 1e-6 <= y <= yr[1] + 1e-6) if R['yaw'] == 0 else (xr[0] - 1e-6 <= x <= xr[1] + 1e-6))
+                        and R['lo'][0] - 1e-6 <= x <= R['hi'][0] + 1e-6 and R['lo'][1] - 1e-6 <= y <= R['hi'][1] + 1e-6 and R['z0'] - 1e-6 <= z <= R['hi'][2] + 1e-6]
+                if len(keep) == 2 and math.dist(keep[0], keep[1]) > 0.05:
+                    nR = unit(nR); nq = unit(n_q); D = unit(tuple(keep[1][i] - keep[0][i] for i in range(3))); mid = tuple((keep[0][i] + keep[1][i]) / 2 for i in range(3)); L = round(math.dist(keep[0], keep[1]) - 0.02, 3)   # the leg stays within the carved segment: beyond it the tiles are kept and the leg's foot is low
+                    pair = (m, letter, tall, ql) if m < tall else (tall, ql, m, letter); base = 'valley_%s_%s_%s_%s' % pair
+                    for side, (n_own, n_other, who) in enumerate(((nR, nq, m if m < tall else tall), (nq, nR, tall if m < tall else m))):
+                        t = (n_own[1] * D[2] - n_own[2] * D[1], n_own[2] * D[0] - n_own[0] * D[2], n_own[0] * D[1] - n_own[1] * D[0]); t = unit(t)
+                        if t[0] * n_other[0] + t[1] * n_other[1] + t[2] * n_other[2] < 0: t = tuple(-x for x in t)      # toward this slope's own kept tiles (outside the other solid)
+                        # a BENT flashing: this leg starts at the fold line and rises outward over its slope, 13 cm up at 22 cm out; the tiles stop
+                        # where the leg would be lower than their tops (the carve plane is raised for it), so the bare strip lies under the legs
+                        RISE, RUN = 0.13, 0.22; W_ = math.hypot(RISE, RUN)
+                        a_ = unit(tuple(t[k] * RUN + n_own[k] * RISE for k in range(3))); np_ = unit((D[1] * a_[2] - D[2] * a_[1], D[2] * a_[0] - D[0] * a_[2], D[0] * a_[1] - D[1] * a_[0]))
+                        org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.005) for k in range(3))                           # from 5 mm past the fold (the two legs meet within their thickness otherwise), up this slope
+                        strips.append(dict(id=f'{base}_{side}a', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=round(W_, 4), T=0.004),
+                                           origin=[round(v, 4) for v in org], axes=[[round(v, 4) for v in D], [round(v, 4) for v in a_], [round(v, 4) for v in np_]],
+                                           lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
+                        # the flat outer plate: on the slope from the riser's top edge outward 18 cm, parallel to the slope 13 cm over its plane (the flashing lies on the tiles)
+                        FB = 0.18; org_b = tuple(mid[k] + t[k] * (RUN + 0.006 + FB / 2) + n_own[k] * RISE for k in range(3))          # 6 mm past the riser's top edge (4 mm clear of its thickness)
+                        strips.append(dict(id=f'{base}_{side}b', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=FB, T=0.004),
+                                           origin=[round(v, 4) for v in org_b], axes=[[round(v, 4) for v in D], [round(v, 4) for v in t], [round(v, 4) for v in n_own]],
+                                           lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
+    have = {c['id'] for c in claims}
+    for c in claims:                                                   # the first valley's strips (named without the partner's slope) are superseded
+        if c.get('asset') == 'strip' and c['id'] not in {st['id'] for st in strips} and not c.get('superseded'): H.append_claim(ROOM, dict(c, superseded=True, by='valley as a V, 27 Dec')); done.append(c['id'])
+    old_strips = {c['id']: c for c in claims if c.get('asset') == 'strip'}
+    for st in strips:                                                 # a strip's claim is re-claimed whenever its origin, axes or size changed
+        o_ = old_strips.get(st['id'])
+        if not o_ or any(o_.get(k) != st[k] for k in ('origin', 'axes', 'inputs')): H.append_claim(ROOM, st); done.append(st['id'])
+    active = sorted(c['id'] for c in H.read_claims(ROOM) if not c.get('superseded') and c.get('origin'))   # a construction whose claim is superseded leaves the scene
+    stale = result(rt("import bpy, json\nactive = set(json.loads(%r))\nstale = [o.name for o in bpy.data.objects if o.name.startswith('P_') and o.name[2:] not in active]\nfor n in stale: bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)\nprint(json.dumps(stale))" % json.dumps(active)))
+    if isinstance(stale, list) and stale: print('removed superseded:', stale)
     return done
+
 def rederive_claims(claims, parts):
     """a construction's frame and sizes come from its block's CURRENT box at every build, never from the numbers frozen at claim time
     (27 Dec: the owner widened the porch deck by hand and its planks kept the old length, crossing the side deck's). Planks and frames from
@@ -285,7 +351,27 @@ def answer(msg):
                 H.append_claim(ROOM, dict(id=c['id'], superseded=True)); said.append(f'The standalone frame on {c["on"]} is superseded by the walls\u2019 own frame.')
     after(msg, said, list(KINDS) + ['cut', 'focus'])
     return '\n'.join(said)
+def cycle(looks=('front', 'valley', 'upper_windows', 'back_piers_low')):
+    """THE ONE COMMAND: re-derive and rebuild, audit, take the looks, write one verdict (the owner, 27 Dec). Under 90 s on this machine."""
+    t0 = time.time(); claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
+    rederive_claims(claims, parts); valley_claims(claims, parts); claims = H.read_claims(ROOM)
+    rb = result(housekeeping(claims, parts, f'rebuild({_j(claims)}, {_j(parts)})')); t1 = time.time()
+    au = housekeeping(claims, parts, f'audit({_j(claims)})'); sc = result(au); t2 = time.time()
+    import subprocess
+    views = []
+    try:
+        out = subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name('looks.py')), *looks], capture_output=True, text=True, timeout=90)
+        views = [str(pathlib.Path(ROOM / 'views' / f'look_{n}.png')) for n in looks if (ROOM / 'views' / f'look_{n}.png').exists()]
+    except Exception as e: views = [f'looks failed: {e}']
+    t3 = time.time()
+    bad = sum(len(sc.get(k) or []) for k in ('overlaps', 'openings', 'loose', 'orphan', 'missing', 'unfiled')) + sum(1 for r in (sc.get('internal') or []) if r[1] > 0)
+    verdict = f"{'CLEAN' if bad == 0 else 'FAULTS ' + str(bad)} | masses {sc.get('masses')} constructions {sc.get('constructions')} instances {sc.get('instances')} | collisions {sum(r[1] for r in (sc.get('internal') or []))} between {len(sc.get('overlaps') or [])} openings {len(sc.get('openings') or [])} loose {len(sc.get('loose') or [])} missing {len(sc.get('missing') or [])} | rebuild {t1 - t0:.0f}s audit {t2 - t1:.0f}s looks {t3 - t2:.0f}s"
+    (ROOM / 'cycle.json').write_text(json.dumps(dict(verdict=verdict, rebuild=rb, scene=sc, views=views, seconds=dict(rebuild=round(t1 - t0, 1), audit=round(t2 - t1, 1), looks=round(t3 - t2, 1))), indent=1))
+    print(verdict); return verdict
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--cycle':
+        cycle(*sys.argv[2:]); return
     if len(sys.argv) > 1 and sys.argv[1] == '--check':
         c = H.check(ROOM, code=CODE); claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
         r = housekeeping(claims, parts, f'audit({_j(claims)})')
