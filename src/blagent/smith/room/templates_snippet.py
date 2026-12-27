@@ -65,8 +65,10 @@ def _half(g, x):
 
 def gn_tile_slope():
     """TileSlope: tiles in rows up a slope of rise R over a half-span S/2; L along the ridge. Points are tile centres; their
-    positions are lifted by atan2(R, S/2) about x; the instances carry the same tilt; rows overlap by Overlap of a tile."""
-    g, gi, go = _group('TileSlope', dict(L=(8.0, 0.5, 80.0), S=(5.0, 0.5, 40.0), R=(1.5, 0.05, 12.0), TileW=(0.33, 0.08, 1.5), TileH=(0.28, 0.08, 1.0), Overlap=(0.25, 0.0, 0.45), Thick=(0.035, 0.005, 0.3)))
+    positions are lifted by atan2(R, S/2) about x; the instances carry the slope angle MINUS a loft, so each tile's downhill
+    end rides above the row it overlaps and nothing intersects (the owner: "each shingle had to have a loft angle"); the
+    rows are then raised by the loft's dip so the uphill ends sit on the slope."""
+    g, gi, go = _group('TileSlope', dict(L=(8.0, 0.5, 80.0), S=(5.0, 0.5, 40.0), R=(1.5, 0.05, 12.0), TileW=(0.33, 0.08, 1.5), TileH=(0.28, 0.08, 1.0), Overlap=(0.25, 0.0, 0.45), Thick=(0.035, 0.005, 0.3), Loft=(12.0, 0.0, 35.0)))
     if gi is None: return g
     o = gi.outputs; half = _half(g, o['S'])
     sl = _math(g, 'SQRT', _math(g, 'ADD', _math(g, 'MULTIPLY', half, half), _math(g, 'MULTIPLY', o['R'], o['R'])))
@@ -74,14 +76,20 @@ def gn_tile_slope():
     rows = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', sl, eff)), 2.0)
     step = _math(g, 'DIVIDE', sl, rows); cols = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', o['L'], o['TileW'])), 2.0)
     grid = _mk(g, 'GeometryNodeMeshGrid')
-    g.links.new(_math(g, 'SUBTRACT', o['L'], o['TileW']), grid.inputs['Size X']); g.links.new(_math(g, 'SUBTRACT', sl, step), grid.inputs['Size Y'])
+    g.links.new(_math(g, 'SUBTRACT', o['L'], o['TileW']), grid.inputs['Size X']); g.links.new(_math(g, 'SUBTRACT', _math(g, 'SUBTRACT', sl, _math(g, 'MULTIPLY', step, 1.3)), 0.02), grid.inputs['Size Y'])   # the rows stop at the eave and 2 cm short of the ridge (a ridge cap's place): the two slopes never cross
     g.links.new(cols, grid.inputs['Vertices X']); g.links.new(rows, grid.inputs['Vertices Y'])
     pos = _mk(g, 'GeometryNodeInputPosition'); sep = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos.outputs['Position'], sep.inputs[0])
     ang = _math(g, 'ARCTAN2', o['R'], half); y = _math(g, 'ADD', sep.outputs['Y'], _half(g, sl))
     lifted = _xyz(g, sep.outputs['X'], _math(g, 'MULTIPLY', y, _math(g, 'COSINE', ang)), _math(g, 'MULTIPLY', y, _math(g, 'SINE', ang)))
     sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(grid.outputs['Mesh'], sp.inputs['Geometry']); g.links.new(lifted, sp.inputs['Position'])
-    tile = _cube(g, _math(g, 'MULTIPLY', o['TileW'], 0.96), _math(g, 'MULTIPLY', step, 1.3), o['Thick'])
-    g.links.new(_inst(g, sp.outputs['Geometry'], tile, _xyz(g, ang, 0, 0)), go.inputs[0])
+    tile_len = _math(g, 'MULTIPLY', step, 1.3)
+    tile = _cube(g, _math(g, 'MULTIPLY', o['TileW'], 0.96), tile_len, o['Thick'])
+    loft = _math(g, 'MULTIPLY', o['Loft'], math.pi / 180.0)
+    tilt = _math(g, 'SUBTRACT', ang, loft)
+    # the tilt dips the tile's uphill end below the slope by sin(loft) * half the tile; raise the rows so that end sits on the slope, half a thickness above it
+    raise_ = _math(g, 'ADD', _math(g, 'MULTIPLY', _math(g, 'SINE', loft), _math(g, 'MULTIPLY', tile_len, 0.5)), _math(g, 'MULTIPLY', o['Thick'], 0.5))
+    off = _mk(g, 'GeometryNodeSetPosition'); g.links.new(sp.outputs['Geometry'], off.inputs['Geometry']); g.links.new(_xyz(g, 0, 0, raise_), off.inputs['Offset'])
+    g.links.new(_inst(g, off.outputs['Geometry'], tile, _xyz(g, tilt, 0, 0)), go.inputs[0])
     return g
 
 def gn_planks():
@@ -95,30 +103,63 @@ def gn_planks():
     return g
 
 def gn_framed_wall():
-    """FramedWall: N posts of Post square standing H, a sill and a plate along L, a rail at mid height; the wall's plane is local xz."""
-    g, gi, go = _group('FramedWall', dict(L=(7.0, 0.5, 60.0), H=(3.0, 0.5, 12.0), Post=(0.2, 0.08, 0.6), N=(4.0, 2.0, 40.0)))
+    """FramedWall: N posts of Post square standing the panel's full H, a sill at its bottom edge and a plate at its top edge, a rail at
+    mid height; the wall's plane is local xz. UP IS LOCAL -z (the face frame is x = u, y = outward normal, z = -v). A post
+    within KeepClear (horizontally) of an opening's centre is left out, so no post crosses a window or a door."""
+    g, gi, go = _group('FramedWall', dict(L=(7.0, 0.5, 60.0), H=(3.0, 0.5, 12.0), Post=(0.2, 0.08, 0.6), N=(4.0, 2.0, 40.0), KeepClear=(0.6, 0.0, 3.0)))
     if gi is None: return g
+    if 'Openings' not in [it.name for it in g.interface.items_tree if it.item_type == 'SOCKET']: g.interface.new_socket('Openings', in_out='INPUT', socket_type='NodeSocketGeometry')
     o = gi.outputs; n = _math(g, 'MAXIMUM', _math(g, 'ROUND', o['N']), 2.0); pitch = _math(g, 'DIVIDE', o['L'], _math(g, 'SUBTRACT', n, 1.0))
     line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, _math(g, 'MULTIPLY', o['L'], -0.5), 0, 0), line.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), line.inputs['Offset'])
-    posts = _inst(g, line.outputs['Mesh'], _lift(g, _cube(g, o['Post'], _math(g, 'MULTIPLY', o['Post'], 0.7), o['H']), _math(g, 'MULTIPLY', o['H'], -0.5)))
-    sill = _lift(g, _cube(g, o['L'], _math(g, 'MULTIPLY', o['Post'], 0.7), o['Post']), _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', o['H'], -0.5), _math(g, 'MULTIPLY', o['Post'], 0.5)))
-    plate = _lift(g, _cube(g, o['L'], _math(g, 'MULTIPLY', o['Post'], 0.7), o['Post']), _math(g, 'SUBTRACT', _half(g, o['H']), _math(g, 'MULTIPLY', o['Post'], 0.5)))
+    prox = _mk(g, 'GeometryNodeProximity', target_element='POINTS'); g.links.new(o['Openings'], prox.inputs['Target']); g.links.new(line.outputs['Mesh'], prox.inputs['Geometry'])
+    near = _mk(g, 'FunctionNodeCompare', data_type='FLOAT', operation='LESS_THAN'); g.links.new(prox.outputs['Distance'], near.inputs['A']); g.links.new(o['KeepClear'], near.inputs['B'])
+    dele = _mk(g, 'GeometryNodeDeleteGeometry', domain='POINT', mode='ALL'); g.links.new(line.outputs['Mesh'], dele.inputs['Geometry']); g.links.new(near.outputs['Result'], dele.inputs['Selection'])
+    posts = _inst(g, dele.outputs['Geometry'], _cube(g, o['Post'], _math(g, 'MULTIPLY', o['Post'], 0.7), o['H']))      # centred on the panel: foot at -H/2 (local), head at +H/2
+    half_post = _half(g, o['Post'])
+    sill = _lift(g, _cube(g, o['L'], _math(g, 'MULTIPLY', o['Post'], 0.7), o['Post']), _math(g, 'SUBTRACT', _half(g, o['H']), half_post))        # the bottom edge is local +z (up is -z)
+    plate = _lift(g, _cube(g, o['L'], _math(g, 'MULTIPLY', o['Post'], 0.7), o['Post']), _math(g, 'SUBTRACT', half_post, _half(g, o['H'])))       # the top edge is local -z
     rail = _lift(g, _cube(g, o['L'], _math(g, 'MULTIPLY', o['Post'], 0.5), _math(g, 'MULTIPLY', o['Post'], 0.8)), 0.0)
     g.links.new(_join(g, [posts, sill, plate, rail]), go.inputs[0])
     return g
 
 def gn_railing():
-    """Railing: balusters every Spacing along L, Thick square, standing H, under a handrail; along local x."""
+    """Railing: balusters every Spacing along L, Thick square, STANDING on the surface (foot at z = 0) to height H, under a
+    handrail whose underside rests on their heads at z = H; along local x, up is +z."""
     g, gi, go = _group('Railing', dict(L=(3.0, 0.3, 40.0), H=(0.95, 0.3, 2.0), Spacing=(0.25, 0.08, 1.0), Thick=(0.08, 0.02, 0.3)))
     if gi is None: return g
     o = gi.outputs; n = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', o['L'], o['Spacing'])), 2.0); pitch = _math(g, 'DIVIDE', o['L'], _math(g, 'SUBTRACT', n, 1.0))
     line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, _math(g, 'MULTIPLY', o['L'], -0.5), 0, 0), line.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), line.inputs['Offset'])
-    balusters = _inst(g, line.outputs['Mesh'], _lift(g, _cube(g, o['Thick'], o['Thick'], o['H']), 0.0))
-    rail = _lift(g, _cube(g, o['L'], _math(g, 'MULTIPLY', o['Thick'], 1.6), _math(g, 'MULTIPLY', o['Thick'], 1.2)), o['H'])
+    balusters = _inst(g, line.outputs['Mesh'], _lift(g, _cube(g, o['Thick'], o['Thick'], o['H']), _half(g, o['H'])))
+    rail = _lift(g, _cube(g, o['L'], _math(g, 'MULTIPLY', o['Thick'], 1.6), _math(g, 'MULTIPLY', o['Thick'], 1.2)), _math(g, 'ADD', o['H'], _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Thick'], 1.2), 0.5)))
     g.links.new(_join(g, [balusters, rail]), go.inputs[0])
     return g
 
-GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing)
+def gn_opening():
+    """Opening (local: x across W, y the wall depth with -y OUTWARD, z = -v so UP IS LOCAL -z): a frame of jambs, a head and a
+    deeper sill of section Frame, filling the wall's depth t; mullions; a pane recessed to mid depth. It sits in a cut made
+    2 cm larger than W x H, so nothing intersects. A door is the same with Mullions 0 and a board for the pane."""
+    g, gi, go = _group('Opening', dict(W=(0.9, 0.3, 4.0), H=(1.1, 0.3, 3.5), t=(0.2, 0.05, 1.0), Frame=(0.08, 0.03, 0.3), Mullions=(1.0, 0.0, 6.0), PaneT=(0.02, 0.0, 0.2)))
+    if gi is None: return g
+    o = gi.outputs; F, W, H, t = o['Frame'], o['W'], o['H'], o['t']; hf = _half(g, F)
+    jamb_h = _math(g, 'SUBTRACT', H, _math(g, 'MULTIPLY', F, 2.0))
+    # place the members: x from the centre, z from the centre (up is -z): jambs at +- (W/2 - F/2), the head at the top (z = -H/2 + F/2), the sill at the bottom (z = +H/2 - F*0.75)
+    def member(sx, sz, x, z):
+        n = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, sx, t, sz), n.inputs['Geometry']); g.links.new(_xyz(g, x, 0, z), n.inputs['Translation']); return n.outputs['Geometry']
+    jx = _math(g, 'SUBTRACT', _half(g, W), hf)
+    parts = [member(F, H, _math(g, 'MULTIPLY', jx, -1.0), 0), member(F, H, jx, 0),
+             member(_math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0)), F, 0, _math(g, 'ADD', _math(g, 'MULTIPLY', _half(g, H), -1.0), hf)),
+             member(W, _math(g, 'MULTIPLY', F, 1.5), 0, _math(g, 'SUBTRACT', _half(g, H), _math(g, 'MULTIPLY', F, 0.75)))]
+    pane = _mk(g, 'GeometryNodeTransform'); g.links.new(_cube(g, _math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0)), o['PaneT'], jamb_h), pane.inputs['Geometry']); pane.inputs['Translation'].default_value = (0, 0, 0)
+    parts.append(pane.outputs['Geometry'])
+    n = _math(g, 'MAXIMUM', _math(g, 'FLOOR', o['Mullions']), 0.0); pitch = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0)), _math(g, 'ADD', n, 1.0))
+    x0 = _math(g, 'MULTIPLY', _half(g, _math(g, 'SUBTRACT', W, _math(g, 'MULTIPLY', F, 2.0))), -1.0)
+    line = _mk(g, 'GeometryNodeMeshLine'); g.links.new(n, line.inputs['Count']); g.links.new(_xyz(g, x0, 0, 0), line.inputs['Start Location']); g.links.new(_xyz(g, pitch, 0, 0), line.inputs['Offset'])
+    mull = _mk(g, 'GeometryNodeRealizeInstances'); g.links.new(_inst(g, line.outputs['Mesh'], _cube(g, F, t, jamb_h)), mull.inputs['Geometry'])
+    parts.append(mull.outputs['Geometry'])
+    g.links.new(_join(g, parts), go.inputs[0])
+    return g
+
+GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_opening, door=gn_opening)
 RELATIONS = dict(shingle='faces', tile='faces', plank='detail', frame='detail', rail='detail', walls='shell', block='exact', carve='cut')
 """the relation of an asset to its block (the owner, 27 Dec: "the relation and correlation of the blockout with its actual
 asset differs asset to asset"): exact = the block is the asset; detail = added on the surface, the block stays; faces = the
@@ -177,7 +218,10 @@ def gn_wall_panel():
     bool_ = _mk(g, 'GeometryNodeMeshBoolean', operation='DIFFERENCE'); g.links.new(panel, bool_.inputs['Mesh 1']); g.links.new(real.outputs['Geometry'], bool_.inputs['Mesh 2'])
     for nm in ('Self Intersection', 'Hole Tolerant'):
         if nm in bool_.inputs: bool_.inputs[nm].default_value = True
-    fr = _gn_sub(g, gn_framed_wall(), L=o['W'], H=o['H'], Post=o['Post'], N=o['N'])
+    # this face's openings as points at their horizontal position on the post line (the clearance test for the frame's posts)
+    flat = _mk(g, 'GeometryNodeSetPosition'); g.links.new(dele.outputs['Geometry'], flat.inputs['Geometry']); g.links.new(_xyz(g, x, 0, 0), flat.inputs['Position'])
+    fr = _gn_sub(g, gn_framed_wall(), L=o['W'], H=o['H'], Post=o['Post'], N=o['N'], KeepClear=0.6)
+    g.links.new(flat.outputs['Geometry'], fr.inputs['Openings'])
     frame = _transform(g, fr.outputs[0], (0, _math(g, 'MULTIPLY', _math(g, 'ADD', _half(g, o['t']), _math(g, 'MULTIPLY', o['Post'], 0.35)), -1.0), 0))
     g.links.new(_join(g, [bool_.outputs['Mesh'], frame]), go.inputs[0])
     return g
@@ -215,8 +259,9 @@ def make_openings(mass, claims):
     me = bpy.data.meshes.get('openings_' + mass) or bpy.data.meshes.new('openings_' + mass); me.clear_geometry()
     rows = [c for c in claims if c.get('on', '').startswith(mass + '/f') and not c.get('construction') and c.get('at') and 'u' in c['at']]
     me.from_pydata([(0, 0, 0)] * len(rows), [], [])
+    clear = 0.02                                                      # the cut is 2 cm larger than the opening's frame all round, so the window asset sits in it without intersecting
     for name, dtype, vals in (('face', 'INT', [int(c['on'].split('/f')[1].split('/')[0]) for c in rows]), ('u', 'FLOAT', [c['at']['u'] for c in rows]), ('v', 'FLOAT', [c['at']['v'] for c in rows]),
-                              ('w', 'FLOAT', [c['size']['w'] for c in rows]), ('h', 'FLOAT', [c['size']['h'] for c in rows])):
+                              ('w', 'FLOAT', [c['size']['w'] + 2 * clear for c in rows]), ('h', 'FLOAT', [c['size']['h'] + 2 * clear for c in rows])):
         a = me.attributes.get(name) or me.attributes.new(name, dtype, 'POINT'); a.data.foreach_set('value', vals)
     ob = bpy.data.objects.get('openings_' + mass)
     if ob is None:

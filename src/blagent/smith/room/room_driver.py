@@ -126,7 +126,16 @@ def answer(msg):
             if 'tall' in text or 'high' in text or 'door' in k or 'post' in k or 'pier' in k: size['h'] = n
         target = about['element'] if spec['kind'] == about.get('kind') or (spec['kind'] == 'edge' and about.get('kind') == 'face') else about['element']
         claim = dict(id=f'{k}_{msg["id"]}', on=target, at=at, size=size, color=spec['color'])
-        if about.get('kind') == 'face' and spec['kind'] == 'edge':
+        if k in ('window', 'door') and about.get('kind') == 'face':
+            # an opening is an asset (jambs, head, sill, mullions, a pane) in a cut 2 cm larger: never a box through the panel
+            f = mesh.face(target); tu, tv, nm = [float(v) for v in f.tu], [float(v) for v in f.tv], [float(v) for v in f.normal]
+            c = [float(v) for v in f.lo] + np.array(tu) * at['u'] * f.width + np.array(tv) * at['v'] * f.height
+            cs = [dict(id=claim['id'], asset=k, on=target, construction=True, inputs=dict(W=size['w'], H=size['h'], t=0.2, Frame=0.08, Mullions=1 if k == 'window' else 0, PaneT=0.02 if k == 'window' else 0.05),
+                      color=spec['color'], origin=[float(v) for v in c], axes=[tu, nm, [-tv[0], -tv[1], -tv[2]]])]
+            constructions += cs; claims_out += [dict(id=cs[0]['id'], on=target, asset=k, construction=True, at=at, size=size, inputs=cs[0]['inputs'], origin=cs[0]['origin'], axes=cs[0]['axes'], color=spec['color'])]
+            said.append(f'A {k} {size["w"]:.2f} by {size["h"]:.2f} m on {target} at u {at["u"]:.2f} v {at["v"]:.2f}: frame, sill, {"mullion and pane" if k == "window" else "board"}; the cut in the wall is 2 cm larger all round.')
+            handled = True
+        elif about.get('kind') == 'face' and spec['kind'] == 'edge':
             # a post on a face: stand it at the face's point, on the surface
             p = mesh.resolve(dict(id=claim['id'], on=about['element'], at=dict(u=about['u'], v=0.0), size=dict(w=size['w'], h=0.1, d=size['w'])))
             if p.refused: said.append(p.refused)
@@ -137,7 +146,7 @@ def answer(msg):
             else:
                 placements.append(dict(id=claim['id'], kind=p.kind, on=target, asset=k, position=[float(v) for v in p.position], normal=[float(v) for v in p.normal], size=[float(v) for v in p.size], color=spec['color'], along=[float(v) for v in p.along] if p.along is not None else None)); claims_out.append(claim); said.append(f'A {k} on {target} at ' + (f'u {at.get("u", 0.5):.2f} v {at.get("v", 0.5):.2f}.' if at else 'its middle.'))
     elif about.get('element') and not handled:
-        said.append(f'You pressed {about["element"]} ({about.get("kind")}); I know: window, door, post, beam, pier, shingle (a roof mass), plank, frame (a face), rail (an edge), cut N by M, focus on <part of the tree>. Say one with a size if you like ("window 1.2 wide", "plank 0.15", "frame 6").')
+        said.append(f'You pressed {about["element"]} ({about.get("kind")}); I know: window, door, post, beam, pier, shingle (a roof mass), plank, frame (a face), rail (an edge), walls (a mass), cut N by M, focus on <part of the tree>. Say one with a size if you like ("window 1.2 wide", "plank 0.15", "frame 6", "walls 0.3").')
     elif not handled:
         said.append('Press a part of the house first (click it), put the 3D cursor where you mean (Shift+RightClick), then write.')
     for c in claims_out: H.append_claim(ROOM, c)            # rule 1: the claim first, then the part
@@ -148,6 +157,11 @@ def answer(msg):
         code = ''.join(open(CODE / s).read() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py', 'templates_snippet.py'))
         code += f'\nmade = apply_constructions({_j(others)})\nshells = apply_shells({_j(shells)}, {_j(H.read_claims(ROOM))})\nprint(json.dumps(dict(made=made, shells=shells, filed=organize())))'
         r = rt(code); said.append('(built)' if r and r.get('status') == 'success' else f'(build failed: {str(r)[:200]})')
+        # a shell carries its own frame: a standalone frame on a face of a shelled mass is superseded (the append-only way back)
+        shelled = {s['on'].split('/')[0] for s in shells}
+        for c in H.read_claims(ROOM):
+            if c.get('asset') == 'frame' and c['on'].split('/')[0] in shelled:
+                H.append_claim(ROOM, dict(id=c['id'], superseded=True)); said.append(f'The standalone frame on {c["on"]} is superseded by the walls\u2019 own frame.')
     after(msg, said, list(KINDS) + ['cut', 'focus'])
     return '\n'.join(said)
 def main():

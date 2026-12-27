@@ -15,7 +15,7 @@ def test_claims_are_appended_and_read_once_by_id():
     H.append_claim(r, dict(id='w1', on='long_wall/f2', at=dict(u=0.2, v=0.5))); H.append_claim(r, dict(id='w1', on='long_wall/f2', at=dict(u=0.3, v=0.5)))
     c = H.read_claims(r); assert len(c) == 1 and c[0]['at']['u'] == 0.3 and c[0]['line'] == 2
     (r / 'claims.jsonl').write_text('{"id": "x"}\n'); 
-    with pytest.raises(ValueError, match='no id or no element'): H.read_claims(r)
+    with pytest.raises(ValueError, match='no element'): H.read_claims(r)
     (r / 'claims.jsonl').write_text('{not json}\n')
     with pytest.raises(ValueError, match='line 1 is not JSON'): H.read_claims(r)
 
@@ -33,6 +33,12 @@ def test_a_snippet_that_uses_a_name_it_does_not_carry_is_caught():
     problems = H.check_snippets(r / 'code'); assert problems and "loads 'OTHER'" in problems[0]
     (r / 'code' / 'apply_snippet.py').write_text('import bpy, json\nfrom mathutils import Vector\ndef f(p):\n    v = Vector(p)\n    return [x for x in v] + [n for n in range(3)]\n')
     assert H.check_snippets(r / 'code') == []
+
+def test_a_claim_is_retired_by_a_superseded_line():
+    r = room(__import__('tempfile').mkdtemp())
+    H.append_claim(r, dict(id='f1', on='long_wall/f2')); H.append_claim(r, dict(id='w1', on='long_wall/f2'))
+    H.append_claim(r, dict(id='f1', superseded=True))
+    assert [c['id'] for c in H.read_claims(r)] == ['w1']
 
 def test_state_written_after_a_message_and_check_passes():
     r = room(__import__('tempfile').mkdtemp())

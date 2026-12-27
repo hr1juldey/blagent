@@ -30,7 +30,34 @@ def audit(claims):
     dg = bpy.context.evaluated_depsgraph_get(); inst = {}
     for i in dg.object_instances:
         if i.is_instance and i.parent is not None and i.parent.name.startswith('P_'): inst[i.parent.name] = inst.get(i.parent.name, 0) + 1
-    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst,
+    # overlaps in the REAL geometry: each instance's own box, a realized part's evaluated box (the owner: "check where mesh overlaps are evident")
+    dg = bpy.context.evaluated_depsgraph_get(); inst = {}
+    boxes = {}
+    for i in dg.object_instances:
+        if i.is_instance and i.parent is not None and i.parent.name.startswith('P_'):
+            inst[i.parent.name] = inst.get(i.parent.name, 0) + 1
+            o = i.object; m = i.matrix_world; pts = [m @ Vector(c) for c in o.bound_box]
+            boxes[f'{i.parent.name}#{len(boxes)}'] = (i.parent.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))
+    for o in parts:
+        if o.get('asset') in ('window', 'door', 'plank') or not o.name in inst:
+            ev = o.evaluated_get(dg); me = ev.to_mesh()
+            if len(me.vertices):
+                pts = [o.matrix_world @ v.co for v in me.vertices]
+                boxes[f'{o.name}#real'] = (o.name, min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts), max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))
+            ev.to_mesh_clear()
+    overlaps = []
+    agg = {}
+    names = sorted(boxes)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            A, B = boxes[a], boxes[b]
+            if A[0] == B[0]: continue
+            if A[1] < B[4] - 1e-6 and B[1] < A[4] - 1e-6 and A[2] < B[5] - 1e-6 and B[2] < A[5] - 1e-6 and A[3] < B[6] - 1e-6 and B[3] < A[6] - 1e-6:
+                vol = (min(A[4], B[4]) - max(A[1], B[1])) * (min(A[5], B[5]) - max(A[2], B[2])) * (min(A[6], B[6]) - max(A[3], B[3]))
+                if vol > 1e-6:
+                    key = (A[0], B[0]); agg[key] = agg.get(key, [0, 0.0]); agg[key][0] += 1; agg[key][1] += vol
+    overlaps = [[a, b, n, round(v, 5)] for (a, b), (n, v) in sorted(agg.items())]
+    return dict(masses=len([o for o in sc.objects if o.name in masses]), parts=len(parts), constructions=len([o for o in parts if o.get('kind') == 'construction']), shells=sorted(shelled), instances=sum(inst.values()), instances_by_part=inst, overlaps=overlaps,
                 loose=loose, orphan=orphan, missing=missing, unfiled=[o.name for o in sc.collection.objects], collections=len(_paths()), by_collection=by_coll)
 
 def rebuild(claims, parts):

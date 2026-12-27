@@ -9,14 +9,17 @@
 import ast, builtins, json, os, pathlib, re, time
 
 def read_claims(room):
-    """claims.jsonl: append-only; every line a claim with an id and an element; ids unique (a repeated id is the same part moved, kept once, the last line wins)"""
+    """claims.jsonl: append-only; every line a claim with an id and an element; ids unique (a repeated id is the same part moved, kept once, the last line wins); a last line
+    with "superseded": true retires the claim (the append-only way to take a part back)"""
     p = pathlib.Path(room) / 'claims.jsonl'; out, seen = {}, set()
     if not p.exists(): return []
     for n, line in enumerate(p.read_text().splitlines(), 1):
         if not line.strip(): continue
         try: c = json.loads(line)
         except json.JSONDecodeError as e: raise ValueError(f'claims.jsonl line {n} is not JSON: {e}')
-        if 'id' not in c or 'on' not in c: raise ValueError(f'claims.jsonl line {n} has no id or no element: {line[:80]}')
+        if 'id' not in c: raise ValueError(f'claims.jsonl line {n} has no id: {line[:80]}')
+        if c.get('superseded'): out.pop(c['id'], None); continue
+        if 'on' not in c: raise ValueError(f'claims.jsonl line {n} has no element: {line[:80]}')
         seen.add(c['id']); out[c['id']] = dict(c, line=n)
     return list(out.values())
 
