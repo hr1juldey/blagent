@@ -1,0 +1,402 @@
+{
+ "frame": [
+  1920,
+  1080
+ ],
+ "f": 748.7,
+ "camera": [
+  0,
+  0,
+  5.33
+ ],
+ "formula": "mm_per_px = 1000 * depth / f; texels per metre (1:1) = 1000 / mm_per_px; x2 for Nyquist-safe",
+ "parts": [
+  {
+   "id": "post1",
+   "asset": "mass",
+   "z": 12.79,
+   "mm_per_px": 17.1,
+   "px_per_m": 58.6,
+   "px": [
+    997.8,
+    730.1
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "side_footing1",
+   "asset": "mass",
+   "z": 12.81,
+   "mm_per_px": 17.1,
+   "px_per_m": 58.4,
+   "px": [
+    790.2,
+    819.4
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "footing1",
+   "asset": "mass",
+   "z": 12.86,
+   "mm_per_px": 17.2,
+   "px_per_m": 58.2,
+   "px": [
+    997.1,
+    816.9
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "steps",
+   "asset": "stair",
+   "z": 12.98,
+   "mm_per_px": 17.3,
+   "px_per_m": 57.7,
+   "px": [
+    893.8,
+    814.6
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "long_roof_gable",
+   "asset": "gable",
+   "z": 13.46,
+   "mm_per_px": 18.0,
+   "px_per_m": 55.6,
+   "px": [
+    394.3,
+    600.8
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "side_deck",
+   "asset": "mass",
+   "z": 14.45,
+   "mm_per_px": 19.3,
+   "px_per_m": 51.8,
+   "px": [
+    794.4,
+    718.7
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "tall_roof_gable",
+   "asset": "gable",
+   "z": 14.47,
+   "mm_per_px": 19.3,
+   "px_per_m": 51.7,
+   "px": [
+    1097.2,
+    465.2
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "post2",
+   "asset": "mass",
+   "z": 14.48,
+   "mm_per_px": 19.3,
+   "px_per_m": 51.7,
+   "px": [
+    1094.0,
+    703.3
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "footing2",
+   "asset": "mass",
+   "z": 14.56,
+   "mm_per_px": 19.4,
+   "px_per_m": 51.4,
+   "px": [
+    1092.8,
+    780.0
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "porch_deck",
+   "asset": "mass",
+   "z": 15.24,
+   "mm_per_px": 20.4,
+   "px_per_m": 49.1,
+   "px": [
+    1053.3,
+    706.0
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "long_roof",
+   "asset": "roof_slab",
+   "z": 15.75,
+   "mm_per_px": 21.0,
+   "px_per_m": 47.5,
+   "px": [
+    588.2,
+    586.4
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "long_wall",
+   "asset": "mass",
+   "z": 16.16,
+   "mm_per_px": 21.6,
+   "px_per_m": 46.3,
+   "px": [
+    611.0,
+    691.2
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "floor_long",
+   "asset": "mass",
+   "z": 16.16,
+   "mm_per_px": 21.6,
+   "px_per_m": 46.3,
+   "px": [
+    611.0,
+    691.1
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "long_base",
+   "asset": "mass",
+   "z": 16.23,
+   "mm_per_px": 21.7,
+   "px_per_m": 46.1,
+   "px": [
+    612.1,
+    754.8
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "side_footing2",
+   "asset": "mass",
+   "z": 16.35,
+   "mm_per_px": 21.8,
+   "px_per_m": 45.8,
+   "px": [
+    806.2,
+    751.8
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "post3",
+   "asset": "mass",
+   "z": 16.41,
+   "mm_per_px": 21.9,
+   "px_per_m": 45.6,
+   "px": [
+    1167.6,
+    679.6
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "footing3",
+   "asset": "mass",
+   "z": 16.48,
+   "mm_per_px": 22.0,
+   "px_per_m": 45.4,
+   "px": [
+    1166.2,
+    747.6
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "ground",
+   "asset": "mass",
+   "z": 17.51,
+   "mm_per_px": 23.4,
+   "px_per_m": 42.7,
+   "px": [
+    712.0,
+    737.0
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "tall_roof",
+   "asset": "roof_slab",
+   "z": 18.29,
+   "mm_per_px": 24.4,
+   "px_per_m": 40.9,
+   "px": [
+    906.7,
+    474.8
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "tall_wall_upper",
+   "asset": "mass",
+   "z": 18.42,
+   "mm_per_px": 24.6,
+   "px_per_m": 40.6,
+   "px": [
+    906.4,
+    583.7
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "floor_upper",
+   "asset": "mass",
+   "z": 18.42,
+   "mm_per_px": 24.6,
+   "px_per_m": 40.6,
+   "px": [
+    906.4,
+    583.7
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "tall_wall_ground",
+   "asset": "mass",
+   "z": 19.24,
+   "mm_per_px": 25.7,
+   "px_per_m": 38.9,
+   "px": [
+    879.2,
+    655.8
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "floor_tall",
+   "asset": "mass",
+   "z": 19.25,
+   "mm_per_px": 25.7,
+   "px_per_m": 38.9,
+   "px": [
+    879.2,
+    665.4
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "footing4",
+   "asset": "mass",
+   "z": 20.26,
+   "mm_per_px": 27.1,
+   "px_per_m": 37.0,
+   "px": [
+    700.4,
+    705.3
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "footing5",
+   "asset": "mass",
+   "z": 22.06,
+   "mm_per_px": 29.5,
+   "px_per_m": 33.9,
+   "px": [
+    784.1,
+    688.7
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "tall_roof_gable_back",
+   "asset": "gable",
+   "z": 22.11,
+   "mm_per_px": 29.5,
+   "px_per_m": 33.9,
+   "px": [
+    782.0,
+    481.1
+   ],
+   "in_frame": true
+  },
+  {
+   "id": "footing6",
+   "asset": "mass",
+   "z": 23.98,
+   "mm_per_px": 32.0,
+   "px_per_m": 31.2,
+   "px": [
+    859.5,
+    673.7
+   ],
+   "in_frame": true
+  }
+ ],
+ "landscape": [
+  {
+   "range_m": 8,
+   "mm_per_px": 10.7,
+   "texels_per_m_2x": 187.2
+  },
+  {
+   "range_m": 12,
+   "mm_per_px": 16.0,
+   "texels_per_m_2x": 124.8
+  },
+  {
+   "range_m": 20,
+   "mm_per_px": 26.7,
+   "texels_per_m_2x": 74.9
+  },
+  {
+   "range_m": 40,
+   "mm_per_px": 53.4,
+   "texels_per_m_2x": 37.4
+  },
+  {
+   "range_m": 80,
+   "mm_per_px": 106.9,
+   "texels_per_m_2x": 18.7
+  },
+  {
+   "range_m": 160,
+   "mm_per_px": 213.7,
+   "texels_per_m_2x": 9.4
+  },
+  {
+   "range_m": 320,
+   "mm_per_px": 427.4,
+   "texels_per_m_2x": 4.7
+  }
+ ],
+ "crops": {
+  "beam": {
+   "grid_pitch_px": 150,
+   "mm_per_crop_px_assumed_13_8": 13.8,
+   "corr_px": [
+    4.3,
+    19.1
+   ],
+   "corr_mm": [
+    59,
+    263
+   ]
+  },
+  "wall": {
+   "grid_pitch_px": 125,
+   "mm_per_crop_px_assumed_16_6": 16.6,
+   "corr_px": [
+    2.3,
+    2.2
+   ],
+   "corr_mm": [
+    38,
+    37
+   ]
+  }
+ }
+}
