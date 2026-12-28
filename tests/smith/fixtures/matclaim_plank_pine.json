@@ -1,0 +1,78 @@
+{
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "the fixture's ground truth: the dark cluster (latewood) of the synthetic patch",
+     "tag": "measured",
+     "v": "#6b4526"
+    },
+    {
+     "src": "the fixture's ground truth: the light cluster (earlywood) of the synthetic patch",
+     "tag": "measured",
+     "v": "#a87a4a"
+    }
+   ],
+   "coverage": {
+    "src": "the grain covers the whole board; the attribute is its own calibration",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "kind": "attribute",
+    "name": "earlywood",
+    "scale": {
+     "src": "WOOD_MATHEMATICS 4: earlywood is already 0 (latewood) to 1 (earlywood)",
+     "tag": "derived",
+     "v": 1.0
+    }
+   },
+   "height_field": {
+    "kind": "attribute",
+    "name": "wood_disp",
+    "scale": {
+     "src": "WOOD_MATHEMATICS 5: D is metres, the height channel is millimetres",
+     "tag": "derived",
+     "v": 1000.0
+    }
+   },
+   "name": "grain",
+   "rvar": {
+    "src": "the latewood band is rougher than the earlywood: roughness follows the ring field",
+    "tag": "assumed",
+    "v": 0.12
+   },
+   "rough": {
+    "src": "weathered softwood, finish class; one photo cannot give roughness (STUDY 2.4)",
+    "tag": "assumed",
+    "v": 0.62
+   }
+  }
+ ],
+ "grain": {
+  "src": "the speckle is the fibre term of WOOD_MATHEMATICS 5, not shader noise",
+  "tag": "adopted",
+  "v": 0.0
+ },
+ "macro": {
+  "src": "one board: the macro variation is between boards (room W2's per-board ring pattern), not along one",
+  "tag": "adopted",
+  "v": 0.05
+ },
+ "micro": {
+  "src": "fine fibre relief left to the bump from wood_disp; kept small so the measured displacement leads",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "name": "plank_pine",
+ "vary": {
+  "src": "the boards' own attributes already differ per board and per place in the log (room W2b)",
+  "tag": "adopted",
+  "v": 0.0
+ },
+ "warp": {
+  "src": "an attribute field is the mesh's own: there is nothing to warp",
+  "tag": "adopted",
+  "v": 0.0
+ }
+}
