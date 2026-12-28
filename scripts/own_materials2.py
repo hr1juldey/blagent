@@ -53,7 +53,7 @@ class NB2(NB):
         return self.m('DIVIDE', e, sof, True)
 
 
-def ground8():
+def ground8(puddles=()):
     m = new_mat('own_ground'); b = NB2(m)
     P = b.wpos()
     macro = b.noise(P, 0.06, 4, 0.58)
@@ -108,6 +108,19 @@ def ground8():
     mj = b.m('MAXIMUM', b.m('MULTIPLY', b.ss(b.attr('terrain_joint'), 0.58, 0.9), 0.85), b.m('MULTIPLY', cracks, 0.6))
     col = b.mixc(mj, col, '#120f0c'); rough = b.mixf(mj, rough, 0.98)
     h = b.mixf(mj, h, b.m('SUBTRACT', 0.0, b.m('MULTIPLY', mj, 3.0)))
+    # damp fringe around the puddle bodies (their centres and radii come from the terrain's own low spots)
+    if puddles:
+        g = b.node('ShaderNodeNewGeometry')
+        damp = None
+        for (cx, cy, r) in puddles:
+            sv = b.node('ShaderNodeVectorMath', operation='SUBTRACT'); b.link(g.outputs['Position'], sv.inputs[0]); sv.inputs[1].default_value = (cx, cy, 0.0)
+            ln = b.node('ShaderNodeVectorMath', operation='LENGTH'); b.link(sv.outputs[0], ln.inputs[0])
+            d = b.ss(ln.outputs['Value'], r * 0.85, r + 0.55)
+            inv = b.m('SUBTRACT', 1.0, d, True)
+            damp = inv if damp is None else b.m('MAXIMUM', damp, inv)
+        col = b.mixc(b.m('MULTIPLY', damp, 0.75), col, '#1e1a15')
+        rough = b.mixf(damp, rough, 0.22)
+        h = b.mixf(damp, h, 0.2)
     nrm = b.bump(h, 1.0, 0.09)
     p = b.bsdf(col, rough, nrm)
     b.link(b.m('MAXIMUM', b.m('MULTIPLY', mw, 0.85), b.m('MULTIPLY', puddle, 1.0)), p.inputs['Coat Weight'])
