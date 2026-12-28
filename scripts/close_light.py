@@ -4,7 +4,7 @@ import sys, math, pathlib, time
 import bpy
 from mathutils import Vector
 LAB = pathlib.Path(__file__).resolve().parent.parent / 'out' / 'room' / 'lab'
-bpy.ops.wm.open_mainfile(filepath=str(LAB / 'materials_v22.blend'))
+bpy.ops.wm.open_mainfile(filepath=str(LAB / 'materials_v23.blend'))
 sc = bpy.data.scenes['Room']; bpy.context.window.scene = sc; sc.frame_set(60)
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.use_denoising = True
 prefs = bpy.context.preferences.addons['cycles'].preferences; prefs.compute_device_type = 'OPTIX'; prefs.get_devices()
