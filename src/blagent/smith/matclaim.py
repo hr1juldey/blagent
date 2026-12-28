@@ -119,6 +119,10 @@ ATTRS = {
     "log_rho": "FLOAT", "wood_disp": "FLOAT", "grain_dir": "FLOAT_VECTOR",
     "terrain_mask": "FLOAT", "terrain_curv": "FLOAT", "terrain_wild": "FLOAT",
     "terrain_height": "FLOAT", "terrain_slope": "FLOAT",
+    # room C6's erosion masks and readings (28 Dec): the terrain's material reads the erosion's own numbers
+    "terrain_wear": "FLOAT", "terrain_deposit": "FLOAT", "terrain_flow": "FLOAT", "terrain_joint": "FLOAT",
+    "terrain_thermal": "FLOAT", "terrain_windex": "FLOAT", "terrain_sediment": "FLOAT", "terrain_bedrock": "FLOAT",
+    "terrain_wetness": "FLOAT", "terrain_crack": "FLOAT", "terrain_incision": "FLOAT", "terrain_veg": "FLOAT",
 }
 
 # every optional number: (lo, hi, default) — the default enters as a claim tagged adopted,

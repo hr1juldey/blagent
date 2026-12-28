@@ -1023,6 +1023,7 @@ def gn_terrain():
     dep_mesh = _math(g, 'MULTIPLY', o['Erosion'], _bilinear(g, EL, 'er_deposit', pos.outputs['Position'], o['Extent'], o['ErosionRes']))
     flow_mesh = _math(g, 'MULTIPLY', o['Erosion'], _bilinear(g, EL, 'er_flow', pos.outputs['Position'], o['Extent'], o['ErosionRes']))
     joint_mesh = _bilinear(g, EL, 'er_joint', pos.outputs['Position'], o['Extent'], o['ErosionRes'])
+    veg_mesh = _bilinear(g, EL, 'er_veg', pos.outputs['Position'], o['Extent'], o['ErosionRes'])
     share_mesh = _math(g, 'DIVIDE', _bilinear(g, EL, 'er_therm', pos.outputs['Position'], o['Extent'], o['ErosionRes']), _math(g, 'MAXIMUM', _bilinear(g, EL, 'er_wear', pos.outputs['Position'], o['Extent'], o['ErosionRes']), 1e-6))   # the thermal share of the wear
     wdirT2 = _math(g, 'MULTIPLY', o['ErosionWindDir'], math.pi / 180.0)
     windex_mesh = _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', -1.0, _math(g, 'ADD', _math(g, 'MULTIPLY', _bilinear(g, EL, 'er_gx', pos.outputs['Position'], o['Extent'], o['ErosionRes']), _math(g, 'COSINE', wdirT2)), _math(g, 'MULTIPLY', _bilinear(g, EL, 'er_gy', pos.outputs['Position'], o['Extent'], o['ErosionRes']), _math(g, 'SINE', wdirT2)))), 0.0)   # the slope descending along the wind: the windward face
@@ -1069,7 +1070,7 @@ def gn_terrain():
     nrmF = _mk(g, 'GeometryNodeInputNormal')
     geo = _store(g, geo, 'terrain_slope', _math(g, 'SUBTRACT', 1.0, _vmath(g, 'DOT_PRODUCT', nrmF.outputs['Normal'], (0.0, 0.0, 1.0)).outputs['Value']))
     for name, value in (('terrain_incision', _math(g, 'MULTIPLY', inc_mesh, gate0)), ('terrain_wear', _math(g, 'MULTIPLY', wear_mesh, gate0)), ('terrain_deposit', _math(g, 'MULTIPLY', dep_mesh, gate0)),
-                        ('terrain_flow', _math(g, 'MULTIPLY', flow_mesh, gate0)), ('terrain_joint', joint_mesh), ('terrain_thermal', share_mesh), ('terrain_windex', windex_mesh)):   # the erosion's readings, separated (metres; the joint, the thermal share and the windward exposure 0 to 1)
+                        ('terrain_flow', _math(g, 'MULTIPLY', flow_mesh, gate0)), ('terrain_joint', joint_mesh), ('terrain_thermal', share_mesh), ('terrain_windex', windex_mesh), ('terrain_veg', _math(g, 'MULTIPLY', veg_mesh, gate0))):   # the erosion's readings, separated (metres; the joint, the thermal share, the windward exposure and the vegetation suitability 0 to 1)
         geo = _store(g, geo, name, value)
     for name, value in (('terrain_bedrock', _smooth(g, _math(g, 'SUBTRACT', wear_mesh, dep_mesh), 0.0, 0.5)), ('terrain_sediment', _smooth(g, dep_mesh, 0.0, 0.5)),
                         ('terrain_wetness', _smooth(g, flow_mesh, 0.0, 20.0)), ('terrain_crack', joint_mesh)):          # recombined for the material: 0 to 1 masks (roughness, occlusion, edge masks)
