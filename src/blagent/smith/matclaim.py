@@ -99,12 +99,13 @@ import time
 import bpy
 import numpy as np
 
-BUDGET = 40                                   # cost units, about one noise octave each
+BUDGET = 64                                   # cost units, about one noise octave each (was 40: the detail 6..8
+                                              # angle of the 28 Dec consult costs 7..9 a field)
 TAGS = ("measured", "adopted", "assumed", "derived")
 KINDS = ("noise", "cells", "rings", "bricks", "attribute", "planks", "cracks")
 PROCEDURAL = ("noise", "cells", "rings", "bricks", "cracks")
-CAUSES = ("none", "edge", "cavity", "up", "low", "under", "facing", "corner")
-_CAUSE_METRES = ("low", "edge", "cavity", "under")       # causes whose lo/hi are world metres
+CAUSES = ("none", "edge", "cavity", "up", "low", "under", "facing", "corner", "walllow")
+_CAUSE_METRES = ("low", "edge", "cavity", "under", "walllow")  # causes whose lo/hi are metres (walllow: above the wall's own base)
 _BOX = ("x_lo", "x_hi", "y_lo", "y_hi", "z_lo", "z_hi")  # an anchor part's box, world metres
 
 # the planks operator's numbers (I11, STUDY 4.5): metre sizes and joint widths, never presets.
@@ -127,6 +128,8 @@ ATTRS = {
     "terrain_wear": "FLOAT", "terrain_deposit": "FLOAT", "terrain_flow": "FLOAT", "terrain_joint": "FLOAT",
     "terrain_thermal": "FLOAT", "terrain_windex": "FLOAT", "terrain_sediment": "FLOAT", "terrain_bedrock": "FLOAT",
     "terrain_wetness": "FLOAT", "terrain_crack": "FLOAT", "terrain_incision": "FLOAT", "terrain_veg": "FLOAT",
+    # per-wall local frame written by BL_PanelLocal (28 Dec, consult fault 4): wall_z = metres above the wall's own base
+    "wall_z": "FLOAT", "wall_h": "FLOAT",
 }
 
 # every optional number: (lo, hi, default) — the default enters as a claim tagged adopted,
@@ -134,13 +137,14 @@ ATTRS = {
 _NUM = {
     "macro": (0.0, 1.0, 0.4), "micro": (0.0, 2.0, 0.6), "grain": (0.0, 4.0, 0.0),
     "warp": (0.0, 1.0, 0.4), "vary": (0.0, 1.0, 0.0),          # spec level
-    "rough": (0.02, 1.0, 0.6), "metal": (0.0, 1.0, 0.0), "relief": (-5.0, 5.0, 0.0),
-    "thick": (-10.0, 10.0, 0.0), "level": (0.0, 1.0, 0.0), "coat": (0.0, 1.0, 0.0),
+    "sheen": (0.0, 1.0, 0.0), "sheen_rough": (0.0, 1.0, 0.85), "coat_rough": (0.0, 1.0, 0.08),  # spec level
+    "rough": (0.02, 1.0, 0.6), "metal": (0.0, 1.0, 0.0), "relief": (-25.0, 25.0, 0.0),
+    "thick": (-25.0, 25.0, 0.0), "level": (0.0, 1.0, 0.0), "coat": (0.0, 1.0, 0.0),
     "coverage": (0.0, 1.0, 1.0), "bias": (-1.0, 1.0, 0.0), "rvar": (0.0, 0.4, 0.1),
-    "soft": (0.01, 0.5, 0.15), "opacity": (0.0, 1.0, 1.0),     # layer level
+    "soft": (0.002, 0.5, 0.15), "opacity": (0.0, 1.0, 1.0),    # layer level
     "size": (0.0005, 10.0, 0.2), "scale": (0.0001, 100000.0, 1.0),  # field level
 }
-_INT = {"detail": (0, 4, 2)}
+_INT = {"detail": (0, 8, 2)}
 _STRETCH = (0.1, 100.0, 1.0)
 _WIDTH = (0.0005, 0.2, 0.004)      # a cracks field's line width, metres (default: a hairline)
 
@@ -309,7 +313,8 @@ def validate(claim):
             e.append(f"{w}.name: a layer's name is a string (the audit line uses it)")
         known = {"name", "color", "field", "height_field", "placement", "cause", "cause_lo", "cause_hi",
                  "cause_part", "face"} \
-            | {k for k in _NUM if k not in ("size", "scale", "detail", "macro", "micro", "grain", "warp", "vary")}
+            | {k for k in _NUM if k not in ("size", "scale", "detail", "macro", "micro", "grain", "warp", "vary",
+                                           "sheen", "sheen_rough", "coat_rough")}
         for k in l:
             if k not in known:
                 e.append(f"{w}.{k}: unknown key (a layer is {sorted(known)})")
@@ -338,8 +343,8 @@ def validate(claim):
                 e.append(f"{w}.height_field: relief from the stored displacement is an 'attribute' field")
         if "placement" in l:
             p = l["placement"]
-            if not isinstance(p, dict) or p.get("axis") not in ("x", "y", "z"):
-                e.append(f"{w}.placement: {{'axis': 'x'|'y'|'z', 'lo', 'hi'}} in world metres")
+            if not isinstance(p, dict) or p.get("axis") not in ("x", "y", "z", "wallz"):
+                e.append(f"{w}.placement: {{'axis': 'x'|'y'|'z'|'wallz', 'lo', 'hi'}} in metres (wallz: above the wall's own base)")
             else:
                 lo, ee1 = _claim(f"{w}.placement.lo", p.get("lo"))
                 hi, ee2 = _claim(f"{w}.placement.hi", p.get("hi"))
@@ -403,7 +408,7 @@ def resolve(claim):
             lo, hi, d = _NUM[key] if key in _NUM else (_INT.get(key, (None, None, 0)))
             return {"v": d, "tag": "adopted", "src": "matclaim default"}
         return v
-    for k in ("macro", "micro", "grain", "warp", "vary"):
+    for k in ("macro", "micro", "grain", "warp", "vary", "sheen", "sheen_rough", "coat_rough"):
         out[k] = num(claim.get(k), k)
     layers = []
     for l in claim["layers"]:
@@ -476,7 +481,7 @@ def _walk(r):
         elif isinstance(v, list):
             for i, x in enumerate(v):
                 one(f"{path}[{i}]", x)
-    for k in ("macro", "micro", "grain", "warp", "vary", "wet_below"):
+    for k in ("macro", "micro", "grain", "warp", "vary", "sheen", "sheen_rough", "coat_rough", "wet_below"):
         if k in r:
             one(k, r[k])
     if "anchors" in r:
@@ -663,6 +668,8 @@ def _field(t, coord, f):
         n = _n(t, "ShaderNodeTexNoise")
     n.inputs["Scale"].default_value = 1
     n.inputs["Detail"].default_value = f["detail"]
+    if kind == "noise":
+        n.inputs["Roughness"].default_value = f.get("rough", 0.5)
     if kind == "rings":                      # growth rings around local Z, warped by noise
         n.inputs["Scale"].default_value = .15
         t.links.new(v, n.inputs["Vector"])
@@ -897,6 +904,11 @@ def compile_material(claim):
                 t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Normal"], dt.inputs[0])
                 t.links.new(bv.outputs["Normal"], dt.inputs[1])
                 causes[key] = _clamp01(t, _math(t, "SUBTRACT", 1.0, _smooth(t, dt.outputs["Value"], l["cause_lo"]["v"], l["cause_hi"]["v"])))
+            elif kind == "walllow":
+                # metres above the WALL'S OWN base (attribute wall_z, written by BL_PanelLocal): the
+                # consult's fault 4: world z is blind to a stilted upper storey
+                at = _n(t, "ShaderNodeAttribute", attribute_name="wall_z")
+                causes[key] = _math(t, "SUBTRACT", 1, _smooth(t, at.outputs["Fac"], l["cause_lo"]["v"], l["cause_hi"]["v"]))
             elif kind == "facing":
                 # world normal . (-face direction): 1 on the windward side, 0 on the lee
                 fd = _n(t, "ShaderNodeVectorMath", operation="DOT_PRODUCT")
@@ -987,7 +999,10 @@ def compile_material(claim):
             p = l["placement"]
             sep = _n(t, "ShaderNodeSeparateXYZ")
             t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Position"], sep.inputs[0])
-            ax = {"x": sep.outputs[0], "y": sep.outputs[1], "z": sep.outputs[2]}[p["axis"]]
+            if p["axis"] == "wallz":
+                ax = _n(t, "ShaderNodeAttribute", attribute_name="wall_z").outputs["Fac"]
+            else:
+                ax = {"x": sep.outputs[0], "y": sep.outputs[1], "z": sep.outputs[2]}[p["axis"]]
             mask = _math(t, "MULTIPLY", mask, _smooth(t, ax, p["lo"]["v"], p["hi"]["v"]))
         g = _n(t, "ShaderNodeGroup", node_tree=layer_group())
         g.label = l.get("name", l["field"]["kind"])
@@ -1000,10 +1015,11 @@ def compile_material(claim):
         g.inputs["Level"].default_value = l["level"]["v"]
         acc = [g.outputs[n] for n in ("Color", "Rough", "Metal", "Height", "Coat")]
 
-    def noise(scale, detail):
+    def noise(scale, detail, rough=0.5):
         n = _n(t, "ShaderNodeTexNoise")
         n.inputs["Scale"].default_value = scale
         n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = rough
         t.links.new(coord, n.inputs["Vector"])
         return _math(t, "SUBTRACT", n.outputs[0], .5)
 
@@ -1013,12 +1029,15 @@ def compile_material(claim):
         _set(t, m.inputs["Scale"], f)
         return m.outputs[0]
 
-    big, fine = noise(1.3, 3), noise(260, 2)
+    # two band-limited micro octaves that survive a 960 px view (consult 28 Dec: 260/m sat above the
+    # 138/m pixel Nyquist and the denoiser erased it): 45/m (22 mm) and 110/m (9 mm), both detail 5/3
+    # at persistence 0.65, carried by a SECOND Bump chained onto the meso bump's normal
+    big, mid, fine = noise(1.3, 3), noise(45.0, 5, 0.65), noise(110.0, 3, 0.65)
     acc[0] = scale_color(acc[0], _math(t, "ADD", 1, _math(t, "MULTIPLY", big, 1.6 * r["macro"]["v"])))
     acc[1] = _math(t, "ADD", acc[1], _math(t, "ADD", _math(t, "MULTIPLY", big, .35), _math(t, "MULTIPLY", fine, .3)))
-    acc[3] = _math(t, "ADD", acc[3], _math(t, "MULTIPLY", fine, 1.2 * r["micro"]["v"]))
-    if r["grain"]["v"]:         # albedo speckle, about 4 mm
-        acc[0] = scale_color(acc[0], _math(t, "MAXIMUM", _math(t, "ADD", 1, _math(t, "MULTIPLY", fine, 2 * r["grain"]["v"])), .05))
+    if r["grain"]["v"]:         # albedo speckle: 22 mm + 9 mm band, strong enough to survive 960 px + OIDN
+        gsp = _math(t, "ADD", _math(t, "MULTIPLY", mid, .65), _math(t, "MULTIPLY", fine, .35))
+        acc[0] = scale_color(acc[0], _math(t, "MAXIMUM", _math(t, "ADD", 1, _math(t, "MULTIPLY", gsp, 2.4 * r["grain"]["v"])), .05))
     if r["vary"]["v"]:          # differs per object AND per geometry-nodes instance
         rnd = _math(t, "SUBTRACT", _n(t, "ShaderNodeObjectInfo").outputs["Random"], .5)
         acc[0] = scale_color(acc[0], _math(t, "ADD", 1, _math(t, "MULTIPLY", rnd, 1.6 * r["vary"]["v"])))
@@ -1034,13 +1053,23 @@ def compile_material(claim):
         acc[1] = _mix(t, wet, acc[1], .07)
         acc[4] = _mix(t, wet, acc[4], .6)
 
-    bump = _n(t, "ShaderNodeBump")
-    bump.inputs["Distance"].default_value = .001      # height is in millimetres
+    bump = _n(t, "ShaderNodeBump")                    # meso: layer heights are in mm, Distance .001 m -> 1 unit = 1 mm
+    bump.inputs["Distance"].default_value = .001
+    bump.inputs["Strength"].default_value = 1.0
     _set(t, bump.inputs["Height"], acc[3])
+    micro = _n(t, "ShaderNodeBump")                   # micro: 45/m + 110/m multi-octave; the 28 Dec v27 render showed a .27-strength
+    micro.inputs["Strength"].default_value = 1.0 * min(r["micro"]["v"], 1.0)   # 1.5 mm micro was invisible (slope ~0.004 rad),
+    micro.inputs["Distance"].default_value = .0015 * r["micro"]["v"] / 0.6    # so the claim's micro 0.6 now means 2.5 mm at full strength
+    mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", mid, .65), _math(t, "MULTIPLY", fine, .35)))
+    _set(t, micro.inputs["Height"], mh)
+    t.links.new(bump.outputs[0], micro.inputs["Normal"])
     for name, v in (("Base Color", acc[0]), ("Roughness", acc[1]), ("Metallic", acc[2]), ("Coat Weight", acc[4])):
         _set(t, bsdf.inputs[name], v)
-    bsdf.inputs["Coat Roughness"].default_value = .08
-    t.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    bsdf.inputs["Coat Roughness"].default_value = r["coat_rough"]["v"]
+    bsdf.inputs["Sheen Weight"].default_value = r["sheen"]["v"]
+    bsdf.inputs["Sheen Roughness"].default_value = r["sheen_rough"]["v"]
+    bsdf.inputs["Sheen Tint"].default_value = (0.85, 0.82, 0.75, 1.0)
+    t.links.new(micro.outputs[0], bsdf.inputs["Normal"])
     t.links.new(bsdf.outputs[0], out.inputs["Surface"])
     mat["bl_claim"] = _dump(claim)
     mat["bl_cost"] = c

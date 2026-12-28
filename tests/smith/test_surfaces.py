@@ -147,7 +147,7 @@ def test_planks_in_the_audit_and_files():
     d1 = matclaim.digest(m1)
     m2 = matclaim.rebuild(str(p))                      # rebuild removes m1 (same name) itself
     assert matclaim.digest(m2) == d1
-    assert 'cost 12 of 40' in matclaim.audit(matclaim.load(p))['line']
+    assert 'cost 12 of %d' % matclaim.BUDGET in matclaim.audit(matclaim.load(p))['line']
     bpy.data.materials.remove(m2)
 
 

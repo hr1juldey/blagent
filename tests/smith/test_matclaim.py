@@ -264,7 +264,7 @@ def test_cost_budget_refuses(plank_claim):
          "rough": C(0.5, "assumed", "a cost probe, not a material"),
          "metal": C(0.0, "assumed", "a cost probe, not a material"),
          "field": {"kind": "cells", "size": C(0.015, "measured", "the pores' spacing"),
-                   "detail": C(4, "measured", "the pores' depth"),
+                   "detail": C(6, "measured", "the pores' depth: 9*(6+1)=63, over the 64-unit budget"),
                    "stretch": [C(1.0, "adopted", "isotropic"), C(1.0, "adopted", "isotropic"), C(1.0, "adopted", "isotropic")]}}]}
     assert matclaim.cost(heavy) > matclaim.BUDGET
     with pytest.raises(matclaim.MatClaimError, match='cost'):
