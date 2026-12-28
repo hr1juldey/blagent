@@ -73,6 +73,10 @@ being fixed, never a feature):
   is a measured box in world metres); the streak starts at that part's underside (its z_lo) and reaches
   cause_lo metres down, inside the part's footprint. 'under a ledge' is expressed as the ledge's name and
   its measured box, not as a coordinate the author guesses.
+- coverage + cause + bias: a layer with coverage < 1 and a cause is PATCHY inside the cause's region:
+  coverage is the share of the region covered, bias is how tightly the patches keep to the cause
+  (0 = the cause is ignored, the patches are uniform; 1 = only inside the cause; between = a share leaks
+  everywhere). coverage = 1 with a cause fills the whole region (a band, the band edge is the cause's).
 
 Relief from the measured geometry: a layer may carry 'height_field' {'kind': 'attribute', 'name',
 'scale'} — the Height channel passes the stored attribute straight through (scaled, plus thick), so a
@@ -138,6 +142,7 @@ _NUM = {
 }
 _INT = {"detail": (0, 4, 2)}
 _STRETCH = (0.1, 100.0, 1.0)
+_WIDTH = (0.0005, 0.2, 0.004)      # a cracks field's line width, metres (default: a hairline)
 
 
 class MatClaimError(ValueError):
@@ -234,6 +239,13 @@ def _field_err(f, where):
                 e += ee
                 if v is not None:
                     flat[k] = v
+        if f.get("kind") == "cracks" and "width" in f:
+            v, ee = _claim(f"{where}.width", f["width"], _WIDTH[0], _WIDTH[1])
+            e += ee
+            if v is not None:
+                flat["width"] = v
+        elif "width" in f:
+            e.append(f"{where}.width: only a cracks field has a width (metres)")
         st = f.get("stretch")
         if st is not None:
             if not isinstance(st, list) or len(st) != 3:
@@ -418,6 +430,8 @@ def resolve(claim):
             if "detail" not in f:
                 f["detail"] = {"v": _INT["detail"][2], "tag": "adopted", "src": "matclaim default"}
             f.setdefault("stretch", [{"v": _STRETCH[2], "tag": "adopted", "src": "matclaim default"}] * 3)
+            if f["kind"] == "cracks" and "width" not in f:
+                f["width"] = {"v": _WIDTH[2], "tag": "adopted", "src": "matclaim default"}
         r["field"] = f
         if "height_field" in l:
             hf = dict(l["height_field"])
@@ -592,8 +606,9 @@ def _field(t, coord, f):
             v = _math(t, "MULTIPLY", v, scale)
         return v
     if f["kind"] == "cracks":
-        # a Voronoi DISTANCE_TO_EDGE lattice: 1 on the crack lines (thin), 0 between them; size = the
-        # cell pitch in metres, stretch an anisotropic squeeze (e.g. [1, 1, 6] = cracks run flat)
+        # a Voronoi DISTANCE_TO_EDGE lattice: 1 on the crack lines, 0 between them; size = the
+        # cell pitch in metres, width = the crack's own width in metres (a hairline by default),
+        # stretch an anisotropic squeeze of the lattice
         mc = _n(t, "ShaderNodeVectorMath", operation="MULTIPLY")
         t.links.new(coord, mc.inputs[0])
         mc.inputs[1].default_value = [1 / (f["size"] * s_) for s_ in f["stretch"]]
@@ -601,7 +616,8 @@ def _field(t, coord, f):
         vn.inputs["Scale"].default_value = 1.0
         t.links.new(mc.outputs[0], vn.inputs["Vector"])
         mr = _n(t, "ShaderNodeMapRange"); mr.clamp = True
-        mr.inputs["From Min"].default_value = 0.0; mr.inputs["From Max"].default_value = 0.06
+        mr.inputs["From Min"].default_value = 0.0
+        mr.inputs["From Max"].default_value = max(1e-6, f.get("width", _WIDTH[2]) / (2 * f["size"]))
         mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
         t.links.new(vn.outputs["Distance"], mr.inputs["Value"])
         return mr.outputs["Result"]
@@ -730,8 +746,12 @@ def quantiles(f):
     """the measured distribution of a PROCEDURAL field, so 'coverage 0.3' really covers 30 percent.
     Attribute fields never come here: their calibration is the mesh they are read on."""
     key = (f["kind"], f["detail"])
+    if f["kind"] == "cracks":
+        key = key + (round(float(f.get("width", _WIDTH[2])) / float(f["size"]), 6),)
     if key not in _CDF:
         probe = dict(f, size=1.0, stretch=[1, 1, 1])
+        if f["kind"] == "cracks":          # size 1: keep the line's share of the cell the same
+            probe["width"] = float(f.get("width", _WIDTH[2])) / float(f["size"])
         m = bpy.data.materials.new("_mc_cdf")
         t = m.node_tree
         t.nodes.clear()
@@ -951,11 +971,16 @@ def compile_material(claim):
                 thr = 1.0 - cov if 0 < cov < 1 else (-soft if cov >= 1 else 1.0 + soft)
                 half = soft / 2
                 span_c = 1.0
-            sig = f
-            if l.get("cause", "none") != "none":
-                sig = _math(t, "MULTIPLY_ADD", cause(l["cause"], l), l["bias"]["v"] * span_c * 2)
-                t.links.new(f, sig.node.inputs[2])
-            mask = _smooth(t, sig, thr - half, thr + half)
+            # the patche pattern comes from the FIELD alone (coverage is calibrated on the field), then
+            # the cause GATES it: bias 0 = the cause is ignored (uniform patches), bias 1 = patches only
+            # inside the cause's region, between = a share leaks everywhere. (Before this, bias>0 moved
+            # the field's threshold: the cause boosted coverage inside its region but the same patches
+            # stayed everywhere else, and bias 0 left the cause dead — v22's wall painted its daub core
+            # over 65 percent of the whole surface, the owner's 'damage happens uniformly'.)
+            mask = _smooth(t, f, thr - half, thr + half)
+            if l.get("cause", "none") != "none" and l["bias"]["v"] > 0:
+                gate = _mix(t, l["bias"]["v"], 1.0, cause(l["cause"], l))
+                mask = _math(t, "MULTIPLY", mask, gate)
         if l["opacity"]["v"] < 1:
             mask = _math(t, "MULTIPLY", mask, l["opacity"]["v"])
         if "placement" in l:                 # world metres: the layer appears above lo, full from hi
