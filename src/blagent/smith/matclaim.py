@@ -97,9 +97,9 @@ import numpy as np
 
 BUDGET = 40                                   # cost units, about one noise octave each
 TAGS = ("measured", "adopted", "assumed", "derived")
-KINDS = ("noise", "cells", "rings", "bricks", "attribute", "planks")
-PROCEDURAL = ("noise", "cells", "rings", "bricks")
-CAUSES = ("none", "edge", "cavity", "up", "low", "under")
+KINDS = ("noise", "cells", "rings", "bricks", "attribute", "planks", "cracks")
+PROCEDURAL = ("noise", "cells", "rings", "bricks", "cracks")
+CAUSES = ("none", "edge", "cavity", "up", "low", "under", "facing")
 _CAUSE_METRES = ("low", "edge", "cavity", "under")       # causes whose lo/hi are world metres
 _BOX = ("x_lo", "x_hi", "y_lo", "y_hi", "z_lo", "z_hi")  # an anchor part's box, world metres
 
@@ -296,7 +296,7 @@ def validate(claim):
         if "name" in l and not isinstance(l["name"], str):
             e.append(f"{w}.name: a layer's name is a string (the audit line uses it)")
         known = {"name", "color", "field", "height_field", "placement", "cause", "cause_lo", "cause_hi",
-                 "cause_part"} \
+                 "cause_part", "face"} \
             | {k for k in _NUM if k not in ("size", "scale", "detail", "macro", "micro", "grain", "warp", "vary")}
         for k in l:
             if k not in known:
@@ -337,6 +337,17 @@ def validate(claim):
         cause = l.get("cause", "none")
         if cause not in CAUSES:
             e.append(f"{w}.cause: {cause!r} not in {list(CAUSES)}")
+        if cause == "facing":
+            fc = l.get("face")
+            if not (isinstance(fc, list) and len(fc) == 3):
+                e.append(f"{w}.face: a facing cause needs face [dx, dy, dz] claims (the world direction the surface faces)")
+            else:
+                for j, c in enumerate(fc):
+                    _, ee = _claim(f"{w}.face[{j}]", c)
+                    e += ee
+            for k in ("cause_lo", "cause_hi"):
+                _, ee = _claim(f"{w}.{k}", l.get(k))
+                e += ee
         if cause in _CAUSE_METRES:
             for k in ("cause_lo", "cause_hi"):
                 if k not in l:
@@ -422,7 +433,7 @@ def cost(claim):
     (the shared-field budget of STUDY 1); an attribute read costs 1; warp, macro and micro cost 6."""
     per = {"noise": lambda f: f["detail"]["v"] + 1, "cells": lambda f: 9 * (f["detail"]["v"] + 1),
            "rings": lambda f: f["detail"]["v"] + 2, "bricks": lambda f: 2,
-           "attribute": lambda f: 1, "planks": lambda f: 2}
+           "attribute": lambda f: 1, "planks": lambda f: 2, "cracks": lambda f: 8}
     r = resolve(claim)
     fields = {}
     for l in r["layers"]:
@@ -576,6 +587,20 @@ def _field(t, coord, f):
         if abs(scale - 1.0) > 1e-12:
             v = _math(t, "MULTIPLY", v, scale)
         return v
+    if f["kind"] == "cracks":
+        # a Voronoi DISTANCE_TO_EDGE lattice: 1 on the crack lines (thin), 0 between them; size = the
+        # cell pitch in metres, stretch an anisotropic squeeze (e.g. [1, 1, 6] = cracks run flat)
+        mc = _n(t, "ShaderNodeVectorMath", operation="MULTIPLY")
+        t.links.new(coord, mc.inputs[0])
+        mc.inputs[1].default_value = [1 / (f["size"] * s_) for s_ in f["stretch"]]
+        vn = _n(t, "ShaderNodeTexVoronoi"); vn.feature = "DISTANCE_TO_EDGE"
+        vn.inputs["Scale"].default_value = 1.0
+        t.links.new(mc.outputs[0], vn.inputs["Vector"])
+        mr = _n(t, "ShaderNodeMapRange"); mr.clamp = True
+        mr.inputs["From Min"].default_value = 0.0; mr.inputs["From Max"].default_value = 0.06
+        mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
+        t.links.new(vn.outputs["Distance"], mr.inputs["Value"])
+        return mr.outputs["Result"]
     if f["kind"] == "planks":
         # the pattern operator (I11): a tab lattice in object space, every size a metre number —
         # width the pitch, exposure the course step, joint/seam the gaps, stagger the per-course
@@ -839,6 +864,14 @@ def compile_material(claim):
                     m = _math(t, "MULTIPLY", m, _math(t, "MULTIPLY", f_in,
                                                       _math(t, "SUBTRACT", 1, f_out)))
                 causes[key] = m
+            elif kind == "facing":
+                # world normal . (-face direction): 1 on the windward side, 0 on the lee
+                fd = _n(t, "ShaderNodeVectorMath", operation="DOT_PRODUCT")
+                t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Normal"], fd.inputs[0])
+                d = [c["v"] for c in l["face"]]
+                ln = (d[0] ** 2 + d[1] ** 2 + d[2] ** 2) ** 0.5 or 1.0
+                fd.inputs[1].default_value = [-x / ln for x in d]
+                causes[key] = _clamp01(t, _smooth(t, fd.outputs["Value"], l["cause_lo"]["v"], l["cause_hi"]["v"]))
             elif kind == "up":
                 sep = _n(t, "ShaderNodeSeparateXYZ")
                 t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Normal"], sep.inputs[0])
