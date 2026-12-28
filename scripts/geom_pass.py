@@ -38,12 +38,12 @@ def water_mat():
     P = b.wpos()
     n1 = b.noise(P, 0.9, 4, 0.55)
     n2 = b.noise(P, 4.0, 4, 0.6)
-    col = b.mixc(b.ss(n1, 0.45, 0.62), '#2a3020', '#3d3f28')          # murky green-brown
+    col = b.mixc(b.ss(n1, 0.45, 0.62), '#20261a', '#33361f')          # murky green-brown, darker
     col = b.mixc(b.m('MULTIPLY', b.ss(n2, 0.5, 0.75), 0.5), col, '#4a4630')   # silt scum patches
-    rough = b.mixf(b.ss(n1, 0.4, 0.6), 0.02, 0.10)
+    rough = b.mixf(b.ss(n1, 0.4, 0.6), 0.015, 0.07)
     h = b.m('MULTIPLY', b.noise(P, 14.0, 3, 0.5), 0.25)               # faint ripple relief
     nrm = b.bump(h, 0.3, 0.004)
-    p = b.bsdf(col, rough, nrm)
+    p = b.bsdf(col, rough, nrm, coat=0.85, coat_rough=0.01)
     p.inputs['IOR'].default_value = 1.33
     return m
 
