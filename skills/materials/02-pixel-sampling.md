@@ -20,7 +20,7 @@ micro noise at 960 px across a 3.5 m wall (pixel 3.65 mm, Nyquist 137 per metre)
    3, persistence 0.60..0.70). Under 30 per metre (33 mm features) a noise is meso colour, not grain (MICRO_TOO_COARSE).
 4. **A material QA crop renders at >= 128 spp with the denoiser's albedo + normal input passes on; the denoised over
    undenoised high-pass std must stay >= 0.65.** Fault: amplitudes tuned against OIDN's blur at 32 spp. Gates
-   `G_LIGHT_RIG` (QA_SAMPLING, `QA_SPP_MIN` 128) and `G_DAUB_PATCH` (DENOISER_WIPE, `HP_RETENTION_MIN` 0.65).
+   `G_LIGHT_RIG` (QA_SAMPLING, `QA_SPP_MIN` 128) and `G_PATCH_TEXTURE` (DENOISER_WIPE, `HP_RETENTION_MIN` 0.65).
 5. **When a denoiser flattens relief, drop the frequency to the band, never switch the denoiser off and never raise
    the amplitude: an aliased octave raised is still white noise.** Gate `G_MICRO_BAND` (ABOVE_NYQUIST names the
    band), then lesson 01 for the amplitude.

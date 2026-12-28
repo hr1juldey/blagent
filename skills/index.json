@@ -5,14 +5,15 @@
  "router": "skills/materials/index.md",
  "max_lesson_lines": 120,
  "hint_max_chars": 600,
- "source": "the consult on the v26 renders (CONSULT_GEMINI_2026-12-28.md, docs/design/materials_2026-12-28 on the materials-lab line), weather_v27, matclaim's two-stage Bump chain, and the lip probe (in-process bpy, 1 m plane at 2 mm/px)",
+ "families": ["lime", "stone", "timber", "metal", "generic"],
+ "source": "the consult on the lime renders (CONSULT_GEMINI_2026-12-28.md, docs/design/materials_2026-12-28 on the materials-lab line), the v27 weathering pass, matclaim's two-stage Bump chain, and the lip probe (in-process bpy, 1 m plane at 2 mm/px)",
  "lessons": [
   {
    "id": "bump-physics",
    "file": "01-bump-physics.md",
    "title": "Bump physics: heights in metres, lips in millimetres",
    "triggers": ["bump", "relief", "distance", "strength", "spall", "chip", "lip", "slope", "cliff", "melted", "wax", "height", "mm", "soft", "self-shading", "sub-degree", "units"],
-   "when_to_load": "writing or reviewing relief/soft on a damage layer, or any Bump node's Distance and Strength",
+   "when_to_load": "writing or reviewing relief/soft on a damage layer of any material, or any Bump node's Distance and Strength",
    "reads": ["claim", "shader"],
    "gates": ["G_BUMP_SLOPE"],
    "sources": ["consult section 2A (Fix Bump Physics)", "lip probe: matclaim's mask on a 1 m plane at 2 mm/px, soft .02..0.10, detail 1..7"]
@@ -21,7 +22,7 @@
    "id": "pixel-sampling",
    "file": "02-pixel-sampling.md",
    "title": "Pixel sampling: the Nyquist limit of the QA view and band-limited grain",
-   "triggers": ["nyquist", "pixel", "aliasing", "aliased", "denoiser", "oidn", "spp", "samples", "resolution", "960", "frequency", "micro", "260", "45/m", "110/m", "band-limited", "grain", "fireflies"],
+   "triggers": ["nyquist", "pixel", "pitch", "aliasing", "aliased", "denoiser", "oidn", "spp", "samples", "resolution", "960", "frequency", "micro", "260", "45/m", "110/m", "band-limited", "grain", "fireflies"],
    "when_to_load": "choosing a micro-noise frequency, a render resolution or a sample count; whenever the denoiser flattened relief",
    "reads": ["shader"],
    "gates": ["G_MICRO_BAND"],
@@ -32,7 +33,7 @@
    "file": "03-normal-chain.md",
    "title": "The two-stage normal chain: meso Bump, then micro Bump, into one Principled BSDF",
    "triggers": ["normal", "chain", "normal map", "principled", "bsdf", "two-stage", "meso", "micro", "summed height", "plateau", "node", "compile", "compiler", "shader", "describe_material"],
-   "when_to_load": "compiling or probing a material's node tree; whenever heights are summed into one Bump",
+   "when_to_load": "compiling or probing any material's node tree; whenever heights are summed into one Bump",
    "reads": ["shader"],
    "gates": ["G_NORMAL_CHAIN"],
    "sources": ["consult fault 1 case C and section 2A.3", "matclaim.compile_material (the two Bump nodes and the Sheen/Coat sockets)"]
@@ -40,29 +41,29 @@
   {
    "id": "wall-local-frames",
    "file": "04-wall-local-frames.md",
-   "title": "Weathering causality in the wall's own frame: wall_z, panel_v, h_above_sill, d_frame, d_under_beam",
-   "triggers": ["wall_z", "wall_h", "walllow", "wallz", "panel_v", "h_above_sill", "d_frame", "d_under_beam", "stilted", "upper storey", "world z", "cause", "placement", "perimeter", "sill", "drip", "BL_PanelLocal", "attribute", "blind"],
-   "when_to_load": "writing a cause or placement for a weathering layer; adding a storey, a stilt or a footing; probing a wall's attributes",
+   "title": "Weathering causality in the part's own frame: wall_z, panel_v, h_above_sill, d_frame, d_under_beam",
+   "triggers": ["wall_z", "wall_h", "walllow", "wallz", "panel_v", "h_above_sill", "d_frame", "d_under_beam", "elevated", "storey", "upper part", "world z", "cause", "placement", "perimeter", "sill", "drip", "attribute", "blind"],
+   "when_to_load": "writing a cause or placement for a weathering layer; adding a storey, an elevated part or a footing; probing a part's attributes",
    "reads": ["claim", "scene", "image"],
    "gates": ["G_CAUSALITY_FRAME", "G_CAUSE_REACH", "G_WALL_FRAME", "G_UPPER_STOREY"],
-   "sources": ["consult fault 4 and section 2B", "weather_v27's BL_PanelLocal group"]
+   "sources": ["consult fault 4 and section 2B", "the v27 weathering pass's BL_PanelLocal group"]
   },
   {
    "id": "pbr-ranges",
    "file": "05-pbr-ranges.md",
-   "title": "PBR ranges: bright lime, roughness spread, chalky sheen, a wet coat, albedo contrast",
-   "triggers": ["limewash", "lime", "albedo", "linear", "luminance", "sheen", "coat", "roughness", "spread", "contrast", "chalky", "damp", "wet", "glaze", "plastic", "fondant", "x0.84", "colour", "color", "palette"],
-   "when_to_load": "choosing a colour pair, a roughness, a sheen or a coat for any layer of a mineral material",
+   "title": "PBR ranges: physical albedo, roughness spread, chalky sheen, a wet coat, albedo contrast, by family",
+   "triggers": ["albedo", "linear", "luminance", "black", "white", "sheen", "coat", "roughness", "spread", "contrast", "chalky", "damp", "wet", "glaze", "plastic", "fondant", "colour", "color", "palette", "family", "lime", "metal", "metalness", "specular"],
+   "when_to_load": "choosing a colour pair, a roughness, a sheen or a coat for any layer of any material (families: lime, stone, timber, metal, generic)",
    "reads": ["claim"],
-   "gates": ["G_LIME_LUMA", "G_ALBEDO_CONTRAST", "G_ROUGH_SPREAD", "G_SHEEN_COAT"],
+   "gates": ["G_ALBEDO_SANITY", "G_LIME_LUMA", "G_ALBEDO_CONTRAST", "G_ROUGH_SPREAD", "G_SHEEN_COAT"],
    "sources": ["consult fault 5 and section 2C"]
   },
   {
    "id": "nonstationary-detail",
    "file": "06-nonstationary-detail.md",
-   "title": "Non-stationary detail: octaves at persistence .65, streaks that are not curtains, cracks that are not a net, stone that is blocks",
-   "triggers": ["detail", "persistence", "octaves", "streaks", "curtains", "periodic", "comb", "cracks", "voronoi", "chicken wire", "warp", "stone", "masonry", "mortar", "blocks", "camouflage", "non-stationary", "checks", "timber", "giraffe"],
-   "when_to_load": "writing any noise field's detail, any stretched streak field, a cracks layer, or a stone/timber pattern",
+   "title": "Non-stationary detail: octaves at persistence .65, streaks that are not curtains, cracks that are not a net, masonry that is blocks",
+   "triggers": ["detail", "persistence", "octaves", "streaks", "curtains", "periodic", "comb", "cracks", "voronoi", "chicken wire", "warp", "stone", "masonry", "mortar", "blocks", "pattern", "tile", "tiles", "roof", "shingle", "camouflage", "non-stationary", "checks", "timber"],
+   "when_to_load": "writing any noise field's detail, any stretched streak field, a cracks layer, or a block pattern (masonry, tiles, shingles)",
    "reads": ["claim", "image"],
    "gates": ["G_DETAIL_PERSISTENCE", "G_CRACKS_SHAPE", "G_STONE_MASONRY", "G_STREAK_PERIODICITY"],
    "sources": ["consult fault 3 and sections 2D, 2E, 2F"]
@@ -71,10 +72,10 @@
    "id": "geometry-vs-shader",
    "file": "07-geometry-vs-shader.md",
    "title": "Geometry versus shader: what a claim can fix and what needs real displacement, boards, reveals and pegs",
-   "triggers": ["faces", "subsurf", "coplanar", "displacement", "reveal", "window", "door", "boards", "pegs", "silhouette", "bevel", "adze", "geometry nodes", "budget", "flush", "razor", "polycount"],
-   "when_to_load": "planning a pass: deciding whether a fault is a claim change or a geometry change; reading an object's face counts",
+   "triggers": ["faces", "area", "density", "subsurf", "coplanar", "displacement", "reveal", "window", "door", "boards", "pegs", "silhouette", "bevel", "hewn", "geometry nodes", "budget", "flush", "razor", "polycount"],
+   "when_to_load": "planning a pass: deciding whether a fault is a claim change or a geometry change; reading an object's face counts per square metre",
    "reads": ["scene"],
-   "gates": ["G_FACE_BUDGET", "G_SUBSURF", "G_TIMBER_SILHOUETTE", "G_DAUB_DISPLACEMENT", "G_WINDOW_DETAIL"],
+   "gates": ["G_FACE_BUDGET", "G_SUBSURF", "G_MEMBER_SILHOUETTE", "G_PANEL_DISPLACEMENT", "G_WINDOW_DETAIL"],
    "sources": ["consult fault 2 and section 3 (the shader / geometry / lighting split)"]
   },
   {
@@ -91,10 +92,10 @@
    "id": "qa-gates",
    "file": "09-qa-gates.md",
    "title": "QA gates: the numeric bands a material render must land in before anyone judges by eye",
-   "triggers": ["qa", "gate", "measure", "patch", "std", "gradient", "high-pass", "hp_std", "retention", "autocorrelation", "aov", "tilted normals", "percentiles", "verify", "sheet", "numbers", "before judging"],
-   "when_to_load": "after any material render: reading the ROIs, the AOVs and the mesh probes into the gate functions",
+   "triggers": ["qa", "gate", "measure", "patch", "pitch", "std", "gradient", "high-pass", "hp_std", "retention", "autocorrelation", "aov", "tilted normals", "percentiles", "verify", "sheet", "numbers", "before judging"],
+   "when_to_load": "after any material render: reading the ROIs (with their pixel pitch), the AOVs and the mesh probes into the gate functions",
    "reads": ["image", "claim", "scene", "shader"],
-   "gates": ["G_DAUB_PATCH", "G_STREAK_PERIODICITY", "G_ROUGH_AOV", "G_NORMAL_AOV", "G_SHADOW_RATIO", "G_GLOBAL_RANGE", "G_UPPER_STOREY"],
+   "gates": ["G_PATCH_TEXTURE", "G_STREAK_PERIODICITY", "G_ROUGH_AOV", "G_NORMAL_AOV", "G_SHADOW_RATIO", "G_GLOBAL_RANGE", "G_UPPER_STOREY"],
    "sources": ["consult section 4 (what to measure next)"]
   }
  ],
@@ -105,19 +106,21 @@
   "qa-render": ["qa-gates", "lighting-ratio", "pixel-sampling"],
   "shader-compile": ["normal-chain", "bump-physics", "pixel-sampling"],
   "geometry": ["geometry-vs-shader", "wall-local-frames"],
+  "asset": ["pbr-ranges", "bump-physics", "pixel-sampling", "qa-gates"],
   "stone": ["nonstationary-detail", "pbr-ranges", "wall-local-frames"],
   "timber": ["nonstationary-detail", "geometry-vs-shader", "pbr-ranges"],
-  "aliases": {"compile": "shader-compile", "shader": "shader-compile", "material": "claim-author", "materials": "claim-author", "render": "qa-render", "qa": "qa-render", "light": "lighting"}
+  "aliases": {"compile": "shader-compile", "shader": "shader-compile", "material": "claim-author", "materials": "claim-author", "render": "qa-render", "qa": "qa-render", "light": "lighting", "prop": "asset", "object": "asset", "surface": "asset", "metal": "asset", "roof": "geometry", "tiles": "stone"}
  },
  "hints": {
-  "claim-author": "Relief >= 3 mm needs a lip steep enough to shade: soft <= relief_mm x 2.0 / (tan 40 deg x size) (10 mm at .28 m allows soft .085; the v27 claim's .02 is a 74 deg cliff). Base coat detail 6-8 at persistence .62-.68. Lime linear Y .42-.56 (no blanket darkening); roughness spread >= .30; sheen .25 at .85; damp = coat .25-.35 at rough .38-.50. Height bands in wall_z (cause walllow, placement wallz), never world z. Cracks <= 6 mm wide, <= 25 percent, gated, warp >= .25. Gates: G_BUMP_SLOPE G_DETAIL_PERSISTENCE G_LIME_LUMA G_ROUGH_SPREAD G_SHEEN_COAT G_CAUSALITY_FRAME G_CRACKS_SHAPE.",
-  "weathering": "Weathering follows the wall's own frame: cause walllow / placement wallz (attributes wall_z, wall_h), never world z (a stilted storey at 2.4 m is blind). Streaks are 1D-nucleated drips, detail >= 4 at persistence .65, exponential from the drip line; cracks are warped, gated (<= 25 percent) and open-ended; a deep loss exposes dark core (22:1 against the lime) behind a lip >= 40 deg; sill rot decays as exp(-h_above_sill / .14). Gates: G_CAUSALITY_FRAME G_CAUSE_REACH G_DETAIL_PERSISTENCE G_CRACKS_SHAPE G_BUMP_SLOPE.",
-  "lighting": "Rake the hero wall: sun 18-28 deg off the wall plane (|N.L| .30-.47), sun_intensity .65-.80, world strength .08-.10, exposure -.8..-1.1. Read the close view: lit/shadow median >= 3.2:1, p5 .04-.09, p50 .42-.52, p95 .80-.88, no clipping; QA crops at >= 128 spp with albedo + normal denoise passes. Gates: G_LIGHT_RIG G_SHADOW_RATIO G_GLOBAL_RANGE.",
-  "qa-render": "Measure before judging by eye: daub patch std .05-.085, gradient .010-.025 per px, hp_std .008-.018 with denoise retention >= .65; streak autocorr peak < .20 and exponential fit R^2 > .85; roughness p95-p5 >= .30 (timber .28, lum_std >= .055); 6-18 percent of daub normals tilted past 15 deg; lit/shadow >= 3.2:1; p5/p50/p95 .04-.09 / .42-.52 / .80-.88. Render at >= 128 spp. Gates: G_DAUB_PATCH G_STREAK_PERIODICITY G_ROUGH_AOV G_NORMAL_AOV G_SHADOW_RATIO G_GLOBAL_RANGE.",
+  "claim-author": "Declare the family (lime, stone, timber, metal, generic): a family rule applies only where a band is recorded; the sanity set applies to all. Relief >= 3 mm needs a lip >= 40 deg (soft <= relief x 2.0 / (tan 40 x size)). Dielectric colours linear Y .01-.90; contrast and roughness spread against the family's bar; porous families get sheen .25 at .85; damp = coat .25-.35 at rough .38-.50. Height bands in the part's own frame (walllow / wallz), never world z. Gates: G_BUMP_SLOPE G_ALBEDO_SANITY G_ALBEDO_CONTRAST G_ROUGH_SPREAD G_SHEEN_COAT G_DETAIL_PERSISTENCE G_CAUSALITY_FRAME G_CRACKS_SHAPE.",
+  "weathering": "Weathering follows the part's own frame: cause walllow / placement wallz (attributes wall_z, wall_h), never world z (a part above or below the band is blind). Streaks are 1D-nucleated drips, detail >= 4 at persistence .65, exponential from the drip line; cracks are warped, gated (<= 25 percent) and open-ended; a deep loss exposes dark material behind a lip >= 40 deg; sill rot decays as exp(-h_above_sill / .14). Gates: G_CAUSALITY_FRAME G_CAUSE_REACH G_DETAIL_PERSISTENCE G_CRACKS_SHAPE G_BUMP_SLOPE.",
+  "lighting": "Rake the hero surface: sun 18-28 deg off its plane (|N.L| .30-.47), sun_intensity .65-.80, world strength .08-.10, exposure -.8..-1.1. Read the close view: lit/shadow median >= 3.2:1, p5 .04-.09, p50 .42-.52, p95 .80-.88, no clipping; QA crops at >= 128 spp with albedo + normal denoise passes. Gates: G_LIGHT_RIG G_SHADOW_RATIO G_GLOBAL_RANGE.",
+  "qa-render": "Measure before judging by eye, at the reference pitch 3.6 mm/px (960 px across 3.5 m; another pitch is refused): a lit patch of a recorded family std .05-.085, gradient .010-.025 per px, hp_std .008-.018 with denoise retention >= .65; streak autocorr peak < .20 and exponential fit R^2 > .85; roughness p95-p5 >= the family's bar (timber lum_std >= .055); 6-18 percent of surface normals tilted past 15 deg; lit/shadow >= 3.2:1; p5/p50/p95 .04-.09 / .42-.52 / .80-.88. Gates: G_PATCH_TEXTURE G_STREAK_PERIODICITY G_ROUGH_AOV G_NORMAL_AOV G_SHADOW_RATIO G_GLOBAL_RANGE.",
   "shader-compile": "Two Bumps chained into one Principled: meso Distance .001 m (layer heights in mm) Strength 1.0 -> micro takes its Normal, Distance .0015 m, Strength .45, fed by 45/m (detail 5) + 110/m (detail 3) at persistence .65; nothing above 0.85 x the pixel Nyquist (137/m at 960 px over 3.5 m: 260/m was aliased and OIDN erased it); the BSDF normal is the last Bump. Gates: G_NORMAL_CHAIN G_MICRO_BAND.",
-  "geometry": "Shader first, geometry for silhouettes: timber Subsurf <= 1 (a wall < 900k faces), beam edge RMS 2-6 mm (bow 3-7 mm + adze facets 4-6 mm), daub displaced 8-22 mm inside the spall masks (p5-p95 >= 8 mm), openings modelled (window >= 350 faces, door >= 250) and recessed >= .08 m; wall_z and wall_h stored on every weathered wall. Gates: G_FACE_BUDGET G_SUBSURF G_TIMBER_SILHOUETTE G_DAUB_DISPLACEMENT G_WINDOW_DETAIL G_WALL_FRAME.",
-  "stone": "Blocks, not blobs: a bricks field (course .19-.22 m) with mortar -10 mm (at least -5) and joints 12-35 mm; face detail >= 6 at persistence .65, rvar >= .15 or vary >= .05 (per-block value and tilt); faces rough .55-.82, mortar .92; damp rises from the wall's own base (walllow). Gates: G_STONE_MASONRY G_DETAIL_PERSISTENCE G_SHEEN_COAT.",
-  "timber": "Checks run 40:1 along the grain (Voronoi DISTANCE_TO_EDGE on (U x 18, V x 18, W x .45)), 3-10 mm wide and 30-80 cm long, warped; silver #8c857b (Y .24) against tannin #4a3522 (Y .055) per beam (+-25 percent), worn arrises rough .38-.48; adze facets 4-6 mm; Subsurf <= 1 on members. Gates: G_DETAIL_PERSISTENCE G_TIMBER_SILHOUETTE G_SUBSURF G_ROUGH_AOV.",
+  "geometry": "Shader first, geometry for silhouettes: members at Subsurf <= 1 (a wall under 50k faces per m²), a hewn member's edge RMS 2-6 mm (bow 3-7 mm + tool facets 4-6 mm), a damage-bearing panel displaced 8-22 mm inside the loss masks (p5-p95 >= 8 mm), openings modelled (window >= 350 faces, door >= 250) and recessed >= .08 m; wall_z and wall_h stored on every weathered part. Gates: G_FACE_BUDGET G_SUBSURF G_MEMBER_SILHOUETTE G_PANEL_DISPLACEMENT G_WINDOW_DETAIL G_WALL_FRAME.",
+  "asset": "Any asset's material: declare its family (lime, stone, timber, metal, generic) so the right bands apply; dielectric colours linear Y .01-.90; contrast and roughness spread against the family's bar; a damage layer >= 3 mm needs a lip >= 40 deg (soft <= relief x 2.0 / (tan 40 x size)); grain in two band-limited octaves under 0.85 x the pixel Nyquist; read the lit patch at the reference pitch. Gates: G_ALBEDO_SANITY G_ALBEDO_CONTRAST G_ROUGH_SPREAD G_BUMP_SLOPE G_MICRO_BAND G_PATCH_TEXTURE.",
+  "stone": "Blocks, not blobs: a bricks field (course .19-.22 m) with mortar -10 mm (at least -5) and joints 12-35 mm; face detail >= 6 at persistence .65, rvar >= .15 or vary >= .05 (per-block value and tilt); faces rough .55-.82, mortar .92; damp rises from the part's own base (walllow). Gates: G_STONE_MASONRY G_DETAIL_PERSISTENCE G_SHEEN_COAT.",
+  "timber": "Checks run 40:1 along the grain (Voronoi DISTANCE_TO_EDGE on (U x 18, V x 18, W x .45)), 3-10 mm wide and 30-80 cm long, warped; silver #8c857b (Y .24) against tannin #4a3522 (Y .055) per member (+-25 percent), worn edges rough .38-.48; tool facets 4-6 mm; Subsurf <= 1 on members. Gates: G_DETAIL_PERSISTENCE G_MEMBER_SILHOUETTE G_SUBSURF G_ROUGH_AOV.",
   "tags": ""
  }
 }

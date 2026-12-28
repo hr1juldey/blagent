@@ -24,7 +24,8 @@ wire; a 0.30 m Perlin over a plinth reads as camouflage. Each fault has a shape 
    noise before the Voronoi), gated to `d_frame < 0.35 m` or `panel_v < 0.35`.** Fault: a 0.32 m Voronoi net over
    open plaster. Gate `G_CRACKS_SHAPE` (`CRACK_WIDTH_MAX_M` 0.010 sanity, `CRACK_COVERAGE_MAX` 0.25,
    `CRACK_GATE_BIAS_MIN` 0.3, `WARP_MIN` 0.25; codes CRACK_NET, CRACKS_UNWARPED, CRACK_TOO_WIDE).
-5. **Stone is coursed rubble: a bricks field with size = course height 0.19..0.22 m (stones about 35 cm x 19 cm;
+5. **A masonry family (stone, tile, any family with masonry=True) is coursed blocks: a bricks field with size = course
+   height 0.19..0.22 m (stones about 35 cm x 19 cm;
    warp the coordinate 0.035 m and scale (2.8, 2.8, 5.2) for bedded courses), mortar recessed -10 mm (at least -5),
    joints 12..35 mm (0.07 x size), per-block value (cell colour - 0.5) x 0.18 and tilt x 0.08 m, face Detail >= 4 (6
    as a base), face rvar >= 0.15 or vary >= 0.05; mortar linear [0.28, 0.25, 0.20] rough 0.92, faces 0.55..0.82.**

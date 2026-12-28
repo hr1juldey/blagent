@@ -34,11 +34,11 @@ themselves. Measured on the v26 sheet: a pure daub patch read high-pass std 0.00
    Distance over wide lips. Gate `G_BUMP_SLOPE` (a deeper relief over the same lip steepens the angle).
 7. **Never tune bump amplitudes against a denoiser's blur kernel: read relief at >= 128 spp with albedo + normal
    denoise passes (retention >= 0.65).** Fault: 32 spp + OIDN wiped 90 percent of sub-pixel relief and the amplitudes
-   were raised to compensate. Gates `G_LIGHT_RIG` (QA_SAMPLING) and `G_DAUB_PATCH` (DENOISER_WIPE); the frequencies
+   were raised to compensate. Gates `G_LIGHT_RIG` (QA_SAMPLING) and `G_PATCH_TEXTURE` (DENOISER_WIPE); the frequencies
    that survive are lesson 02's.
-8. **A Bump moves normals, never a silhouette. A lip deeper than about 10 mm on a 12 mm daub mesh wants real
-   displacement (lesson 07, gate `G_DAUB_DISPLACEMENT`); a 7.3 M-face wall with ruler-straight beams is the proof
-   that faces are not relief.**
+8. **A Bump moves normals, never a silhouette. A lip deeper than about 10 mm on a 12 mm panel mesh wants real
+   displacement (lesson 07, gate `G_PANEL_DISPLACEMENT`); a 7.3 M-face wall with ruler-straight beams is the measured
+   proof that faces are not relief.**
 
 ## How to apply
 

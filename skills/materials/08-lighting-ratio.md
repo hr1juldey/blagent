@@ -7,10 +7,10 @@ so the relief the materials did have was lit away. The lever is the sun and the 
 
 ## Rules
 
-1. **The sun rakes the hero wall 18..28 degrees off the wall's plane: `asin |N . L|` = the angle, so `|N.L|` is 0.30..
+1. **The sun rakes the hero surface 18..28 degrees off its plane: `asin |N . L|` = the angle, so `|N.L|` is 0.30..
    0.47.** Fault: a face-on sun (|N.L| about 0.85) flattens every lip. Gate `G_LIGHT_RIG` (`SUN_GRAZING_DEG` 18..28;
    codes FACE_ON_SUN, TOO_GRAZING). The scene carries `sun.direction` (a unit vector toward the sun in world space)
-   and `hero_wall_normal`; `skill_gates.sun_grazing_deg(normal, direction)`.
+   and `hero_normal`; `skill_gates.sun_grazing_deg(normal, direction)`.
 2. **sun_intensity 0.65..0.80, world background strength 0.08..0.10, exposure -1.1..-0.8.** Fault: 0.30 under 0.20 at
    -0.2 flooded the shadows to 0.46. Target: lit limewash p90 at display 0.78..0.84, soffit shadows 0.06..0.14. Gate
    `G_LIGHT_RIG` (`SUN_INTENSITY`, `WORLD_STRENGTH`, `EXPOSURE`; SUN_WEAK, AMBIENT_FLOOD, EXPOSURE_HIGH). The exposure
@@ -29,7 +29,7 @@ so the relief the materials did have was lit away. The lever is the sun and the 
 
 ## How to apply
 
-- Read the rig into the gate: `{'sun': {'direction': [..], 'intensity': 0.70}, 'hero_wall_normal': [0, 1, 0],
+- Read the rig into the gate: `{'sun': {'direction': [..], 'intensity': 0.70}, 'hero_normal': [0, 1, 0],
   'world_strength': 0.09, 'exposure': -0.9, 'denoise': {'input_passes': True, 'spp': 128}}`; `sg.lighting(scene)`
   names the number that is off. A Sun lamp's direction is its object's -Z axis in world space; the Sky texture's sun
   is resolved by the probe from its elevation and rotation and verified once against a shadow, never assumed.
