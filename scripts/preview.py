@@ -28,11 +28,12 @@ def main():
         sc.cycles.samples = 32; sc.cycles.use_denoising = True
         try:
             prefs = bpy.context.preferences.addons['cycles'].preferences
-            prefs.compute_device_type = 'OPTIX'
+            dev = sys.argv[sys.argv.index('--device') + 1] if '--device' in sys.argv else 'OPTIX'
+            prefs.compute_device_type = dev
             prefs.get_devices()
             n = 0
             for d in prefs.devices:
-                d.use = (d.type == 'OPTIX')
+                d.use = (d.type == dev)
                 n += int(d.use)
             sc.cycles.device = 'GPU' if n else 'CPU'
             print('cycles devices', [(d.name, d.type, d.use) for d in prefs.devices])

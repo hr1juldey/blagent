@@ -268,8 +268,8 @@ def validate(claim):
     e = []
     if not isinstance(claim.get("name"), str) or not claim["name"]:
         e.append("name: the material's name")
-    if not isinstance(claim.get("layers"), list) or not 1 <= len(claim.get("layers", [])) <= 5:
-        e.append("layers: 1 to 5 layers")
+    if not isinstance(claim.get("layers"), list) or not 1 <= len(claim.get("layers", [])) <= 8:
+        e.append("layers: 1 to 8 layers")
         return e
     known = {"name", "layers"} | set(_NUM) - {"size", "scale", "detail"} | {"wet_below", "anchors"}
     for k in claim:
