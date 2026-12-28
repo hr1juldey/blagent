@@ -14,7 +14,7 @@ from blagent.smith.room import terrain
 CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
 IN = dict(Extent=40.0, Resolution=101, BoxMin=(-2.0, -2.0, 0.0), BoxMax=(2.0, 2.0, 3.0), Margin=1.0, Blend=2.0,
           WaveAmp=0.02, NoiseAmp=1.5, NoiseScale=6.0, Seed=7, WarpStrength=1.5, MacroScale=0.05, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5,
-          MidScale=0.15, MidAmp=0.22, NearScale=0.4, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0, Erosion=0.0, ErosionRange=3.0, ErosionK=0.06, ErosionM=0.7, ErosionN=1.0)   # a small site (0.4 m spacing) that still reaches both regimes; its macro at 20 m so the far field holds whole hills
+          MidScale=0.15, MidAmp=0.22, NearScale=0.4, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0, Erosion=0.0, ErosionRange=3.0)   # a small site (0.4 m spacing) that still reaches both regimes; its macro at 20 m so the far field holds whole hills
 REF = dict(box_min=IN['BoxMin'], box_max=IN['BoxMax'], margin=IN['Margin'], blend=IN['Blend'],
            wave_amp=IN['WaveAmp'], noise_amp=IN['NoiseAmp'], noise_scale=IN['NoiseScale'], seed=IN['Seed'])
 # the bound of every stage far out: the mountain x MaxHeight, the crags x DetailStrength (the hybrid noise spans -0.68..0.86, measured), the
@@ -154,7 +154,8 @@ def test_the_erosion_zone_steps_with_the_frame(templates):
     t = dict(FLAT, Tilt=0.3, TiltDir=0.0, Erosion=1.0)
     r = build(templates, frames=[1, 2, 6, 40], **t)
     i1, i2, i6, i40 = (r[f]['attrs']['terrain_incision'][2] for f in (1, 2, 6, 40))
-    assert i1.max() == 0.0 and 0 < i2.max() < i6.max() <= i40.max() and i40.mean() > i6.mean()                              # the frame is the stage
+    w1, w6, w40 = r[1]['attrs']['terrain_wear'][2], r[6]['attrs']['terrain_wear'][2], r[40]['attrs']['terrain_wear'][2]
+    assert i1.max() == 0.0 and w1.max() == 0.0 and 0 < i2.max() and i6.max() <= i40.max() and w40.mean() > w6.mean() > 0 and i40.mean() > 0.02   # the frame is the stage: the wear grows, the net cut stays (deposition fills the foot over time)
     inside = r[40]['attrs']['terrain_mask'][2] >= 0.99; assert i40[inside].max() < 1e-6                                                   # the house's ground untouched
     far = r[40]['attrs']['terrain_wild'][2] > 0.9; assert i40[far].mean() > 0.05 and (i40[far] > 0).mean() > 0.5                         # the tilted far field is cut where it drains
     r2 = build(templates, frames=[1, 2, 6, 40], **t); assert np.array_equal(r[40]['co'], r2[40]['co'])                                  # deterministic

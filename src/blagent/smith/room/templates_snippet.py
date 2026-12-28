@@ -618,6 +618,197 @@ def gn_strip():
     if gi is None: return g
     o = gi.outputs; g.links.new(_cube(g, o['L'], o['W'], o['T']), go.inputs[0]); return g
 
+
+def _toint(g, sock):
+    n = _mk(g, 'FunctionNodeFloatToInt'); n.rounding_mode = 'ROUND'; g.links.new(sock, n.inputs[0]); return n.outputs[0]
+
+
+def _samplef(g, geo, name, index, dtype='FLOAT'):
+    """Sample Index of a named attribute of `geo` at a flat index (a float socket, rounded); clamped at the ends"""
+    s_ = _mk(g, 'GeometryNodeSampleIndex', data_type=dtype, domain='POINT', clamp=True); g.links.new(geo, s_.inputs['Geometry']); g.links.new(_attr(g, name, dtype), s_.inputs['Value']); g.links.new(_toint(g, index), s_.inputs['Index']); return s_.outputs['Value']
+
+
+def _feed(g, sock, v):
+    """a number sets a socket's default, a socket links to it"""
+    if isinstance(v, (int, float)): sock.default_value = float(v)
+    else: g.links.new(v, sock)
+
+
+def _bilinear(g, geo, name, pos, extent, res, dtype='FLOAT'):
+    """a named attribute of a square lattice (x-major, index = ix x res + iy, centred on the origin, `extent` wide) read at `pos` by
+    bilinear interpolation of its four cells (simulate at the lattice, apply smoothly)"""
+    half = _math(g, 'MULTIPLY', extent, 0.5); cell = _math(g, 'DIVIDE', extent, _math(g, 'SUBTRACT', res, 1.0)); sep = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos, sep.inputs[0])
+    fx = _math(g, 'DIVIDE', _math(g, 'ADD', sep.outputs['X'], half), cell); fy = _math(g, 'DIVIDE', _math(g, 'ADD', sep.outputs['Y'], half), cell)
+    ix = _math(g, 'MINIMUM', _math(g, 'FLOOR', fx), _math(g, 'SUBTRACT', res, 2.0)); iy = _math(g, 'MINIMUM', _math(g, 'FLOOR', fy), _math(g, 'SUBTRACT', res, 2.0))
+    tx = _math(g, 'SUBTRACT', fx, ix); ty = _math(g, 'SUBTRACT', fy, iy)
+    n00 = _math(g, 'ADD', _math(g, 'MULTIPLY', ix, res), iy)
+    v00 = _samplef(g, geo, name, n00, dtype); v10 = _samplef(g, geo, name, _math(g, 'ADD', n00, res), dtype); v01 = _samplef(g, geo, name, _math(g, 'ADD', n00, 1.0), dtype); v11 = _samplef(g, geo, name, _math(g, 'ADD', n00, _math(g, 'ADD', res, 1.0)), dtype)
+    def mix(a, b, t): return _math(g, 'ADD', _math(g, 'MULTIPLY', a, _math(g, 'SUBTRACT', 1.0, t)), _math(g, 'MULTIPLY', b, t))
+    return mix(mix(v00, v10, tx), mix(v01, v11, tx), ty)
+
+
+def gn_terrain_erosion():
+    """TerrainErosion (room C6; docs/research/TERRAIN_EROSION.md): the erosion system as a group of its own, modular and reusable on
+    any heightfield, holding the SIMULATION zone (the frame is the stage, the bake the cache; the owner, 28 Dec). Input: the
+    lattice, a square grid mesh whose vertex z is the height. Output: the eroded lattice (its z moved) with er_wear (all the
+    erosion), er_deposit (all the deposition), er_flow (the droplet traffic) and er_inctot (wear minus deposit). Per frame:
+    1. HYDRAULIC, droplets (Houdini's precipitation, Hans Beyer's method): each droplet has a velocity with Inertia, water and
+       sediment; it follows the lattice gradient (no lattice direction), pushed a little by the Wind; capacity = Capacity x speed x
+       (1 + Joint x joint); it erodes Rate x (capacity - sediment) and deposits Deposit x (sediment - capacity) along its path
+       through a brush of Brush metres; its water evaporates; in a pit, at the border, dry or of Age it deposits what it carries
+       and rains again elsewhere. The deposits reach the lattice per cell (the Accumulate Field sums a cell's droplets; the lattice
+       reads its cell through droplets snapped to the cell centres), smoothed by a 3 x 3 pass: the anti-aliased application.
+    2. THERMAL weathering (Houdini's rule): the heights box-filtered at FeatureSize metres (a separable mean over the lattice),
+       read shifted upwind by Wind (Gaea's anisotropy: windward faces weather more); a cell higher than that blur by the Repose angle
+       over the feature size moves Weather x the excess downhill, where the debris lands (the deposit sampled downhill of the
+       cell), less the WindRemoval the wind carries off.
+    3. JOINTS (freeze-thaw cracks): a Voronoi edge distance at JointScale metres is the weakness map; capacity, erosion and
+       weathering multiply by (1 + Joint x joint), so water enters the cracks and the plates round off into ridges."""
+    g = bpy.data.node_groups.get('TerrainErosion'); sha = globals().get('TEMPLATES_SHA')
+    if g is not None:
+        if sha and g.get('sha') != sha: bpy.data.node_groups.remove(g); g = None
+        else:
+            go_ = [n for n in g.nodes if n.bl_idname == 'NodeGroupOutput']
+            if go_ and go_[0].inputs[0].is_linked: return g
+            bpy.data.node_groups.remove(g)
+    g = bpy.data.node_groups.new('TerrainErosion', 'GeometryNodeTree')
+    if sha: g['sha'] = sha
+    g.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    for name, v in (('Particles', 20000), ('Life', 80), ('Resolution', 61), ('Seed', 0)): _int(g, name, v)
+    for k, spec in dict(Extent=(120.0, 1.0, 4000.0), Erosion=(0.5, 0.0, 20.0), Rate=(0.5, 0.0, 5.0), Deposit=(0.3, 0.0, 5.0), Capacity=(0.02, 0.0, 2.0), Inertia=(0.3, 0.0, 1.0), Speed=(6.0, 0.1, 100.0),
+                        Evaporation=(0.02, 0.0, 1.0), Brush=(1.5, 0.05, 50.0), Repose=(32.0, 0.0, 90.0), Weather=(0.05, 0.0, 2.0), FeatureSize=(6.0, 0.5, 200.0),
+                        Wind=(0.0, 0.0, 2.0), WindDir=(0.0, -360.0, 360.0), WindRemoval=(0.3, 0.0, 1.0), Joint=(1.5, 0.0, 8.0), JointScale=(9.0, 0.5, 400.0)).items():
+        v, lo, hi = spec; s_ = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s_.default_value = v; s_.min_value = lo; s_.max_value = hi
+    g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry'); g.interface.new_socket('Droplets', in_out='OUTPUT', socket_type='NodeSocketGeometry')   # the lattice, and the droplets (for the debris layer's specks)
+    gi = _mk(g, 'NodeGroupInput'); go = _mk(g, 'NodeGroupOutput'); o = gi.outputs
+    E, Rf = o['Extent'], o['Resolution']; cellg = _math(g, 'DIVIDE', E, _math(g, 'SUBTRACT', Rf, 1.0)); half = _math(g, 'MULTIPLY', E, 0.5); inner = _math(g, 'MULTIPLY', half, 0.98)
+    zero = _math(g, 'ADD', 0.0, 0.0); one = _math(g, 'ADD', 1.0, 0.0)
+    # the lattice's first state: the heights, no wear, no deposit
+    posL = _mk(g, 'GeometryNodeInputPosition'); sepL = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(posL.outputs['Position'], sepL.inputs[0])
+    L0 = _store(g, gi.outputs['Geometry'], 'er_z', sepL.outputs['Z']); L0 = _store(g, L0, 'er_z0', sepL.outputs['Z']); L0 = _store(g, L0, 'er_wear', zero); L0 = _store(g, L0, 'er_deposit', zero)
+    # the droplets' first state: random rain over the extent, still, full of water, empty of sediment
+    pts = _mk(g, 'GeometryNodePoints'); g.links.new(o['Particles'], pts.inputs['Count'])
+    rv = _mk(g, 'FunctionNodeRandomValue', data_type='FLOAT_VECTOR'); rv.inputs['Min'].default_value = (-1.0, -1.0, 0.0); rv.inputs['Max'].default_value = (1.0, 1.0, 0.0); g.links.new(o['Seed'], rv.inputs['Seed'])
+    rvs = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(rv.outputs['Value'], rvs.inputs[0]); rnd = _xyz(g, _math(g, 'MULTIPLY', rvs.outputs['X'], inner), _math(g, 'MULTIPLY', rvs.outputs['Y'], inner), 0.0)
+    g.links.new(rnd, pts.inputs['Position'])
+    P0 = _store(g, pts.outputs['Points'], 'er_v', _xyz(g, 0.0, 0.0, 0.0), dtype='FLOAT_VECTOR'); P0 = _store(g, P0, 'er_sed', zero); P0 = _store(g, P0, 'er_water', one); P0 = _store(g, P0, 'er_age', zero)
+    sim_in = _mk(g, 'GeometryNodeSimulationInput'); sim_out = _mk(g, 'GeometryNodeSimulationOutput'); sim_in.pair_with_output(sim_out)
+    it = sim_out.state_items.new('GEOMETRY', 'Particles')
+    g.links.new(L0, sim_in.inputs['Geometry']); g.links.new(P0, sim_in.inputs['Particles'])
+    L = sim_in.outputs['Geometry']; P = sim_in.outputs['Particles']
+    idx = _mk(g, 'GeometryNodeInputIndex').outputs['Index']
+    zc = _attr(g, 'er_z', 'FLOAT')
+    # the lattice's gradient (x-major: x-neighbours at +-Resolution, y-neighbours at +-1), central differences, clamped at the border
+    gx = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', _samplef(g, L, 'er_z', _math(g, 'ADD', idx, Rf)), _samplef(g, L, 'er_z', _math(g, 'SUBTRACT', idx, Rf))), _math(g, 'MULTIPLY', 2.0, cellg))
+    gy = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', _samplef(g, L, 'er_z', _math(g, 'ADD', idx, 1.0)), _samplef(g, L, 'er_z', _math(g, 'SUBTRACT', idx, 1.0))), _math(g, 'MULTIPLY', 2.0, cellg))
+    L = _store(g, L, 'er_gx', gx); L = _store(g, L, 'er_gy', gy)
+    # the joints: a Voronoi edge distance at JointScale metres, a crack of about 0.12 of the cell unit wide
+    vor = _mk(g, 'ShaderNodeTexVoronoi', voronoi_dimensions='2D', feature='DISTANCE_TO_EDGE'); g.links.new(_xyz(g, sepL.outputs['X'], sepL.outputs['Y'], 0.0), vor.inputs['Vector']); g.links.new(_math(g, 'DIVIDE', 1.0, o['JointScale']), vor.inputs['Scale'])
+    joint = _smooth(g, vor.outputs['Distance'], 0.0, 0.12, flip=True); L = _store(g, L, 'er_joint', joint)
+    # the droplets: position, velocity, water, sediment, age; the nearest lattice cell's gradient and joint
+    posP = _mk(g, 'GeometryNodeInputPosition'); sepP = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(posP.outputs['Position'], sepP.inputs[0])
+    near = _mk(g, 'GeometryNodeSampleNearest', domain='POINT'); g.links.new(L, near.inputs['Geometry']); g.links.new(posP.outputs['Position'], near.inputs['Sample Position']); n = near.outputs['Index']
+    gxn = _samplef(g, L, 'er_gx', n); gyn = _samplef(g, L, 'er_gy', n); jn = _samplef(g, L, 'er_joint', n)
+    gmag = _vmath(g, 'LENGTH', _xyz(g, gxn, gyn, 0.0)).outputs['Value']; safe = _math(g, 'MAXIMUM', gmag, 1e-6)
+    downhill = _xyz(g, _math(g, 'DIVIDE', _math(g, 'MULTIPLY', gxn, -1.0), safe), _math(g, 'DIVIDE', _math(g, 'MULTIPLY', gyn, -1.0), safe), 0.0)
+    wdir = _math(g, 'MULTIPLY', o['WindDir'], math.pi / 180.0); windv = _xyz(g, _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Wind'], 0.5), _math(g, 'COSINE', wdir)), _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Wind'], 0.5), _math(g, 'SINE', wdir)), 0.0)
+    target = _vmath(g, 'NORMALIZE', _vmath(g, 'ADD', downhill, windv).outputs['Vector']).outputs['Vector']
+    v_old = _attr(g, 'er_v', 'FLOAT_VECTOR')
+    v_new = _vmath(g, 'NORMALIZE', _vmath(g, 'ADD', _vmath(g, 'SCALE', v_old, scale=_math(g, 'SUBTRACT', 1.0, o['Inertia'])).outputs['Vector'], _vmath(g, 'SCALE', target, scale=o['Inertia']).outputs['Vector']).outputs['Vector']).outputs['Vector']
+    speed = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', o['Speed'], gmag), 0.25), 3.0)                  # cells a frame
+    step = _vmath(g, 'SCALE', v_new, scale=_math(g, 'MULTIPLY', speed, cellg)).outputs['Vector']
+    moved = _vmath(g, 'ADD', _xyz(g, sepP.outputs['X'], sepP.outputs['Y'], 0.0), step).outputs['Vector']; msepm = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(moved, msepm.inputs[0]); movedxy = moved
+    # sediment: capacity by speed and the joint under the droplet; erode the deficit, deposit the excess
+    sed = _attr(g, 'er_sed', 'FLOAT'); water = _attr(g, 'er_water', 'FLOAT'); age = _attr(g, 'er_age', 'FLOAT')
+    speed_h = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', o['Speed'], gmag), 0.0), 3.0)                  # the water's own speed: zero on flat ground (no flow, no erosion; the droplet may still drift by wind)
+    cap = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Capacity'], speed_h), _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', o['Joint'], jn)))
+    take = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Rate'], _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', cap, sed), 0.0)), _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', 0.5, _math(g, 'MULTIPLY', o['Joint'], jn))))
+    drop_ = _math(g, 'MULTIPLY', o['Deposit'], _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', sed, cap), 0.0))
+    dep = _math(g, 'SUBTRACT', take, drop_); sed1 = _math(g, 'ADD', sed, dep); water1 = _math(g, 'MULTIPLY', water, _math(g, 'SUBTRACT', 1.0, o['Evaporation'])); age1 = _math(g, 'ADD', age, 1.0)
+    # deaths: a pit it has sat in, the border, dry, old; a dead droplet deposits what it carries and rains again elsewhere
+    pit = _math(g, 'MULTIPLY', _math(g, 'LESS_THAN', gmag, 0.004), _math(g, 'GREATER_THAN', age1, 3.0))
+    border = _math(g, 'MAXIMUM', _math(g, 'GREATER_THAN', _math(g, 'ABSOLUTE', msepm.outputs['X']), inner), _math(g, 'GREATER_THAN', _math(g, 'ABSOLUTE', msepm.outputs['Y']), inner))
+    old = _math(g, 'GREATER_THAN', age1, o['Life']); dry = _math(g, 'LESS_THAN', water1, 0.05)
+    dead = _math(g, 'MAXIMUM', _math(g, 'MAXIMUM', pit, border), _math(g, 'MAXIMUM', old, dry))
+    stime = _mk(g, 'GeometryNodeInputSceneTime'); fseed = _toint(g, _math(g, 'ADD', _math(g, 'MULTIPLY', stime.outputs['Frame'], 7919.0), _math(g, 'MULTIPLY', o['Seed'], 104729.0)))
+    rv2 = _mk(g, 'FunctionNodeRandomValue', data_type='FLOAT_VECTOR'); rv2.inputs['Min'].default_value = (-1.0, -1.0, 0.0); rv2.inputs['Max'].default_value = (1.0, 1.0, 0.0); g.links.new(fseed, rv2.inputs['Seed']); g.links.new(_toint(g, _mk(g, 'GeometryNodeInputIndex').outputs['Index']), rv2.inputs['ID'])
+    rv2s = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(rv2.outputs['Value'], rv2s.inputs[0]); rnd2 = _xyz(g, _math(g, 'MULTIPLY', rv2s.outputs['X'], inner), _math(g, 'MULTIPLY', rv2s.outputs['Y'], inner), 0.0)
+    def _mix(a, b, t): return _math(g, 'ADD', _math(g, 'MULTIPLY', a, _math(g, 'SUBTRACT', 1.0, dead)), _math(g, 'MULTIPLY', b, dead))
+    pos_new = _vmath(g, 'ADD', _vmath(g, 'SCALE', movedxy, scale=_math(g, 'SUBTRACT', 1.0, dead)).outputs['Vector'], _vmath(g, 'SCALE', rnd2, scale=dead).outputs['Vector']).outputs['Vector']
+    v1 = _vmath(g, 'ADD', _vmath(g, 'SCALE', v_new, scale=_math(g, 'SUBTRACT', 1.0, dead)).outputs['Vector'], _vmath(g, 'SCALE', _xyz(g, 0.0, 0.0, 0.0), scale=dead).outputs['Vector']).outputs['Vector']
+    sed_new = _mix(sed1, zero, dead); water_new = _mix(water1, one, dead); age_new = _mix(age1, zero, dead)
+    dep_final = _math(g, 'ADD', _math(g, 'MULTIPLY', dep, _math(g, 'SUBTRACT', 1.0, dead)), _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', sed, -0.5), dead))   # dead: it lays down half its sediment (the fine half leaves with the water)
+    sp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(P, sp.inputs['Geometry']); g.links.new(pos_new, sp.inputs['Position'])
+    P1 = sp.outputs['Geometry']; P1 = _store(g, P1, 'er_v', v1, dtype='FLOAT_VECTOR'); P1 = _store(g, P1, 'er_sed', sed_new); P1 = _store(g, P1, 'er_water', water_new); P1 = _store(g, P1, 'er_age', age_new); P1 = _store(g, P1, 'er_dep', dep_final)
+    # the droplets' deposits onto the lattice, PER CELL (measured 28 Dec: in 5.3 Points to Volume takes a single density, not a
+    # field): each droplet's cell from its position, the Accumulate Field sums the cell's droplets, the lattice reads its cell's
+    # total through the droplets snapped to their cell centres (exact: distance 0 where the cell has droplets), then one 3 x 3 pass
+    onsheet = _xyz(g, sepL.outputs['X'], sepL.outputs['Y'], 0.0)
+    sepN = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(pos_new, sepN.inputs[0])
+    cix = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', _math(g, 'ROUND', _math(g, 'DIVIDE', _math(g, 'ADD', sepN.outputs['X'], half), cellg)), 0.0), _math(g, 'SUBTRACT', Rf, 1.0))   # the nearest lattice VERTEX
+    ciy = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', _math(g, 'ROUND', _math(g, 'DIVIDE', _math(g, 'ADD', sepN.outputs['Y'], half), cellg)), 0.0), _math(g, 'SUBTRACT', Rf, 1.0))
+    cell = _math(g, 'ADD', _math(g, 'MULTIPLY', cix, Rf), ciy)
+    acc = _mk(g, 'GeometryNodeAccumulateField'); g.links.new(_toint(g, cell), acc.inputs['Group ID']); g.links.new(_math(g, 'MAXIMUM', dep_final, 0.0), acc.inputs['Value'])        # the gross erosion of the cell
+    accD = _mk(g, 'GeometryNodeAccumulateField'); g.links.new(_toint(g, cell), accD.inputs['Group ID']); g.links.new(_math(g, 'MAXIMUM', _math(g, 'MULTIPLY', dep_final, -1.0), 0.0), accD.inputs['Value'])   # the gross deposition of the cell
+    P1 = _store(g, P1, 'er_cell', cell); P1 = _store(g, P1, 'er_total', acc.outputs['Total']); P1 = _store(g, P1, 'er_totalD', accD.outputs['Total'])
+    ccx = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', cix, cellg), half); ccy = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', ciy, cellg), half)
+    snap = _mk(g, 'GeometryNodeSetPosition'); g.links.new(P1, snap.inputs['Geometry']); g.links.new(_xyz(g, ccx, ccy, 0.0), snap.inputs['Position']); Psnap = snap.outputs['Geometry']
+    prox = _mk(g, 'GeometryNodeProximity', target_element='POINTS'); g.links.new(Psnap, prox.inputs['Target']); g.links.new(onsheet, prox.inputs['Sample Position'])
+    nearD = _mk(g, 'GeometryNodeSampleNearest', domain='POINT'); g.links.new(Psnap, nearD.inputs['Geometry']); g.links.new(onsheet, nearD.inputs['Sample Position'])
+    hasD = _math(g, 'LESS_THAN', prox.outputs['Distance'], _math(g, 'MULTIPLY', cellg, 0.25))
+    eH0 = _math(g, 'MULTIPLY', hasD, _samplef(g, Psnap, 'er_total', nearD.outputs['Index'])); dH0 = _math(g, 'MULTIPLY', hasD, _samplef(g, Psnap, 'er_totalD', nearD.outputs['Index']))
+    def _blur(A, name):
+        """one 3 x 3 pass on the lattice (the border samples clamp)"""
+        Lb = _store(g, L, name, A); tot = _samplef(g, Lb, name, idx)
+        for dx, dy in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+            tot = _math(g, 'ADD', tot, _samplef(g, Lb, name, _math(g, 'ADD', idx, _math(g, 'ADD', _math(g, 'MULTIPLY', Rf, float(dx)), float(dy)))))
+        return _math(g, 'DIVIDE', tot, 9.0)
+    eH = _blur(eH0, 'er_eh'); dH = _blur(dH0, 'er_dh')                                                                 # the gross flows, smoothed: the net that moves the ground is eH - dH
+    # thermal weathering (Houdini's rule): the heights blurred at the feature size (a separable box mean over the lattice, twice
+    # along each axis), sampled upwind by the Wind; the excess over the Repose angle moves downhill, where the debris lands
+    wz = _math(g, 'MAXIMUM', _math(g, 'FLOOR', _math(g, 'DIVIDE', o['FeatureSize'], _math(g, 'MULTIPLY', cellg, 2.0))), 0.0)   # the half window in cells
+    Lz = _store(g, L, 'er_zb', zc); Lz = _store(g, Lz, 'er_z', zc)
+    def _box(A, name, axis, halfw):
+        """a box mean along one lattice axis (x-major: x at +-Resolution, y at +-1), a float half width"""
+        Lb = _store(g, L, name, A); step = Rf if axis == 'x' else 1.0; tot = _samplef(g, Lb, name, idx); cnt = one
+        k = 0.0
+        while k < 64.0:                                                                                                        # unrolled to the largest window a feature size can ask (64 cells), masked by the half width
+            m = _math(g, 'LESS_THAN', _math(g, 'ADD', k, 0.5), halfw)
+            for sgn in (1.0, -1.0):
+                tot = _math(g, 'ADD', tot, _math(g, 'MULTIPLY', m, _samplef(g, Lb, name, _math(g, 'ADD', idx, _math(g, 'MULTIPLY', step, sgn * (k + 1.0)))))); cnt = _math(g, 'ADD', cnt, m)
+            k += 1.0
+        return _math(g, 'DIVIDE', tot, cnt)
+    zb = _box(_box(zc, 'er_bx', 'x', wz), 'er_by', 'y', wz)
+    zblur = zb                                                                                                                  # (the upwind shift is a second read below when Wind is on)
+    wcells = _math(g, 'MULTIPLY', o['Wind'], _math(g, 'DIVIDE', o['FeatureSize'], cellg))                        # the upwind shift in cells
+    upi = _math(g, 'ADD', idx, _math(g, 'MULTIPLY', Rf, _math(g, 'MULTIPLY', -1.0, _math(g, 'ROUND', _math(g, 'MULTIPLY', wcells, _math(g, 'COSINE', wdir))))))
+    upi = _math(g, 'ADD', upi, _math(g, 'MULTIPLY', -1.0, _math(g, 'ROUND', _math(g, 'MULTIPLY', wcells, _math(g, 'SINE', wdir)))))
+    upi = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', upi, 0.0), _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', Rf, Rf), 1.0))
+    Lzb = _store(g, L, 'er_zb', zb); zblurW = _samplef(g, Lzb, 'er_zb', upi)                                                   # the same cell's height read upwind of it
+    threshold = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Repose'], math.pi / 180.0), o['FeatureSize']), 0.5)
+    excess = _math(g, 'MAXIMUM', _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', zc, zblurW), threshold), 0.0)
+    wexp = _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', -1.0, _math(g, 'ADD', _math(g, 'MULTIPLY', gxn, _math(g, 'COSINE', wdir)), _math(g, 'MULTIPLY', gyn, _math(g, 'SINE', wdir)))), 0.0)   # the slope descending along the wind: the windward face
+    wearT = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['Weather'], excess), _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', 0.5, _math(g, 'MULTIPLY', o['Joint'], joint)))), _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', o['Wind'], wexp)))
+    debris = _blur(wearT, 'er_db')
+    Ldb = _store(g, L, 'er_db2', debris)
+    dstep = _xyz(g, _math(g, 'MULTIPLY', gxn, -1.0), _math(g, 'MULTIPLY', gyn, -1.0), 0.0)
+    downc = _vmath(g, 'NORMALIZE', dstep).outputs['Vector']; dcs = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(downc, dcs.inputs[0])
+    dshift = _math(g, 'ADD', _math(g, 'MULTIPLY', Rf, _math(g, 'ROUND', _math(g, 'MULTIPLY', dcs.outputs['X'], 1.5))), _math(g, 'ROUND', _math(g, 'MULTIPLY', dcs.outputs['Y'], 1.5)))   # one or two cells downhill
+    depT = _math(g, 'MULTIPLY', _samplef(g, Ldb, 'er_db2', _math(g, 'ADD', idx, dshift)), _math(g, 'SUBTRACT', 1.0, _math(g, 'MINIMUM', _math(g, 'MULTIPLY', o['Wind'], o['WindRemoval']), 1.0)))
+    # the lattice moves: the hydraulic erosion, the weathering, the debris
+    znew = _math(g, 'ADD', _math(g, 'SUBTRACT', _math(g, 'SUBTRACT', zc, _math(g, 'MULTIPLY', o['Erosion'], _math(g, 'SUBTRACT', eH, dH))), wearT), depT)
+    wear1 = _math(g, 'ADD', _attr(g, 'er_wear', 'FLOAT'), _math(g, 'ADD', _math(g, 'MULTIPLY', o['Erosion'], eH), wearT))   # the gross erosion so far (hydraulic and thermal)
+    dep1 = _math(g, 'ADD', _attr(g, 'er_deposit', 'FLOAT'), _math(g, 'ADD', _math(g, 'MULTIPLY', o['Erosion'], dH), depT))   # the gross deposition so far
+    L1 = _store(g, Ldb, 'er_z', znew); L1 = _store(g, L1, 'er_wear', wear1); L1 = _store(g, L1, 'er_deposit', dep1)
+    L1 = _store(g, L1, 'er_inctot', _math(g, 'SUBTRACT', _attr(g, 'er_z0', 'FLOAT'), znew))   # the cut so far: the first heights minus the current (no dependence on the wear store's order)
+    L1 = _store(g, L1, 'er_flow', _math(g, 'ADD', _attr(g, 'er_flow', 'FLOAT'), _math(g, 'ADD', eH, dH)))   # the droplet traffic: everything that moved through
+    spL = _mk(g, 'GeometryNodeSetPosition'); g.links.new(L1, spL.inputs['Geometry']); g.links.new(_xyz(g, sepL.outputs['X'], sepL.outputs['Y'], znew), spL.inputs['Position']); Lnext = spL.outputs['Geometry']
+    g.links.new(Lnext, sim_out.inputs['Geometry']); g.links.new(P1, sim_out.inputs['Particles'])
+    st2 = _mk(g, 'GeometryNodeInputSceneTime'); skip1 = _mk(g, 'FunctionNodeCompare', data_type='FLOAT', operation='LESS_EQUAL'); g.links.new(st2.outputs['Frame'], skip1.inputs['A']); skip1.inputs['B'].default_value = 1.5; g.links.new(skip1.outputs['Result'], sim_out.inputs['Skip'])   # frame 1: the uncut state
+    g.links.new(sim_out.outputs['Geometry'], go.inputs['Geometry']); g.links.new(sim_out.outputs['Particles'], go.inputs['Droplets'])
+    return g
+
+
 def gn_terrain():
     """Terrain (room C2; the macro relief of room C3): the ground DISPLACED, a surface the harness can spawn vegetation on. The object's
     origin sits at the box's centre on z 0 (the claim places it there), so a grid of Extent by Extent centred on the local origin IS
@@ -667,9 +858,11 @@ def gn_terrain():
                         BaseCell=(3.75, 0.5, 60.0), MinCell=(0.25, 0.05, 10.0), SlopeTol=(0.25, 0.01, 5.0), CurvTol=(0.08, 0.001, 2.0), NearRadius=(12.0, 0.0, 200.0), NearCell=(1.0, 0.1, 30.0)).items():   # the landform controls (room C5) and the adaptive grid's knobs (room C4b: the grid is built by terrain_base from these, the group consumes the mesh)
         v, lo, hi = spec; s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
     _int(g, 'Seed', 0); _int(g, 'Adaptive', 1)                                                                               # 1: the adaptive grid on the base mesh (room C4b); 0: the uniform Resolution grid
-    for k, spec in dict(Erosion=(1.0, 0.0, 4.0), ErosionRange=(3.0, 0.1, 20.0), ErosionK=(0.05, 0.0, 5.0), ErosionM=(0.8, 0.0, 2.0), ErosionN=(1.0, 0.0, 3.0)).items():
-        v, lo, hi = spec; s_ = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s_.default_value = v; s_.min_value = lo; s_.max_value = hi   # room C6: the erosion layer's law PER FRAME, stepped by the simulation zone (the owner, 28 Dec)
-    _int(g, 'ErosionStage', 40); _int(g, 'ErosionRes', 121)                                                                  # the frame the harness bakes to and evaluates at (the stage; 1 = uncut); the lattice's resolution
+    for k, spec in dict(Erosion=(1.0, 0.0, 20.0), ErosionRange=(3.0, 0.1, 20.0), ErosionRate=(0.5, 0.0, 5.0), ErosionDeposit=(0.3, 0.0, 5.0), ErosionCapacity=(0.02, 0.0, 2.0), ErosionInertia=(0.3, 0.0, 1.0), ErosionSpeed=(6.0, 0.1, 100.0),
+                        ErosionRepose=(32.0, 0.0, 90.0), ErosionWeather=(0.05, 0.0, 2.0), ErosionFeature=(6.0, 0.5, 200.0), ErosionWind=(0.0, 0.0, 2.0), ErosionWindDir=(0.0, -360.0, 360.0),
+                        ErosionJoint=(1.5, 0.0, 8.0), ErosionJointScale=(9.0, 0.5, 400.0), DebrisDensity=(2.0, 0.0, 200.0)).items():   # room C6: the erosion system's knobs (the TerrainErosion group), the debris layer's density
+        v, lo, hi = spec; s_ = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s_.default_value = v; s_.min_value = lo; s_.max_value = hi
+    _int(g, 'ErosionStage', 40); _int(g, 'ErosionRes', 61); _int(g, 'ErosionParticles', 20000); _int(g, 'Debris', 0)           # the frame the harness bakes to and evaluates at (the stage; 1 = uncut); the lattice's resolution; the droplets; the debris layer's switch
     g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
     gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs
     def feed(sock, v):
@@ -768,64 +961,30 @@ def gn_terrain():
     sw = _mk(g, 'GeometryNodeSwitch', input_type='GEOMETRY'); g.links.new(has.outputs['Result'], sw.inputs['Switch']); g.links.new(grid.outputs['Mesh'], sw.inputs['False']); g.links.new(gi.outputs['Geometry'], sw.inputs['True'])
     pos = _mk(g, 'GeometryNodeInputPosition')
     z0, mask0, growth0 = field(pos.outputs['Position'])
-    # THE EROSION LAYER (room C6; the owner, 28 Dec: a SIMULATION zone inside the group, its bake the cache of the lattice's
-    # attributes, the frame the stage): the uniform lattice carries the field's heights; every frame is one erosion step: each
-    # point hands its water to its steepest of eight neighbours (D8: the drop and the slope to it) or, on the border or in a pit,
-    # out of the domain; the drained area is summed down the flow tree by pointer jumping (r <- r[r], acc <- acc + acc[r], ten
-    # rounds); the step cuts dz = ErosionK x A^ErosionM x S^ErosionN, smoothed once (a ninth of each neighbour), off the heights;
-    # the next frame routes the water on the CUT surface, so the valleys deepen and join into dendritic networks. The state holds
-    # terrain_zg (the heights), terrain_z0 (the first heights) and terrain_inctot (all the cuts so far); the mesh takes the nearest
-    # point's total, capped at ErosionRange, by the gate, off the field's z. The scene's frame is the stage (frame 1 = uncut);
-    # the harness bakes the zone over 1..ErosionStage and evaluates at that frame, so the look is locked (the owner: "lock it in
-    # that frame"). Ridges drain nothing and stay.
-    def _toint(sock):
-        n = _mk(g, 'FunctionNodeFloatToInt'); n.rounding_mode = 'ROUND'; g.links.new(sock, n.inputs[0]); return n.outputs[0]
-    def _sample(geo, name, index):
-        s_ = _mk(g, 'GeometryNodeSampleIndex', data_type='FLOAT', domain='POINT', clamp=True); g.links.new(geo, s_.inputs['Geometry']); g.links.new(_attr(g, name, 'FLOAT'), s_.inputs['Value']); g.links.new(_toint(index), s_.inputs['Index']); return s_.outputs['Value']
-    latt = _mk(g, 'GeometryNodeMeshGrid')                                                                                     # the erosion lattice, at its own resolution (the terrain's Resolution stays the sampling pass's)
+    # THE EROSION LAYER (room C6; docs/research/TERRAIN_EROSION.md): the TerrainErosion group (its own simulation zone: the frame is the
+    # stage, the bake the cache) runs on a lattice of ErosionRes vertices carrying this field's heights; the mesh reads the result
+    # BILINEARLY (simulate at the lattice, apply smoothly: no jaggies), by the gate, capped at ErosionRange. The readings go onto the
+    # mesh as named attributes, each separate and recombined for the material (the owner, 28 Dec): terrain_wear (the erosion so far),
+    # terrain_deposit (the deposition), terrain_flow (the water's traffic), terrain_joint (the crack set), and the shader masks
+    # terrain_bedrock, terrain_sediment, terrain_wetness, terrain_crack. The DEBRIS layer (a switch, Debris): rocks instanced where
+    # material was deposited or broken off (Instance on Points, gravel to boulders by a random class, density by the deposit and
+    # DebrisDensity) and the droplets themselves as specks; off by default so the viewport stays light.
+    latt = _mk(g, 'GeometryNodeMeshGrid')                                                                                     # the erosion lattice at its own resolution
     g.links.new(o['Extent'], latt.inputs['Size X']); g.links.new(o['Extent'], latt.inputs['Size Y']); g.links.new(o['ErosionRes'], latt.inputs['Vertices X']); g.links.new(o['ErosionRes'], latt.inputs['Vertices Y'])
-    gpos = _mk(g, 'GeometryNodeInputPosition'); zg, _, _ = field(gpos.outputs['Position'])
-    L0 = _store(g, latt.outputs['Mesh'], 'terrain_zg', zg); L0 = _store(g, L0, 'terrain_z0', zg); L0 = _store(g, L0, 'terrain_inctot', _math(g, 'ADD', 0.0, 0.0))   # the lattice's first state
-    sim_in = _mk(g, 'GeometryNodeSimulationInput'); sim_out = _mk(g, 'GeometryNodeSimulationOutput'); sim_in.pair_with_output(sim_out)
-    g.links.new(L0, sim_in.inputs['Geometry'])
-    Li = sim_in.outputs['Geometry']                                                                                            # the state at this frame
-    idx = _mk(g, 'GeometryNodeInputIndex').outputs['Index']; Rf = o['ErosionRes']; cellg = _math(g, 'DIVIDE', o['Extent'], _math(g, 'SUBTRACT', Rf, 1.0))
-    zc = _attr(g, 'terrain_zg', 'FLOAT')                                                                                      # the current heights
-    iy = _math(g, 'FLOOR', _math(g, 'DIVIDE', idx, Rf)); ix = _math(g, 'SUBTRACT', idx, _math(g, 'MULTIPLY', iy, Rf))
-    best_drop = 0.0; best_j = 0.0; best_dist = cellg
-    for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
-        jx = _math(g, 'ADD', ix, float(dx)); jy = _math(g, 'ADD', iy, float(dy))
-        valid = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', _math(g, 'GREATER_THAN', jx, -0.5), _math(g, 'LESS_THAN', jx, _math(g, 'SUBTRACT', Rf, 0.5))),
-                                       _math(g, 'MULTIPLY', _math(g, 'GREATER_THAN', jy, -0.5), _math(g, 'LESS_THAN', jy, _math(g, 'SUBTRACT', Rf, 0.5))))
-        j = _math(g, 'ADD', _math(g, 'MULTIPLY', jy, Rf), jx)
-        drop = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', zc, _sample(Li, 'terrain_zg', j)), valid)
-        better = _math(g, 'GREATER_THAN', drop, best_drop)
-        best_j = _math(g, 'ADD', best_j, _math(g, 'MULTIPLY', better, _math(g, 'SUBTRACT', j, best_j))); best_dist = _math(g, 'ADD', best_dist, _math(g, 'MULTIPLY', better, _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', cellg, math.hypot(dx, dy)), best_dist)))
-        best_drop = _math(g, 'MAXIMUM', best_drop, drop)
-    has0 = _math(g, 'GREATER_THAN', best_drop, 0.0)
-    r_t = _math(g, 'SUBTRACT', best_j, _math(g, 'SUBTRACT', 1.0, has0)); acc_t = has0; r0 = r_t                                       # a receiver or -1; itself counted where it drains
-    for _ in range(10):                                                                                                           # pointer jumping: chains of 1025 cells
-        Li = _store(g, Li, 'er_r', r_t); Li = _store(g, Li, 'er_acc', acc_t)
-        has_t = _math(g, 'GREATER_THAN', r_t, -0.5); jx_t = _math(g, 'MAXIMUM', r_t, 0.0)
-        r_t = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', has_t, _sample(Li, 'er_r', jx_t)), _math(g, 'SUBTRACT', 1.0, has_t))
-        acc_t = _math(g, 'ADD', acc_t, _math(g, 'MULTIPLY', has_t, _sample(Li, 'er_acc', jx_t)))
-    acc_first = acc_t
-    step = _math(g, 'MULTIPLY', o['ErosionK'], _math(g, 'MULTIPLY', _math(g, 'POWER', acc_t, o['ErosionM']), _math(g, 'POWER', _math(g, 'MAXIMUM', _math(g, 'DIVIDE', best_drop, best_dist), 0.0), o['ErosionN'])))
-    Li = _store(g, Li, 'er_step', step)
-    blur = step
-    for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):                                        # one smoothing pass: a ninth of each neighbour (the border samples are clamped)
-        blur = _math(g, 'ADD', blur, _sample(Li, 'er_step', _math(g, 'ADD', idx, _math(g, 'ADD', _math(g, 'MULTIPLY', Rf, float(dy)), float(dx)))))
-    cut = _math(g, 'DIVIDE', blur, 9.0)
-    znew = _math(g, 'SUBTRACT', zc, cut); incnew = _math(g, 'ADD', _attr(g, 'terrain_inctot', 'FLOAT'), cut)
-    Lnext = _store(g, Li, 'terrain_zg', znew); Lnext = _store(g, Lnext, 'terrain_inctot', incnew); Lnext = _store(g, Lnext, 'er_r0', r0); Lnext = _store(g, Lnext, 'er_acc0', acc_first)   # the step's own routing, for the audit
-    g.links.new(Lnext, sim_out.inputs['Geometry'])
-    stime = _mk(g, 'GeometryNodeInputSceneTime'); skip1 = _mk(g, 'FunctionNodeCompare', data_type='FLOAT', operation='LESS_EQUAL'); g.links.new(stime.outputs['Frame'], skip1.inputs['A']); skip1.inputs['B'].default_value = 1.5; g.links.new(skip1.outputs['Result'], sim_out.inputs['Skip'])   # frame 1 is the uncut state; frame N carries N - 1 steps
-    L = sim_out.outputs['Geometry']                                                                                            # the lattice after this frame's step
-    near_ = _mk(g, 'GeometryNodeSampleNearest', domain='POINT'); g.links.new(L, near_.inputs['Geometry']); g.links.new(pos.outputs['Position'], near_.inputs['Sample Position'])
-    inc_mesh = _math(g, 'MINIMUM', _sample(L, 'terrain_inctot', near_.outputs['Index']), o['ErosionRange'])
+    lpos = _mk(g, 'GeometryNodeInputPosition'); zl, _, _ = field(lpos.outputs['Position'])
+    lset = _mk(g, 'GeometryNodeSetPosition'); g.links.new(latt.outputs['Mesh'], lset.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, zl), lset.inputs['Offset'])
+    ero = _gn_sub(g, gn_terrain_erosion(), Geometry=lset.outputs['Geometry'], Particles=o['ErosionParticles'], Life=80, Resolution=o['ErosionRes'], Seed=o['Seed'], Extent=o['Extent'], Erosion=o['Erosion'],
+                  Rate=o['ErosionRate'], Deposit=o['ErosionDeposit'], Capacity=o['ErosionCapacity'], Inertia=o['ErosionInertia'], Speed=o['ErosionSpeed'], Evaporation=0.02, Brush=1.5, Repose=o['ErosionRepose'], Weather=o['ErosionWeather'],
+                  FeatureSize=o['ErosionFeature'], Wind=o['ErosionWind'], WindDir=o['ErosionWindDir'], WindRemoval=0.3, Joint=o['ErosionJoint'], JointScale=o['ErosionJointScale'])
+    EL = ero.outputs['Geometry']; ED = ero.outputs['Droplets']
+    inc_mesh = _math(g, 'MINIMUM', _math(g, 'MAXIMUM', _bilinear(g, EL, 'er_inctot', pos.outputs['Position'], o['Extent'], o['ErosionRes']), 0.0), o['ErosionRange'])
     inc_mesh = _math(g, 'MULTIPLY', o['Erosion'], inc_mesh)
+    wear_mesh = _math(g, 'MULTIPLY', o['Erosion'], _bilinear(g, EL, 'er_wear', pos.outputs['Position'], o['Extent'], o['ErosionRes']))
+    dep_mesh = _math(g, 'MULTIPLY', o['Erosion'], _bilinear(g, EL, 'er_deposit', pos.outputs['Position'], o['Extent'], o['ErosionRes']))
+    flow_mesh = _math(g, 'MULTIPLY', o['Erosion'], _bilinear(g, EL, 'er_flow', pos.outputs['Position'], o['Extent'], o['ErosionRes']))
+    joint_mesh = _bilinear(g, EL, 'er_joint', pos.outputs['Position'], o['Extent'], o['ErosionRes'])
     gate0 = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, mask0), growth0)
-    z0 = _math(g, 'SUBTRACT', z0, _math(g, 'MULTIPLY', inc_mesh, gate0))                                                      # the incision off the far field; the house's ground untouched
+    z0 = _math(g, 'SUBTRACT', z0, _math(g, 'MULTIPLY', inc_mesh, gate0))                                                      # the cut off the far field; the house's ground untouched
     h = 0.1; acc = None                                                                                                           # the Laplacian: the SAME field at the four offsets
     for ax, sign in (('X', 1.0), ('X', -1.0), ('Y', 1.0), ('Y', -1.0)):
         off = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(pos.outputs['Position'], off.inputs[0])
@@ -866,8 +1025,33 @@ def gn_terrain():
     geo = _store(g, geo, 'terrain_height', sepF.outputs['Z'])
     nrmF = _mk(g, 'GeometryNodeInputNormal')
     geo = _store(g, geo, 'terrain_slope', _math(g, 'SUBTRACT', 1.0, _vmath(g, 'DOT_PRODUCT', nrmF.outputs['Normal'], (0.0, 0.0, 1.0)).outputs['Value']))
+    for name, value in (('terrain_incision', _math(g, 'MULTIPLY', inc_mesh, gate0)), ('terrain_wear', _math(g, 'MULTIPLY', wear_mesh, gate0)), ('terrain_deposit', _math(g, 'MULTIPLY', dep_mesh, gate0)),
+                        ('terrain_flow', _math(g, 'MULTIPLY', flow_mesh, gate0)), ('terrain_joint', joint_mesh)):      # the erosion's readings, separated (metres; the joint 0 to 1)
+        geo = _store(g, geo, name, value)
+    for name, value in (('terrain_bedrock', _smooth(g, _math(g, 'SUBTRACT', wear_mesh, dep_mesh), 0.0, 0.5)), ('terrain_sediment', _smooth(g, dep_mesh, 0.0, 0.5)),
+                        ('terrain_wetness', _smooth(g, flow_mesh, 0.0, 20.0)), ('terrain_crack', joint_mesh)):          # recombined for the material: 0 to 1 masks (roughness, occlusion, edge masks)
+        geo = _store(g, geo, name, value)
     smooth = _mk(g, 'GeometryNodeSetShadeSmooth'); smooth.inputs['Shade Smooth'].default_value = True; g.links.new(geo, smooth.inputs['Geometry']); geo = smooth.outputs['Geometry']   # the ground shades smooth: flat 0.5 m cells read as a faint square grid at eye level (28 Dec)
-    g.links.new(geo, go.inputs[0])
+    # the debris layer (the owner, 28 Dec: switchable): rocks where material was deposited, the droplets as specks
+    def _rock(subdiv):
+        ico = _mk(g, 'GeometryNodeMeshIcoSphere'); ico.inputs['Radius'].default_value = 1.0; ico.inputs['Subdivisions'].default_value = subdiv
+        ip = _mk(g, 'GeometryNodeInputPosition'); nz = _mk(g, 'ShaderNodeTexNoise', noise_dimensions='3D', noise_type='FBM'); g.links.new(ip.outputs['Position'], nz.inputs['Vector']); nz.inputs['Scale'].default_value = 1.3; nz.inputs['Detail'].default_value = 3.0
+        dsz = _mk(g, 'GeometryNodeSetPosition'); g.links.new(ico.outputs['Mesh'], dsz.inputs['Geometry']); g.links.new(_vmath(g, 'SCALE', _vmath(g, 'NORMALIZE', ip.outputs['Position']).outputs['Vector'], scale=_math(g, 'MULTIPLY', _math(g, 'SUBTRACT', nz.outputs['Factor'], 0.5), 0.9)).outputs['Vector'], dsz.inputs['Offset']); return dsz.outputs['Geometry']
+    rockA, rockB = _rock(1), _rock(2)
+    depv = _attr(g, 'er_deposit', 'FLOAT'); density = _math(g, 'MULTIPLY', o['DebrisDensity'], _smooth(g, depv, 0.05, 0.6))
+    dist = _mk(g, 'GeometryNodeDistributePointsOnFaces'); dist.distribute_method = 'RANDOM'; g.links.new(EL, dist.inputs['Mesh']); g.links.new(density, dist.inputs['Density']); dist.inputs['Seed'].default_value = 11   # 5.3 has no Distribute Points on Points: the lattice's faces carry the density
+    rsz = _mk(g, 'FunctionNodeRandomValue', data_type='FLOAT'); rsz.inputs['Min'].default_value = 0.06; rsz.inputs['Max'].default_value = 0.45; g.links.new(_mk(g, 'GeometryNodeInputIndex').outputs['Index'], rsz.inputs['ID']); g.links.new(o['Seed'], rsz.inputs['Seed'])
+    rcls = _mk(g, 'FunctionNodeRandomValue', data_type='INT'); rcls.inputs['Min'].default_value = 0; rcls.inputs['Max'].default_value = 2; g.links.new(_mk(g, 'GeometryNodeInputIndex').outputs['Index'], rcls.inputs['ID']); g.links.new(o['Seed'], rcls.inputs['Seed'])
+    rocks = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(dist.outputs['Points'], rocks.inputs['Points']); g.links.new(_xyz(g, rsz.outputs['Value'], rsz.outputs['Value'], _math(g, 'MULTIPLY', rsz.outputs['Value'], 0.6)), rocks.inputs['Scale'])
+    g.links.new(rockA, rocks.inputs['Instance']); rocks.inputs['Pick Instance'].default_value = False
+    big = _mk(g, 'FunctionNodeCompare', data_type='INT', operation='EQUAL'); g.links.new(rcls.outputs['Value'], big.inputs['A']); big.inputs['B'].default_value = 2
+    rocks2 = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(dist.outputs['Points'], rocks2.inputs['Points']); g.links.new(big.outputs['Result'], rocks2.inputs['Selection']); g.links.new(rockB, rocks2.inputs['Instance']); g.links.new(_xyz(g, rsz.outputs['Value'], rsz.outputs['Value'], rsz.outputs['Value']), rocks2.inputs['Scale'])
+    speck = _mk(g, 'GeometryNodeMeshIcoSphere'); speck.inputs['Radius'].default_value = 0.05; speck.inputs['Subdivisions'].default_value = 1
+    specks = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(ED, specks.inputs['Points']); g.links.new(speck.outputs['Mesh'], specks.inputs['Instance'])
+    sel = _math(g, 'GREATER_THAN', _attr(g, 'er_sed', 'FLOAT'), 0.002); g.links.new(sel, specks.inputs['Selection'])            # only the droplets that carry sediment show
+    deb = _join(g, [rocks.outputs['Instances'], rocks2.outputs['Instances'], specks.outputs['Instances']])
+    swd = _mk(g, 'GeometryNodeSwitch', input_type='GEOMETRY'); g.links.new(o['Debris'], swd.inputs['Switch']); g.links.new(deb, swd.inputs['True'])
+    g.links.new(_join(g, [geo, swd.outputs['Output']]), go.inputs[0])
     return g
 
 GROUPS = dict(shingle=gn_tile_slope, plank=gn_planks, frame=gn_framed_wall, rail=gn_railing, window=gn_window, door=gn_door, strip=gn_strip, wood=gn_wood, terrain=gn_terrain)

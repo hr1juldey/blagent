@@ -159,7 +159,7 @@ def terrain_claim(claims, parts):
                inputs=dict(Extent=120.0, Resolution=241, Margin=4.0, Blend=12.0, WaveAmp=0.0, NoiseAmp=1.5, NoiseScale=18.0, Seed=7,
                            WarpStrength=1.5, MacroScale=0.012, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=0.0, MidScale=0.038, MidAmp=0.22, NearScale=0.11, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0,
                            Adaptive=1, BaseCell=3.75, MinCell=0.5, SlopeTol=0.4, CurvTol=0.15, NearRadius=12.0, NearCell=1.0,   # room C4b's knobs, set for the site (28 Dec: 0.25 m cells over the whole gullied far field made 220k faces, 70 percent of them transitions)
-                           Erosion=1.0, ErosionK=0.02, ErosionM=0.8, ErosionN=1.0, ErosionRange=3.0, ErosionStage=40, ErosionRes=121),   # room C6: the erosion zone on (a step a frame, baked to the stage), the Voronoi lattice off (its default below)
+                           Erosion=1.0, ErosionRange=3.0, ErosionStage=60, ErosionRes=61, ErosionParticles=20000, ErosionRate=0.5, ErosionDeposit=0.3, ErosionCapacity=0.02, ErosionInertia=0.3, ErosionSpeed=6.0, ErosionRepose=32.0, ErosionWeather=0.05, ErosionFeature=6.0, ErosionWind=0.6, ErosionWindDir=30.0, ErosionJoint=1.5, ErosionJointScale=9.0, Debris=0),   # room C6: the TerrainErosion group on (droplets, weathering, joints, wind; baked to the stage), the Voronoi lattice off (its default below)
                origin=[round((lo[0] + hi[0]) / 2, 4), round((lo[1] + hi[1]) / 2, 4), 0.0], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]],
                lo=None, hi=None, yaw=None, gable=None, color='#6f7a52', line=int(time.time()))
     old = next((c for c in claims if c['id'] == new['id']), None)
