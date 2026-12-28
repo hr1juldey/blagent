@@ -667,6 +667,9 @@ def gn_terrain():
                         BaseCell=(3.75, 0.5, 60.0), MinCell=(0.25, 0.05, 10.0), SlopeTol=(0.25, 0.01, 5.0), CurvTol=(0.08, 0.001, 2.0), NearRadius=(12.0, 0.0, 200.0), NearCell=(1.0, 0.1, 30.0)).items():   # the landform controls (room C5) and the adaptive grid's knobs (room C4b: the grid is built by terrain_base from these, the group consumes the mesh)
         v, lo, hi = spec; s = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s.default_value = v; s.min_value = lo; s.max_value = hi
     _int(g, 'Seed', 0); _int(g, 'Adaptive', 1)                                                                               # 1: the adaptive grid on the base mesh (room C4b); 0: the uniform Resolution grid
+    for k, spec in dict(Erosion=(1.0, 0.0, 4.0), ErosionRange=(3.0, 0.1, 20.0), ErosionK=(0.05, 0.0, 5.0), ErosionM=(0.8, 0.0, 2.0), ErosionN=(1.0, 0.0, 3.0)).items():
+        v, lo, hi = spec; s_ = g.interface.new_socket(k, in_out='INPUT', socket_type='NodeSocketFloat'); s_.default_value = v; s_.min_value = lo; s_.max_value = hi   # room C6: the erosion layer's law PER FRAME, stepped by the simulation zone (the owner, 28 Dec)
+    _int(g, 'ErosionStage', 40); _int(g, 'ErosionRes', 121)                                                                  # the frame the harness bakes to and evaluates at (the stage; 1 = uncut); the lattice's resolution
     g.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
     gi, go = _mk(g, 'NodeGroupInput'), _mk(g, 'NodeGroupOutput'); o = gi.outputs
     def feed(sock, v):
@@ -765,6 +768,64 @@ def gn_terrain():
     sw = _mk(g, 'GeometryNodeSwitch', input_type='GEOMETRY'); g.links.new(has.outputs['Result'], sw.inputs['Switch']); g.links.new(grid.outputs['Mesh'], sw.inputs['False']); g.links.new(gi.outputs['Geometry'], sw.inputs['True'])
     pos = _mk(g, 'GeometryNodeInputPosition')
     z0, mask0, growth0 = field(pos.outputs['Position'])
+    # THE EROSION LAYER (room C6; the owner, 28 Dec: a SIMULATION zone inside the group, its bake the cache of the lattice's
+    # attributes, the frame the stage): the uniform lattice carries the field's heights; every frame is one erosion step: each
+    # point hands its water to its steepest of eight neighbours (D8: the drop and the slope to it) or, on the border or in a pit,
+    # out of the domain; the drained area is summed down the flow tree by pointer jumping (r <- r[r], acc <- acc + acc[r], ten
+    # rounds); the step cuts dz = ErosionK x A^ErosionM x S^ErosionN, smoothed once (a ninth of each neighbour), off the heights;
+    # the next frame routes the water on the CUT surface, so the valleys deepen and join into dendritic networks. The state holds
+    # terrain_zg (the heights), terrain_z0 (the first heights) and terrain_inctot (all the cuts so far); the mesh takes the nearest
+    # point's total, capped at ErosionRange, by the gate, off the field's z. The scene's frame is the stage (frame 1 = uncut);
+    # the harness bakes the zone over 1..ErosionStage and evaluates at that frame, so the look is locked (the owner: "lock it in
+    # that frame"). Ridges drain nothing and stay.
+    def _toint(sock):
+        n = _mk(g, 'FunctionNodeFloatToInt'); n.rounding_mode = 'ROUND'; g.links.new(sock, n.inputs[0]); return n.outputs[0]
+    def _sample(geo, name, index):
+        s_ = _mk(g, 'GeometryNodeSampleIndex', data_type='FLOAT', domain='POINT', clamp=True); g.links.new(geo, s_.inputs['Geometry']); g.links.new(_attr(g, name, 'FLOAT'), s_.inputs['Value']); g.links.new(_toint(index), s_.inputs['Index']); return s_.outputs['Value']
+    latt = _mk(g, 'GeometryNodeMeshGrid')                                                                                     # the erosion lattice, at its own resolution (the terrain's Resolution stays the sampling pass's)
+    g.links.new(o['Extent'], latt.inputs['Size X']); g.links.new(o['Extent'], latt.inputs['Size Y']); g.links.new(o['ErosionRes'], latt.inputs['Vertices X']); g.links.new(o['ErosionRes'], latt.inputs['Vertices Y'])
+    gpos = _mk(g, 'GeometryNodeInputPosition'); zg, _, _ = field(gpos.outputs['Position'])
+    L0 = _store(g, latt.outputs['Mesh'], 'terrain_zg', zg); L0 = _store(g, L0, 'terrain_z0', zg); L0 = _store(g, L0, 'terrain_inctot', _math(g, 'ADD', 0.0, 0.0))   # the lattice's first state
+    sim_in = _mk(g, 'GeometryNodeSimulationInput'); sim_out = _mk(g, 'GeometryNodeSimulationOutput'); sim_in.pair_with_output(sim_out)
+    g.links.new(L0, sim_in.inputs['Geometry'])
+    Li = sim_in.outputs['Geometry']                                                                                            # the state at this frame
+    idx = _mk(g, 'GeometryNodeInputIndex').outputs['Index']; Rf = o['ErosionRes']; cellg = _math(g, 'DIVIDE', o['Extent'], _math(g, 'SUBTRACT', Rf, 1.0))
+    zc = _attr(g, 'terrain_zg', 'FLOAT')                                                                                      # the current heights
+    iy = _math(g, 'FLOOR', _math(g, 'DIVIDE', idx, Rf)); ix = _math(g, 'SUBTRACT', idx, _math(g, 'MULTIPLY', iy, Rf))
+    best_drop = 0.0; best_j = 0.0; best_dist = cellg
+    for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+        jx = _math(g, 'ADD', ix, float(dx)); jy = _math(g, 'ADD', iy, float(dy))
+        valid = _math(g, 'MULTIPLY', _math(g, 'MULTIPLY', _math(g, 'GREATER_THAN', jx, -0.5), _math(g, 'LESS_THAN', jx, _math(g, 'SUBTRACT', Rf, 0.5))),
+                                       _math(g, 'MULTIPLY', _math(g, 'GREATER_THAN', jy, -0.5), _math(g, 'LESS_THAN', jy, _math(g, 'SUBTRACT', Rf, 0.5))))
+        j = _math(g, 'ADD', _math(g, 'MULTIPLY', jy, Rf), jx)
+        drop = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', zc, _sample(Li, 'terrain_zg', j)), valid)
+        better = _math(g, 'GREATER_THAN', drop, best_drop)
+        best_j = _math(g, 'ADD', best_j, _math(g, 'MULTIPLY', better, _math(g, 'SUBTRACT', j, best_j))); best_dist = _math(g, 'ADD', best_dist, _math(g, 'MULTIPLY', better, _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', cellg, math.hypot(dx, dy)), best_dist)))
+        best_drop = _math(g, 'MAXIMUM', best_drop, drop)
+    has0 = _math(g, 'GREATER_THAN', best_drop, 0.0)
+    r_t = _math(g, 'SUBTRACT', best_j, _math(g, 'SUBTRACT', 1.0, has0)); acc_t = has0; r0 = r_t                                       # a receiver or -1; itself counted where it drains
+    for _ in range(10):                                                                                                           # pointer jumping: chains of 1025 cells
+        Li = _store(g, Li, 'er_r', r_t); Li = _store(g, Li, 'er_acc', acc_t)
+        has_t = _math(g, 'GREATER_THAN', r_t, -0.5); jx_t = _math(g, 'MAXIMUM', r_t, 0.0)
+        r_t = _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', has_t, _sample(Li, 'er_r', jx_t)), _math(g, 'SUBTRACT', 1.0, has_t))
+        acc_t = _math(g, 'ADD', acc_t, _math(g, 'MULTIPLY', has_t, _sample(Li, 'er_acc', jx_t)))
+    acc_first = acc_t
+    step = _math(g, 'MULTIPLY', o['ErosionK'], _math(g, 'MULTIPLY', _math(g, 'POWER', acc_t, o['ErosionM']), _math(g, 'POWER', _math(g, 'MAXIMUM', _math(g, 'DIVIDE', best_drop, best_dist), 0.0), o['ErosionN'])))
+    Li = _store(g, Li, 'er_step', step)
+    blur = step
+    for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):                                        # one smoothing pass: a ninth of each neighbour (the border samples are clamped)
+        blur = _math(g, 'ADD', blur, _sample(Li, 'er_step', _math(g, 'ADD', idx, _math(g, 'ADD', _math(g, 'MULTIPLY', Rf, float(dy)), float(dx)))))
+    cut = _math(g, 'DIVIDE', blur, 9.0)
+    znew = _math(g, 'SUBTRACT', zc, cut); incnew = _math(g, 'ADD', _attr(g, 'terrain_inctot', 'FLOAT'), cut)
+    Lnext = _store(g, Li, 'terrain_zg', znew); Lnext = _store(g, Lnext, 'terrain_inctot', incnew); Lnext = _store(g, Lnext, 'er_r0', r0); Lnext = _store(g, Lnext, 'er_acc0', acc_first)   # the step's own routing, for the audit
+    g.links.new(Lnext, sim_out.inputs['Geometry'])
+    stime = _mk(g, 'GeometryNodeInputSceneTime'); skip1 = _mk(g, 'FunctionNodeCompare', data_type='FLOAT', operation='LESS_EQUAL'); g.links.new(stime.outputs['Frame'], skip1.inputs['A']); skip1.inputs['B'].default_value = 1.5; g.links.new(skip1.outputs['Result'], sim_out.inputs['Skip'])   # frame 1 is the uncut state; frame N carries N - 1 steps
+    L = sim_out.outputs['Geometry']                                                                                            # the lattice after this frame's step
+    near_ = _mk(g, 'GeometryNodeSampleNearest', domain='POINT'); g.links.new(L, near_.inputs['Geometry']); g.links.new(pos.outputs['Position'], near_.inputs['Sample Position'])
+    inc_mesh = _math(g, 'MINIMUM', _sample(L, 'terrain_inctot', near_.outputs['Index']), o['ErosionRange'])
+    inc_mesh = _math(g, 'MULTIPLY', o['Erosion'], inc_mesh)
+    gate0 = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, mask0), growth0)
+    z0 = _math(g, 'SUBTRACT', z0, _math(g, 'MULTIPLY', inc_mesh, gate0))                                                      # the incision off the far field; the house's ground untouched
     h = 0.1; acc = None                                                                                                           # the Laplacian: the SAME field at the four offsets
     for ax, sign in (('X', 1.0), ('X', -1.0), ('Y', 1.0), ('Y', -1.0)):
         off = _mk(g, 'ShaderNodeVectorMath', operation='ADD'); g.links.new(pos.outputs['Position'], off.inputs[0])
@@ -772,7 +833,7 @@ def gn_terrain():
         zi = field(off.outputs['Vector'])[0]; acc = zi if acc is None else _math(g, 'ADD', acc, zi)
     curv = _math(g, 'DIVIDE', _math(g, 'SUBTRACT', _math(g, 'MULTIPLY', z0, 4.0), acc), h * h)
     geo = sw.outputs['Output']                                                                                                # the incoming mesh, or the uniform grid when there is none
-    for name, value in (('terrain_mask', mask0), ('terrain_curv', curv), ('terrain_wild', growth0)):                            # the field's own readings, stored on the flat grid
+    for name, value in (('terrain_mask', mask0), ('terrain_curv', curv), ('terrain_wild', growth0), ('terrain_incision', _math(g, 'MULTIPLY', inc_mesh, gate0))):   # the field's own readings, stored on the flat grid (the incision for the audit)
         geo = _store(g, geo, name, value)
     setp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(geo, setp.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, z0), setp.inputs['Offset'])
     geo = setp.outputs['Geometry']                                                                                                # the FIRST Set Position: the surface now has the real slopes
@@ -1109,19 +1170,24 @@ def terrain_base(ob, inputs):
     and terrain_curv on it; the criterion interpolates them; the grid is welded on the half-finest-cell lattice, every face a quad, no
     T-junction; the object's local frame is the claim's origin, so the vertices are world minus origin. Cached by the landscape inputs
     and the templates sha (out/room/terrain_grid_cache.npz): the same site and the same knobs give the same mesh. The vertices carry
-    terrain_detail (the finest face's cell size), terrain_lod (its level) and terrain_detail_grad (the level jump across their faces)"""
-    import numpy as np, importlib
+    terrain_detail (the finest face's cell size), terrain_lod (its level) and terrain_detail_grad (the level jump across their faces).
+    room C6: the erosion lives in the group itself (its law's knobs are part of the key)"""
+    import numpy as np, importlib, hashlib
     from blagent.smith.room import terrain_grid as TG; importlib.reload(TG)
     E = float(inputs['Extent']); R = int(inputs.get('Resolution', 241)); org = ob.matrix_world.translation
+    room = os.environ.get('BLAGENT_ROOM', '/home/riju279/Documents/code/blagent/out/room')
     keys = ('Extent', 'Resolution', 'BoxMin', 'BoxMax', 'Margin', 'Blend', 'WaveAmp', 'NoiseAmp', 'NoiseScale', 'Seed', 'WarpStrength', 'MacroScale', 'MaxHeight', 'DetailStrength', 'GullyErosion',
-            'MidScale', 'MidAmp', 'NearScale', 'NearAmp', 'Tilt', 'TiltDir', 'Rise', 'BaseCell', 'MinCell', 'SlopeTol', 'CurvTol', 'NearRadius', 'NearCell')
+            'MidScale', 'MidAmp', 'NearScale', 'NearAmp', 'Tilt', 'TiltDir', 'Rise', 'BaseCell', 'MinCell', 'SlopeTol', 'CurvTol', 'NearRadius', 'NearCell',
+            'ErosionK', 'ErosionM', 'ErosionN', 'ErosionRange')                                                    # the erosion law's knobs too: the map is baked with the grid
     key = json.dumps({k: inputs.get(k) for k in keys}, sort_keys=True, default=float) + '|' + str(globals().get('TEMPLATES_SHA'))
-    cache = os.path.join(os.path.dirname(os.path.abspath(os.environ.get('BLAGENT_ROOM', '/home/riju279/Documents/code/blagent/out/room'))), 'terrain_grid_cache.npz')
+    tag = hashlib.sha1(key.encode()).hexdigest()[:12]
+    cache = os.path.join(room, 'terrain_grid_cache.npz')
     g = None
     if os.path.exists(cache):
         z = np.load(cache, allow_pickle=False)
         if str(z['key']) == key: g = dict(xy=z['xy'], quads=z['quads'], cell=z['cell'], level=z['level'], levels=json.loads(str(z['levels'])), leaves=int(z['leaves']), split=int(z['split']), extent=float(z['extent']))
     if g is None:
+        if float(inputs.get('Erosion', 0.0)) > 0.0: bpy.data.scenes['Room'].frame_set(1)                                   # the sampling pass reads the uncut lattice (the zone starts at its first evaluation)
         with bpy.context.temp_override(scene=bpy.data.scenes['Room'], view_layer=bpy.data.scenes['Room'].view_layers[0]):
             dg = bpy.context.evaluated_depsgraph_get(); ev = ob.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices)
             co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); co = co + np.array(org)         # world
@@ -1129,17 +1195,18 @@ def terrain_base(ob, inputs):
             ev.to_mesh_clear()
         xs = np.unique(np.round(co[:, 0], 6)); ys = np.unique(np.round(co[:, 1], 6)); ix = np.searchsorted(xs, np.round(co[:, 0], 6)); iy = np.searchsorted(ys, np.round(co[:, 1], 6))
         S = np.full((len(ys), len(xs)), 0.0); C = np.full((len(ys), len(xs)), 0.0); S[iy, ix] = sl; C[iy, ix] = cv
-        def bilinear(A, x, y):
-            fx = np.clip((x - xs[0]) / (xs[1] - xs[0]), 0, len(xs) - 1 - 1e-6); fy = np.clip((y - ys[0]) / (ys[1] - ys[0]), 0, len(ys) - 1 - 1e-6)
-            j0 = fx.astype(int); i0 = fy.astype(int); tx = fx - j0; ty = fy - i0
-            return (A[i0, j0] * (1 - tx) * (1 - ty) + A[i0, j0 + 1] * tx * (1 - ty) + A[i0 + 1, j0] * (1 - tx) * ty + A[i0 + 1, j0 + 1] * tx * ty)
-        bmin, bmax = inputs['BoxMin'], inputs['BoxMax']
-        def score(x, y):
-            dist = np.maximum(np.maximum(bmin[0] + org.x - x, x - (bmax[0] + org.x)), 0) + np.maximum(np.maximum(bmin[1] + org.y - y, y - (bmax[1] + org.y)), 0)
-            return dict(slope=bilinear(S, x, y), curv=bilinear(C, x, y), dist=dist)
-        g = TG.adaptive_grid(score, centre=(float(org.x), float(org.y)), extent=E, base_cell=float(inputs.get('BaseCell', 3.75)), min_cell=float(inputs.get('MinCell', 0.25)),
-                             slope_tol=float(inputs.get('SlopeTol', 0.25)), curv_tol=float(inputs.get('CurvTol', 0.08)), near_radius=float(inputs.get('NearRadius', 12.0)), near_cell=float(inputs.get('NearCell', 1.0)))
-        np.savez(cache, xy=g['xy'], quads=g['quads'], cell=g['cell'], level=g['level'], levels=json.dumps(g['levels']), leaves=g['leaves'], split=g['split'], key=key, extent=E)
+        if g is None:
+            def bilinear(A, x, y):
+                fx = np.clip((x - xs[0]) / (xs[1] - xs[0]), 0, len(xs) - 1 - 1e-6); fy = np.clip((y - ys[0]) / (ys[1] - ys[0]), 0, len(ys) - 1 - 1e-6)
+                j0 = fx.astype(int); i0 = fy.astype(int); tx = fx - j0; ty = fy - i0
+                return (A[i0, j0] * (1 - tx) * (1 - ty) + A[i0, j0 + 1] * tx * (1 - ty) + A[i0 + 1, j0] * (1 - tx) * ty + A[i0 + 1, j0 + 1] * tx * ty)
+            bmin, bmax = inputs['BoxMin'], inputs['BoxMax']
+            def score(x, y):
+                dist = np.maximum(np.maximum(bmin[0] + org.x - x, x - (bmax[0] + org.x)), 0) + np.maximum(np.maximum(bmin[1] + org.y - y, y - (bmax[1] + org.y)), 0)
+                return dict(slope=bilinear(S, x, y), curv=bilinear(C, x, y), dist=dist)
+            g = TG.adaptive_grid(score, centre=(float(org.x), float(org.y)), extent=E, base_cell=float(inputs.get('BaseCell', 3.75)), min_cell=float(inputs.get('MinCell', 0.25)),
+                                 slope_tol=float(inputs.get('SlopeTol', 0.25)), curv_tol=float(inputs.get('CurvTol', 0.08)), near_radius=float(inputs.get('NearRadius', 12.0)), near_cell=float(inputs.get('NearCell', 1.0)))
+            np.savez(cache, xy=g['xy'], quads=g['quads'], cell=g['cell'], level=g['level'], levels=json.dumps(g['levels']), leaves=g['leaves'], split=g['split'], key=key, extent=E)
     issues = TG.check(g); ob['grid_issues'] = json.dumps(issues[:3]); ob['grid'] = json.dumps(dict(faces=int(len(g['quads'])), leaves=g['leaves'], split=g['split'], **g['levels']))
     q = g['quads']; nv = len(g['xy']); detail = np.full(nv, np.inf); lod = np.zeros(nv); grad = np.zeros(nv)
     np.minimum.at(detail, q.ravel(), np.repeat(g['cell'], 4)); np.maximum.at(lod, q.ravel(), np.repeat(np.round(np.log2(E / g['cell'])), 4))
@@ -1148,7 +1215,14 @@ def terrain_base(ob, inputs):
     me.from_pydata([(float(x - org.x), float(y - org.y), 0.0) for x, y in g['xy']], [], [list(map(int, f)) for f in q]); me.update()
     for name, arr in (('terrain_detail', detail), ('terrain_lod', lod), ('terrain_detail_grad', grad)):
         a = me.attributes.new(name, 'FLOAT', 'POINT'); a.data.foreach_set('value', arr.astype(np.float32))
+    if float(inputs.get('Erosion', 0.0)) > 0.0:                                                                   # room C6: the zone baked to the stage, the scene left on that frame (the look is locked)
+        import time; t0 = time.time(); scene = bpy.data.scenes['Room']; stage = int(inputs.get('ErosionStage', 40)); mod = ob.modifiers[0]
+        scene.frame_set(1); bake = mod.bakes[0]; bake.bake_mode = 'ANIMATION'; bake.frame_start = 1; bake.frame_end = max(stage, 2)
+        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0], object=ob, active_object=ob, selected_objects=[ob], selected_editable_objects=[ob]):
+            bpy.context.view_layer.objects.active = ob; res = bpy.ops.object.simulation_nodes_cache_bake(selected=False)
+        scene.frame_set(stage); ob['erosion'] = json.dumps(dict(stage=stage, baked=str(res), seconds=round(time.time() - t0, 1), res=int(inputs.get('ErosionRes', 121))))
     return ob
+
 
 def apply_constructions(constructions):
     """constructions: [{id, asset (shingle | plank | frame | rail), on, inputs, origin, axes, color}] -> one object each; a plank or a

@@ -6,7 +6,7 @@ of range inside the bound of every stage) and the amplitude grows with the dista
 house's ground; the final attributes read the final surface; no seam across the box's outline or the margin."""
 import bpy
 import numpy as np
-import pathlib
+import os, pathlib, tempfile
 import pytest
 
 from blagent.smith.room import terrain
@@ -14,7 +14,7 @@ from blagent.smith.room import terrain
 CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
 IN = dict(Extent=40.0, Resolution=101, BoxMin=(-2.0, -2.0, 0.0), BoxMax=(2.0, 2.0, 3.0), Margin=1.0, Blend=2.0,
           WaveAmp=0.02, NoiseAmp=1.5, NoiseScale=6.0, Seed=7, WarpStrength=1.5, MacroScale=0.05, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5,
-          MidScale=0.15, MidAmp=0.22, NearScale=0.4, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0)   # a small site (0.4 m spacing) that still reaches both regimes; its macro at 20 m so the far field holds whole hills
+          MidScale=0.15, MidAmp=0.22, NearScale=0.4, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0, Erosion=0.0, ErosionRange=3.0, ErosionK=0.06, ErosionM=0.7, ErosionN=1.0)   # a small site (0.4 m spacing) that still reaches both regimes; its macro at 20 m so the far field holds whole hills
 REF = dict(box_min=IN['BoxMin'], box_max=IN['BoxMax'], margin=IN['Margin'], blend=IN['Blend'],
            wave_amp=IN['WaveAmp'], noise_amp=IN['NoiseAmp'], noise_scale=IN['NoiseScale'], seed=IN['Seed'])
 # the bound of every stage far out: the mountain x MaxHeight, the crags x DetailStrength (the hybrid noise spans -0.68..0.86, measured), the
@@ -22,7 +22,9 @@ REF = dict(box_min=IN['BoxMin'], box_max=IN['BoxMax'], margin=IN['Margin'], blen
 BOUND = IN['MaxHeight'] + IN['DetailStrength'] * 0.9 + IN['NoiseAmp'] * 0.5 + IN['GullyErosion'] + IN['WaveAmp'] + 0.01
 
 
-def build(templates, **override):
+def build(templates, frames=None, **override):
+    """the group built once and evaluated at each frame of `frames` (the erosion zone steps a frame at a time: room C6); one result when
+    no frames are given"""
     g = templates['gn_terrain']()
     me = bpy.data.meshes.new('terrain_under_test'); ob = bpy.data.objects.new('terrain_under_test', me); bpy.context.scene.collection.objects.link(ob)
     mod = ob.modifiers.new('GN', 'NODES'); mod.node_group = g
@@ -30,11 +32,15 @@ def build(templates, **override):
     for k, v in dict(IN, **override).items():
         kind = items[k].socket_type
         getattr(mod.properties.inputs, items[k].identifier).value = tuple(float(x) for x in v) if kind == 'NodeSocketVector' else (int(v) if kind == 'NodeSocketInt' else float(v))
-    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = ev.to_mesh()
-    co = np.array([v.co[:] for v in m.vertices]); edges = np.array([e.vertices[:] for e in m.edges]); faces = len(m.polygons)
-    attrs = {a.name: (a.domain, a.data_type, np.array([d.value for d in a.data])) for a in m.attributes if a.data_type == 'FLOAT'}
-    ev.to_mesh_clear(); bpy.data.objects.remove(ob, do_unlink=True); bpy.data.meshes.remove(me); bpy.data.node_groups.remove(g)
-    return dict(co=co, edges=edges, faces=faces, attrs=attrs)
+    out = {}
+    for f in (frames or [None]):
+        if f is not None: bpy.context.scene.frame_set(f)
+        ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = ev.to_mesh()
+        co = np.array([v.co[:] for v in m.vertices]); edges = np.array([e.vertices[:] for e in m.edges]); faces = len(m.polygons)
+        attrs = {a.name: (a.domain, a.data_type, np.array([d.value for d in a.data])) for a in m.attributes if a.data_type == 'FLOAT'}
+        out[f] = dict(co=co, edges=edges, faces=faces, attrs=attrs); ev.to_mesh_clear()
+    bpy.data.objects.remove(ob, do_unlink=True); bpy.data.meshes.remove(me); bpy.data.node_groups.remove(g)
+    return out if frames else out[None]
 
 
 @pytest.fixture(scope='module')
@@ -139,6 +145,21 @@ def test_no_seam_across_the_box_outline_or_the_margin(built):
 
 
 FLAT = dict(MaxHeight=0.0, DetailStrength=0.0, NoiseAmp=0.0, MidAmp=0.0, NearAmp=0.0, GullyErosion=0.0, WaveAmp=0.0)   # the landform controls alone
+
+
+def test_the_erosion_zone_steps_with_the_frame(templates):
+    """room C6 (a simulation zone in the group; the owner, 28 Dec): frame 1 is the uncut state, every later frame one erosion step; a
+    tilted far field drains and is cut (more with every frame), a flat one drains nothing and is cut nothing; the house's flat ground
+    is never cut; the stage is deterministic; Erosion 0 is the uncut surface at any frame"""
+    t = dict(FLAT, Tilt=0.3, TiltDir=0.0, Erosion=1.0)
+    r = build(templates, frames=[1, 2, 6, 40], **t)
+    i1, i2, i6, i40 = (r[f]['attrs']['terrain_incision'][2] for f in (1, 2, 6, 40))
+    assert i1.max() == 0.0 and 0 < i2.max() < i6.max() <= i40.max() and i40.mean() > i6.mean()                              # the frame is the stage
+    inside = r[40]['attrs']['terrain_mask'][2] >= 0.99; assert i40[inside].max() < 1e-6                                                   # the house's ground untouched
+    far = r[40]['attrs']['terrain_wild'][2] > 0.9; assert i40[far].mean() > 0.05 and (i40[far] > 0).mean() > 0.5                         # the tilted far field is cut where it drains
+    r2 = build(templates, frames=[1, 2, 6, 40], **t); assert np.array_equal(r[40]['co'], r2[40]['co'])                                  # deterministic
+    off = build(templates, frames=[40], **dict(t, Erosion=0.0)); assert np.array_equal(off[40]['co'], r[1]['co'])                        # off: uncut
+    flat = build(templates, frames=[40], **dict(t, Tilt=0.0)); assert flat[40]['attrs']['terrain_incision'][2].max() < 1e-6            # a flat field: no flow, no cut
 
 
 def landform(templates, **spec):

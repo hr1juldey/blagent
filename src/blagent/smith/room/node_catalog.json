@@ -489,11 +489,11 @@
    "outputs": [
     [
      "Points",
-     "Points"
+     "Points",
+     "NodeSocketGeometry"
     ]
    ],
    "props": [
-    "panel_states",
     "mode"
    ]
   }
@@ -672,11 +672,11 @@
    "outputs": [
     [
      "Index",
-     "Index"
+     "Index",
+     "NodeSocketInt"
     ]
    ],
    "props": [
-    "panel_states",
     "domain"
    ]
   }
@@ -1829,6 +1829,183 @@
     "bl_height_max",
     "input_type"
    ]
+  }
+ },
+ "GeometryNodeImageTexture": {
+  "default": {
+   "inputs": [
+    [
+     "Image",
+     "Image",
+     "IMAGE"
+    ],
+    [
+     "Vector",
+     "Vector",
+     "VECTOR"
+    ],
+    [
+     "Frame",
+     "Frame",
+     "INT"
+    ]
+   ],
+   "outputs": [
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ]
+   ],
+   "props": [
+    "interpolation",
+    "extension"
+   ]
+  }
+ },
+ "GeometryNodeImageInfo": {
+  "default": {
+   "inputs": [
+    [
+     "Image",
+     "Image",
+     "IMAGE"
+    ],
+    [
+     "Frame",
+     "Frame",
+     "INT"
+    ]
+   ],
+   "outputs": [
+    [
+     "Width",
+     "Width"
+    ],
+    [
+     "Height",
+     "Height"
+    ],
+    [
+     "Has Alpha",
+     "Has Alpha"
+    ],
+    [
+     "Frame Count",
+     "Frame Count"
+    ],
+    [
+     "FPS",
+     "FPS"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "FunctionNodeFloatToInt": {
+  "default": {
+   "inputs": [
+    [
+     "Float",
+     "Float",
+     "NodeSocketFloat"
+    ]
+   ],
+   "outputs": [
+    [
+     "Integer",
+     "Integer",
+     "NodeSocketInt"
+    ]
+   ],
+   "props": [
+    "rounding_mode"
+   ]
+  }
+ },
+ "GeometryNodeSimulationInput": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "outputs": [
+    [
+     "Delta Time",
+     "Delta Time",
+     "NodeSocketFloat"
+    ],
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "props": [
+    "paired_output"
+   ]
+  }
+ },
+ "GeometryNodeSimulationOutput": {
+  "default": {
+   "inputs": [
+    [
+     "Skip",
+     "Skip",
+     "NodeSocketBool"
+    ],
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "outputs": [
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "props": [
+    "state_items",
+    "active_index",
+    "active_item"
+   ]
+  }
+ },
+ "GeometryNodeInputSceneTime": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Seconds",
+     "Seconds",
+     "NodeSocketFloat"
+    ],
+    [
+     "Frame",
+     "Frame",
+     "NodeSocketFloat"
+    ]
+   ],
+   "props": []
   }
  }
 }

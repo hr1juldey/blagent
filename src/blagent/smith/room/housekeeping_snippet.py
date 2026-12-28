@@ -426,6 +426,8 @@ def form_rules(dg, sc, wood):
         co = np.empty(nv * 3); me.vertices.foreach_get('co', co); z = co.reshape(-1, 3)[:, 2] + o.matrix_world.translation.z
         a = me.attributes.get('terrain_mask'); m = np.zeros(nv)
         if a is not None and a.data_type == 'FLOAT': a.data.foreach_get('value', m)
+        a = me.attributes.get('terrain_incision'); inc = np.zeros(nv)                                                           # room C6: the erosion layer's own reading (the group stores it)
+        if a is not None and a.data_type == 'FLOAT': a.data.foreach_get('value', inc)
         ev.to_mesh_clear(); far, inn = z[m < 0.01], z[m >= 0.99]
         relief = float(far.max() - far.min()) if len(far) else 0.0; z_in = [round(float(inn.min()), 4), round(float(inn.max()), 4)] if len(inn) else None
         ok = relief >= 3.0 and z_in is not None and z_in[0] >= -0.011 and z_in[1] <= 0.03
@@ -434,6 +436,11 @@ def form_rules(dg, sc, wood):
         if relief < 3.0: form['faults'].append(f"terrain relief {relief:.2f} m under 3")
         if z_in is None or z_in[0] < -0.011 or z_in[1] > 0.03: form['faults'].append(f"terrain inside the house z {z_in}")
         if form['terrain']['grid_issues']: form['faults'].append(f"terrain grid: {'; '.join(form['terrain']['grid_issues'])}")   # room C4b: the adaptive grid's own audit (quads, T-junctions)
+        eon = next((float(getattr(o.modifiers[0].properties.inputs, it.identifier).value) for it in o.modifiers[0].node_group.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT' and it.name == 'Erosion'), 0.0)
+        er = dict(cut_max=round(float(inc.max()), 3), cut_mean_far=round(float(inc[m < 0.01].mean()), 4) if (m < 0.01).any() else 0.0, channels=int((inc > 4 * max(inc[m < 0.01].mean(), 1e-6)).sum()) if (m < 0.01).any() else 0)   # room C6: the erosion layer's readings off the mesh
+        er.update(stage=json.loads(o['erosion']) if o.get('erosion') else None); form['terrain']['erosion'] = er if eon > 0 else None
+        if eon > 0 and (er['stage'] is None or int(bpy.context.scene.frame_current) != int(er['stage'].get('stage', -1))): form['faults'].append(f"terrain erosion stage {er['stage'] and er['stage'].get('stage')} not the scene's frame {bpy.context.scene.frame_current}: the look is not locked")
+        if eon > 0 and er['cut_max'] < 0.05: form['faults'].append(f"terrain erosion on but cuts nothing (max {er['cut_max']:.3f} m)")
     missing = [n for n, r in (wood or {}).items() if len(r.get('attrs') or []) < 6 or r.get('displaced') is None]
     form['wood'] = dict(objects=sorted((wood or {}).keys()), missing=missing, ok=not missing)
     form['faults'] += [f"wood missing on {n}" for n in missing]
