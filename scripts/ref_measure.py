@@ -30,9 +30,9 @@ def hex_of(lin, prefix='#'):
     return prefix + ''.join('%02x' % int(v) for v in s)
 
 
-def load_pixels(path, max_side=900):
+def load_pixels(path, max_side=None):
     im = Image.open(path).convert('RGB')
-    if max(im.size) > max_side:                       # the measurement does not need more than ~0.8 MP
+    if max_side and max(im.size) > max_side:                       # the measurement does not need more than ~0.8 MP
         k = max_side / max(im.size)
         im = im.resize((int(im.size[0] * k), int(im.size[1] * k)), Image.LANCZOS)
     return np.asarray(im, dtype=np.float64) / 255.0   # sRGB 0..1, H x W x 3
@@ -88,8 +88,10 @@ def measure(path, box=None, px_per_m=None, k=3):
         'clusters': [{'hex': hex_of(c), 'linear': [round(float(v), 4) for v in c], 'coverage': round(float(v), 3)} for c, v in zip(cent, cov)],
         'lum_p05_p25_p50_p75_p95': [round(float(v), 4) for v in q],
     }
-    # the micro-detail: the high-pass energy relative to the local mean (grey of the kept region, 2D on a full frame with the
-    # grid replaced by the local mean so the lines do not add energy)
+    # the texture (28 Dec, second pass): the high-passed luminance (the lighting blobs removed) measured by its
+    # autocorrelation (the correlation length: the lag where the correlation has fallen to half, i.e. the scale of the
+    # features) and its structure tensor (the streak direction and how coherent it is). The first pass's "spectrum peaks
+    # at 3 to 7 cycles" were the lighting, not the texture, and its orientation printed a bin index as radians: fixed.
     g = (srgb_to_linear(rgb) @ np.array([0.2126, 0.7152, 0.0722]))
     gg = g.copy()
     if grid.any():
@@ -98,28 +100,58 @@ def measure(path, box=None, px_per_m=None, k=3):
         x0, y0, x1, y1 = [int(v) for v in box]
         crop = gg[y0:y1, x0:x1]
     else:
+        x0 = y0 = 0
         crop = gg
-    crop = crop - crop.mean()
-    F = np.fft.fftshift(np.abs(np.fft.fft2(crop)) ** 2)
-    yy, xx = np.indices(F.shape)                       # the shifted frequency coordinates (odd sizes included)
-    r = np.hypot(yy - F.shape[0] // 2, xx - F.shape[1] // 2)
-    rad = r.astype(int)
-    prof = np.bincount(rad.ravel(), F.ravel()) / np.maximum(1, np.bincount(rad.ravel()))
-    f0 = 3
-    prof[:f0] = 0
-    top = np.argsort(prof)[-5:][::-1]
-    out['spectrum_peaks_cycles'] = [[int(t), round(float(prof[t] / (prof[f0:].mean() + 1e-30)), 1)] for t in top]
+    hp = crop - gaussian_blur(crop, 14.0)
+    hp = hp - hp.mean()
+    var = (hp ** 2).mean()
+    ac = np.real(np.fft.ifft2(np.abs(np.fft.fft2(hp, s=None)) ** 2)) / (hp.size * var + 1e-30)
+    ac = np.fft.fftshift(ac)
+    cy, cx = np.array(ac.shape) // 2
+
+    def half_lag(profile):
+        half = 0.5 * (profile[0])
+        for i, v in enumerate(profile):
+            if v <= half:
+                # linear interpolation between i-1 and i
+                return (i - 1) + (profile[i - 1] - half) / (profile[i - 1] - v + 1e-30) if i else float(i)
+        return float(len(profile))
+
+    cl_x = half_lag(ac[cy, cx:cx + ac.shape[1] // 2])
+    cl_y = half_lag(ac[cy:cy + ac.shape[0] // 2, cx])
+    gy, gx = np.gradient(hp)
+    Jxx = (gx * gx).mean(); Jyy = (gy * gy).mean(); Jxy = (gx * gy).mean()
+    theta = 0.5 * np.arctan2(2 * Jxy, Jxx - Jyy)            # the gradient's dominant direction (radians, modulo pi)
+    coh = float(((Jxx - Jyy) ** 2 + 4 * Jxy ** 2) ** 0.5 / (Jxx + Jyy + 1e-30))
+    streak = (np.degrees(theta) + 90.0) % 180.0              # the streaks run across the gradient
+    col = grid[y0:y1, x0:x1].mean(0) if grid.size else None
+    # the grid pitch (the green lines in the crop): the median spacing of the columns whose green share is high
+    pitch_px = None
+    if col is not None and (col > 0.25).any():
+        idx = np.where(col > 0.25)[0]
+        runs = np.split(idx, np.where(np.diff(idx) > 1)[0] + 1)
+        ctr = [r.mean() for r in runs if len(r)]
+        if len(ctr) > 2:
+            pitch_px = float(np.median(np.diff(ctr)))
+    out['texture'] = {
+        'corr_len_px': [round(float(cl_x), 1), round(float(cl_y), 1)],
+        'anisotropy': round(float(max(cl_x, cl_y) / (min(cl_x, cl_y) + 1e-30)), 2),
+        'streak_direction_deg': round(float(streak), 1), 'coherence': round(coh, 3),
+        'hp_energy_rel': round(float(np.sqrt(var) / (np.sqrt((crop ** 2).mean()) + 1e-30)), 4),
+        'grid_pitch_px': round(pitch_px, 1) if pitch_px else None,
+    }
     if px_per_m:
-        out['feature_sizes_m'] = [round(float(v) / px_per_m, 3) for v in top[:3]]
-    # anisotropy: energy in a directional band (8 orientations of the |gradient| structure tensor on the crop)
-    gy, gx = np.gradient(crop)
-    s = np.hypot(gx, gy)
-    ang = np.arctan2(gy, gx) % np.pi
-    hist = np.histogram(ang, bins=18, range=(0, np.pi), weights=s)[0]
-    hist = hist / (hist.sum() + 1e-30)
-    out['gradient_orientation_peak'] = {'deg': round(float(np.degrees(np.argmax(hist)) + 5), 1), 'share': round(float(hist.max()), 3)}
-    out['detail_energy'] = round(float(np.sqrt((crop ** 2).mean()) / (np.sqrt((gg ** 2).mean()) + 1e-30)), 4)
+        out['mm_per_px'] = round(1000.0 / px_per_m, 2)
+        out['corr_len_mm'] = [round(v * 1000.0 / px_per_m, 1) for v in (cl_x, cl_y)]
     return out
+
+
+def gaussian_blur(a, sigma):
+    """Separable gaussian blur in the Fourier domain (no scipy needed)."""
+    h, w = a.shape
+    fy = np.fft.fftfreq(h)[:, None]; fx = np.fft.fftfreq(w)[None, :]
+    k = np.exp(-2 * (np.pi * sigma) ** 2 * (fx ** 2 + fy ** 2))
+    return np.real(np.fft.ifft2(np.fft.fft2(a) * k))
 
 
 if __name__ == '__main__':
