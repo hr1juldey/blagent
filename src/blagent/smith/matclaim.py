@@ -73,6 +73,10 @@ being fixed, never a feature):
   is a measured box in world metres); the streak starts at that part's underside (its z_lo) and reaches
   cause_lo metres down, inside the part's footprint. 'under a ledge' is expressed as the ledge's name and
   its measured box, not as a coordinate the author guesses.
+- coverage + cause + bias: a layer with coverage < 1 and a cause is PATCHY inside the cause's region:
+  coverage is the share of the region covered, bias is how tightly the patches keep to the cause
+  (0 = the cause is ignored, the patches are uniform; 1 = only inside the cause; between = a share leaks
+  everywhere). coverage = 1 with a cause fills the whole region (a band, the band edge is the cause's).
 
 Relief from the measured geometry: a layer may carry 'height_field' {'kind': 'attribute', 'name',
 'scale'} — the Height channel passes the stored attribute straight through (scaled, plus thick), so a
@@ -97,9 +101,9 @@ import numpy as np
 
 BUDGET = 40                                   # cost units, about one noise octave each
 TAGS = ("measured", "adopted", "assumed", "derived")
-KINDS = ("noise", "cells", "rings", "bricks", "attribute", "planks")
-PROCEDURAL = ("noise", "cells", "rings", "bricks")
-CAUSES = ("none", "edge", "cavity", "up", "low", "under")
+KINDS = ("noise", "cells", "rings", "bricks", "attribute", "planks", "cracks")
+PROCEDURAL = ("noise", "cells", "rings", "bricks", "cracks")
+CAUSES = ("none", "edge", "cavity", "up", "low", "under", "facing", "corner")
 _CAUSE_METRES = ("low", "edge", "cavity", "under")       # causes whose lo/hi are world metres
 _BOX = ("x_lo", "x_hi", "y_lo", "y_hi", "z_lo", "z_hi")  # an anchor part's box, world metres
 
@@ -119,6 +123,10 @@ ATTRS = {
     "log_rho": "FLOAT", "wood_disp": "FLOAT", "grain_dir": "FLOAT_VECTOR",
     "terrain_mask": "FLOAT", "terrain_curv": "FLOAT", "terrain_wild": "FLOAT",
     "terrain_height": "FLOAT", "terrain_slope": "FLOAT",
+    # room C6's erosion masks and readings (28 Dec): the terrain's material reads the erosion's own numbers
+    "terrain_wear": "FLOAT", "terrain_deposit": "FLOAT", "terrain_flow": "FLOAT", "terrain_joint": "FLOAT",
+    "terrain_thermal": "FLOAT", "terrain_windex": "FLOAT", "terrain_sediment": "FLOAT", "terrain_bedrock": "FLOAT",
+    "terrain_wetness": "FLOAT", "terrain_crack": "FLOAT", "terrain_incision": "FLOAT", "terrain_veg": "FLOAT",
 }
 
 # every optional number: (lo, hi, default) — the default enters as a claim tagged adopted,
@@ -134,6 +142,7 @@ _NUM = {
 }
 _INT = {"detail": (0, 4, 2)}
 _STRETCH = (0.1, 100.0, 1.0)
+_WIDTH = (0.0005, 0.2, 0.004)      # a cracks field's line width, metres (default: a hairline)
 
 
 class MatClaimError(ValueError):
@@ -230,6 +239,13 @@ def _field_err(f, where):
                 e += ee
                 if v is not None:
                     flat[k] = v
+        if f.get("kind") == "cracks" and "width" in f:
+            v, ee = _claim(f"{where}.width", f["width"], _WIDTH[0], _WIDTH[1])
+            e += ee
+            if v is not None:
+                flat["width"] = v
+        elif "width" in f:
+            e.append(f"{where}.width: only a cracks field has a width (metres)")
         st = f.get("stretch")
         if st is not None:
             if not isinstance(st, list) or len(st) != 3:
@@ -252,8 +268,8 @@ def validate(claim):
     e = []
     if not isinstance(claim.get("name"), str) or not claim["name"]:
         e.append("name: the material's name")
-    if not isinstance(claim.get("layers"), list) or not 1 <= len(claim.get("layers", [])) <= 5:
-        e.append("layers: 1 to 5 layers")
+    if not isinstance(claim.get("layers"), list) or not 1 <= len(claim.get("layers", [])) <= 8:
+        e.append("layers: 1 to 8 layers")
         return e
     known = {"name", "layers"} | set(_NUM) - {"size", "scale", "detail"} | {"wet_below", "anchors"}
     for k in claim:
@@ -292,7 +308,7 @@ def validate(claim):
         if "name" in l and not isinstance(l["name"], str):
             e.append(f"{w}.name: a layer's name is a string (the audit line uses it)")
         known = {"name", "color", "field", "height_field", "placement", "cause", "cause_lo", "cause_hi",
-                 "cause_part"} \
+                 "cause_part", "face"} \
             | {k for k in _NUM if k not in ("size", "scale", "detail", "macro", "micro", "grain", "warp", "vary")}
         for k in l:
             if k not in known:
@@ -333,6 +349,21 @@ def validate(claim):
         cause = l.get("cause", "none")
         if cause not in CAUSES:
             e.append(f"{w}.cause: {cause!r} not in {list(CAUSES)}")
+        if cause == "corner":
+            for k in ("cause_lo", "cause_hi"):
+                _, ee = _claim(f"{w}.{k}", l.get(k))
+                e += ee
+        if cause == "facing":
+            fc = l.get("face")
+            if not (isinstance(fc, list) and len(fc) == 3):
+                e.append(f"{w}.face: a facing cause needs face [dx, dy, dz] claims (the world direction the surface faces)")
+            else:
+                for j, c in enumerate(fc):
+                    _, ee = _claim(f"{w}.face[{j}]", c)
+                    e += ee
+            for k in ("cause_lo", "cause_hi"):
+                _, ee = _claim(f"{w}.{k}", l.get(k))
+                e += ee
         if cause in _CAUSE_METRES:
             for k in ("cause_lo", "cause_hi"):
                 if k not in l:
@@ -399,6 +430,8 @@ def resolve(claim):
             if "detail" not in f:
                 f["detail"] = {"v": _INT["detail"][2], "tag": "adopted", "src": "matclaim default"}
             f.setdefault("stretch", [{"v": _STRETCH[2], "tag": "adopted", "src": "matclaim default"}] * 3)
+            if f["kind"] == "cracks" and "width" not in f:
+                f["width"] = {"v": _WIDTH[2], "tag": "adopted", "src": "matclaim default"}
         r["field"] = f
         if "height_field" in l:
             hf = dict(l["height_field"])
@@ -418,7 +451,7 @@ def cost(claim):
     (the shared-field budget of STUDY 1); an attribute read costs 1; warp, macro and micro cost 6."""
     per = {"noise": lambda f: f["detail"]["v"] + 1, "cells": lambda f: 9 * (f["detail"]["v"] + 1),
            "rings": lambda f: f["detail"]["v"] + 2, "bricks": lambda f: 2,
-           "attribute": lambda f: 1, "planks": lambda f: 2}
+           "attribute": lambda f: 1, "planks": lambda f: 2, "cracks": lambda f: 8}
     r = resolve(claim)
     fields = {}
     for l in r["layers"]:
@@ -572,6 +605,22 @@ def _field(t, coord, f):
         if abs(scale - 1.0) > 1e-12:
             v = _math(t, "MULTIPLY", v, scale)
         return v
+    if f["kind"] == "cracks":
+        # a Voronoi DISTANCE_TO_EDGE lattice: 1 on the crack lines, 0 between them; size = the
+        # cell pitch in metres, width = the crack's own width in metres (a hairline by default),
+        # stretch an anisotropic squeeze of the lattice
+        mc = _n(t, "ShaderNodeVectorMath", operation="MULTIPLY")
+        t.links.new(coord, mc.inputs[0])
+        mc.inputs[1].default_value = [1 / (f["size"] * s_) for s_ in f["stretch"]]
+        vn = _n(t, "ShaderNodeTexVoronoi"); vn.feature = "DISTANCE_TO_EDGE"
+        vn.inputs["Scale"].default_value = 1.0
+        t.links.new(mc.outputs[0], vn.inputs["Vector"])
+        mr = _n(t, "ShaderNodeMapRange"); mr.clamp = True
+        mr.inputs["From Min"].default_value = 0.0
+        mr.inputs["From Max"].default_value = max(1e-6, f.get("width", _WIDTH[2]) / (2 * f["size"]))
+        mr.inputs["To Min"].default_value = 1.0; mr.inputs["To Max"].default_value = 0.0
+        t.links.new(vn.outputs["Distance"], mr.inputs["Value"])
+        return mr.outputs["Result"]
     if f["kind"] == "planks":
         # the pattern operator (I11): a tab lattice in object space, every size a metre number —
         # width the pitch, exposure the course step, joint/seam the gaps, stagger the per-course
@@ -697,8 +746,12 @@ def quantiles(f):
     """the measured distribution of a PROCEDURAL field, so 'coverage 0.3' really covers 30 percent.
     Attribute fields never come here: their calibration is the mesh they are read on."""
     key = (f["kind"], f["detail"])
+    if f["kind"] == "cracks":
+        key = key + (round(float(f.get("width", _WIDTH[2])) / float(f["size"]), 6),)
     if key not in _CDF:
         probe = dict(f, size=1.0, stretch=[1, 1, 1])
+        if f["kind"] == "cracks":          # size 1: keep the line's share of the cell the same
+            probe["width"] = float(f.get("width", _WIDTH[2])) / float(f["size"])
         m = bpy.data.materials.new("_mc_cdf")
         t = m.node_tree
         t.nodes.clear()
@@ -835,6 +888,23 @@ def compile_material(claim):
                     m = _math(t, "MULTIPLY", m, _math(t, "MULTIPLY", f_in,
                                                       _math(t, "SUBTRACT", 1, f_out)))
                 causes[key] = m
+            elif kind == "corner":
+                # curvature: 1 where the bevel normal differs from the true normal (Sharp edges and
+                # corners); cause_lo/cause_hi = the dot bounds (1 = flat). A Bevel node of radius
+                # 0.04 m gives the smoothed normal; no attribute or mask layer needed.
+                bv = _n(t, "ShaderNodeBevel"); bv.samples = 4; bv.inputs["Radius"].default_value = 0.04
+                dt = _n(t, "ShaderNodeVectorMath", operation="DOT_PRODUCT")
+                t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Normal"], dt.inputs[0])
+                t.links.new(bv.outputs["Normal"], dt.inputs[1])
+                causes[key] = _clamp01(t, _math(t, "SUBTRACT", 1.0, _smooth(t, dt.outputs["Value"], l["cause_lo"]["v"], l["cause_hi"]["v"])))
+            elif kind == "facing":
+                # world normal . (-face direction): 1 on the windward side, 0 on the lee
+                fd = _n(t, "ShaderNodeVectorMath", operation="DOT_PRODUCT")
+                t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Normal"], fd.inputs[0])
+                d = [c["v"] for c in l["face"]]
+                ln = (d[0] ** 2 + d[1] ** 2 + d[2] ** 2) ** 0.5 or 1.0
+                fd.inputs[1].default_value = [-x / ln for x in d]
+                causes[key] = _clamp01(t, _smooth(t, fd.outputs["Value"], l["cause_lo"]["v"], l["cause_hi"]["v"]))
             elif kind == "up":
                 sep = _n(t, "ShaderNodeSeparateXYZ")
                 t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Normal"], sep.inputs[0])
@@ -901,11 +971,16 @@ def compile_material(claim):
                 thr = 1.0 - cov if 0 < cov < 1 else (-soft if cov >= 1 else 1.0 + soft)
                 half = soft / 2
                 span_c = 1.0
-            sig = f
-            if l.get("cause", "none") != "none":
-                sig = _math(t, "MULTIPLY_ADD", cause(l["cause"], l), l["bias"]["v"] * span_c * 2)
-                t.links.new(f, sig.node.inputs[2])
-            mask = _smooth(t, sig, thr - half, thr + half)
+            # the patche pattern comes from the FIELD alone (coverage is calibrated on the field), then
+            # the cause GATES it: bias 0 = the cause is ignored (uniform patches), bias 1 = patches only
+            # inside the cause's region, between = a share leaks everywhere. (Before this, bias>0 moved
+            # the field's threshold: the cause boosted coverage inside its region but the same patches
+            # stayed everywhere else, and bias 0 left the cause dead — v22's wall painted its daub core
+            # over 65 percent of the whole surface, the owner's 'damage happens uniformly'.)
+            mask = _smooth(t, f, thr - half, thr + half)
+            if l.get("cause", "none") != "none" and l["bias"]["v"] > 0:
+                gate = _mix(t, l["bias"]["v"], 1.0, cause(l["cause"], l))
+                mask = _math(t, "MULTIPLY", mask, gate)
         if l["opacity"]["v"] < 1:
             mask = _math(t, "MULTIPLY", mask, l["opacity"]["v"])
         if "placement" in l:                 # world metres: the layer appears above lo, full from hi

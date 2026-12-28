@@ -353,3 +353,32 @@ def test_the_streak_under_a_named_ledge():
     # the streak starts at the ledge's underside (2.10): 2 cm under it is already streaked
     r_top = int(np.argmin(np.abs(zs - 2.08)))
     assert lum[r_top, x_in] < 0.7 * lum[r_below, x_in]
+
+
+def test_patches_keep_to_the_cause_with_bias():
+    """coverage + cause + bias: the field makes the patches, bias gates them (28 Dec 2026).
+    bias 1: patches only inside the cause's band (0..0.5 m) at the asked coverage, clean above;
+    bias 0: the cause is ignored, the same coverage everywhere (v22's uniform damage)."""
+    def claim(bias):
+        l = _band_layer("loss", ("#050505", "#0a0a0a"), "low", 0.5, 0.9, "the band fills to 0.5 m, gone at 0.9",
+                        coverage=C(0.3, "measured", "the patch share inside the band"),
+                        bias=C(bias, "assumed", "gating strength"))
+        l["field"] = {"kind": "noise", "size": C(0.12, "measured", "patch spacing"),
+                      "detail": C(2, "adopted", "the probe's detail")}
+        return {"name": "i8t_gate", "layers": [_base_layer(), l]}
+    out = {}
+    for bias in (0.0, 1.0):
+        ob, me = _box('i8t_g', (-1.5, 1.5), (-0.1, 0.0), (0.0, 3.0))
+        bpy.context.scene.collection.objects.link(ob)
+        m = matclaim.compile_material(claim(bias))
+        ob.data.materials.append(m)
+        px, cz = _shot([ob], 3.3)
+        lum = px @ LUMA
+        zs = _rows_z(cz, 3.3)
+        dark = lum < 0.13                   # below half the clean base: mask above its midpoint
+        band = dark[(zs > 0.02) & (zs < 0.45)].mean()      # full-strength cause rows
+        above = dark[(zs > 1.5) & (zs < 2.5)].mean()
+        _cleanup([ob], [me], [m])
+        out[bias] = (float(band), float(above))
+    assert out[1.0][0] > 0.08 and out[1.0][1] < 0.02, out       # gated: patches in the band only
+    assert out[0.0][0] > 0.08 and out[0.0][1] > 0.08, out        # ungated: uniform everywhere
