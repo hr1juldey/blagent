@@ -1,5 +1,25 @@
 # Execution plan: two-bump chain, dust and ripples through the harness (28 Dec 2026)
 
+> REVISED 28 Dec, after the owner's MedievalHouses_Sample.blend (SAMPLE_MEDIEVAL_STUDY.md):
+> THE RULE: no image texture allowed, procedure only. What the sample does in image space we do with
+> fields: every material becomes TWO COMPLETE LAYERS (A + B) blended by a 3-channel mask set (R, G, B)
+> that drives colour, roughness and height together; a 3-value palette ramp picks the colours (values
+> 0.04..0.28 linear); micro-normal into Bump.Normal; Smooth by Angle on meshes; detail parts (shutters,
+> windows, doors, rope) modelled (shutter 296 verts, window 256, door 80, rope 19k - affordable); a
+> second UV layer `Mask` (world box projection) for the non-tiled masks. The mask sets are procedural:
+>
+> | surface | Layer A | Layer B | mask R | mask G | mask B |
+> |---|---|---|---|---|---|
+> | daub/plaster | exposed brick/daub core (brick field 3:1, mortar 0.012) | limewash (3-stop ramp) | plaster lost patches, coverage 0.22 | damp + moss 0..0.5 m | soot/seep under eaves, sills |
+> | timber/log wall | bare weathered timber (rings + stretch noise) | old limewash between timbers | limewash surviving, coverage 0.35 | damp/silver at feet 0..0.3 m | soot under roof line |
+> | roof shingles | tab pattern (planks/shakes field) | weather grey per tile | moss in joints (shade/damp) | per-tile tone (cells 0.25 m) | worn/torn tabs (edge) |
+> | frames, rope | painted wood / twisted rope (rings) | bare wood below | paint lost | damp | wear |
+> | ground | soil + strata | sediment/sand + mud | bedrock shows (attribute) | wetness band | dust/silt fill |
+> | stone plinth | rock faces (cells) | mortar + moss | mortar joint (cells) | damp 0..0.3 m | dust in crevices (AO) |
+>
+> Gates added: Layer B must show in every mask channel's full zone; dark palette values in 0.04..0.28;
+> mask edges tight (ramp 0.25 width); the two layers' roughness differ by >= 0.15 (complete looks, not a tint).
+
 Scope: replace the single summed "Bump" with a physical two-tier chain (meso + micro) on every material,
 add the dust layers (floating dust/scum on water, dust settles in crevices on daub/stone/wood, dust on
 ground), ripple logic on water and sand; follow the harness vocabulary (claim -> layers -> fields -> compile ->
@@ -117,6 +137,21 @@ Gates per material (all measured on the same 3 views, Cycles 10.5 s each, no pix
    -1.2..-1.6 calibrated on an 18% card.
 6. Each pass: scripts saved, blend snapshot kept, gate numbers in the commit message, preview renders kept.
    Never touch the owner's file; show the latest blend in his Blender only when he asks.
+
+## 6b. Added after the sample (G and M passes)
+
+7. G1 detail geometry (modelled like the sample, before more shading): shutters with individual slats
+   (about 300 verts each), window frames + mullion (about 256), plank doors with vertical boards (about
+   80), a twisted rope run (a curve/screw, 200-turn = about 19k verts is fine), beam ends, pegs. All
+   meshes get Smooth by Angle (30 deg) + keep the bevels.
+8. M1 per-surface two-layer rebuild (table at the top of this file): Layer A + Layer B + the procedural
+   RGB mask set, mask drives colour/roughness/height together, palette ramp 3 values in 0.04..0.28;
+   second UV layer `Mask` added to every mesh (world box projection) for the non-tiled masks.
+   Order: plaster wall -> timber frames/log wall -> shingles -> ground -> stone -> frames/rope -> water.
+9. M2 gates: each mask channel visible in the render at the intended place (annotation render of the
+   mask channels: R = red pass, G = green, B = blue); colour values within 0.04..0.28; layer roughness
+   difference >= 0.15; bump chain from section 3; no image texture node anywhere in the file (audit:
+   0 ShaderNodeTexImage in bpy.data.materials).
 
 ## 7. Open owner items this plan answers
 
