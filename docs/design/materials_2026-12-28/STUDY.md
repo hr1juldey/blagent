@@ -197,7 +197,18 @@ the meaning of coverage (55 for 30): the fit then tunes coverage against a wrong
 
 - How reliable is the local vision model on the sheet (substance, finish, cause) against the owner's labels?
 - Can a two light fit (white world and a sun, or two views) recover roughness within 0.1 on known samples?
-- What loss sees placement and scale without a pixel aligned reference (the photo is not the render's camera)?
+  — ANSWERED (I9, this folder's I8_I9.md, src/blagent/smith/matlight.py and
+  tests/smith/fixtures/matlight_i9.json): YES, with room — the worst dielectric roughness error is
+  0.004 (the bar 0.1), the worst metal metalness error 0.03, error bars from the seed spread and
+  the loss plateau. The white world alone cannot separate metalness for a bright albedo (gold's
+  albedo is as bright as its F); the sun does, and its highlight is a NEEDLE in roughness that
+  only a golden-section scan at each metal extreme finds. Reflectance is now refused as a silent
+  default in every claim.
+- What loss sees placement and scale without a pixel aligned reference (the photo is not the
+  render's camera)? — PARTLY ANSWERED (I8, I8_I9.md): placement is expressed in world metres and
+  relations in the claim itself (cause metres, named anchors, from_patch with the camera solve),
+  so the render honours the photo's bands directly; the loss question (scoring an unaligned photo
+  against a render) remains open.
 - Does the quantile calibration hold for bricks (the 37.3 m probe samples a course at 3.4 px)?
 - Cost in seconds per unit at the harness's camera, CPU against GPU. — ANSWERED (I10, this folder's
   I10_I11.md and probe_cost_seconds.py): CPU R2 0.99, 0.15 s a unit, the whole 40-unit budget 8.3 s
