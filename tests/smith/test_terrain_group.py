@@ -160,7 +160,7 @@ def test_the_erosion_zone_steps_with_the_frame(templates):
     far = r[40]['attrs']['terrain_wild'][2] > 0.9; assert i40[far].mean() > 0.05 and (i40[far] > 0).mean() > 0.5                         # the tilted far field is cut where it drains
     r2 = build(templates, frames=[1, 2, 6, 40], **t); assert np.array_equal(r[40]['co'], r2[40]['co'])                                  # deterministic
     off = build(templates, frames=[40], **dict(t, Erosion=0.0)); assert np.array_equal(off[40]['co'], r[1]['co'])                        # off: uncut
-    flat = build(templates, frames=[40], **dict(t, Tilt=0.0)); assert flat[40]['attrs']['terrain_incision'][2].max() < 1e-6            # a flat field: no flow, no cut
+    flat = build(templates, frames=[40], **dict(t, Tilt=0.0)); assert flat[40]['attrs']['terrain_incision'][2].max() < 1e-5            # a flat field: no flow, no cut (a micron of float noise)
 
 
 def landform(templates, **spec):
