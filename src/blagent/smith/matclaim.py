@@ -99,7 +99,7 @@ BUDGET = 40                                   # cost units, about one noise octa
 TAGS = ("measured", "adopted", "assumed", "derived")
 KINDS = ("noise", "cells", "rings", "bricks", "attribute", "planks", "cracks")
 PROCEDURAL = ("noise", "cells", "rings", "bricks", "cracks")
-CAUSES = ("none", "edge", "cavity", "up", "low", "under", "facing")
+CAUSES = ("none", "edge", "cavity", "up", "low", "under", "facing", "corner")
 _CAUSE_METRES = ("low", "edge", "cavity", "under")       # causes whose lo/hi are world metres
 _BOX = ("x_lo", "x_hi", "y_lo", "y_hi", "z_lo", "z_hi")  # an anchor part's box, world metres
 
@@ -337,6 +337,10 @@ def validate(claim):
         cause = l.get("cause", "none")
         if cause not in CAUSES:
             e.append(f"{w}.cause: {cause!r} not in {list(CAUSES)}")
+        if cause == "corner":
+            for k in ("cause_lo", "cause_hi"):
+                _, ee = _claim(f"{w}.{k}", l.get(k))
+                e += ee
         if cause == "facing":
             fc = l.get("face")
             if not (isinstance(fc, list) and len(fc) == 3):
@@ -864,6 +868,15 @@ def compile_material(claim):
                     m = _math(t, "MULTIPLY", m, _math(t, "MULTIPLY", f_in,
                                                       _math(t, "SUBTRACT", 1, f_out)))
                 causes[key] = m
+            elif kind == "corner":
+                # curvature: 1 where the bevel normal differs from the true normal (Sharp edges and
+                # corners); cause_lo/cause_hi = the dot bounds (1 = flat). A Bevel node of radius
+                # 0.04 m gives the smoothed normal; no attribute or mask layer needed.
+                bv = _n(t, "ShaderNodeBevel"); bv.samples = 4; bv.inputs["Radius"].default_value = 0.04
+                dt = _n(t, "ShaderNodeVectorMath", operation="DOT_PRODUCT")
+                t.links.new(_n(t, "ShaderNodeNewGeometry").outputs["Normal"], dt.inputs[0])
+                t.links.new(bv.outputs["Normal"], dt.inputs[1])
+                causes[key] = _clamp01(t, _math(t, "SUBTRACT", 1.0, _smooth(t, dt.outputs["Value"], l["cause_lo"]["v"], l["cause_hi"]["v"])))
             elif kind == "facing":
                 # world normal . (-face direction): 1 on the windward side, 0 on the lee
                 fd = _n(t, "ShaderNodeVectorMath", operation="DOT_PRODUCT")
