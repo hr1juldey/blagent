@@ -29,12 +29,12 @@ def audit(claims):
         for c in o.users_collection: by_coll[c.name] = by_coll.get(c.name, 0) + 1
     dg = bpy.context.evaluated_depsgraph_get(); inst = {}
     for i in dg.object_instances:
-        if i.is_instance and i.parent is not None and i.parent.name.startswith('P_'): inst[i.parent.name] = inst.get(i.parent.name, 0) + 1
+        if i.is_instance and i.parent is not None and i.parent.name.startswith('P_') and not i.parent.name.startswith('P_terrain'): inst[i.parent.name] = inst.get(i.parent.name, 0) + 1   # the terrain's debris and vegetation instances are decoration, never parts (room C6)
     # overlaps in the REAL geometry: each instance's own box, a realized part's evaluated box (the owner: "check where mesh overlaps are evident")
     dg = bpy.context.evaluated_depsgraph_get(); inst = {}
     boxes = {}
     for i in dg.object_instances:
-        if i.is_instance and i.parent is not None and i.parent.name.startswith('P_'):
+        if i.is_instance and i.parent is not None and i.parent.name.startswith('P_') and not i.parent.name.startswith('P_terrain'):   # the terrain's debris and vegetation instances are decoration, never parts (room C6)
             inst[i.parent.name] = inst.get(i.parent.name, 0) + 1
             o = i.object; m = i.matrix_world; pts = [m @ Vector(c) for c in o.bound_box]; bb = [Vector(c) for c in o.bound_box]
             hd = [(max(c[k] for c in bb) - min(c[k] for c in bb)) / 2 for k in range(3)]          # the instance is an ORIENTED box: its axes, centre and half sizes travel with it

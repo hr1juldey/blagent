@@ -2654,5 +2654,221 @@
    ],
    "props": []
   }
+ },
+ "GeometryNodeMeshCone": {
+  "default": {
+   "inputs": [
+    [
+     "Vertices",
+     "Vertices",
+     "NodeSocketInt"
+    ],
+    [
+     "Side Segments",
+     "Side Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Fill Segments",
+     "Fill Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Radius Top",
+     "Radius Top",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Radius Bottom",
+     "Radius Bottom",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Depth",
+     "Depth",
+     "NodeSocketFloatDistance"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Top",
+     "Top",
+     "NodeSocketBool"
+    ],
+    [
+     "Bottom",
+     "Bottom",
+     "NodeSocketBool"
+    ],
+    [
+     "Side",
+     "Side",
+     "NodeSocketBool"
+    ],
+    [
+     "UV Map",
+     "UV Map",
+     "NodeSocketVector"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "fill_type"
+   ]
+  }
+ },
+ "GeometryNodeMeshCylinder": {
+  "default": {
+   "inputs": [
+    [
+     "Vertices",
+     "Vertices",
+     "NodeSocketInt"
+    ],
+    [
+     "Side Segments",
+     "Side Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Fill Segments",
+     "Fill Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Radius",
+     "Radius",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Depth",
+     "Depth",
+     "NodeSocketFloatDistance"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Top",
+     "Top",
+     "NodeSocketBool"
+    ],
+    [
+     "Side",
+     "Side",
+     "NodeSocketBool"
+    ],
+    [
+     "Bottom",
+     "Bottom",
+     "NodeSocketBool"
+    ],
+    [
+     "UV Map",
+     "UV Map",
+     "NodeSocketVector"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "fill_type"
+   ]
+  }
+ },
+ "GeometryNodeRepeatInput": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Iterations",
+     "Iterations",
+     "NodeSocketInt"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Iteration",
+     "Iteration",
+     "NodeSocketInt"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "paired_output"
+   ]
+  }
+ },
+ "GeometryNodeRepeatOutput": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "repeat_items",
+    "active_index",
+    "active_item",
+    "inspection_index"
+   ]
+  }
  }
 }

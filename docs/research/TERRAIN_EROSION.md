@@ -47,3 +47,27 @@ capped at ErosionRange. Steep edges come from the landform (MaxHeight 14 at Macr
 - Multi-scale passes (Houdini's cascade of feature sizes 12 then 5): a second call of the group at a coarser lattice,
   its result added. Not built yet.
 - Wind as saltation and creep (sand physics, Onoue and Nishita): the wind here is a bias and a removal, not a transport.
+
+## Rocks, their erosion, and vegetation (the owner, 28 Dec: fake the secondary erosion, never realize the instances)
+
+Rocks made by different erosions differ (geomorphology, faked here by class, not by simulating each stone):
+
+| class | made by | look (the prototype) | where it lands | size |
+|---|---|---|---|---|
+| scree, angular | frost shattering on steep jointed rock (thermal) | ico subdivision 1, strong noise displacement, flat facets | talus under steep slopes where the thermal wear dominates | 0.1 to 0.6 m |
+| water-worn | fluvial abrasion, roundness grows with transport | ico subdivision 2, low noise, smooth | channel beds and valley floors, where flow ran | gravel in slow water, boulders to 1.3 m where the flow's energy was high |
+| ventifact | wind sand-blasting | flattened, faceted, one wind-aligned face | exposed windward faces with little joint cover | 0.08 to 0.3 m |
+| boulder | a water-worn stone the flow could not move far | rounded, large | high-energy channels | 0.6 to 1.5 m |
+
+The class is chosen per instance from the lattice's readings at the place (thermal share, flow energy, wind exposure),
+the prototype picked by index from a small set; everything stays INSTANCES (Instance on Points), so ten thousand stones
+cost ten thousand transforms, not polygons. The secondary erosion of a stone is the class and its size, nothing more.
+
+Vegetation (standing proxies, faked coupling): grass where sediment lies on gentle slopes (deposit over 2 cm, slope
+under 25 degrees, not bare bedrock); trees where sediment is thicker and water passes moderately (deposit over 5 cm,
+flow 0.2 to 3, slope under 30 degrees), with a bonus along the joints (water holds in cracks). The roots BIND the ground:
+the erosion's rate at a cell multiplies by (1 - 0.6 x vegetation) the next frame, so vegetated ground erodes less and the
+pattern bends around it (the known vegetation-erosion feedback). The proxies: a trunk and a canopy (two primitives) and a
+tuft of crossed triangles, instanced on the final terrain mesh from its own attributes, behind a switch.
+
+Substeps: 4 a frame (the owner's ruling), the droplet chain in a repeat zone, its speed a quarter per step.
