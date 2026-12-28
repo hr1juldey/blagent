@@ -27,7 +27,9 @@ def organize():
     # a mass shows as wireframe ONLY when a construction replaces its surface (the shingled roofs: the box was the roof's
     # envelope). A frame, planks or a railing are details added to a solid mass: that mass stays solid (27 Dec: the long
     # wall went to wire with a post skeleton on its face and one leg of the L vanished; the owner: "add details to the walls").
-    covers = {'shingle'}
+    # the ground goes to wire too when a Terrain covers its top (room C2): the plane stays as the audit's reference at z 0, but a solid
+    # 60 m plane through the displaced ground read as blotches (the plane where the terrain dips under 0, the terrain where it rises)
+    covers = {'shingle', 'terrain'}
     built = {o['on'].split('/')[0] for o in sc.objects if o.get('kind') == 'construction' and o.get('asset') in covers and o.get('on')}
     for o in sc.objects:
         if o.name in owner: o.display_type = 'WIRE' if o.name in built else 'TEXTURED'

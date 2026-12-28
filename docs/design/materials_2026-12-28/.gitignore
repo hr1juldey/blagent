@@ -1,0 +1,2 @@
+# the probes' generated pictures stay on disk (repo rule: renders and generated reference pictures are not tracked)
+probe_out/

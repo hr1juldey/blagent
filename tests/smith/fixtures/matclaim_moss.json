@@ -1,0 +1,142 @@
+{
+ "grain": {
+  "src": "moss has no fibre term",
+  "tag": "adopted",
+  "v": 0.0
+ },
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "damp ground under the moss; no measured pair",
+     "tag": "assumed",
+     "v": "#4a4436"
+    },
+    {
+     "src": "damp ground under the moss",
+     "tag": "assumed",
+     "v": "#5c5443"
+    }
+   ],
+   "coverage": {
+    "src": "the ground is everywhere; the moss's pattern masks it",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "detail": {
+     "src": "kept low: mostly covered by the moss",
+     "tag": "adopted",
+     "v": 1
+    },
+    "kind": "noise",
+    "size": {
+     "src": "the ground's own mottling; a tuning number",
+     "tag": "assumed",
+     "v": 0.25
+    }
+   },
+   "metal": {
+    "src": "moss and soil are dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "soil",
+   "rough": {
+    "src": "bare earth is rough",
+    "tag": "assumed",
+    "v": 0.95
+   }
+  },
+  {
+   "bias": {
+    "src": "moss creeps lower than high; a tuning number",
+    "tag": "assumed",
+    "v": 0.1
+   },
+   "cause": "low",
+   "cause_hi": {
+    "src": "moss reaches about 35 cm up the stone; a tuning number in WORLD metres (STUDY 2.8, never the object's own box)",
+    "tag": "assumed",
+    "v": 0.35
+   },
+   "cause_lo": {
+    "src": "the ground line of the site (flat under the house, C4b)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "color": [
+    {
+     "src": "the moss of the reference's shaded base; no measured pair",
+     "tag": "assumed",
+     "v": "#3f5426"
+    },
+    {
+     "src": "the moss's dry tops",
+     "tag": "assumed",
+     "v": "#5b7034"
+    }
+   ],
+   "coverage": {
+    "src": "the moss fraction near the ground; a tuning number. NOTE STUDY verdict 10: a cause with a bias shifts the calibrated coverage (55 for 30 at bias 0.3), so this number is tuned against a WRONG target until that is fixed",
+    "tag": "assumed",
+    "v": 0.4
+   },
+   "field": {
+    "detail": {
+     "src": "one cell scale: the Voronoi's own randomness is the patchwork",
+     "tag": "adopted",
+     "v": 0
+    },
+    "kind": "cells",
+    "size": {
+     "src": "a moss patch of about 6 cm; a tuning number",
+     "tag": "assumed",
+     "v": 0.06
+    }
+   },
+   "metal": {
+    "src": "moss and soil are dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "moss",
+   "relief": {
+    "src": "the moss pile stands about 2 mm; a tuning number",
+    "tag": "assumed",
+    "v": 2.0
+   },
+   "rough": {
+    "src": "wet moss is matte",
+    "tag": "assumed",
+    "v": 0.9
+   },
+   "rvar": {
+    "src": "patches differ in roughness",
+    "tag": "assumed",
+    "v": 0.15
+   }
+  }
+ ],
+ "macro": {
+  "src": "moss patches differ per stretch of wall; a tuning number",
+  "tag": "assumed",
+  "v": 0.15
+ },
+ "micro": {
+  "src": "moss is a rough pile; one photo cannot give relief (STUDY 2.4)",
+  "tag": "assumed",
+  "v": 0.35
+ },
+ "name": "moss",
+ "vary": {
+  "src": "patches differ per object",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "warp": {
+  "src": "moss edges are ragged, the cells are warped",
+  "tag": "assumed",
+  "v": 0.3
+ }
+}

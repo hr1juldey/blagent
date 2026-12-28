@@ -1,0 +1,123 @@
+{
+ "grain": {
+  "src": "grass speckle",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "dry grass and earth of the site's plains; no measured pair",
+     "tag": "assumed",
+     "v": "#5c5844"
+    },
+    {
+     "src": "dry grass and earth of the site's plains",
+     "tag": "assumed",
+     "v": "#6e6a52"
+    }
+   ],
+   "coverage": {
+    "src": "the ground is everywhere; the attribute is its own calibration",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "kind": "attribute",
+    "name": "terrain_wild",
+    "scale": {
+     "src": "C3: terrain_wild is already 0..1 over the site, wild patches high",
+     "tag": "derived",
+     "v": 1.0
+    }
+   },
+   "metal": {
+    "src": "earth and rock are dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "field",
+   "rough": {
+    "src": "grass and earth, finish class",
+    "tag": "assumed",
+    "v": 0.9
+   },
+   "rvar": {
+    "src": "grass is rougher where it is wild",
+    "tag": "assumed",
+    "v": 0.1
+   }
+  },
+  {
+   "color": [
+    {
+     "src": "the site's greywacke scree; no measured pair",
+     "tag": "assumed",
+     "v": "#6b675f"
+    },
+    {
+     "src": "the site's greywacke scree",
+     "tag": "assumed",
+     "v": "#7d786f"
+    }
+   ],
+   "coverage": {
+    "src": "grass fails on the steep thirds; a tuning number",
+    "tag": "assumed",
+    "v": 0.3
+   },
+   "field": {
+    "kind": "attribute",
+    "name": "terrain_slope",
+    "scale": {
+     "src": "C2: terrain_slope is the slope measure, high on the gullies' sides",
+     "tag": "derived",
+     "v": 1.0
+    }
+   },
+   "metal": {
+    "src": "earth and rock are dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "rock",
+   "relief": {
+    "src": "scree stands proud; a tuning number",
+    "tag": "assumed",
+    "v": 3.0
+   },
+   "rough": {
+    "src": "broken rock, finish class",
+    "tag": "assumed",
+    "v": 0.85
+   },
+   "rvar": {
+    "src": "rock faces differ in roughness",
+    "tag": "assumed",
+    "v": 0.15
+   }
+  }
+ ],
+ "macro": {
+  "src": "the ground varies over metres; a tuning number",
+  "tag": "assumed",
+  "v": 0.15
+ },
+ "micro": {
+  "src": "soil and grass crumbs; one photo cannot give relief (STUDY 2.4)",
+  "tag": "assumed",
+  "v": 0.2
+ },
+ "name": "terrain_ground",
+ "vary": {
+  "src": "terrain instances differ; a tuning number",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "warp": {
+  "src": "an attribute field is the mesh's own: there is nothing to warp",
+  "tag": "adopted",
+  "v": 0.0
+ }
+}

@@ -1,0 +1,88 @@
+{
+ "name": "pond_water",
+ "macro": {
+  "v": 0.2,
+  "tag": "assumed",
+  "src": "wind differs over the water; a tuning number"
+ },
+ "micro": {
+  "v": 0.4,
+  "tag": "assumed",
+  "src": "fine chop on top of the swell"
+ },
+ "grain": {
+  "v": 0.0,
+  "tag": "adopted",
+  "src": "water has no fibre term"
+ },
+ "warp": {
+  "v": 0.5,
+  "tag": "assumed",
+  "src": "ripples are not a lattice: the field is warped"
+ },
+ "vary": {
+  "v": 0.05,
+  "tag": "assumed",
+  "src": "water bodies differ little"
+ },
+ "layers": [
+  {
+   "name": "water",
+   "color": [
+    {
+     "v": "#16323d",
+     "tag": "assumed",
+     "src": "the reference's ponded water; no measured pair. PBR limit: a deep water albedo is legitimately dark"
+    },
+    {
+     "v": "#2a4a56",
+     "tag": "assumed",
+     "src": "the ripple tops catch the sky"
+    }
+   ],
+   "field": {
+    "kind": "noise",
+    "size": {
+     "v": 0.18,
+      "tag": "assumed",
+      "src": "the swell's wavelength; a tuning number"
+    },
+    "detail": {
+     "v": 3,
+      "tag": "adopted",
+      "src": "ripples are multi-octave: the detail is the chop"
+    }
+   },
+   "coverage": {
+    "v": 1.0,
+    "tag": "adopted",
+    "src": "the water is the surface"
+   },
+   "rough": {
+    "v": 0.08,
+    "tag": "assumed",
+    "src": "still water is glassy; a two-light fit is the only honest source (STUDY 5's open question), so assumed"
+   },
+   "metal": {
+    "v": 0.0,
+    "tag": "adopted",
+    "src": "water is a dielectric; its specular is Fresnel's, not a metal's"
+   },
+   "relief": {
+    "v": 0.8,
+    "tag": "assumed",
+    "src": "the swell's relief in mm; a tuning number"
+   },
+   "rvar": {
+    "v": 0.03,
+    "tag": "assumed",
+    "src": "ripple tops are smoother than troughs"
+   },
+   "coat": {
+    "v": 0.25,
+    "tag": "assumed",
+    "src": "the sheen at grazing angles; a tuning number"
+   }
+  }
+ ]
+}

@@ -489,11 +489,11 @@
    "outputs": [
     [
      "Points",
-     "Points"
+     "Points",
+     "NodeSocketGeometry"
     ]
    ],
    "props": [
-    "panel_states",
     "mode"
    ]
   }
@@ -672,11 +672,11 @@
    "outputs": [
     [
      "Index",
-     "Index"
+     "Index",
+     "NodeSocketInt"
     ]
    ],
    "props": [
-    "panel_states",
     "domain"
    ]
   }
@@ -766,8 +766,409 @@
    "inputs": [],
    "outputs": [
     [
-     "",
-     "__extend__"
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Droplets",
+     "Droplets",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Particles",
+     "Particles",
+     "NodeSocketFloat"
+    ],
+    [
+     "Life",
+     "Life",
+     "NodeSocketFloat"
+    ],
+    [
+     "Resolution",
+     "Resolution",
+     "NodeSocketFloat"
+    ],
+    [
+     "Seed",
+     "Seed",
+     "NodeSocketFloat"
+    ],
+    [
+     "Extent",
+     "Extent",
+     "NodeSocketFloat"
+    ],
+    [
+     "Erosion",
+     "Erosion",
+     "NodeSocketFloat"
+    ],
+    [
+     "Rate",
+     "Rate",
+     "NodeSocketFloat"
+    ],
+    [
+     "Deposit",
+     "Deposit",
+     "NodeSocketFloat"
+    ],
+    [
+     "Capacity",
+     "Capacity",
+     "NodeSocketFloat"
+    ],
+    [
+     "Inertia",
+     "Inertia",
+     "NodeSocketFloat"
+    ],
+    [
+     "Speed",
+     "Speed",
+     "NodeSocketFloat"
+    ],
+    [
+     "Evaporation",
+     "Evaporation",
+     "NodeSocketFloat"
+    ],
+    [
+     "Brush",
+     "Brush",
+     "NodeSocketFloat"
+    ],
+    [
+     "Repose",
+     "Repose",
+     "NodeSocketFloat"
+    ],
+    [
+     "Weather",
+     "Weather",
+     "NodeSocketFloat"
+    ],
+    [
+     "FeatureSize",
+     "FeatureSize",
+     "NodeSocketFloat"
+    ],
+    [
+     "Wind",
+     "Wind",
+     "NodeSocketFloat"
+    ],
+    [
+     "WindDir",
+     "WindDir",
+     "NodeSocketFloat"
+    ],
+    [
+     "WindRemoval",
+     "WindRemoval",
+     "NodeSocketFloat"
+    ],
+    [
+     "Joint",
+     "Joint",
+     "NodeSocketFloat"
+    ],
+    [
+     "JointScale",
+     "JointScale",
+     "NodeSocketFloat"
+    ],
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketFloat"
+    ],
+    [
+     "Extent",
+     "Extent",
+     "NodeSocketFloat"
+    ],
+    [
+     "Resolution",
+     "Resolution",
+     "NodeSocketFloat"
+    ],
+    [
+     "BoxMin",
+     "BoxMin",
+     "NodeSocketFloat"
+    ],
+    [
+     "BoxMax",
+     "BoxMax",
+     "NodeSocketFloat"
+    ],
+    [
+     "Margin",
+     "Margin",
+     "NodeSocketFloat"
+    ],
+    [
+     "Blend",
+     "Blend",
+     "NodeSocketFloat"
+    ],
+    [
+     "WaveAmp",
+     "WaveAmp",
+     "NodeSocketFloat"
+    ],
+    [
+     "NoiseAmp",
+     "NoiseAmp",
+     "NodeSocketFloat"
+    ],
+    [
+     "NoiseScale",
+     "NoiseScale",
+     "NodeSocketFloat"
+    ],
+    [
+     "WarpStrength",
+     "WarpStrength",
+     "NodeSocketFloat"
+    ],
+    [
+     "MacroScale",
+     "MacroScale",
+     "NodeSocketFloat"
+    ],
+    [
+     "MaxHeight",
+     "MaxHeight",
+     "NodeSocketFloat"
+    ],
+    [
+     "DetailStrength",
+     "DetailStrength",
+     "NodeSocketFloat"
+    ],
+    [
+     "GullyErosion",
+     "GullyErosion",
+     "NodeSocketFloat"
+    ],
+    [
+     "MidScale",
+     "MidScale",
+     "NodeSocketFloat"
+    ],
+    [
+     "MidAmp",
+     "MidAmp",
+     "NodeSocketFloat"
+    ],
+    [
+     "NearScale",
+     "NearScale",
+     "NodeSocketFloat"
+    ],
+    [
+     "NearAmp",
+     "NearAmp",
+     "NodeSocketFloat"
+    ],
+    [
+     "Tilt",
+     "Tilt",
+     "NodeSocketFloat"
+    ],
+    [
+     "TiltDir",
+     "TiltDir",
+     "NodeSocketFloat"
+    ],
+    [
+     "Rise",
+     "Rise",
+     "NodeSocketFloat"
+    ],
+    [
+     "BaseCell",
+     "BaseCell",
+     "NodeSocketFloat"
+    ],
+    [
+     "MinCell",
+     "MinCell",
+     "NodeSocketFloat"
+    ],
+    [
+     "SlopeTol",
+     "SlopeTol",
+     "NodeSocketFloat"
+    ],
+    [
+     "CurvTol",
+     "CurvTol",
+     "NodeSocketFloat"
+    ],
+    [
+     "NearRadius",
+     "NearRadius",
+     "NodeSocketFloat"
+    ],
+    [
+     "NearCell",
+     "NearCell",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionRange",
+     "ErosionRange",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionRate",
+     "ErosionRate",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionDeposit",
+     "ErosionDeposit",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionCapacity",
+     "ErosionCapacity",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionInertia",
+     "ErosionInertia",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionSpeed",
+     "ErosionSpeed",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionRepose",
+     "ErosionRepose",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionWeather",
+     "ErosionWeather",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionFeature",
+     "ErosionFeature",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionWind",
+     "ErosionWind",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionWindDir",
+     "ErosionWindDir",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionJoint",
+     "ErosionJoint",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionJointScale",
+     "ErosionJointScale",
+     "NodeSocketFloat"
+    ],
+    [
+     "DebrisDensity",
+     "DebrisDensity",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionStage",
+     "ErosionStage",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionRes",
+     "ErosionRes",
+     "NodeSocketFloat"
+    ],
+    [
+     "ErosionParticles",
+     "ErosionParticles",
+     "NodeSocketFloat"
+    ],
+    [
+     "Debris",
+     "Debris",
+     "NodeSocketFloat"
+    ],
+    [
+     "Seed",
+     "Seed",
+     "NodeSocketFloat"
+    ],
+    [
+     "Adaptive",
+     "Adaptive",
+     "NodeSocketFloat"
+    ],
+    [
+     "Thick",
+     "Thick",
+     "NodeSocketFloat"
+    ],
+    [
+     "Half",
+     "Half",
+     "NodeSocketFloat"
+    ],
+    [
+     "Step",
+     "Step",
+     "NodeSocketFloat"
+    ],
+    [
+     "Loft",
+     "Loft",
+     "NodeSocketFloat"
+    ],
+    [
+     "Openings",
+     "Openings",
+     "NodeSocketFloat"
+    ],
+    [
+     "Cut",
+     "Cut",
+     "NodeSocketFloat"
+    ],
+    [
+     "Inset",
+     "Inset",
+     "NodeSocketFloat"
+    ],
+    [
+     "Tile",
+     "Tile",
+     "NodeSocketFloat"
+    ],
+    [
+     "Planks",
+     "Planks",
+     "NodeSocketFloat"
+    ],
+    [
+     "Rails",
+     "Rails",
+     "NodeSocketFloat"
     ]
    ],
    "props": [
@@ -779,9 +1180,39 @@
   "default": {
    "inputs": [
     [
-     "",
-     "__extend__",
-     "NodeSocketVirtual"
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Droplets",
+     "Droplets",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Thickness",
+     "Thickness",
+     "NodeSocketFloat"
+    ],
+    [
+     "Length",
+     "Length",
+     "NodeSocketFloat"
+    ],
+    [
+     "Width",
+     "Width",
+     "NodeSocketFloat"
+    ],
+    [
+     "Count",
+     "Count",
+     "NodeSocketFloat"
+    ],
+    [
+     "Depth",
+     "Depth",
+     "NodeSocketFloat"
     ]
    ],
    "outputs": [],
@@ -1126,6 +1557,1331 @@
    "props": [
     "operation"
    ]
+  }
+ },
+ "GeometryNodeInputNormal": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Normal",
+     "Normal"
+    ],
+    [
+     "True Normal",
+     "True Normal"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeStoreNamedAttribute": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Name",
+     "Name"
+    ],
+    [
+     "Value",
+     "Value"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "data_type",
+    "domain"
+   ]
+  }
+ },
+ "ShaderNodeTexNoise": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "W",
+     "W"
+    ],
+    [
+     "Scale",
+     "Scale"
+    ],
+    [
+     "Detail",
+     "Detail"
+    ],
+    [
+     "Roughness",
+     "Roughness"
+    ],
+    [
+     "Lacunarity",
+     "Lacunarity"
+    ],
+    [
+     "Offset",
+     "Offset"
+    ],
+    [
+     "Gain",
+     "Gain"
+    ],
+    [
+     "Distortion",
+     "Distortion"
+    ]
+   ],
+   "outputs": [
+    [
+     "Factor",
+     "Fac"
+    ],
+    [
+     "Color",
+     "Color"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "noise_dimensions",
+    "noise_type",
+    "normalize"
+   ]
+  }
+ },
+ "ShaderNodeMapRange": {
+  "default": {
+   "inputs": [
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "From Min",
+     "From Min"
+    ],
+    [
+     "From Max",
+     "From Max"
+    ],
+    [
+     "To Min",
+     "To Min"
+    ],
+    [
+     "To Max",
+     "To Max"
+    ],
+    [
+     "Steps",
+     "Steps"
+    ],
+    [
+     "Vector",
+     "Vector"
+    ]
+   ],
+   "outputs": [
+    [
+     "Result",
+     "Result"
+    ],
+    [
+     "Vector",
+     "Vector"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "clamp",
+    "interpolation_type",
+    "data_type"
+   ]
+  }
+ },
+ "ShaderNodeTexVoronoi": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "W",
+     "W"
+    ],
+    [
+     "Scale",
+     "Scale"
+    ],
+    [
+     "Detail",
+     "Detail"
+    ],
+    [
+     "Roughness",
+     "Roughness"
+    ],
+    [
+     "Lacunarity",
+     "Lacunarity"
+    ],
+    [
+     "Smoothness",
+     "Smoothness"
+    ],
+    [
+     "Exponent",
+     "Exponent"
+    ],
+    [
+     "Randomness",
+     "Randomness"
+    ]
+   ],
+   "outputs": [
+    [
+     "Distance",
+     "Distance"
+    ],
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Position",
+     "Position"
+    ],
+    [
+     "W",
+     "W"
+    ],
+    [
+     "Radius",
+     "Radius"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "voronoi_dimensions",
+    "distance",
+    "feature",
+    "normalize"
+   ]
+  }
+ },
+ "ShaderNodeTexWhiteNoise": {
+  "default": {
+   "inputs": [
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "W",
+     "W"
+    ]
+   ],
+   "outputs": [
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "Color",
+     "Color"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "noise_dimensions"
+   ]
+  }
+ },
+ "GeometryNodeCaptureAttribute": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "Value",
+     "Value_001"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry"
+    ],
+    [
+     "Selection",
+     "Selection"
+    ],
+    [
+     "Value",
+     "Value"
+    ],
+    [
+     "Value",
+     "Value_001"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "domain",
+    "capture_items"
+   ]
+  }
+ },
+ "GeometryNodeSubdivideMesh": {
+  "default": {
+   "inputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ],
+    [
+     "Level",
+     "Level"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "ShaderNodeMix": {
+  "VECTOR": {
+   "inputs": [
+    [
+     "Factor",
+     "Factor_Float"
+    ],
+    [
+     "Factor",
+     "Factor_Vector"
+    ],
+    [
+     "A",
+     "A_Float"
+    ],
+    [
+     "B",
+     "B_Float"
+    ],
+    [
+     "A",
+     "A_Vector"
+    ],
+    [
+     "B",
+     "B_Vector"
+    ],
+    [
+     "A",
+     "A_Color"
+    ],
+    [
+     "B",
+     "B_Color"
+    ],
+    [
+     "A",
+     "A_Rotation"
+    ],
+    [
+     "B",
+     "B_Rotation"
+    ]
+   ],
+   "outputs": [
+    [
+     "Result",
+     "Result_Float"
+    ],
+    [
+     "Result",
+     "Result_Vector"
+    ],
+    [
+     "Result",
+     "Result_Color"
+    ],
+    [
+     "Result",
+     "Result_Rotation"
+    ]
+   ],
+   "props": [
+    "data_type",
+    "factor_mode",
+    "blend_type",
+    "clamp_factor",
+    "clamp_result"
+   ]
+  }
+ },
+ "ShaderNodeOutputMaterial": {
+  "default": {
+   "inputs": [
+    [
+     "Surface",
+     "Surface"
+    ],
+    [
+     "Volume",
+     "Volume"
+    ],
+    [
+     "Displacement",
+     "Displacement"
+    ],
+    [
+     "Thickness",
+     "Thickness"
+    ]
+   ],
+   "outputs": [],
+   "props": []
+  }
+ },
+ "ShaderNodeBsdfPrincipled": {
+  "default": {
+   "inputs": [
+    [
+     "Base Color",
+     "Base Color"
+    ],
+    [
+     "Metallic",
+     "Metallic"
+    ],
+    [
+     "Roughness",
+     "Roughness"
+    ],
+    [
+     "IOR",
+     "IOR"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ],
+    [
+     "Thin Wall",
+     "Thin Wall"
+    ],
+    [
+     "Normal",
+     "Normal"
+    ],
+    [
+     "Weight",
+     "Weight"
+    ],
+    [
+     "Diffuse Roughness",
+     "Diffuse Roughness"
+    ],
+    [
+     "Subsurface Weight",
+     "Subsurface Weight"
+    ],
+    [
+     "Subsurface Radius",
+     "Subsurface Radius"
+    ],
+    [
+     "Subsurface Scale",
+     "Subsurface Scale"
+    ],
+    [
+     "Subsurface IOR",
+     "Subsurface IOR"
+    ],
+    [
+     "Subsurface Anisotropy",
+     "Subsurface Anisotropy"
+    ],
+    [
+     "Specular IOR Level",
+     "Specular IOR Level"
+    ],
+    [
+     "Specular Tint",
+     "Specular Tint"
+    ],
+    [
+     "Anisotropic",
+     "Anisotropic"
+    ],
+    [
+     "Anisotropic Rotation",
+     "Anisotropic Rotation"
+    ],
+    [
+     "Tangent",
+     "Tangent"
+    ],
+    [
+     "Transmission Weight",
+     "Transmission Weight"
+    ],
+    [
+     "Transmission Dispersion Scale",
+     "Transmission Dispersion Scale"
+    ],
+    [
+     "Transmission Dispersion Abbe Number",
+     "Transmission Dispersion Abbe Number"
+    ],
+    [
+     "Coat Weight",
+     "Coat Weight"
+    ],
+    [
+     "Coat Roughness",
+     "Coat Roughness"
+    ],
+    [
+     "Coat IOR",
+     "Coat IOR"
+    ],
+    [
+     "Coat Tint",
+     "Coat Tint"
+    ],
+    [
+     "Coat Normal",
+     "Coat Normal"
+    ],
+    [
+     "Sheen Weight",
+     "Sheen Weight"
+    ],
+    [
+     "Sheen Roughness",
+     "Sheen Roughness"
+    ],
+    [
+     "Sheen Tint",
+     "Sheen Tint"
+    ],
+    [
+     "Emission Color",
+     "Emission Color"
+    ],
+    [
+     "Emission Strength",
+     "Emission Strength"
+    ],
+    [
+     "Thin Film Thickness",
+     "Thin Film Thickness"
+    ],
+    [
+     "Thin Film IOR",
+     "Thin Film IOR"
+    ]
+   ],
+   "outputs": [
+    [
+     "BSDF",
+     "BSDF"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "ShaderNodeAttribute": {
+  "default": {
+   "inputs": [
+    [
+     "LightIndex",
+     "LightIndex"
+    ]
+   ],
+   "outputs": [
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Vector",
+     "Vector"
+    ],
+    [
+     "Factor",
+     "Fac"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ]
+   ],
+   "props": [
+    "attribute_type",
+    "attribute_name"
+   ]
+  }
+ },
+ "ShaderNodeValToRGB": {
+  "default": {
+   "inputs": [
+    [
+     "Factor",
+     "Fac"
+    ]
+   ],
+   "outputs": [
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "GeometryNodeSwitch:GEOMETRY": {
+  "default": {
+   "inputs": [
+    [
+     "Switch",
+     "Switch",
+     "BOOLEAN"
+    ],
+    [
+     "False",
+     "False",
+     "GEOMETRY"
+    ],
+    [
+     "True",
+     "True",
+     "GEOMETRY"
+    ]
+   ],
+   "outputs": [
+    [
+     "Output",
+     "Output"
+    ]
+   ],
+   "props": [
+    "bl_idname",
+    "bl_label",
+    "bl_description",
+    "bl_icon",
+    "bl_width_default",
+    "bl_width_min",
+    "bl_width_max",
+    "bl_height_default",
+    "bl_height_min",
+    "bl_height_max",
+    "input_type"
+   ]
+  }
+ },
+ "GeometryNodeSwitch": {
+  "default": {
+   "inputs": [
+    [
+     "Switch",
+     "Switch",
+     "BOOLEAN"
+    ],
+    [
+     "False",
+     "False",
+     "VALUE"
+    ],
+    [
+     "True",
+     "True",
+     "VALUE"
+    ]
+   ],
+   "outputs": [
+    [
+     "Output",
+     "Output"
+    ]
+   ],
+   "props": [
+    "bl_idname",
+    "bl_label",
+    "bl_description",
+    "bl_icon",
+    "bl_width_default",
+    "bl_width_min",
+    "bl_width_max",
+    "bl_height_default",
+    "bl_height_min",
+    "bl_height_max",
+    "input_type"
+   ]
+  }
+ },
+ "GeometryNodeImageTexture": {
+  "default": {
+   "inputs": [
+    [
+     "Image",
+     "Image",
+     "IMAGE"
+    ],
+    [
+     "Vector",
+     "Vector",
+     "VECTOR"
+    ],
+    [
+     "Frame",
+     "Frame",
+     "INT"
+    ]
+   ],
+   "outputs": [
+    [
+     "Color",
+     "Color"
+    ],
+    [
+     "Alpha",
+     "Alpha"
+    ]
+   ],
+   "props": [
+    "interpolation",
+    "extension"
+   ]
+  }
+ },
+ "GeometryNodeImageInfo": {
+  "default": {
+   "inputs": [
+    [
+     "Image",
+     "Image",
+     "IMAGE"
+    ],
+    [
+     "Frame",
+     "Frame",
+     "INT"
+    ]
+   ],
+   "outputs": [
+    [
+     "Width",
+     "Width"
+    ],
+    [
+     "Height",
+     "Height"
+    ],
+    [
+     "Has Alpha",
+     "Has Alpha"
+    ],
+    [
+     "Frame Count",
+     "Frame Count"
+    ],
+    [
+     "FPS",
+     "FPS"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "FunctionNodeFloatToInt": {
+  "default": {
+   "inputs": [
+    [
+     "Float",
+     "Float",
+     "NodeSocketFloat"
+    ]
+   ],
+   "outputs": [
+    [
+     "Integer",
+     "Integer",
+     "NodeSocketInt"
+    ]
+   ],
+   "props": [
+    "rounding_mode"
+   ]
+  }
+ },
+ "GeometryNodeSimulationInput": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Particles",
+     "Particles",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "outputs": [
+    [
+     "Delta Time",
+     "Delta Time",
+     "NodeSocketFloat"
+    ],
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Particles",
+     "Particles",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "props": [
+    "paired_output"
+   ]
+  }
+ },
+ "GeometryNodeSimulationOutput": {
+  "default": {
+   "inputs": [
+    [
+     "Skip",
+     "Skip",
+     "NodeSocketBool"
+    ],
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Particles",
+     "Particles",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "outputs": [
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Particles",
+     "Particles",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "props": [
+    "state_items",
+    "active_index",
+    "active_item"
+   ]
+  }
+ },
+ "GeometryNodeInputSceneTime": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Seconds",
+     "Seconds",
+     "NodeSocketFloat"
+    ],
+    [
+     "Frame",
+     "Frame",
+     "NodeSocketFloat"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "FunctionNodeRandomValue": {
+  "default": {
+   "inputs": [
+    [
+     "Min",
+     "Min",
+     "NodeSocketFloat"
+    ],
+    [
+     "Max",
+     "Max",
+     "NodeSocketFloat"
+    ],
+    [
+     "ID",
+     "ID",
+     "NodeSocketInt"
+    ],
+    [
+     "Seed",
+     "Seed",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Value",
+     "Value",
+     "NodeSocketFloat"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "data_type"
+   ]
+  }
+ },
+ "GeometryNodeAccumulateField": {
+  "default": {
+   "inputs": [
+    [
+     "Value",
+     "Value",
+     "NodeSocketFloat"
+    ],
+    [
+     "Group Index",
+     "Group ID",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Leading",
+     "Leading",
+     "NodeSocketFloat"
+    ],
+    [
+     "Trailing",
+     "Trailing",
+     "NodeSocketFloat"
+    ],
+    [
+     "Total",
+     "Total",
+     "NodeSocketFloat"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "data_type",
+    "domain"
+   ]
+  }
+ },
+ "GeometryNodeMeshIcoSphere": {
+  "default": {
+   "inputs": [
+    [
+     "Radius",
+     "Radius",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Subdivisions",
+     "Subdivisions",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh",
+     "NodeSocketGeometry"
+    ],
+    [
+     "UV Map",
+     "UV Map",
+     "NodeSocketVector"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodePoints": {
+  "default": {
+   "inputs": [
+    [
+     "Count",
+     "Count",
+     "NodeSocketInt"
+    ],
+    [
+     "Position",
+     "Position",
+     "NodeSocketVectorTranslation"
+    ],
+    [
+     "Radius",
+     "Radius",
+     "NodeSocketFloatDistance"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Points",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "props": [
+    "panel_states"
+   ]
+  }
+ },
+ "GeometryNodeDistributePointsOnFaces": {
+  "default": {
+   "inputs": [
+    [
+     "Mesh",
+     "Mesh",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Selection",
+     "Selection",
+     "NodeSocketBool"
+    ],
+    [
+     "Distance Min",
+     "Distance Min",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Density Max",
+     "Density Max",
+     "NodeSocketFloat"
+    ],
+    [
+     "Density",
+     "Density",
+     "NodeSocketFloat"
+    ],
+    [
+     "Density Factor",
+     "Density Factor",
+     "NodeSocketFloatFactor"
+    ],
+    [
+     "Seed",
+     "Seed",
+     "NodeSocketInt"
+    ]
+   ],
+   "outputs": [
+    [
+     "Points",
+     "Points",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Normal",
+     "Normal",
+     "NodeSocketVector"
+    ],
+    [
+     "Rotation",
+     "Rotation",
+     "NodeSocketRotation"
+    ]
+   ],
+   "props": []
+  }
+ },
+ "GeometryNodeMeshCone": {
+  "default": {
+   "inputs": [
+    [
+     "Vertices",
+     "Vertices",
+     "NodeSocketInt"
+    ],
+    [
+     "Side Segments",
+     "Side Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Fill Segments",
+     "Fill Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Radius Top",
+     "Radius Top",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Radius Bottom",
+     "Radius Bottom",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Depth",
+     "Depth",
+     "NodeSocketFloatDistance"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Top",
+     "Top",
+     "NodeSocketBool"
+    ],
+    [
+     "Bottom",
+     "Bottom",
+     "NodeSocketBool"
+    ],
+    [
+     "Side",
+     "Side",
+     "NodeSocketBool"
+    ],
+    [
+     "UV Map",
+     "UV Map",
+     "NodeSocketVector"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "fill_type"
+   ]
+  }
+ },
+ "GeometryNodeMeshCylinder": {
+  "default": {
+   "inputs": [
+    [
+     "Vertices",
+     "Vertices",
+     "NodeSocketInt"
+    ],
+    [
+     "Side Segments",
+     "Side Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Fill Segments",
+     "Fill Segments",
+     "NodeSocketInt"
+    ],
+    [
+     "Radius",
+     "Radius",
+     "NodeSocketFloatDistance"
+    ],
+    [
+     "Depth",
+     "Depth",
+     "NodeSocketFloatDistance"
+    ]
+   ],
+   "outputs": [
+    [
+     "Mesh",
+     "Mesh",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Top",
+     "Top",
+     "NodeSocketBool"
+    ],
+    [
+     "Side",
+     "Side",
+     "NodeSocketBool"
+    ],
+    [
+     "Bottom",
+     "Bottom",
+     "NodeSocketBool"
+    ],
+    [
+     "UV Map",
+     "UV Map",
+     "NodeSocketVector"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "fill_type"
+   ]
+  }
+ },
+ "GeometryNodeRepeatInput": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Iterations",
+     "Iterations",
+     "NodeSocketInt"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Iteration",
+     "Iteration",
+     "NodeSocketInt"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "paired_output"
+   ]
+  }
+ },
+ "GeometryNodeRepeatOutput": {
+  "default": {
+   "inputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "outputs": [
+    [
+     "Geometry",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "Item_0",
+     "Geometry",
+     "NodeSocketGeometry"
+    ],
+    [
+     "__extend__",
+     "",
+     "NodeSocketVirtual"
+    ]
+   ],
+   "props": [
+    "panel_states",
+    "repeat_items",
+    "active_index",
+    "active_item",
+    "inspection_index"
+   ]
+  }
+ },
+ "GeometryNodeGeometryToInstance": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Instances",
+     "Instances",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "props": []
   }
  }
 }

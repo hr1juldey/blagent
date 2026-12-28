@@ -77,9 +77,9 @@ def check_nodes(templates_text, catalog_path=None):
         for var, typ in types.items():
             if typ not in cat or 'error' in cat[typ]: problems.append(f'{fname}: node type {typ} not in the catalog'); continue
             ins = {i[0] for k in cat[typ].values() for i in k.get('inputs', [])} | {i[1] for k in cat[typ].values() for i in k.get('inputs', [])}; outs = {o[0] for k in cat[typ].values() for o in k.get('outputs', [])} | {o[1] for k in cat[typ].values() for o in k.get('outputs', [])}   # a socket answers to its name or its identifier (the proximity node's target: name Geometry, identifier Target)
-            for name in re.findall(re.escape(var) + r"\.inputs\['([^']+)'\]", f):
+            for name in re.findall(r'\b' + re.escape(var) + r"\.inputs\['([^']+)'\]", f):        # the word boundary: a var that ends in another var's name (p in sep) must not answer for it
                 if name not in ins: problems.append(f'{fname}: {typ} has no input "{name}" (has {sorted(ins)})')
-            for name in re.findall(re.escape(var) + r"\.outputs\['([^']+)'\]", f):
+            for name in re.findall(r'\b' + re.escape(var) + r"\.outputs\['([^']+)'\]", f):
                 if name not in outs: problems.append(f'{fname}: {typ} has no output "{name}" (has {sorted(outs)})')
     return problems
 

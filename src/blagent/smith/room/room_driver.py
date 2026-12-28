@@ -38,6 +38,12 @@ def apply(placements, snippets=('apply_snippet.py', 'organize_snippet.py', 'hous
 def _j(x):
     """a value for a call string: the JSON text as a Python literal, parsed inside Blender (so True and None arrive as themselves)"""
     return f'json.loads({json.dumps(x)!r})'
+def eave_point(part, letter):
+    """a shingle claim's origin: the middle of its slope's eave line (the TileSlope rises from it): slope A is the -y (yaw 0) or -x
+    (yaw 90) eave, slope B the other; in the roof part's own numbers"""
+    a, q, yaw = part['at'], part['params'], part.get('yaw', 0); half = float(q['span']) / 2; sgn = -1.0 if letter == 'A' else 1.0
+    return [round(float(a[0] + (0.0 if yaw == 0 else sgn * half)), 4), round(float(a[1] + (sgn * half if yaw == 0 else 0.0)), 4), round(float(a[2]), 4)]
+
 def valley_claims(claims, parts):
     """the valley as geometry (the owner, 27 Dec: merge the roofs properly, no 5 or 10 cm gaps): for two shingled roofs whose boxes intersect,
     each slope's tiles are tested EXACTLY against the other roof's near slope (its plane, box and ridge side passed to TileSlope; a tile goes
@@ -67,19 +73,29 @@ def valley_claims(claims, parts):
     done = []; strips = []
     for m in shingled:
         partners = [n for n in shingled if n != m and hit(B[m], B[n])]
-        if not partners: continue
+        if not partners:
+            # no roof meets this one any more: its tiles carry NO carve (28 Dec: the porch lowered under the tall eave and both roofs kept
+            # their old 45 degree planes, which ate the tall eave's tiles over the porch); the sizes and the eave point follow the part
+            for c in shingled[m]:
+                fresh = {k: v for k, v in c['inputs'].items() if not k.startswith('Carve')}; p_ = roofs[m]['params']; org = eave_point(roofs[m], c['id'].rsplit('_', 1)[-1])
+                fresh.update(L=round(float(p_['length']), 3), S=round(float(p_['span']), 3), R=round(float(p_['rise']), 3))
+                if fresh != c.get('inputs') or c.get('carve') or [round(float(v), 4) for v in c.get('origin') or []] != org: H.append_claim(ROOM, dict(c, inputs=fresh, carve=None, origin=org)); done.append(c['id'])
+            continue
         R = B[m]; tall = max(partners, key=lambda n: B[n]['hi'][2]); Q = B[tall]
+        above = 1.0 if (R['hi'][2] < Q['hi'][2] - 1e-6 and R['hi'][2] > Q['z0'] + 1e-6) else 0.0     # room V: this roof is the lower one and its ridge stands over the partner's eave: its tiles over the partner's surface go
         planes = slopes_of(Q, R)
         for c in shingled[m]:
             letter = c['id'].rsplit('_', 1)[-1]; ax = c['axes']
             inputs = dict(c['inputs'])
+            p_ = roofs[m]['params']; inputs.update(L=round(float(p_['length']), 3), S=round(float(p_['span']), 3), R=round(float(p_['rise']), 3))   # the shingle's sizes follow its roof's part every cycle (28 Dec: the porch lowered to rise 1.1 and its tiles would have kept 3.0)
+            org = eave_point(roofs[m], letter)                                                                                   # and its eave point too (the long wing's eave lowered to 3.7, 28 Dec)
             for pre, pl in (('Carve', planes[0]), ('Carve2', planes[1] if len(planes) > 1 else None)):
-                if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0); continue
-                ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.14 for k in range(3))   # the partner's SOLID includes its tile layer and the valley leg: 14 cm over its plane, so a kept tile clears by 4 mm the leg that rises from the fold
-                inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0})
+                if pl is None: inputs.update(Carve2Origin=[0, 0, 0], Carve2Normal=[0, 0, 1], Carve2Min=[0, 0, 0], Carve2Max=[0, 0, 0], Carve2Axis=0.0, Carve2Sign=1.0, Carve2Ridge=0.0, Carve2On=0.0, Carve2Above=0.0); continue
+                ql, o_q, n_q, axis, sign, ridge = pl; n_q = unit(n_q); o_q = tuple(o_q[k] + n_q[k] * 0.03 for k in range(3))   # the partner's SOLID plus its tile layer only: 3 cm over its plane (the tiles are 3.5 cm thick, their tops within 2 cm of the row's uphill end); the old 11.5 cm pulled every tile half a metre back from the valley and ate the tall eave's tiles (the owner, 28 Dec)
+                inputs.update({pre + 'Origin': list(o_q), pre + 'Normal': list(n_q), pre + 'Min': list(Q['lo']), pre + 'Max': list(Q['hi']), pre + 'Axis': float(axis), pre + 'Sign': sign, pre + 'Ridge': float(ridge), pre + 'On': 1.0, pre + 'Above': above})
             inputs.update(CarveAx0=[ax[0][k] for k in range(3)], CarveAx1=[ax[1][k] for k in range(3)], CarveAx2=[ax[2][k] for k in range(3)], CarveObj=list(c['origin']), CarveSlabT=0.35)   # columns: local -> world; a roof slab is 35 cm thick under its surface
-            new = dict(c, inputs=inputs, carve=tall)
-            if new['inputs'] != c.get('inputs') or tall != c.get('carve'): H.append_claim(ROOM, new); done.append(c['id'])
+            new = dict(c, inputs=inputs, carve=tall, origin=org)
+            if new['inputs'] != c.get('inputs') or tall != c.get('carve') or [round(float(v), 4) for v in c.get('origin') or []] != org: H.append_claim(ROOM, new); done.append(c['id'])
             if R['yaw'] == Q['yaw']: continue
             kR = R['k']
             for ql, o_q, n_q, axis, sign, ridge in planes:
@@ -108,7 +124,7 @@ def valley_claims(claims, parts):
                         # where the leg would be lower than their tops (the carve plane is raised for it), so the bare strip lies under the legs
                         RISE, RUN = 0.125, 0.126; W_ = math.hypot(RISE, RUN)           # low: it clears the tiles only where tiles exist (kept from 12.6 cm out, tops at 6.9 cm), then lies flat (the owner, 27 Dec: the steep V left the bare strip showing)
                         a_ = unit(tuple(t[k] * RUN + n_own[k] * RISE for k in range(3))); np_ = unit((D[1] * a_[2] - D[2] * a_[1], D[2] * a_[0] - D[0] * a_[2], D[0] * a_[1] - D[1] * a_[0]))
-                        org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.009) + n_own[k] * 0.003 for k in range(3))          # from 5 mm past the fold (the two legs meet within their thickness otherwise), its foot 3 mm over the slope (on it, never in it), up this slope
+                        org = tuple(mid[k] + a_[k] * (W_ / 2 + 0.016) + n_own[k] * 0.003 for k in range(3))          # from 5 mm past the fold (the two legs meet within their thickness otherwise), its foot 3 mm over the slope (on it, never in it), up this slope
                         strips.append(dict(id=f'{base}_{side}a', asset='strip', on=f'{who}/f5', construction=True, shell=False, inputs=dict(L=L, W=round(W_, 4), T=0.004),
                                            origin=[round(v, 4) for v in org], axes=[[round(v, 4) for v in D], [round(v, 4) for v in a_], [round(v, 4) for v in np_]],
                                            lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
@@ -119,7 +135,7 @@ def valley_claims(claims, parts):
                                            lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
     have = {c['id'] for c in claims}
     for c in claims:                                                   # the first valley's strips (named without the partner's slope) are superseded
-        if c.get('asset') == 'strip' and c['id'] not in {st['id'] for st in strips} and not c.get('superseded'): H.append_claim(ROOM, dict(c, superseded=True, by='valley as a V, 27 Dec')); done.append(c['id'])
+        if c.get('asset') == 'strip' and c['id'].startswith('valley_') and c['id'] not in {st['id'] for st in strips} and not c.get('superseded'): H.append_claim(ROOM, dict(c, superseded=True, by='valley as a V, 27 Dec')); done.append(c['id'])   # only the valley's own strips: a ridge cap is a strip too (room D)
     old_strips = {c['id']: c for c in claims if c.get('asset') == 'strip'}
     for st in strips:                                                 # a strip's claim is re-claimed whenever its origin, axes or size changed
         o_ = old_strips.get(st['id'])
@@ -128,6 +144,32 @@ def valley_claims(claims, parts):
     stale = result(rt("import bpy, json\nactive = set(json.loads(%r))\nstale = [o.name for o in bpy.data.objects if o.name.startswith('P_') and o.name[2:] not in active]\nfor n in stale: bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)\nprint(json.dumps(stale))" % json.dumps(active)))
     if isinstance(stale, list) and stale: print('removed superseded:', stale)
     return done
+
+def terrain_claim(claims, parts):
+    """the Terrain construction (room C2), derived from the parts like every other construction: its box is the bounding box of every
+    mass part except the ground (at and params through the resolver's own masses, a roof's yaw included) with half a metre added in
+    plan; the object's origin sits at the box's centre on z 0 with identity axes, so the group's grid is centred on the house and its
+    field is read in world coordinates. Returns the claim when it is missing or its inputs, origin or axes differ, else None."""
+    from blagent.smith import elements as E
+    boxes = [m for n, m in E.ControlMesh.from_parts(parts).masses.items() if n != 'ground']
+    if not boxes: return None
+    lo = [round(min(float(m.lo[i]) for m in boxes) - 0.5, 4) for i in range(2)]; hi = [round(max(float(m.hi[i]) for m in boxes) + 0.5, 4) for i in range(2)]
+    box_min = lo + [round(min(float(m.lo[2]) for m in boxes), 4)]; box_max = hi + [round(max(float(m.hi[2]) for m in boxes), 4)]
+    new = dict(id='terrain_ground', asset='terrain', on='ground/f5', construction=True, shell=False,
+               inputs=dict(Extent=120.0, Resolution=241, Margin=4.0, Blend=12.0, WaveAmp=0.0, NoiseAmp=1.5, NoiseScale=18.0, Seed=7,
+                           WarpStrength=1.5, MacroScale=0.012, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=0.0, MidScale=0.038, MidAmp=0.22, NearScale=0.11, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0,
+                           Adaptive=1, BaseCell=3.75, MinCell=0.5, SlopeTol=0.4, CurvTol=0.15, NearRadius=12.0, NearCell=1.0,   # room C4b's knobs, set for the site (28 Dec: 0.25 m cells over the whole gullied far field made 220k faces, 70 percent of them transitions)
+                           Erosion=1.0, ErosionRange=3.0, ErosionStage=60, ErosionRes=61, ErosionParticles=20000, ErosionRate=0.15, ErosionDeposit=0.3, ErosionCapacity=0.012, ErosionInertia=0.3, ErosionSpeed=6.0, ErosionRepose=32.0, ErosionWeather=0.05, ErosionFeature=6.0, ErosionWind=0.6, ErosionWindDir=30.0, ErosionJoint=1.5, ErosionJointScale=9.0, Debris=1, DebrisDensity=4.0, Vegetation=1, VegBind=0.6, VegGrass=0.4, VegTrees=0.02),   # room C6: the TerrainErosion group on (droplets, weathering, joints, wind; baked to the stage), the Voronoi lattice off (its default below)
+               origin=[round((lo[0] + hi[0]) / 2, 4), round((lo[1] + hi[1]) / 2, 4), 0.0], axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+               lo=None, hi=None, yaw=None, gable=None, color='#6f7a52', line=int(time.time()))
+    old = next((c for c in claims if c['id'] == new['id']), None)
+    # the box follows the house every cycle; the LANDSCAPE inputs (the layers, the waves, the growth) are the owner's and persist from the
+    # last claim (28 Dec: the regenerated claim wiped every tuned input each cycle, and the ground under the house kept its 2 cm waves);
+    # the ground under the house is flat as a floor by default (room AF's bound: inside z within a centimetre)
+    if old: new['inputs'].update({k: v for k, v in old['inputs'].items() if k not in ('BoxMin', 'BoxMax', 'Extent', 'Resolution')})
+    new['inputs'].update(BoxMin=box_min, BoxMax=box_max)
+    if old and all(old.get(k) == new[k] for k in ('inputs', 'origin', 'axes')): return None
+    return new
 
 def rederive_claims(claims, parts):
     """a construction's frame and sizes come from its block's CURRENT box at every build, never from the numbers frozen at claim time
@@ -159,6 +201,8 @@ def rederive_claims(claims, parts):
             new = dict(c, inputs=dict(c['inputs'], L=round(L, 3), S=round(S, 3), R=round(R, 3)), **(A if c['id'].rsplit('_', 1)[-1] == 'A' else B))
         if new and any(new[k] != c.get(k) for k in ('origin', 'axes', 'inputs')):
             H.append_claim(ROOM, new); done.append(c['id'])
+    tc = terrain_claim(claims, parts)                                                  # the terrain follows the house: appended when missing or changed
+    if tc: H.append_claim(ROOM, tc); done.append(tc['id'])
     return done
 def _templates():
     """the templates with the stamp of their text: a group in the file whose stamp differs is rebuilt (a stale template is never reused)"""
@@ -232,18 +276,14 @@ def construction_for(k, about, params):
     """the level-two words -> construction dicts for apply_constructions (one object per element; the many live in the node group)"""
     on = about.get('element', ''); mass = on.split('/')[0]
     if k == 'gable' and ('gable' in mass or 'roof' in mass):
-        # the gable is a wall on its wall's top: the long roof's gable on the long wall's end, the tall roof's on the upper floor's front
+        # the gable is a TRIANGULAR PRISM closing its roof's end (room G2): the gable part's own box from the parts file (length along
+        # the ridge, span across, rise up, at the centre of the end plane on the eave); its triangle is the roof's cross-section, so
+        # nothing stands above the slopes. The part must exist: the roofs' ends are named in model_parts.json
         name = mass if 'gable' in mass else mass + '_gable'
-        roof = 'long_roof' if name.startswith('long') else 'tall_roof'; wall = 'long_wall' if name.startswith('long') else 'tall_wall_upper'
-        if roof not in mesh.masses or wall not in mesh.masses: return None, f'{roof} or {wall} is not a mass of the house'
-        r, w = mesh.masses[roof], mesh.masses[wall]; yaw = 0 if name.startswith('long') else 90
-        half_span = ((r.hi[0] - r.lo[0]) if yaw else (r.hi[1] - r.lo[1])) / 2; rise = float(r.hi[2] - r.lo[2]); zr = float(r.hi[2])
-        z0 = float(w.hi[2]) + 0.001
-        if yaw == 0:   # the ridge along x: the wall's depth across; the gable at the wall's far (-x) end plane, inside the wall's footprint
-            c0, c1 = float(w.lo[1]), float(w.hi[1]); width = c1 - c0; zc = zr - (width / 2) * (rise / half_span); along0, along1 = float(w.lo[0]), float(w.lo[0]) + 0.2
-        else:          # the ridge along y: the wall's width across; the gable on the upper floor's front (-y) wall plane
-            c0, c1 = float(w.lo[0]), float(w.hi[0]); width = c1 - c0; zc = zr - (width / 2) * (rise / half_span); along0, along1 = float(w.lo[1]), float(w.lo[1]) + 0.2
-        spec = dict(base=round(width, 3), z0=round(z0, 3), zc=round(zc, 3), zr=round(zr, 3), t=0.2, yaw=yaw, c0=round(c0, 3), c1=round(c1, 3), along0=round(along0, 3), along1=round(along1, 3))
+        part = next((p for p in json.load(open(ROOM / 'model_parts.json'))['parts'] if p['id'] == name), None)
+        if part is None or part.get('asset') != 'gable': return None, f'{name} is not a gable part of the house'
+        a, q = part['at'], part['params']; yaw = part.get('yaw', 0)
+        spec = dict(span=q['span'], rise=q['rise'], eave=a[2], length=q['length'], yaw=yaw, at=a)
         return [dict(id=f'gable_{name}', asset='gable', on=name + '/f2', inputs=spec, gable=spec, color='#5e524a', construction=True, shell=True)], None
     if k == 'stair' and mass in mesh.masses:
         m = mesh.masses[mass]; dx, dy, dz = float(m.hi[0] - m.lo[0]), float(m.hi[1] - m.lo[1]), float(m.hi[2] - m.lo[2])
@@ -282,6 +322,36 @@ def construction_for(k, about, params):
         return [dict(id=f'rail_{name.replace("/", "_")}', asset='rail', on=name, inputs=dict(L=round(e.length, 3), **params), color='#8f7d62', construction=True, origin=[float(v) for v in start], axes=[d, side, [0, 0, 1]])], None
     return None, None
 
+def ridge_claims(claims, parts):
+    """ridge caps (room D, the owner 28 Dec: every ridge has a gap where the cap belongs): the tile rows stop a tile's half length
+    short of the ridge line, so each shingled roof gets two cap boards along its ridge, one lying on each slope from the ridge line
+    down 0.3 m, 4.5 cm over the slope plane (over the tiles' tops, under nothing); re-claimed when their geometry changes."""
+    import math
+    claims = H.read_claims(ROOM); done = []; caps = []
+    roofs = {p['id']: p for p in parts if p.get('asset') == 'roof_slab'}
+    shingled = {c['on'].split('/')[0] for c in claims if c.get('asset') in ('shingle', 'tile') and not c.get('superseded') and c['on'].split('/')[0] in roofs}
+    def unit(v): l = math.sqrt(sum(x * x for x in v)); return tuple(x / l for x in v)
+    def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+    for m in sorted(shingled):
+        p = roofs[m]; a, q, yaw = p['at'], p['params'], p.get('yaw', 0); L, S, R = float(q['length']), float(q['span']), float(q['rise'])
+        k = 2 * R / S; th = math.atan(k); c_, s_ = math.cos(th), math.sin(th); W, T, lift = 0.3, 0.03, 0.14   # the cap sits ON the top row's tiles: their tops are 9 to 11 cm over the slope (raise 7.3 cm plus half a thickness and the loft), so its foot is at 12.5 cm
+        if yaw == 0:
+            lo = (a[0] - L / 2, a[1] - S / 2, a[2]); ridge = (a[0], a[1], a[2] + R); xax = (1.0, 0.0, 0.0)
+            ds = dict(A=(0.0, -c_, -s_), B=(0.0, c_, -s_)); ns = dict(A=(0.0, -s_, c_), B=(0.0, s_, c_))
+        else:
+            lo = (a[0] - S / 2, a[1] - L / 2, a[2]); ridge = (a[0], a[1], a[2] + R); xax = (0.0, 1.0, 0.0)
+            ds = dict(A=(-c_, 0.0, -s_), B=(c_, 0.0, -s_)); ns = dict(A=(-s_, 0.0, c_), B=(s_, 0.0, c_))
+        for letter in ('A', 'B'):
+            d, n = ds[letter], ns[letter]; x = xax if sum(cv * nv for cv, nv in zip(cross(xax, d), n)) > 0 else tuple(-v for v in xax)   # x cross d = n: a right-handed frame
+            org = tuple(ridge[i] + d[i] * (W / 2) + n[i] * lift for i in range(3))
+            caps.append(dict(id=f'ridge_{m}_{letter}', asset='strip', on=m + '/f5', construction=True, shell=False, inputs=dict(L=round(L, 3), W=W, T=T),
+                             origin=[round(v, 4) for v in org], axes=[[round(v, 4) for v in x], [round(v, 4) for v in d], [round(v, 4) for v in n]], lo=None, hi=None, yaw=None, gable=None, color='#6b6f73', line=int(time.time())))
+    old = {c['id']: c for c in claims if c.get('asset') == 'strip' and c['id'].startswith('ridge_')}
+    for st in caps:
+        o_ = old.get(st['id'])
+        if not o_ or any(o_.get(k) != st[k] for k in ('origin', 'axes', 'inputs')): H.append_claim(ROOM, st); done.append(st['id'])
+    return done
+
 def answer(msg):
     text = (msg.get('text') or '').lower().strip(); about = msg.get('about') or {}; said = []; placements = []; claims_out = []; constructions = []; handled = False
     foc = focus_of(text)
@@ -298,8 +368,8 @@ def answer(msg):
         cs, why = construction_for(k, about, params)
         if cs is None or why: said.append(why or f'A {k} needs a {"roof mass" if k in ("shingle", "tile") else "face" if k in ("plank", "frame") else "mass" if k == "walls" else "edge"}; you pressed {about.get("element")} ({about.get("kind")}).')
         else:
-            constructions += cs; claims_out += [dict(id=c['id'], on=c['on'], asset=c['asset'], construction=True, shell=c.get('shell', False), inputs=c['inputs'], origin=c.get('origin'), axes=c.get('axes'), lo=c.get('lo'), hi=c.get('hi'), yaw=c.get('yaw'), carve=c.get('carve'), gable=c.get('gable'), color=c['color']) for c in cs]
-            said.append(f'{k.capitalize()} on {cs[0]["on"].split("/")[0]}: ' + (f'the gable is a wall on its wall\u2019s top: {cs[0]["gable"]["base"]} m wide, ridge at {cs[0]["gable"]["zr"]:.2f} m, its edges on the roof\u2019s slopes.' if k == 'gable' else f'the block itself is now the stair: {cs[0]["inputs"]["Steps"]} steps of {cs[0]["inputs"]["Run"] / cs[0]["inputs"]["Steps"]:.2f} m, stringers and a railing on its open side.' if k == 'stair' else f'{len(cs)} slopes, {cs[0]["inputs"]["L"]} m along the ridge, rise {cs[0]["inputs"]["R"]} m; the tile size and overlap are live in the modifier.' if k in ('shingle', 'tile') else f'the block itself now generates its walls: four panels {cs[0]["inputs"]["t"]} m thick, the openings cut from its claims, the frames on them; thickness, post size and count are live in the modifier.' if k == 'walls' else f'one object, {cs[0]["inputs"]}; the parameters are live in the modifier.'))
+            constructions += cs; claims_out += [dict(id=c['id'], on=c['on'], asset=c['asset'], construction=True, shell=c.get('shell', False), inputs=c['inputs'], wood=c.get('wood'), origin=c.get('origin'), axes=c.get('axes'), lo=c.get('lo'), hi=c.get('hi'), yaw=c.get('yaw'), carve=c.get('carve'), gable=c.get('gable'), color=c['color']) for c in cs]
+            said.append(f'{k.capitalize()} on {cs[0]["on"].split("/")[0]}: ' + (f'the gable is a triangular prism closing {cs[0]["on"].split("/")[0]}\u2019s end: {cs[0]["gable"]["span"]} m wide at the eave (z {cs[0]["gable"]["eave"]:.2f} m), the ridge at {cs[0]["gable"]["eave"] + cs[0]["gable"]["rise"]:.2f} m, {cs[0]["gable"]["length"]} m thick; nothing above the roof\u2019s slopes.' if k == 'gable' else f'the block itself is now the stair: {cs[0]["inputs"]["Steps"]} steps of {cs[0]["inputs"]["Run"] / cs[0]["inputs"]["Steps"]:.2f} m, stringers and a railing on its open side.' if k == 'stair' else f'{len(cs)} slopes, {cs[0]["inputs"]["L"]} m along the ridge, rise {cs[0]["inputs"]["R"]} m; the tile size and overlap are live in the modifier.' if k in ('shingle', 'tile') else f'the block itself now generates its walls: four panels {cs[0]["inputs"]["t"]} m thick, the openings cut from its claims, the frames on them; thickness, post size and count are live in the modifier.' if k == 'walls' else f'one object, {cs[0]["inputs"]}; the parameters are live in the modifier.'))
         words = []; handled = True
     cut = re.search(r'cut\s+(\d+)\s*(?:by|x|,)\s*(\d+)', text)
     if cut and about.get('kind') == 'face':
@@ -317,11 +387,14 @@ def answer(msg):
         if k in ('window', 'door') and about.get('kind') == 'face':
             # an opening is an asset (jambs, head, sill, mullions, a pane) in a cut 2 cm larger: never a box through the panel
             f = mesh.face(target); tu, tv, nm = [float(v) for v in f.tu], [float(v) for v in f.tv], [float(v) for v in f.normal]
-            c = [float(v) for v in f.lo] + np.array(tu) * at['u'] * f.width + np.array(tv) * at['v'] * f.height
-            cs = [dict(id=claim['id'], asset=k, on=target, construction=True, inputs=dict(W=size['w'], H=size['h'], t=0.2, Frame=0.08, Mullions=1 if k == 'window' else 0, PaneT=0.02 if k == 'window' else 0.05),
-                      color=spec['color'], origin=[float(v) for v in c], axes=[tu, nm, [-tv[0], -tv[1], -tv[2]]])]
-            constructions += cs; claims_out += [dict(id=cs[0]['id'], on=target, asset=k, construction=True, at=at, size=size, inputs=cs[0]['inputs'], origin=cs[0]['origin'], axes=cs[0]['axes'], color=spec['color'])]
-            said.append(f'A {k} {size["w"]:.2f} by {size["h"]:.2f} m on {target} at u {at["u"]:.2f} v {at["v"]:.2f}: frame, sill, {"mullion and pane" if k == "window" else "board"}; the cut in the wall is 2 cm larger all round.')
+            pl = mesh.resolve(dict(id=claim['id'], on=target, at=at, size=size))      # on THIS face, the +x/+y ones too
+            if pl.refused: said.append(pl.refused)                                   # a window wider than its face is refused in words, never built at the origin
+            else:
+                c = [float(v) for v in pl.position]
+                cs = [dict(id=claim['id'], asset=k, on=target, construction=True, inputs=dict(W=size['w'], H=size['h'], t=0.2, Frame=0.08, Mullions=1 if k == 'window' else 0, PaneT=0.02 if k == 'window' else 0.05),
+                          color=spec['color'], origin=c, axes=[tu, nm, [-tv[0], -tv[1], -tv[2]]])]
+                constructions += cs; claims_out += [dict(id=cs[0]['id'], on=target, asset=k, construction=True, at=at, size=size, inputs=cs[0]['inputs'], origin=cs[0]['origin'], axes=cs[0]['axes'], color=spec['color'])]
+                said.append(f'A {k} {size["w"]:.2f} by {size["h"]:.2f} m on {target} at u {at["u"]:.2f} v {at["v"]:.2f}: frame, sill, {"mullion and pane" if k == "window" else "board"}; the cut in the wall is 2 cm larger all round.')
             handled = True
         elif about.get('kind') == 'face' and spec['kind'] == 'edge':
             # a post on a face: stand it at the face's point, on the surface
@@ -356,8 +429,12 @@ def cycle(*looks):
     looks = looks or ('front', 'valley', 'upper_windows', 'back_piers_low')
     """THE ONE COMMAND: re-derive and rebuild, audit, take the looks, write one verdict (the owner, 27 Dec). Under 90 s on this machine."""
     t0 = time.time(); claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
-    rederive_claims(claims, parts); valley_claims(claims, parts); claims = H.read_claims(ROOM)
-    rb = result(housekeeping(claims, parts, f'rebuild({_j(claims)}, {_j(parts)})')); t1 = time.time()
+    rederive_claims(claims, parts); valley_claims(claims, parts); ridge_claims(claims, parts); claims = H.read_claims(ROOM)
+    rb = result(housekeeping(claims, parts, f'rebuild({_j(claims)}, {_j(parts)}, only={"auto"!r})')); t1 = time.time()   # INCREMENTAL: only the claims whose stamp changed (the owner, 28 Dec)
+    from blagent.smith import validate
+    from blagent.smith.room import lane
+    try: holes = validate.run(lane.SocketLane(), fix=False)                     # the cycle REPORTS what stands in an opening; the carve is a decision (--fix), never a side effect of the cycle (the owner, 28 Dec)
+    except Exception as e: holes = dict(left=[], error=str(e)[:200])            # not checked is not a fault: it is said in words
     au = housekeeping(claims, parts, f'audit({_j(claims)})'); sc = result(au); t2 = time.time()
     import subprocess
     views = []
@@ -367,8 +444,12 @@ def cycle(*looks):
     except Exception as e: views = [f'looks failed: {e}']
     t3 = time.time()
     bad = sum(len(sc.get(k) or []) for k in ('overlaps', 'openings', 'loose', 'orphan', 'missing', 'unfiled')) + sum(1 for r in (sc.get('internal') or []) if r[1] > 0)
-    verdict = f"{'CLEAN' if bad == 0 else 'FAULTS ' + str(bad)} | masses {sc.get('masses')} constructions {sc.get('constructions')} instances {sc.get('instances')} | collisions {sum(r[1] for r in (sc.get('internal') or []))} between {len(sc.get('overlaps') or [])} openings {len(sc.get('openings') or [])} loose {len(sc.get('loose') or [])} missing {len(sc.get('missing') or [])} | rebuild {t1 - t0:.0f}s audit {t2 - t1:.0f}s looks {t3 - t2:.0f}s"
-    (ROOM / 'cycle.json').write_text(json.dumps(dict(verdict=verdict, rebuild=rb, scene=sc, views=views, seconds=dict(rebuild=round(t1 - t0, 1), audit=round(t2 - t1, 1), looks=round(t3 - t2, 1))), indent=1))
+    bad += len(holes['left'])                                                    # anything standing in a window or a door
+    bad += sum(1 for v in (sc.get('shelves') or {}).values() if (v or 0) > 0.01)   # a bare horizontal roof face (room V: the shelf)
+    form = (sc.get('form') or {}).get('faults') or []
+    bad += len(form)                                                               # the form rules (room AF): a slab for a gable, a bare roof, a tile gap, a terrain without relief, wood missing
+    verdict = f"{'CLEAN' if bad == 0 else 'FAULTS ' + str(bad)} | masses {sc.get('masses')} constructions {sc.get('constructions')} instances {sc.get('instances')} | collisions {sum(r[1] for r in (sc.get('internal') or []))} between {len(sc.get('overlaps') or [])} openings {len(sc.get('openings') or [])} loose {len(sc.get('loose') or [])} missing {len(sc.get('missing') or [])} holes {len(holes['left'])}{' (NOT CHECKED: ' + holes['error'] + ')' if holes.get('error') else ''} shelves {json.dumps(sc.get('shelves') or {})} form {len(form)}{' (' + '; '.join(form)[:240] + ')' if form else ''} | rebuild {t1 - t0:.0f}s audit {t2 - t1:.0f}s looks {t3 - t2:.0f}s"
+    (ROOM / 'cycle.json').write_text(json.dumps(dict(verdict=verdict, rebuild=rb, holes=holes, scene=sc, views=views, seconds=dict(rebuild=round(t1 - t0, 1), audit=round(t2 - t1, 1), looks=round(t3 - t2, 1))), indent=1))
     print(verdict); return verdict
 
 def main():

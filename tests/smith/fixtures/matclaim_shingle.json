@@ -1,0 +1,143 @@
+{
+ "grain": {
+  "src": "a shingle tab has no stored wood attributes in the flat expression (the tabs are TileSlope geometry, not Wood instances), so the speckle stands in",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "what a course line shows: the shadow under a lifted tab; no measured pair",
+     "tag": "assumed",
+     "v": "#2e2822"
+    },
+    {
+     "src": "what a course line shows: the shadow under a lifted tab",
+     "tag": "assumed",
+     "v": "#3a332b"
+    }
+   ],
+   "coverage": {
+    "src": "the under layer is everywhere; the tabs' pattern masks it",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "detail": {
+     "src": "kept low: this layer is mostly hidden by the tabs",
+     "tag": "adopted",
+     "v": 1
+    },
+    "kind": "noise",
+    "size": {
+     "src": "the shadow line's own variation; a tuning number",
+     "tag": "assumed",
+     "v": 0.2
+    }
+   },
+   "metal": {
+    "src": "wood shingles are dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "under",
+   "rough": {
+    "src": "shadow-side rough wood",
+    "tag": "assumed",
+    "v": 0.85
+   }
+  },
+  {
+   "color": [
+    {
+     "src": "out/room/claims.jsonl shingle_long_roof_A colour #d1bba8, darkened a step for the tab's shaded half",
+     "tag": "adopted",
+     "v": "#c7ad97"
+    },
+    {
+     "src": "out/room/claims.jsonl shingle_long_roof_A colour #d1bba8, lightened a step",
+     "tag": "adopted",
+     "v": "#d6c2ad"
+    }
+   ],
+   "coverage": {
+    "src": "inert for a planks layer without a cause: the joint/seam metres set the coverage (seam 4 mm of a 142 mm course = 2.8 percent shadow)",
+    "tag": "derived",
+    "v": 1.0
+   },
+   "field": {
+    "axis": "x",
+    "exposure": {
+     "src": "TileSlope: eff = TileH 0.28 x (1 - 2 x Overlap 0.25) = 0.14 m course step, 0.142 on the long roof's measured 3.55 m slope (S 6.0, R 1.9)",
+     "tag": "derived",
+     "v": 0.142
+    },
+    "joint": {
+     "src": "the owner, 27 Dec: edge to edge, no gap (a uniform gap lets water and light through)",
+     "tag": "adopted",
+     "v": 0.0
+    },
+    "kind": "planks",
+    "run": "y",
+    "seam": {
+     "src": "the course line's shadow gap: each tab's downhill end rides above the row it overlaps (the loft angle), so a thin dark line reads at every course",
+     "tag": "assumed",
+     "v": 0.004
+    },
+    "stagger": {
+     "src": "half a pitch, the usual broken-bond; TileSlope's columns are not staggered in geometry, weathering will differ",
+     "tag": "assumed",
+     "v": 0.165
+    },
+    "width": {
+     "src": "templates_snippet.py TileSlope TileW 0.33: a tile is exactly one column wide",
+     "tag": "adopted",
+     "v": 0.33
+    }
+   },
+   "metal": {
+    "src": "wood shingles are dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "tabs",
+   "relief": {
+    "src": "the loft's step: Thick 0.035 m tilted over a 0.142 m course reads about 1.5 mm of relief at the seam",
+    "tag": "derived",
+    "v": 1.5
+   },
+   "rough": {
+    "src": "weathered shingle wood, finish class; one photo cannot give roughness (STUDY 2.4)",
+    "tag": "assumed",
+    "v": 0.75
+   },
+   "rvar": {
+    "src": "tabs differ in roughness",
+    "tag": "assumed",
+    "v": 0.1
+   }
+  }
+ ],
+ "macro": {
+  "src": "weathering differs per roof region; a tuning number",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "micro": {
+  "src": "weathered wood's surface fibre",
+  "tag": "assumed",
+  "v": 0.15
+ },
+ "name": "roof_shingle",
+ "vary": {
+  "src": "tabs weather differently",
+  "tag": "assumed",
+  "v": 0.15
+ },
+ "warp": {
+  "src": "courses waver on the real roof; the lattice itself stays unwarpED",
+  "tag": "assumed",
+  "v": 0.2
+ }
+}

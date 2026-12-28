@@ -1,0 +1,4 @@
+# generated pictures stay on disk (repo rule, same as probe_out/): the sheets regenerate
+# deterministically with `uv run python make_sheets.py` from crops.py
+sheets/
+__pycache__/

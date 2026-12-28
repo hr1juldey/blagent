@@ -1,0 +1,129 @@
+{
+ "grain": {
+  "src": "plaster has no fibre term",
+  "tag": "adopted",
+  "v": 0.0
+ },
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "no measured pair: the I5 wall crops were labelled substance only; anchored near the photo's pale walls",
+     "tag": "assumed",
+     "v": "#cfc9bd"
+    },
+    {
+     "src": "no measured pair: the I5 wall crops were labelled substance only",
+     "tag": "assumed",
+     "v": "#ded9d0"
+    }
+   ],
+   "coverage": {
+    "src": "the paint is the wall",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "detail": {
+     "src": "the library default",
+     "tag": "adopted",
+     "v": 2
+    },
+    "kind": "noise",
+    "size": {
+     "src": "the mottling scale; a tuning number for the fit",
+     "tag": "assumed",
+     "v": 0.6
+    }
+   },
+   "metal": {
+    "src": "painted plaster is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "paint",
+   "rough": {
+    "src": "eggshell paint, finish class; one photo cannot give roughness (STUDY 2.4)",
+    "tag": "assumed",
+    "v": 0.55
+   }
+  },
+  {
+   "color": [
+    {
+     "src": "no measured pair; the stain half of a two-tone ground band",
+     "tag": "assumed",
+     "v": "#9b948a"
+    },
+    {
+     "src": "no measured pair; the clean half above the band",
+     "tag": "assumed",
+     "v": "#b5aea4"
+    }
+   ],
+   "coverage": {
+    "src": "streaky, not solid; a tuning number for the fit",
+    "tag": "assumed",
+    "v": 0.22
+   },
+   "field": {
+    "detail": {
+     "src": "the library default",
+     "tag": "adopted",
+     "v": 2
+    },
+    "kind": "noise",
+    "size": {
+     "src": "streak width; a tuning number for the fit",
+     "tag": "assumed",
+     "v": 0.12
+    }
+   },
+   "metal": {
+    "src": "painted plaster is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "rising grime",
+   "placement": {
+    "axis": "z",
+    "hi": {
+     "src": "the band's reach; STUDY 3.3 keeps placement in world metres",
+     "tag": "assumed",
+     "v": 1.0
+    },
+    "lo": {
+     "src": "the ground line of the house's walls (the site is flat under the house, C4b)",
+     "tag": "adopted",
+     "v": 0.0
+    }
+   },
+   "rough": {
+    "src": "dust holds roughness near the floor",
+    "tag": "assumed",
+    "v": 0.6
+   }
+  }
+ ],
+ "macro": {
+  "src": "paint mottling between wall studs; no owner label yet (I5 labelled substance only, finish fields were never invented)",
+  "tag": "assumed",
+  "v": 0.12
+ },
+ "micro": {
+  "src": "fine sand grain of painted plaster; one photo cannot give relief (STUDY 2.4)",
+  "tag": "assumed",
+  "v": 0.05
+ },
+ "name": "plaster_paint",
+ "vary": {
+  "src": "paint batches differ per wall",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "warp": {
+  "src": "trowel waviness; a tuning number for the fit, not a measurement",
+  "tag": "assumed",
+  "v": 0.3
+ }
+}

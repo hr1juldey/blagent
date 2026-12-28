@@ -1,0 +1,86 @@
+{
+ "per_field": {
+  "substance": {
+   "local_bonsai": {
+    "owner_labelled_crops": 13,
+    "substrate_rule_agree": 13,
+    "substrate_rule_pct": 100.0,
+    "majority_rule_agree": 7,
+    "majority_rule_n": 8,
+    "majority_rule_pct": 87.5,
+    "misses": [],
+    "rule": "substrate = the answer item with region==0 (largest measured coverage); first item if region 0 is never answered"
+   },
+   "cloud_zai_vision": {
+    "owner_labelled_crops": 13,
+    "substrate_rule_agree": 13,
+    "substrate_rule_pct": 100.0,
+    "majority_rule_agree": 10,
+    "majority_rule_n": 11,
+    "majority_rule_pct": 90.9,
+    "misses": [],
+    "rule": "substrate = the answer item with region==0 (largest measured coverage); first item if region 0 is never answered"
+   }
+  },
+  "finish": {
+   "owner_labelled_crops": 0,
+   "agreement": null,
+   "status": "assumed -- no owner ground truth exists; no number is claimed",
+   "alternate_source": "unlabelled; alternate source: the two-light reflectance fit (I9) or stays assumed"
+  },
+  "relief": {
+   "owner_labelled_crops": 0,
+   "agreement": null,
+   "status": "assumed -- no owner ground truth exists; no number is claimed",
+   "alternate_source": "unlabelled; alternate source: the two-light fit (I9) or stays assumed"
+  },
+  "pattern": {
+   "owner_labelled_crops": 0,
+   "agreement": null,
+   "status": "assumed -- no owner ground truth exists; no number is claimed",
+   "alternate_source": "unlabelled; alternate source: the harness's operators as code (I11), never a model guess"
+  },
+  "cause": {
+   "owner_labelled_crops": 0,
+   "agreement": null,
+   "status": "assumed -- no owner ground truth exists; no number is claimed",
+   "alternate_source": "unlabelled; alternate source: placement in world metres (I8) and the harness's relations vocabulary"
+  },
+  "width_m": {
+   "owner_labelled_crops": 0,
+   "agreement": null,
+   "status": "assumed -- no owner ground truth exists; no number is claimed",
+   "alternate_source": "the camera solve (gridcam.py / room measure.py: f, the floor grid, the pixel row of the patch) -- never a model (STUDY verdict 7)"
+  },
+  "base_albedo": {
+   "owner_labelled_crops": 0,
+   "agreement": null,
+   "status": "assumed -- no owner ground truth exists; no number is claimed",
+   "alternate_source": "unlabelled; alternate source: the delight measurement (I3) + two-light fit (I9), or stays assumed"
+  },
+  "light": {
+   "owner_labelled_crops": 0,
+   "agreement": null,
+   "status": "assumed -- no owner ground truth exists; no number is claimed",
+   "alternate_source": "unlabelled; alternate source: the scene light solve (two views / E2 delight)"
+  }
+ },
+ "validity": {
+  "local_bonsai": {
+   "replies_valid_against_schema": 20,
+   "replies_total": 20,
+   "note": "server-side json_schema enforcement; all first-attempt"
+  },
+  "cloud_zai_vision": {
+   "replies_valid_against_schema": 20,
+   "replies_total": 20,
+   "schema_conformance_by_prompt_only": true,
+   "invalid": {}
+  }
+ },
+ "model_vs_model_substance": {
+  "agree": 18,
+  "n": 20,
+  "pct": 90.0
+ }
+}
