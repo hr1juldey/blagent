@@ -2870,5 +2870,18 @@
     "inspection_index"
    ]
   }
+ },
+ "GeometryNodeGeometryToInstance": {
+  "default": {
+   "inputs": [],
+   "outputs": [
+    [
+     "Instances",
+     "Instances",
+     "NodeSocketGeometry"
+    ]
+   ],
+   "props": []
+  }
  }
 }

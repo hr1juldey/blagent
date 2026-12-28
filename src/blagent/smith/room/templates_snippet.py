@@ -1023,6 +1023,9 @@ def gn_terrain():
     dep_mesh = _math(g, 'MULTIPLY', o['Erosion'], _bilinear(g, EL, 'er_deposit', pos.outputs['Position'], o['Extent'], o['ErosionRes']))
     flow_mesh = _math(g, 'MULTIPLY', o['Erosion'], _bilinear(g, EL, 'er_flow', pos.outputs['Position'], o['Extent'], o['ErosionRes']))
     joint_mesh = _bilinear(g, EL, 'er_joint', pos.outputs['Position'], o['Extent'], o['ErosionRes'])
+    share_mesh = _math(g, 'DIVIDE', _bilinear(g, EL, 'er_therm', pos.outputs['Position'], o['Extent'], o['ErosionRes']), _math(g, 'MAXIMUM', _bilinear(g, EL, 'er_wear', pos.outputs['Position'], o['Extent'], o['ErosionRes']), 1e-6))   # the thermal share of the wear
+    wdirT2 = _math(g, 'MULTIPLY', o['ErosionWindDir'], math.pi / 180.0)
+    windex_mesh = _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', -1.0, _math(g, 'ADD', _math(g, 'MULTIPLY', _bilinear(g, EL, 'er_gx', pos.outputs['Position'], o['Extent'], o['ErosionRes']), _math(g, 'COSINE', wdirT2)), _math(g, 'MULTIPLY', _bilinear(g, EL, 'er_gy', pos.outputs['Position'], o['Extent'], o['ErosionRes']), _math(g, 'SINE', wdirT2)))), 0.0)   # the slope descending along the wind: the windward face
     gate0 = _math(g, 'MULTIPLY', _math(g, 'SUBTRACT', 1.0, mask0), growth0)
     z0 = _math(g, 'SUBTRACT', z0, _math(g, 'MULTIPLY', inc_mesh, gate0))                                                      # the cut off the far field; the house's ground untouched
     h = 0.1; acc = None                                                                                                           # the Laplacian: the SAME field at the four offsets
@@ -1066,7 +1069,7 @@ def gn_terrain():
     nrmF = _mk(g, 'GeometryNodeInputNormal')
     geo = _store(g, geo, 'terrain_slope', _math(g, 'SUBTRACT', 1.0, _vmath(g, 'DOT_PRODUCT', nrmF.outputs['Normal'], (0.0, 0.0, 1.0)).outputs['Value']))
     for name, value in (('terrain_incision', _math(g, 'MULTIPLY', inc_mesh, gate0)), ('terrain_wear', _math(g, 'MULTIPLY', wear_mesh, gate0)), ('terrain_deposit', _math(g, 'MULTIPLY', dep_mesh, gate0)),
-                        ('terrain_flow', _math(g, 'MULTIPLY', flow_mesh, gate0)), ('terrain_joint', joint_mesh)):      # the erosion's readings, separated (metres; the joint 0 to 1)
+                        ('terrain_flow', _math(g, 'MULTIPLY', flow_mesh, gate0)), ('terrain_joint', joint_mesh), ('terrain_thermal', share_mesh), ('terrain_windex', windex_mesh)):   # the erosion's readings, separated (metres; the joint, the thermal share and the windward exposure 0 to 1)
         geo = _store(g, geo, name, value)
     for name, value in (('terrain_bedrock', _smooth(g, _math(g, 'SUBTRACT', wear_mesh, dep_mesh), 0.0, 0.5)), ('terrain_sediment', _smooth(g, dep_mesh, 0.0, 0.5)),
                         ('terrain_wetness', _smooth(g, flow_mesh, 0.0, 20.0)), ('terrain_crack', joint_mesh)):          # recombined for the material: 0 to 1 masks (roughness, occlusion, edge masks)
@@ -1082,27 +1085,74 @@ def gn_terrain():
         sq = _mk(g, 'GeometryNodeTransform'); g.links.new(dsz.outputs['Geometry'], sq.inputs['Geometry']); sq.inputs['Scale'].default_value = (1.0, 1.0, zscale)
         sh = _mk(g, 'GeometryNodeSetShadeSmooth'); sh.inputs['Shade Smooth'].default_value = smooth_shade; g.links.new(sq.outputs['Geometry'], sh.inputs['Geometry']); return sh.outputs['Geometry']
     scree, worn, ventifact, boulder = _rock(1, 0.9, 0.7, False), _rock(2, 0.25, 0.75, True), _rock(1, 0.5, 0.45, False), _rock(2, 0.35, 0.7, True)
-    protos = _join(g, [scree, worn, ventifact, boulder])                                                                        # the classes by index: 0 scree, 1 worn, 2 ventifact, 3 boulder
-    depv = _attr(g, 'er_deposit', 'FLOAT'); flowv = _attr(g, 'er_flow', 'FLOAT'); thermv = _attr(g, 'er_therm', 'FLOAT'); wearv = _attr(g, 'er_wear', 'FLOAT'); jointv = _attr(g, 'er_joint', 'FLOAT')
-    gxv = _attr(g, 'er_gx', 'FLOAT'); gyv = _attr(g, 'er_gy', 'FLOAT'); wdirT = _math(g, 'MULTIPLY', o['ErosionWindDir'], math.pi / 180.0)
-    density = _math(g, 'MULTIPLY', o['DebrisDensity'], _smooth(g, depv, 0.02, 0.3))                                          # pebbles where material was laid down
-    dist = _mk(g, 'GeometryNodeDistributePointsOnFaces'); dist.distribute_method = 'RANDOM'; g.links.new(EL, dist.inputs['Mesh']); g.links.new(density, dist.inputs['Density']); dist.inputs['Seed'].default_value = 11
-    dp = dist.outputs['Points']
-    share = _math(g, 'DIVIDE', thermv, _math(g, 'MAXIMUM', wearv, 1e-6)); energy = _smooth(g, flowv, 2.0, 10.0)             # the thermal share of the wear, the water's energy at the place
-    wexpv = _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', -1.0, _math(g, 'ADD', _math(g, 'MULTIPLY', gxv, _math(g, 'COSINE', wdirT)), _math(g, 'MULTIPLY', gyv, _math(g, 'SINE', wdirT)))), 0.0)
-    windy = _math(g, 'MULTIPLY', _math(g, 'GREATER_THAN', wexpv, 0.15), _math(g, 'LESS_THAN', jointv, 0.15))                 # an exposed windward face with little joint cover
-    cls = _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', 2.0, _math(g, 'GREATER_THAN', energy, 0.5)))                            # worn (1), boulder (3) where the flow ran hard
-    sw2 = _mk(g, 'GeometryNodeSwitch', input_type='FLOAT'); g.links.new(windy, sw2.inputs['Switch']); g.links.new(cls, sw2.inputs['False']); sw2.inputs['True'].default_value = 2.0; cls = sw2.outputs['Output']   # ventifact (2)
-    sw0 = _mk(g, 'GeometryNodeSwitch', input_type='FLOAT'); g.links.new(_math(g, 'GREATER_THAN', share, 0.55), sw0.inputs['Switch']); g.links.new(cls, sw0.inputs['False']); sw0.inputs['True'].default_value = 0.0; cls = sw0.outputs['Output']   # scree (0) where frost did the work
-    rsz = _mk(g, 'FunctionNodeRandomValue', data_type='FLOAT'); rsz.inputs['Min'].default_value = 0.08; rsz.inputs['Max'].default_value = 0.5; g.links.new(_mk(g, 'GeometryNodeInputIndex').outputs['Index'], rsz.inputs['ID']); g.links.new(o['Seed'], rsz.inputs['Seed'])
-    rsz2 = _math(g, 'MULTIPLY', rsz.outputs['Value'], _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', 1.6, energy)))                # gravel where the water was slow, boulders to 1.3 m where it ran hard
-    rrot = _mk(g, 'FunctionNodeRandomValue', data_type='FLOAT_VECTOR'); rrot.inputs['Min'].default_value = (0.0, 0.0, 0.0); rrot.inputs['Max'].default_value = (0.6, 0.6, 6.283); g.links.new(_mk(g, 'GeometryNodeInputIndex').outputs['Index'], rrot.inputs['ID']); g.links.new(o['Seed'], rrot.inputs['Seed'])
-    rocks = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(dp, rocks.inputs['Points']); g.links.new(protos, rocks.inputs['Instance']); rocks.inputs['Pick Instance'].default_value = True
-    g.links.new(_toint(g, cls), rocks.inputs['Instance Index']); g.links.new(rrot.outputs['Value'], rocks.inputs['Rotation']); g.links.new(_xyz(g, rsz2, rsz2, _math(g, 'MULTIPLY', rsz2, 0.75)), rocks.inputs['Scale'])
+    g2i = _mk(g, 'GeometryNodeGeometryToInstance'); [g.links.new(r, g2i.inputs[0]) for r in (scree, worn, ventifact, boulder)]; protos = g2i.outputs['Instances']   # the classes by index: 0 scree, 1 worn, 2 ventifact, 3 boulder (Pick Instance wants instances, measured 28 Dec: a plain join gives none)
+    # THE SCATTER (the owner, 28 Dec: the mask says approximately which pebbles go where, the scattering system says how to apply
+    # them; colliding things scatter OUTWARD; and the PHYSICS of a stone on a slope: static friction holds it below its class's
+    # ANGLE OF REPOSE, above it the stone rolls or slides until the slope falls under the dynamic angle (a few degrees less) and
+    # settles there as talus at the foot). Repose by class (dry): scree 38, boulder 34, ventifact 36, water-worn 32 degrees; wet
+    # ground lowers them by up to a sixth. So: the BIG stones (scree, boulders) and the SMALL ones (worn, ventifacts) each get a
+    # density on the lattice: where the mask calls for them AND the slope is under the repose they STAY; where it is steeper they
+    # ROLL, and their density is handed one cell downhill until it lands on ground under the dynamic angle (a 3 x 3 downhill pass).
+    # Then two Poisson packings on the real terrain mesh: big stones first, spaced by their diameter; small stones everywhere
+    # sediment lies outside the big stones' radius, spaced by theirs. Every stone sits on the surface, sunk a quarter of its size.
+    def _le(a, b): return _math(g, 'LESS_THAN', a, b)
+    def _gt(a, b): return _math(g, 'GREATER_THAN', a, b)
+    gxL = _attr(g, 'er_gx', 'FLOAT'); gyL = _attr(g, 'er_gy', 'FLOAT'); gmagL = _vmath(g, 'LENGTH', _xyz(g, gxL, gyL, 0.0)).outputs['Value']
+    depL = _attr(g, 'er_deposit', 'FLOAT'); flowL = _attr(g, 'er_flow', 'FLOAT'); shareL = _attr(g, 'er_therm', 'FLOAT') and _math(g, 'DIVIDE', _attr(g, 'er_therm', 'FLOAT'), _math(g, 'MAXIMUM', _attr(g, 'er_wear', 'FLOAT'), 1e-6)); jointL = _attr(g, 'er_joint', 'FLOAT')
+    energy = _smooth(g, flowL, 1.5, 8.0); settled = _smooth(g, depL, 0.02, 0.3); wetf = _math(g, 'SUBTRACT', 1.0, _math(g, 'MULTIPLY', 0.17, _smooth(g, flowL, 1.0, 10.0)))   # the water's energy; where material lies; the wet ground's lowering of the repose
+    bigmask = _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', _gt(energy, 0.45), _smooth(g, depL, 0.05, 0.2)), _math(g, 'MULTIPLY', _gt(shareL, 0.5), settled))   # boulders and scree
+    def _downhill_pass(value, name):
+        """a 3 x 3 pass one cell downhill (along the gradient) on the lattice: where a rolling stone's density lands"""
+        ELs = _store(g, EL, name, value); idxL = _mk(g, 'GeometryNodeInputIndex').outputs['Index']; RfL = o['ErosionRes']
+        dn = _vmath(g, 'NORMALIZE', _xyz(g, gxL, gyL, 0.0)).outputs['Vector']; dns = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(dn, dns.inputs[0])
+        dx = _math(g, 'ROUND', _math(g, 'MULTIPLY', dns.outputs['X'], -1.0)); dy = _math(g, 'ROUND', _math(g, 'MULTIPLY', dns.outputs['Y'], -1.0))
+        base = _math(g, 'ADD', idxL, _math(g, 'ADD', _math(g, 'MULTIPLY', RfL, dx), dy)); tot = None
+        for ax, ay in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+            v = _samplef(g, ELs, name, _math(g, 'ADD', base, _math(g, 'ADD', _math(g, 'MULTIPLY', RfL, float(ax)), float(ay)))); tot = v if tot is None else _math(g, 'ADD', tot, v)
+        return _math(g, 'DIVIDE', tot, 9.0)
+    PHI = dict(big=(0.78, 0.70), small=(0.62, 0.55))                                                                                 # tan of the static and dynamic angles
+    stay_big = _math(g, 'MULTIPLY', bigmask, _le(gmagL, _math(g, 'MULTIPLY', PHI['big'][0], wetf))); rolls_big = _math(g, 'MULTIPLY', bigmask, _gt(gmagL, _math(g, 'MULTIPLY', PHI['big'][0], wetf)))
+    acc_big = _math(g, 'MULTIPLY', _downhill_pass(rolls_big, 'er_rb'), _le(gmagL, _math(g, 'MULTIPLY', PHI['big'][1], wetf)))
+    stay_small = _math(g, 'MULTIPLY', settled, _le(gmagL, _math(g, 'MULTIPLY', PHI['small'][0], wetf))); rolls_small = _math(g, 'MULTIPLY', settled, _gt(gmagL, _math(g, 'MULTIPLY', PHI['small'][0], wetf)))
+    acc_small = _math(g, 'MULTIPLY', _downhill_pass(rolls_small, 'er_rs'), _le(gmagL, _math(g, 'MULTIPLY', PHI['small'][1], wetf)))
+    ELd = _store(g, EL, 'er_dbig', _math(g, 'ADD', stay_big, _math(g, 'MULTIPLY', 0.9, acc_big))); ELd = _store(g, ELd, 'er_dsmall', _math(g, 'ADD', stay_small, _math(g, 'MULTIPLY', 0.9, acc_small)))
+    dbig = _bilinear(g, ELd, 'er_dbig', pos.outputs['Position'], o['Extent'], o['ErosionRes']); dsmall = _bilinear(g, ELd, 'er_dsmall', pos.outputs['Position'], o['Extent'], o['ErosionRes'])
+    def _poisson(density, dmin, seed):
+        d = _mk(g, 'GeometryNodeDistributePointsOnFaces'); d.distribute_method = 'POISSON'; g.links.new(geo, d.inputs['Mesh'])
+        g.links.new(_math(g, 'MINIMUM', _math(g, 'MULTIPLY', density, 0.6), 1.0), d.inputs['Density Factor']); _feed(g, d.inputs['Distance Min'], dmin); d.inputs['Seed'].default_value = seed   # Poisson packs by Distance Min; the factor (0 to 1 of the packing) is the density's share
+        return d.outputs['Points']
+    bigs = _poisson(_math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['DebrisDensity'], 0.35), dbig), 1.8, 11)              # spaced by the biggest stone's diameter (a boulder's radius is 0.9): no two stones meet
+    prox = _mk(g, 'GeometryNodeProximity', target_element='POINTS'); g.links.new(bigs, prox.inputs['Target']); g.links.new(_mk(g, 'GeometryNodeInputPosition').outputs['Position'], prox.inputs['Sample Position'])
+    nb = _mk(g, 'GeometryNodeAttributeDomainSize', component='POINTCLOUD'); g.links.new(bigs, nb.inputs['Geometry'])
+    outside = _math(g, 'MAXIMUM', _gt(prox.outputs['Distance'], 1.15), _le(nb.outputs['Point Count'], 0.5))                      # outside every big stone's radius plus the small stone's own (all of it when there are no big stones)
+    smalls = _poisson(_math(g, 'MULTIPLY', _math(g, 'MULTIPLY', o['DebrisDensity'], dsmall), outside), 0.46, 12)        # spaced by the biggest small stone's diameter (its radius 0.22)
+    # the class: 0 scree (frost), 1 worn, 2 ventifact (exposed windward face, little joint cover), 3 boulder (the flow ran hard)
+    wdirT3 = _math(g, 'MULTIPLY', o['ErosionWindDir'], math.pi / 180.0); wexpL = _math(g, 'MAXIMUM', _math(g, 'MULTIPLY', -1.0, _math(g, 'ADD', _math(g, 'MULTIPLY', gxL, _math(g, 'COSINE', wdirT3)), _math(g, 'MULTIPLY', gyL, _math(g, 'SINE', wdirT3)))), 0.0)
+    windy = _math(g, 'MULTIPLY', _gt(wexpL, 0.15), _le(jointL, 0.15))
+    def _cls():
+        c = _math(g, 'ADD', 1.0, _math(g, 'MULTIPLY', 2.0, _gt(energy, 0.45)))
+        sw2 = _mk(g, 'GeometryNodeSwitch', input_type='FLOAT'); g.links.new(windy, sw2.inputs['Switch']); g.links.new(c, sw2.inputs['False']); sw2.inputs['True'].default_value = 2.0; c = sw2.outputs['Output']
+        sw0 = _mk(g, 'GeometryNodeSwitch', input_type='FLOAT'); g.links.new(_gt(shareL, 0.5), sw0.inputs['Switch']); g.links.new(c, sw0.inputs['False']); sw0.inputs['True'].default_value = 0.0; return sw0.outputs['Output']
+    clsL = _store(g, ELd, 'er_class', _cls())
+    def _rand(lo, hi, seed, kind='FLOAT', vec=None):
+        r = _mk(g, 'FunctionNodeRandomValue', data_type=kind)
+        if kind == 'FLOAT': r.inputs['Min'].default_value = lo; r.inputs['Max'].default_value = hi
+        else: r.inputs['Min'].default_value = vec[0]; r.inputs['Max'].default_value = vec[1]
+        g.links.new(_mk(g, 'GeometryNodeInputIndex').outputs['Index'], r.inputs['ID']); g.links.new(o['Seed'], r.inputs['Seed']); return r.outputs['Value']
+    def _inst(pts, lo, hi, seed):
+        sc_ = _rand(lo, hi, seed); rt = _rand(0.0, 0.0, seed, 'FLOAT_VECTOR', ((0.0, 0.0, 0.0), (0.5, 0.5, 6.283)))
+        sink = _mk(g, 'GeometryNodeSetPosition'); g.links.new(pts, sink.inputs['Geometry']); g.links.new(_xyz(g, 0.0, 0.0, _math(g, 'MULTIPLY', sc_, -0.25)), sink.inputs['Offset']); sunk = sink.outputs['Geometry']   # a quarter of its size into the ground
+        nearc = _mk(g, 'GeometryNodeSampleNearest', domain='POINT'); g.links.new(ELd, nearc.inputs['Geometry']); g.links.new(_mk(g, 'GeometryNodeInputPosition').outputs['Position'], nearc.inputs['Sample Position'])
+        i = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(sunk, i.inputs['Points']); g.links.new(protos, i.inputs['Instance']); i.inputs['Pick Instance'].default_value = True
+        g.links.new(_toint(g, _samplef(g, ELd, 'er_class', nearc.outputs['Index'])), i.inputs['Instance Index']); g.links.new(rt, i.inputs['Rotation']); g.links.new(sc_, i.inputs['Scale']); return i.outputs['Instances']
+    rocks = _join(g, [_inst(smalls, 0.05, 0.22, 13), _inst(bigs, 0.35, 0.9, 14)])
     speck = _mk(g, 'GeometryNodeMeshIcoSphere'); speck.inputs['Radius'].default_value = 0.12; speck.inputs['Subdivisions'].default_value = 1
-    specks = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(ED, specks.inputs['Points']); g.links.new(speck.outputs['Mesh'], specks.inputs['Instance'])
+    dpos = _mk(g, 'GeometryNodeInputPosition'); dsep = _mk(g, 'ShaderNodeSeparateXYZ'); g.links.new(dpos.outputs['Position'], dsep.inputs[0])
+    dz = _bilinear(g, EL, 'er_z', dpos.outputs['Position'], o['Extent'], o['ErosionRes'])                                                              # a droplet sits on the ground it is over, not on the lattice's plane
+    dsp = _mk(g, 'GeometryNodeSetPosition'); g.links.new(ED, dsp.inputs['Geometry']); g.links.new(_xyz(g, dsep.outputs['X'], dsep.outputs['Y'], _math(g, 'ADD', dz, 0.08)), dsp.inputs['Position'])
+    specks = _mk(g, 'GeometryNodeInstanceOnPoints'); g.links.new(dsp.outputs['Geometry'], specks.inputs['Points']); g.links.new(speck.outputs['Mesh'], specks.inputs['Instance'])
     sel = _math(g, 'GREATER_THAN', _attr(g, 'er_sed', 'FLOAT'), 0.002); g.links.new(sel, specks.inputs['Selection'])            # only the droplets that carry sediment show
-    deb = _join(g, [rocks.outputs['Instances'], specks.outputs['Instances']])
+    deb = _join(g, [rocks, specks.outputs['Instances']])
     swd = _mk(g, 'GeometryNodeSwitch', input_type='GEOMETRY'); g.links.new(o['Debris'], swd.inputs['Switch']); g.links.new(deb, swd.inputs['True'])
     # the vegetation proxies (the owner, 28 Dec: standing trees and grass, their roots feeding the erosion): grass where sediment lies on
     # gentle ground, trees where it is thicker with water passing and not too steep, a bonus along the joints; instanced on the final

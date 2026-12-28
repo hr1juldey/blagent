@@ -430,7 +430,7 @@ def cycle(*looks):
     """THE ONE COMMAND: re-derive and rebuild, audit, take the looks, write one verdict (the owner, 27 Dec). Under 90 s on this machine."""
     t0 = time.time(); claims = H.read_claims(ROOM); parts = json.load(open(ROOM / 'model_parts.json'))['parts']
     rederive_claims(claims, parts); valley_claims(claims, parts); ridge_claims(claims, parts); claims = H.read_claims(ROOM)
-    rb = result(housekeeping(claims, parts, f'rebuild({_j(claims)}, {_j(parts)})')); t1 = time.time()
+    rb = result(housekeeping(claims, parts, f'rebuild({_j(claims)}, {_j(parts)}, only={"auto"!r})')); t1 = time.time()   # INCREMENTAL: only the claims whose stamp changed (the owner, 28 Dec)
     from blagent.smith import validate
     from blagent.smith.room import lane
     try: holes = validate.run(lane.SocketLane(), fix=False)                     # the cycle REPORTS what stands in an opening; the carve is a decision (--fix), never a side effect of the cycle (the owner, 28 Dec)

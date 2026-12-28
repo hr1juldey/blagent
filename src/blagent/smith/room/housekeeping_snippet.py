@@ -453,11 +453,42 @@ def form_rules(dg, sc, wood):
     form['faults'] += [f"gn link invalid in {k}: {v[0]}" + (f" (+{len(v) - 1})" if len(v) > 1 else '') for k, v in bad.items()]
     return form
 
-def rebuild(claims, parts):
-    """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule"""
+def _claim_sha(c):
+    """what a claim IS, without its bookkeeping: its inputs, origin, axes, construction and relations"""
+    import hashlib
+    return hashlib.sha1(json.dumps({k: v for k, v in c.items() if k not in ('at', 'time', 'adopted', 'superseded')}, sort_keys=True, default=float).encode()).hexdigest()[:16]
+
+
+def _group_sig(ob):
+    """the signature of an object's node group INTERFACE: a knob added or renamed changes it, a node rewired behind the same knobs does not"""
+    sig = []
+    for m in ob.modifiers:
+        if m.type == 'NODES' and m.node_group is not None: sig.append(m.node_group.name + ':' + ','.join(it.name for it in m.node_group.interface.items_tree if it.item_type == 'SOCKET' and it.in_out == 'INPUT'))
+    return '|'.join(sig)
+
+
+def rebuild(claims, parts, only=None):
+    """the whole scene from the files: the control mesh from the parts, every claim resolved on it and applied, filed by rule.
+    INCREMENTAL (the owner, 28 Dec: "why are you rebuilding from scratch every time? only change the parts that actually need
+    changing"): only='auto' rebuilds just the claims whose stamp changed (their inputs, origin, axes or construction, or the
+    interface of their node group) and leaves every other object exactly as it stands; a list of ids rebuilds those; None is the
+    whole scene. A template rewritten behind the same knobs needs no object rebuilt: the group renews itself in place. An aborted
+    rebuild can no longer take the whole scene apart: the objects it did not touch never moved."""
     sc = bpy.data.scenes['Room']
     if 'long_wall' not in sc.objects: return dict(error='no control mesh in the scene: send room_blender.py first, then rebuild')
-    for o in [o for o in sc.objects if o.name.startswith('P_')]: bpy.data.objects.remove(o, do_unlink=True)
+    shas = {c['id']: _claim_sha(c) for c in claims}; kept = []
+    if only == 'auto':
+        only = []
+        for c in claims:
+            sh = bool(c.get('shell')); ob = sc.objects.get(c['on'].split('/')[0]) if sh else sc.objects.get('P_' + c['id'])   # a shell lives on its MASS, under its own keys
+            key = ('shell_sha_' + c['id']) if sh else 'claim_sha'; gkey = ('group_sig_' + c['id']) if sh else 'group_sig'
+            if ob is not None and ob.get(key) == shas[c['id']] and ob.get(gkey) == _group_sig(ob): kept.append(c['id'])
+            else: only.append(c['id'])
+    if only is None:
+        for o in [o for o in sc.objects if o.name.startswith('P_')]: bpy.data.objects.remove(o, do_unlink=True)
+    else:
+        for cid in only:
+            for o in [o for o in sc.objects if o.name == 'P_' + cid or o.name.startswith('P_' + cid + '.')]: bpy.data.objects.remove(o, do_unlink=True)
     sys.path.insert(0, '/home/riju279/Documents/code/blagent/src')
     import numpy as np
     from blagent.smith import elements as E
@@ -492,19 +523,28 @@ def rebuild(claims, parts):
             solids[c['on'].split('/')[0]] = roof_solid('roof_solid_' + c['on'].split('/')[0], [float(v) for v in m.lo], [float(v) for v in m.hi], p.get('yaw', 0))
     for c in claims:
         if c.get('construction'): continue
+        if only is not None and c['id'] not in only: continue
         p = mesh.resolve(c)
         if p.refused: refused.append(dict(id=c['id'], why=p.refused)); continue
         placements.append(dict(id=c['id'], kind=p.kind, on=c['on'], asset=c['id'].split('_')[0], position=[float(v) for v in p.position], normal=[float(v) for v in p.normal],
                                along=[float(v) for v in p.along] if p.along is not None else None, size=[float(v) for v in p.size], color=c.get('color', '#888888')))
+    if only is not None: constructions = [c for c in constructions if c['id'] in only]
     made = apply_placements(placements); made += apply_constructions(constructions)
     for c in constructions:
         if c.get('carve'): set_carve('P_' + c['id'], 'roof_solid_' + c['carve'])
+    for c in claims:                                                                                                     # the stamp an incremental rebuild reads next time
+        ob = sc.objects.get('P_' + c['id'])
+        if ob is not None: ob['claim_sha'] = shas[c['id']]; ob['group_sig'] = _group_sig(ob)
     # ROOFS MEET BY THEIR SLOPE SLABS (room V; the owner, 27 Dec: the box cut left a bare shelf at the tall eave and the long ridge
     # poked through the tall slope): a slab cutter under each slope, a Boolean per cutter; the tiles' carve then clears the survivors
     met = meet_cutters(parts, sc)
-    for s in shells: made.append(apply_shells([s], claims, parts)[0]['mass'])
+    for s in shells:
+        if only is not None and s['id'] not in only: continue
+        mass = apply_shells([s], claims, parts)[0]['mass']; made.append(mass)
+        mob = sc.objects.get(mass) if isinstance(mass, str) else mass
+        if mob is not None: mob['shell_sha_' + s['id']] = shas[s['id']]; mob['group_sig_' + s['id']] = _group_sig(mob)
     organize(); purge_empty()
-    return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused, roofs_met=met)
+    return dict(applied=len(made), constructions=len(constructions), shells=len(shells), refused=refused, roofs_met=met, rebuilt=(only if only is not None else 'all'), kept=len(kept))
 
 def set_focus(path):
     """hide every collection outside the focus path (the eye icon; reversible); 'House' shows all"""
