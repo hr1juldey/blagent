@@ -261,6 +261,8 @@ def test_cost_budget_refuses(plank_claim):
     assert 0 < matclaim.cost(plank_claim) <= matclaim.BUDGET
     heavy = {"name": "heavy", "layers": [
         {"color": [C("#55524e", "measured", "the fixture"), C("#6a6762", "measured", "the fixture")],
+         "rough": C(0.5, "assumed", "a cost probe, not a material"),
+         "metal": C(0.0, "assumed", "a cost probe, not a material"),
          "field": {"kind": "cells", "size": C(0.015, "measured", "the pores' spacing"),
                    "detail": C(4, "measured", "the pores' depth"),
                    "stretch": [C(1.0, "adopted", "isotropic"), C(1.0, "adopted", "isotropic"), C(1.0, "adopted", "isotropic")]}}]}
@@ -274,14 +276,19 @@ def _grime_claim():
         {"name": "plaster",
          "color": [C("#8c8a85", "measured", "the patch's light k-means cluster"),
                    C("#a5a29c", "measured", "the patch's light k-means cluster")],
+         "rough": C(0.75, "assumed", "aged painted plaster, matte; one photo cannot give roughness"),
+         "metal": C(0.0, "assumed", "substance dielectric (the sheet's word: painted plaster)"),
          "field": {"kind": "noise", "size": C(0.25, "measured", "the autocorrelation's 0.4 crossing"),
                    "detail": C(4, "measured", "the radial spectrum's slope")}},
         {"name": "grime",
          "color": [C("#2a241c", "measured", "the patch's dark k-means cluster"),
                    C("#3a3228", "measured", "the patch's dark k-means cluster")],
          "rough": C(0.8, "assumed", "grime is matte; no feedback in the fit"),
+         "metal": C(0.0, "assumed", "substance dielectric (grime is soot and damp)"),
          "coverage": C(0.2, "measured", "the dark cluster's share of the patch"),
          "cause": "cavity", "bias": C(0.5, "assumed", "cavities collect grime"),
+         "cause_lo": C(0.0, "measured", "the concave corner's edge itself (distance 0)"),
+         "cause_hi": C(0.18, "measured", "the grime reaches 18 cm out of the corner (the patch, the camera solve)"),
          "placement": {"axis": "z", "lo": C(0.9, "measured", "the streaks' tops, patch rows 30-34"),
                        "hi": C(1.8, "measured", "the streaks' bottoms, patch rows 52-60")},
          "field": {"kind": "noise", "size": C(0.15, "measured", "the streaks' width"),
@@ -296,7 +303,8 @@ def test_the_audit_line(plank_claim):
     assert 'earlywood' in line and 'wood_disp' in line           # the attributes read
     a2 = matclaim.audit(_grime_claim())
     assert a2['ok'], a2['faults']
-    assert 'bl_cavity' in a2['line']                             # a cause reads an attribute too
+    assert 'bl_cavity_dist' in a2['line']                       # a cause reads a distance attribute
+    assert 'cavity 0.0..0.18 m of the edge' in a2['line']       # the band named in metres (I8)
     assert 'grime placed z 0.9..1.8 m (measured)' in a2['line']  # layers placed where measured
     assert 'measured' in a2['line'] and 'defaults' in a2['line']  # the provenance census
     m = matclaim.compile_material(_grime_claim())                # the placement path builds
@@ -311,7 +319,7 @@ def test_bl_masks_signs():
     me.update()
     ob = bpy.data.objects.new('mc_cube_ob', me)
     bpy.context.scene.collection.objects.link(ob)
-    matclaim.add_masks(ob, subdivide=1)
+    matclaim.add_masks(ob, cell=0.5)
     ob.update_tag()
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -339,7 +347,7 @@ def test_bl_masks_signs():
     me2.update()
     ob2 = bpy.data.objects.new('mc_L_ob', me2)
     bpy.context.scene.collection.objects.link(ob2)
-    matclaim.add_masks(ob2, subdivide=2)
+    matclaim.add_masks(ob2, cell=0.25)
     ob2.update_tag()
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -363,10 +371,13 @@ def test_quantile_calibration_keeps_coverage_honest():
     claim = {"name": "mc_calib", "layers": [
         {"name": "base", "color": [C("#808080", "measured", "the neutral grey of the probe"),
                                    C("#909090", "measured", "the neutral grey of the probe")],
+         "rough": C(0.5, "assumed", "a calibration probe, not a material"),
+         "metal": C(0.0, "assumed", "a calibration probe, not a material"),
          "field": {"kind": "noise", "size": C(1.0, "adopted", "the calibration probe's size"),
                    "detail": C(2, "adopted", "the calibration probe's detail")}},
         {"name": "red", "color": [C("#ff0000", "measured", "the marker"), C("#ff0000", "measured", "the marker")],
          "rough": C(0.5, "assumed", "flat for the count"),
+         "metal": C(0.0, "assumed", "a calibration probe, not a material"),
          "coverage": C(0.3, "measured", "the share the study asked for"),
          "field": {"kind": "noise", "size": C(1.0, "adopted", "the calibration probe's size"),
                    "detail": C(2, "adopted", "the calibration probe's detail")}}]}
@@ -506,6 +517,7 @@ def test_the_terrain_attributes_read_the_same_way(plank_mat):
          "color": [C("#3a3a36", "measured", "the flat ground's cluster"),
                    C("#8b857a", "measured", "the steep ground's cluster")],
          "rough": C(0.9, "assumed", "bare earth"),
+         "metal": C(0.0, "assumed", "substance dielectric (bare earth)"),
          "field": {"kind": "attribute", "name": "terrain_slope",
                    "scale": C(1.0, "derived", "terrain_slope is already 0..1 (room C3)")}}]}
     assert matclaim.cost(claim) <= matclaim.BUDGET

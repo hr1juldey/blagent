@@ -1,0 +1,143 @@
+{
+ "grain": {
+  "src": "speckle STANDS IN for the fibre: the flat expression has no stored wood attributes. On the real deck each board is Wood-stage geometry carrying earlywood/wood_disp (rooms W2/W2b) and the grain claim is plank_pine's; this claim expresses the same surface where the geometry is a plane",
+  "tag": "assumed",
+  "v": 0.15
+ },
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "the gap's shadow: the deck sits on joists, a 12 mm gap reads near-black",
+     "tag": "assumed",
+     "v": "#14110d"
+    },
+    {
+     "src": "the gap's shadow",
+     "tag": "assumed",
+     "v": "#1c1813"
+    }
+   ],
+   "coverage": {
+    "src": "the under layer is everywhere; the boards' pattern masks it",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "detail": {
+     "src": "kept low: only the joints show this layer",
+     "tag": "adopted",
+     "v": 1
+    },
+    "kind": "noise",
+    "size": {
+     "src": "the shadow's own variation; a tuning number",
+     "tag": "assumed",
+     "v": 0.4
+    }
+   },
+   "metal": {
+    "src": "wood is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "under",
+   "rough": {
+    "src": "shadow under the deck",
+    "tag": "assumed",
+    "v": 0.9
+   }
+  },
+  {
+   "color": [
+    {
+     "src": "out/room/claims.jsonl plank_porch_deck_f5 colour #a89a82, darkened a step for the shaded half",
+     "tag": "adopted",
+     "v": "#9c8f78"
+    },
+    {
+     "src": "out/room/claims.jsonl plank_porch_deck_f5 colour #a89a82, lightened a step",
+     "tag": "adopted",
+     "v": "#b2a58c"
+    }
+   ],
+   "coverage": {
+    "src": "inert for a planks layer without a cause: joint 12 mm of the 172 mm pitch = 7.0 percent gap",
+    "tag": "derived",
+    "v": 1.0
+   },
+   "field": {
+    "axis": "x",
+    "exposure": {
+     "src": "the porch deck's boards run the deck's 6.503 m length (model_parts.json porch_deck); butt joints only at the ends",
+     "tag": "adopted",
+     "v": 6.5
+    },
+    "joint": {
+     "src": "templates_snippet.py gn_planks Gap 0.012",
+     "tag": "adopted",
+     "v": 0.012
+    },
+    "kind": "planks",
+    "run": "z",
+    "seam": {
+     "src": "a butt joint reads the same gap as a side joint",
+     "tag": "assumed",
+     "v": 0.012
+    },
+    "stagger": {
+     "src": "the porch deck's boards run the full length: no broken bond",
+     "tag": "adopted",
+     "v": 0.0
+    },
+    "width": {
+     "src": "templates_snippet.py gn_planks: pitch = PlankW 0.16 + Gap 0.012 (width is the tab PITCH, centre to centre)",
+     "tag": "derived",
+     "v": 0.172
+    }
+   },
+   "metal": {
+    "src": "wood is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "boards",
+   "relief": {
+    "src": "the boards' edges ease about a millimetre; a tuning number",
+    "tag": "assumed",
+    "v": 1.0
+   },
+   "rough": {
+    "src": "weathered deck softwood, finish class; one photo cannot give roughness (STUDY 2.4)",
+    "tag": "assumed",
+    "v": 0.65
+   },
+   "rvar": {
+    "src": "boards differ in roughness",
+    "tag": "assumed",
+    "v": 0.08
+   }
+  }
+ ],
+ "macro": {
+  "src": "boards weather differently; small because the flat expression has no per-board grain",
+  "tag": "assumed",
+  "v": 0.06
+ },
+ "micro": {
+  "src": "softwood's surface fibre",
+  "tag": "assumed",
+  "v": 0.12
+ },
+ "name": "deck_plank",
+ "vary": {
+  "src": "boards differ; a tuning number",
+  "tag": "assumed",
+  "v": 0.15
+ },
+ "warp": {
+  "src": "boards cup and wave slightly; the lattice stays unwarpED, the tabs' colour field carries the warp",
+  "tag": "assumed",
+  "v": 0.1
+ }
+}

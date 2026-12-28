@@ -1,0 +1,126 @@
+{
+ "grain": {
+  "src": "stone speckle",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "the joints' fill; no measured pair",
+     "tag": "assumed",
+     "v": "#5c5850"
+    },
+    {
+     "src": "the joints' fill",
+     "tag": "assumed",
+     "v": "#6b675e"
+    }
+   ],
+   "coverage": {
+    "src": "the mortar bed is everywhere; the stones' pattern masks it",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "detail": {
+     "src": "kept low: mostly hidden by the stones",
+     "tag": "adopted",
+     "v": 1
+    },
+    "kind": "noise",
+    "size": {
+     "src": "mortar's own mottling; a tuning number",
+     "tag": "assumed",
+     "v": 0.25
+    }
+   },
+   "metal": {
+    "src": "stone is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "mortar",
+   "rough": {
+    "src": "pointed mortar is rough",
+    "tag": "assumed",
+    "v": 0.9
+   }
+  },
+  {
+   "color": [
+    {
+     "src": "the site's greywacke; no measured pair",
+     "tag": "assumed",
+     "v": "#77726a"
+    },
+    {
+     "src": "the site's greywacke",
+     "tag": "assumed",
+     "v": "#8b867d"
+    }
+   ],
+   "coverage": {
+    "src": "the stone fraction of the face; a tuning number for the fit",
+    "tag": "assumed",
+    "v": 0.55
+   },
+   "field": {
+    "detail": {
+     "src": "one cell scale: the Voronoi's own randomness is the rubble",
+     "tag": "adopted",
+     "v": 0
+    },
+    "kind": "cells",
+    "size": {
+     "src": "a facing stone of the plinth; the footings are 0.5 m cubes (model_parts.json) and the facing reads smaller",
+     "tag": "assumed",
+     "v": 0.3
+    }
+   },
+   "metal": {
+    "src": "stone is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "stones",
+   "relief": {
+    "src": "rubble stones stand proud of the mortar; the layer range caps relief at 5 mm, 4 mm reads centimetre-scale relief through the bump",
+    "tag": "assumed",
+    "v": 4.0
+   },
+   "rough": {
+    "src": "dressed stone, finish class",
+    "tag": "assumed",
+    "v": 0.8
+   },
+   "rvar": {
+    "src": "stone faces differ in roughness",
+    "tag": "assumed",
+    "v": 0.2
+   }
+  }
+ ],
+ "macro": {
+  "src": "the plinth's stones differ per stretch; a tuning number",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "micro": {
+  "src": "stone's own grain; one photo cannot give relief (STUDY 2.4)",
+  "tag": "assumed",
+  "v": 0.3
+ },
+ "name": "stone_base",
+ "vary": {
+  "src": "stone batches differ per footing",
+  "tag": "assumed",
+  "v": 0.15
+ },
+ "warp": {
+  "src": "rubble is not a lattice: the cells are warped so no stone is square",
+  "tag": "assumed",
+  "v": 0.4
+ }
+}

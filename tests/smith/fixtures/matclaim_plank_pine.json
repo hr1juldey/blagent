@@ -43,9 +43,14 @@
     "v": 0.12
    },
    "rough": {
-    "src": "weathered softwood, finish class; one photo cannot give roughness (STUDY 2.4)",
+    "src": "weathered softwood, finish class; one photo cannot give roughness (STUDY 2.4); the two-light fit was not run on the plank",
     "tag": "assumed",
     "v": 0.62
+   },
+   "metal": {
+    "src": "substance dielectric (owner's word, room W2 softwood); a dielectric's metalness is 0",
+    "tag": "assumed",
+    "v": 0.0
    }
   }
  ],

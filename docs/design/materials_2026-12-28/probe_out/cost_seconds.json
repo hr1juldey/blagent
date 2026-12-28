@@ -1,0 +1,220 @@
+{
+ "camera": "the harness's probe camera (matclaim.probe_render): orthographic, white world, Cycles, 8 samples, no denoise",
+ "resolution": "1920x1080",
+ "plane_width_m": 3.0,
+ "cpu_threads": 8,
+ "gpu_device": "OptiX, RTX 3060 12 GB",
+ "cycle_rule": "room_driver.cycle: the one command (rebuild + audit + looks) under 90 s on this machine",
+ "stat": "min of five timed renders after a warmup (the least-contended run; all five recorded)",
+ "cpu": [
+  {
+   "cost": 10,
+   "seconds": 3.9325,
+   "reps": [
+    3.953,
+    3.933,
+    3.936,
+    3.934,
+    4.045
+   ],
+   "layers": 1
+  },
+  {
+   "cost": 15,
+   "seconds": 4.5975,
+   "reps": [
+    4.743,
+    4.597,
+    4.622,
+    4.934,
+    4.604
+   ],
+   "layers": 2
+  },
+  {
+   "cost": 20,
+   "seconds": 5.2911,
+   "reps": [
+    5.291,
+    5.292,
+    5.381,
+    5.302,
+    5.31
+   ],
+   "layers": 3
+  },
+  {
+   "cost": 25,
+   "seconds": 5.9673,
+   "reps": [
+    5.967,
+    5.995,
+    5.997,
+    5.979,
+    5.977
+   ],
+   "layers": 4
+  },
+  {
+   "cost": 30,
+   "seconds": 6.6518,
+   "reps": [
+    6.679,
+    6.652,
+    6.653,
+    6.77,
+    6.908
+   ],
+   "layers": 5
+  },
+  {
+   "cost": 35,
+   "seconds": 7.8356,
+   "reps": [
+    7.852,
+    8.113,
+    7.954,
+    7.836,
+    7.976
+   ],
+   "layers": 4
+  },
+  {
+   "cost": 40,
+   "seconds": 8.3095,
+   "reps": [
+    8.313,
+    8.31,
+    8.332,
+    9.133,
+    8.437
+   ],
+   "layers": 2
+  }
+ ],
+ "gpu": [
+  {
+   "cost": 10,
+   "seconds": 0.6759,
+   "reps": [
+    0.708,
+    0.692,
+    0.697,
+    0.676,
+    0.678
+   ],
+   "layers": 1
+  },
+  {
+   "cost": 15,
+   "seconds": 0.7164,
+   "reps": [
+    0.719,
+    0.719,
+    0.73,
+    0.716,
+    0.724
+   ],
+   "layers": 2
+  },
+  {
+   "cost": 20,
+   "seconds": 0.7578,
+   "reps": [
+    0.779,
+    0.768,
+    0.758,
+    0.764,
+    0.766
+   ],
+   "layers": 3
+  },
+  {
+   "cost": 25,
+   "seconds": 0.7941,
+   "reps": [
+    0.819,
+    0.794,
+    0.805,
+    0.822,
+    0.811
+   ],
+   "layers": 4
+  },
+  {
+   "cost": 30,
+   "seconds": 0.8345,
+   "reps": [
+    0.84,
+    0.835,
+    0.854,
+    0.857,
+    0.851
+   ],
+   "layers": 5
+  },
+  {
+   "cost": 35,
+   "seconds": 0.8102,
+   "reps": [
+    0.827,
+    0.82,
+    0.812,
+    0.81,
+    0.826
+   ],
+   "layers": 4
+  },
+  {
+   "cost": 40,
+   "seconds": 0.7658,
+   "reps": [
+    0.775,
+    0.766,
+    0.774,
+    0.77,
+    0.78
+   ],
+   "layers": 2
+  }
+ ],
+ "fits": {
+  "cpu": {
+   "cost": {
+    "slope_per_unit": 0.1498,
+    "intercept": 2.3393,
+    "r2": 0.9923,
+    "budget40_seconds": 8.33
+   },
+   "layers": {
+    "slope_per_unit": 0.5279,
+    "intercept": 4.5,
+    "r2": 0.2113,
+    "budget40_seconds": 25.615
+   }
+  },
+  "gpu": {
+   "cost": {
+    "slope_per_unit": 0.0038,
+    "intercept": 0.6696,
+    "r2": 0.5635,
+    "budget40_seconds": 0.822
+   },
+   "layers": {
+    "slope_per_unit": 0.0366,
+    "intercept": 0.6551,
+    "r2": 0.8898,
+    "budget40_seconds": 2.119
+   }
+  }
+ },
+ "verdict": {
+  "cpu": "PASS: R2 above 0.8, the units predict time",
+  "gpu": "FALLS SHORT: the units do not predict time; the blend-group chain (the layer count) does, R2 0.8898 by layers against 0.5635 by cost"
+ },
+ "budget_restatement": {
+  "cpu": "the whole 40-unit budget renders one 1080p frame in 8.33 s (0.1498 s per unit); against the cycle's 90 s rule that is 10.8 budget-material frames per cycle",
+  "gpu": "the whole 40-unit budget renders one 1080p frame in 0.822 s (0.0038 s per unit); against the cycle's 90 s rule that is 109.5 budget-material frames per cycle"
+ },
+ "date": "2026-12-28 06:18"
+}

@@ -199,9 +199,14 @@ the meaning of coverage (55 for 30): the fit then tunes coverage against a wrong
 - Can a two light fit (white world and a sun, or two views) recover roughness within 0.1 on known samples?
 - What loss sees placement and scale without a pixel aligned reference (the photo is not the render's camera)?
 - Does the quantile calibration hold for bricks (the 37.3 m probe samples a course at 3.4 px)?
-- Cost in seconds per unit at the harness's camera, CPU against GPU.
-- Can the layer model express the eight surfaces of the reference house (plaster, timber, shingles, stone, moss,
-  deck, terrain, water) within 40 units, or which operators does it lack?
+- Cost in seconds per unit at the harness's camera, CPU against GPU. — ANSWERED (I10, this folder's
+  I10_I11.md and probe_cost_seconds.py): CPU R2 0.99, 0.15 s a unit, the whole 40-unit budget 8.3 s
+  a 1080p frame; GPU the units do NOT predict (R2 0.56) — the layer count does (R2 0.89), 0.82 s a
+  frame either way. The budget is a hundredth of the cycle's 90 s on GPU, a tenth on CPU.
+- Can the layer model express the eight surfaces of the reference house (plaster, timber, shingles,
+  stone, moss, deck, terrain, water) within 40 units, or which operators does it lack? — ANSWERED
+  (I11): it lacked the lattice operator; the 'planks' field kind now exists (metre sizes and joint
+  widths as claims, never presets), and all eight surfaces are claims within 40 units (10 to 19).
 
 ## 6. Files
 - blagent_matlab.py, blagent_see.py: as received (sha256 in section 0).

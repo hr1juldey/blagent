@@ -1,0 +1,127 @@
+{
+ "grain": {
+  "src": "the speckle is the fibre term of WOOD_MATHEMATICS 5, not shader noise",
+  "tag": "adopted",
+  "v": 0.0
+ },
+ "layers": [
+  {
+   "color": [
+    {
+     "src": "no measured pair for the frame's timber; plank_pine's measured clusters are the analogue",
+     "tag": "assumed",
+     "v": "#5e4226"
+    },
+    {
+     "src": "no measured pair for the frame's timber; plank_pine's measured clusters are the analogue",
+     "tag": "assumed",
+     "v": "#9c7448"
+    }
+   ],
+   "coverage": {
+    "src": "the grain covers the whole member; the attribute is its own calibration",
+    "tag": "adopted",
+    "v": 1.0
+   },
+   "field": {
+    "kind": "attribute",
+    "name": "earlywood",
+    "scale": {
+     "src": "WOOD_MATHEMATICS 4: earlywood is already 0 (latewood) to 1 (earlywood)",
+     "tag": "derived",
+     "v": 1.0
+    }
+   },
+   "height_field": {
+    "kind": "attribute",
+    "name": "wood_disp",
+    "scale": {
+     "src": "WOOD_MATHEMATICS 5: D is metres, the height channel is millimetres",
+     "tag": "derived",
+     "v": 1000.0
+    }
+   },
+   "metal": {
+    "src": "wood is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "grain",
+   "rough": {
+    "src": "weathered softwood, finish class; one photo cannot give roughness (STUDY 2.4)",
+    "tag": "assumed",
+    "v": 0.62
+   },
+   "rvar": {
+    "src": "the latewood band is rougher than the earlywood: roughness follows the ring field",
+    "tag": "assumed",
+    "v": 0.12
+   }
+  },
+  {
+   "cause": "up",
+   "color": [
+    {
+     "src": "photogreyed wood; no measured pair",
+     "tag": "assumed",
+     "v": "#8f8b83"
+    },
+    {
+     "src": "photogreyed wood; no measured pair",
+     "tag": "assumed",
+     "v": "#a8a49c"
+    }
+   ],
+   "coverage": {
+    "src": "part-greyed members; a tuning number",
+    "tag": "assumed",
+    "v": 0.35
+   },
+   "field": {
+    "detail": {
+     "src": "the library default",
+     "tag": "adopted",
+     "v": 2
+    },
+    "kind": "noise",
+    "size": {
+     "src": "the weathering's patch scale; a tuning number",
+     "tag": "assumed",
+     "v": 0.3
+    }
+   },
+   "metal": {
+    "src": "wood is a dielectric; metalness would need the owner's labels (I5: metal discrimination unmeasured)",
+    "tag": "adopted",
+    "v": 0.0
+   },
+   "name": "greying",
+   "rough": {
+    "src": "rain-washed faces grey and roughen",
+    "tag": "assumed",
+    "v": 0.75
+   }
+  }
+ ],
+ "macro": {
+  "src": "weathering differs along a member; a tuning number",
+  "tag": "assumed",
+  "v": 0.08
+ },
+ "micro": {
+  "src": "fine fibre relief left small so the measured wood_disp leads (plank_pine's reasoning)",
+  "tag": "assumed",
+  "v": 0.1
+ },
+ "name": "timber_frame",
+ "vary": {
+  "src": "the members' own attributes already differ per member and per place in the log (room W2b)",
+  "tag": "adopted",
+  "v": 0.0
+ },
+ "warp": {
+  "src": "an attribute field is the mesh's own: there is nothing to warp",
+  "tag": "adopted",
+  "v": 0.0
+ }
+}
