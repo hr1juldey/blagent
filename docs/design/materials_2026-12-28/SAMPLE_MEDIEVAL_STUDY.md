@@ -77,3 +77,45 @@ Per material:
    position (box projection) so bands and streaks stay in metres while the surface tiles.
 7. Where the sample uses ambientCG 4K sets we use the BlenderKit procedural studies (same layer
    architecture) - never an image file in the file we ship.
+
+## Renders pulled from the sample (28 Dec; sun + sky added in memory, nothing saved)
+
+5 views, 3.2 s each: /home/riju279/.hermes/cache/scratch/mh_render/{hero,plaster,shutter,roof,timber}.png.
+The plaster close-up reads: troweled/pitted plaster, chipped edges, hairline cracks, a spalled pocket at
+the top exposing aggregate in dark mortar, rust/earth/soot stains, damp streaks, algae/lichen tones; the
+wood frame has grain, splits, knots, grime. The look is authored damage + fine surface, not big relief.
+
+## Measured statistics (the input -> output correlation the sample carries)
+
+Masks (the sparse part: most of the surface is the base layer):
+- LowerWalls_Masks: R mean 0.14, >0.5 only 14%; G mean 0.53, >0.5 49%; B mean 0.10, >0.5 3%.
+- RoofMedium_Masks: R 0.07 (>0.5 6%), G 0.40 (35%), B 0.12 (3%).
+- WoodenFormation01_Masks: R 0.11 (10%), G 0.42 (38%), B 0.11 (2%).
+So each mask channel is a tight, sparse mask (3-49% coverage), not a cloud.
+
+PBR maps (linear values, 4K):
+- Concrete035 (plaster): colour mean 0.517/0.511/0.475, std 0.082, colour gradient 0.033/px;
+  roughness mean 0.476, std 0.076, p5-p95 0.353-0.608, grad 0.025/px;
+  displacement mean 0.584, std 0.074, p5-p95 0.463-0.702, grad 0.031/px.
+- Bricks096: colour 0.430/0.409/0.305 (std 0.085); roughness mean 0.584 (0.494-0.702); displacement
+  mean 0.679, std 0.086 but grad only 0.002/px (low-frequency only).
+- PaintedWood008C: colour 0.413/0.278/0.193 (std 0.049, grad 0.015); roughness mean 0.575, std 0.033
+  (0.518-0.624), grad 0.009; displacement std 0.026, grad 0.003.
+- RoofingTiles003: colour 0.221/0.228/0.220 (std 0.063, grad 0.011); roughness mean 0.683, std 0.176
+  (0.447-0.996), grad 0.031.
+Reading: the maps are LOW-AMPLITUDE (std 0.05-0.09) and DENSE (0.01-0.03 per px at 4K = mm-cm grain),
+with physically plausible means (0.2-0.5 linear). The drama is in the sparse masks and the palette, not
+in the base noise. The same mask moves colour, roughness and height together.
+
+## What stops us doing this without images (answer to the owner's question)
+
+Nothing about the input type. What is missing is the correlation:
+1. Masks: ours are wide soft ramps over everything (coverage ~50-100%); the sample's are 3-14% sparse
+   tight features. Ours need authored causes (low/edge/under-eave/joint/shade) and narrow ramps.
+2. Complete layers: colour, roughness and height in ours come from different noises; the sample drives
+   all three with the same mask from one complete layer (own albedo, own roughness, own height).
+3. Density and amplitude: our bumps were carried by a few metre-scale noises; the sample is dense
+   mm-cm grain at std 0.05-0.09 plus a low-frequency displacement layer (grad 0.002/px).
+4. Palette: sample means sit at 0.2-0.5 linear for base materials and 0.04-0.23 in the mask zones; our
+   whites were up to 0.85.
+Matching these numbers (and re-rendering to compare) is the procedural route to the same output.
