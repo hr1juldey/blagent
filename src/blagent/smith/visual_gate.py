@@ -30,6 +30,19 @@ PRESETS = {  # the measured QA cameras of 29 Dec: name -> view (cam, rot deg, le
                          question='Does this read as coursed rubble masonry (irregular bedded stones, per-stone value, recessed mortar joints that shade, chipped arrises) or as a drawn / cracked-pavement pattern?'),
     'room': dict(cam='house_cam', roi=[0.0, 1.0, 0.0, 1.0], family=None, distance_m=22.0,     # house_cam at (-1,-11,2.2) to the house centre
                  question='Which two material areas break the photo-real illusion most in this whole-house view, and why (one line each)?'),
+    # 29 Dec, the owner's word: do not always look at the same place. Four more places on the house (bounds read from materials_v43):
+    'pier_raking': dict(cam=[8.4, 6.0, 0.75], rot=[88, 0, -55], lens=50, roi=[0.30, 0.70, 0.30, 0.72], family='stone', distance_m=2.9,   # footing1 (10.5-11.1, 7.25-7.86) seen along the tall house front, raking
+                        question='Seen at a raking angle along the wall: do the pier stones and their joints read as real coursed rubble with depth, or as a flat pattern? Where does the illusion break first?'),
+    'gable_mid': dict(cam=[13.9, -1.5, 7.0], rot=[90, 0, 0], lens=35, roi=[0.25, 0.75, 0.28, 0.72], family='lime', distance_m=9.0,   # the tall gable (x 9.8-17.9, z 6.1-10.2, face y 7.45)
+                      question='The gable at 9 m: does the limewashed daub read as a real wall (broad wash, fine grain, soft relief) or as a flat printed sheet? What breaks it first?'),
+    'plinth_ground': dict(cam=[7.1, 11.2, 0.35], rot=[84, 0, 0], lens=35, roi=[0.25, 0.75, 0.35, 0.80], family='stone', distance_m=1.0,   # the long base front (y 12.21) where it meets the ground
+                          question='The base course meets the ground at 1 m: do the stones, the mortar and the ground line read as real (damp, splash, soil against stone) or as clean CG? What breaks it first?'),
+    'eave_daub': dict(cam=[7.1, 10.2, 3.2], rot=[96, 0, 0], lens=35, roi=[0.25, 0.75, 0.30, 0.75], family='lime', distance_m=2.0,   # the long wall top (z to 3.95) under the long roof (from 3.7)
+                      question='The wall top under the eave at 2 m: do the daub, the eave shadow line and the roof edge read as real, or as CG? What breaks it first?'),
+    'stairs_close': dict(cam=[6.5, 5.5, 1.6], rot=[94, 0, -43], lens=35, roi=[0.20, 0.80, 0.25, 0.85], family='wood', distance_m=4.4,   # the flight 'steps' (8.4-10.5, 8.0-9.5, 0-2.6) from its front left
+                         question='The outdoor wooden stair at 4 m: does the wood read as weathered (silver-grey, grain ridges, checks, rounded nosings, algae on the up faces) or as new? What breaks it first?'),
+    'stairs_detail': dict(cam=[7.5, 8.75, 0.55], rot=[92, 0, -90], lens=50, roi=[0.30, 0.70, 0.35, 0.75], family='wood', distance_m=1.0,  # the lowest treads at (8.6-9.5, 8.7, 0.2-0.5)
+                          question='A tread at 1 m: grain, checks, nail heads, crushed fibres, worn nosing, algae: which are there, which are missing, versus an old outdoor stair?'),
 }
 DEFAULT_VIEWS = ['daub_close', 'plinth_close']
 RUBRIC = """You are a plasterer, stonemason and VFX material supervisor judging a render crop as a photo-real material target.

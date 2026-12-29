@@ -9,6 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(RO
 import bpy
 from mathutils import Vector
 from blagent.scene import save as safe_save
+from blagent.scene import nodes as gn
 
 LAB = ROOT / 'out' / 'room' / 'lab'
 PROUD, DEPTH = 0.015, 0.045          # m: the stone stands 9-21 mm proud of the mortar (a real lime wall's joints are shallow), 45 mm deep
@@ -73,18 +74,22 @@ def stone_material():
     (The first draw took the random from the shading point snapped to 5 cm: a stone is bigger than the cell, so every face
     read as a mosaic of cells.)"""
     m = bpy.data.materials.new('stone_rubble_v44'); m.use_nodes = True
-    nt = m.node_tree; n, L = nt.nodes, nt.links; bsdf = n['Principled BSDF']
+    nt = m.node_tree; n, L = nt.nodes, nt.links; bsdf = n['Principled BSDF']; marks = []
+    gn.mark(marks, '1 per-stone random', nt)
     attr = n.new('ShaderNodeAttribute'); attr.attribute_type = 'INSTANCER'; attr.attribute_name = 'stone_rand'
     r1 = attr.outputs['Fac']
     r2 = n.new('ShaderNodeTexWhiteNoise'); r2.noise_dimensions = '3D'
     v1 = n.new('ShaderNodeCombineXYZ'); L.new(r1, v1.inputs['X']); v1.inputs['Y'].default_value = 0.37; v1.inputs['Z'].default_value = 0.11
     L.new(v1.outputs['Vector'], r2.inputs['Vector'])                                                 # a second random from the first
-    ramp = n.new('ShaderNodeValToRGB')                                                        # the reference wall (Commons, limestone rubble, Adelaide): cream, tan, ochre, pale grey, and the odd dark weathered stone
-    for c in [(0.58, 0.52, 0.42), (0.62, 0.56, 0.46), (0.55, 0.45, 0.33), (0.48, 0.38, 0.26), (0.50, 0.49, 0.46)]:
+    gn.mark(marks, '2 stone colour', nt)
+    ramp = n.new('ShaderNodeValToRGB')                                                        # the London stock wall seen from far (the owner's reference, 29 Dec): a wall is a mosaic of
+    cols = [(0.10, 0.09, 0.08), (0.30, 0.31, 0.34), (0.45, 0.22, 0.14), (0.40, 0.28, 0.16), (0.55, 0.45, 0.33), (0.46, 0.46, 0.44), (0.62, 0.56, 0.46), (0.70, 0.66, 0.56)]   # near-black, blue-grey, red-brown, ochre, tan, grey, buff, cream (the stock wall: about a fifth of its units dark)
+    ramp.color_ramp.elements[0].color = (*cols[0], 1.0)
+    for c in cols[1:]:
         e = ramp.color_ramp.elements.new(0.5); e.color = (*c, 1.0)
-    ramp.color_ramp.elements[0].color = (0.30, 0.27, 0.24, 1.0)
     for i, e in enumerate(ramp.color_ramp.elements): e.position = i / (len(ramp.color_ramp.elements) - 1)
-    L.new(r1, ramp.inputs['Fac'])
+    pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; L.new(r1, pw.inputs[0]); pw.inputs[1].default_value = 1.15   # a little biased to the pale end
+    L.new(pw.outputs[0], ramp.inputs['Fac'])
     grain = n.new('ShaderNodeTexNoise'); grain.inputs['Scale'].default_value = 150.0; grain.inputs['Detail'].default_value = 6.0
     gmix = n.new('ShaderNodeMix'); gmix.data_type = 'RGBA'; gmix.blend_type = 'MULTIPLY'; gmix.inputs['Factor'].default_value = 0.25
     L.new(ramp.outputs['Color'], gmix.inputs['A']); L.new(grain.outputs['Color'], gmix.inputs['B'])
@@ -95,6 +100,7 @@ def stone_material():
     # arrises hold water, the splash zone by world Z; about half the stones carry damage (a per-stone random), and the damage is
     # intermittent along the edge (a noise). A chipped arris shows fresh pale stone and roughens; the arris radius shrinks where
     # chipped. At the base, damp and lichen where the splash, a noise and a second per-stone random agree. All shading.
+    gn.mark(marks, '3 weathering masks', nt)
     geo = n.new('ShaderNodeNewGeometry')
     eb = n.new('ShaderNodeBevel'); eb.samples = 4; eb.inputs['Radius'].default_value = 0.02          # the arris as a normal, independent of the arris node below
     dot = n.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; L.new(eb.outputs['Normal'], dot.inputs[0]); L.new(geo.outputs['True Normal'], dot.inputs[1])
@@ -136,6 +142,7 @@ def stone_material():
             else: L.new(x, m.inputs[i])
         return m.outputs[0]
     dmg = mul(mul(mul(edge.outputs['Result'], gate.outputs['Result']), exposure.outputs[0]), chip.outputs['Result'])
+    gn.mark(marks, '4 edge damage, damp, dirt', nt)
     wear = n.new('ShaderNodeMix'); wear.data_type = 'RGBA'
     L.new(gmix.outputs['Result'], wear.inputs['A']); wear.inputs['B'].default_value = (0.62, 0.58, 0.50, 1.0)   # a chipped arris shows fresh pale stone
     L.new(mul(dmg, 0.9), wear.inputs['Factor'])
@@ -150,6 +157,7 @@ def stone_material():
     dirt = n.new('ShaderNodeMix'); dirt.data_type = 'RGBA'                                             # and soil-stained, brown not just dark
     L.new(dark.outputs['Result'], dirt.inputs['A']); dirt.inputs['B'].default_value = (0.42, 0.37, 0.29, 1.0)
     L.new(mul(splash.outputs['Result'], 0.45), dirt.inputs['Factor'])
+    gn.mark(marks, '5 pits, mortar smear', nt)
     # pits (a Voronoi of 1.4 cm cells, dark inside) and the mortar smear on the arrises: a real lime wall is one rough surface,
     # the mortar wiped over the stone edges, not clean joints between clean blocks (the reference, 29 Dec)
     vor = n.new('ShaderNodeTexVoronoi'); vor.feature = 'F1'; vor.inputs['Scale'].default_value = 70.0; L.new(geo.outputs['Position'], vor.inputs['Vector'])
@@ -162,9 +170,29 @@ def stone_material():
     smear = n.new('ShaderNodeMix'); smear.data_type = 'RGBA'
     L.new(pits.outputs['Result'], smear.inputs['A']); smear.inputs['B'].default_value = (0.45, 0.41, 0.35, 1.0)
     L.new(mul(mul(edge.outputs['Result'], smear_n.outputs['Fac']), 0.5), smear.inputs['Factor'])
-    L.new(smear.outputs['Result'], bsdf.inputs['Base Color'])
+    from blagent.scene import weathering as W
+    # the wall from far (the owner's reference): broad soft staining of soot and damp over metres, and rain streaks running down
+    # under the eave, so a whole wall reads mottled at 20 m, not one flat colour
+    gn.mark(marks, '5b soot, damp, streaks (metres)', nt)
+    big = W.mapr(n, L, W.noise(n, L, geo.outputs['Position'], 0.8, 2.0).outputs['Fac'], 0.40, 0.70)
+    sooty = W.mix(n, L, smear.outputs['Result'], (0.30, 0.28, 0.24), mul(big, 0.35))
+    sv = n.new('ShaderNodeVectorMath'); sv.operation = 'MULTIPLY'; L.new(geo.outputs['Position'], sv.inputs[0]); sv.inputs[1].default_value = (3.0, 3.0, 0.25)
+    stk = W.mapr(n, L, W.noise(n, L, sv.outputs['Vector'], 1.0, 2.0).outputs['Fac'], 0.55, 0.75)
+    streaked = W.mix(n, L, sooty, (0.22, 0.21, 0.19), mul(stk, 0.3))
+    # the band under the daub (the wall's 'under the parapet'): water runs down and the salts gather; darker, with pale salt rims
+    sz = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sz.inputs[0])
+    topband = W.mapr(n, L, sz.outputs['Z'], 0.85, 1.25)
+    topdamp = mul(topband, W.mapr(n, L, W.noise(n, L, geo.outputs['Position'], 2.5, 2.0).outputs['Fac'], 0.35, 0.65))
+    banded = W.mix(n, L, streaked, (0.24, 0.22, 0.19), mul(topdamp, 0.4))
+    salt = mul(topband, W.mapr(n, L, W.noise(n, L, geo.outputs['Position'], 6.0, 3.0).outputs['Fac'], 0.55, 0.70))
+    salted = W.mix(n, L, banded, (0.76, 0.75, 0.71), mul(salt, 0.6))
+    gn.mark(marks, '5c macro: regions, courses, patches (metres)', nt)
+    macroed = W.macro_pass(n, L, salted, geo.outputs['Position'])
+    L.new(W.stone_lichen(n, L, macroed, geo.outputs['Position'], r1, edge.outputs['Result'], splash.outputs['Result'], marks), bsdf.inputs['Base Color'])
+    gn.mark(marks, '6 roughness', nt)
     rough = n.new('ShaderNodeMath'); rough.operation = 'MULTIPLY_ADD'; L.new(dmg, rough.inputs[0]); rough.inputs[1].default_value = 0.12
     L.new(rr.outputs['Result'], rough.inputs[2]); L.new(rough.outputs[0], bsdf.inputs['Roughness'])   # a chipped arris roughens
+    gn.mark(marks, '7 relief bumps', nt)
     face = n.new('ShaderNodeTexNoise'); face.inputs['Scale'].default_value = 20.0; face.inputs['Detail'].default_value = 3.0    # 5 cm relief, +-2 cm, in WORLD space: object space stretched with the instance and read as streaks
     L.new(geo.outputs['Position'], face.inputs['Vector'])
     b1 = n.new('ShaderNodeBump'); b1.inputs['Distance'].default_value = 0.02; b1.inputs['Strength'].default_value = 0.6
@@ -172,16 +200,18 @@ def stone_material():
     fine = n.new('ShaderNodeTexNoise'); fine.inputs['Scale'].default_value = 60.0; fine.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], fine.inputs['Vector'])   # 1.7 cm stone mottle
     b2 = n.new('ShaderNodeBump'); b2.inputs['Distance'].default_value = 0.004; b2.inputs['Strength'].default_value = 0.45
     L.new(fine.outputs['Fac'], b2.inputs['Height']); L.new(b1.outputs['Normal'], b2.inputs['Normal'])
+    gn.mark(marks, '8 arris bevel', nt)
     mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.012; mr.inputs['To Max'].default_value = 0.035         # arris radius per stone
     L.new(r2.outputs['Value'], mr.inputs['Value'])
     bev = n.new('ShaderNodeBevel'); bev.samples = 6
     shrink = n.new('ShaderNodeMath'); shrink.operation = 'MULTIPLY_ADD'; L.new(dmg, shrink.inputs[0]); shrink.inputs[1].default_value = -0.6; shrink.inputs[2].default_value = 1.0
     L.new(mul(mr.outputs['Result'], shrink.outputs[0]), bev.inputs['Radius'])                     # the arris thins where chipped
     L.new(b2.outputs['Normal'], bev.inputs['Normal']); L.new(bev.outputs['Normal'], bsdf.inputs['Normal'])
+    gn.organize(nt, marks)
     return m
 
 
-def mortar_material():
+def mortar_material_v1():  # superseded on 29 Dec by weathering.mortar_material (tide mark, dot clusters, algae); kept for the record
     """Lime mortar as it is (the owner's word, 29 Dec: not plaster): sand grains of 2 mm each with its own value and a sharper
     normal (quartz pale, dark mineral specks), lumps of lime at 1 cm, a trowel undulation at 8 cm, damp darkening low on the
     wall. Three Voronoi/noise bumps chained coarse to fine; colour per grain by the Voronoi's own random."""
@@ -327,7 +357,8 @@ def main():
     print('candidate faces:', [len(c.data.polygons) for c in cands[:4]], '...')
     smat = stone_material()
     for o in cands: o.data.materials.append(smat)
-    mortar = mortar_material(); ng_inset = inset_group(); pts = []
+    from blagent.scene import weathering
+    mortar = weathering.mortar_material(); ng_inset = inset_group(); pts = []
     cores = [o for o in scn.objects if o.type == 'MESH' and (o.name == 'long_base' or o.name.startswith(('footing', 'side_footing')))]
     for core in cores:
         if 'BL_Inset' not in core.modifiers:
@@ -377,6 +408,7 @@ def main():
     L.new(tc.outputs['Object'], nz.inputs['Vector']); L.new(nz.outputs['Fac'], bp.inputs['Height'])
     if last: L.new(last.outputs['Normal'], bp.inputs['Normal'])
     L.new(bp.outputs['Normal'], bsdf.inputs['Normal'])
+    weathering.daub_macro(n, L, bsdf)                                                       # the wall from far: regions, damp at the sill, soot under the eave
     wp = bpy.data.node_groups['WallPanel']
     for nm in ('Set Material Panel', 'Set Material Cut'): wp.nodes[nm].inputs['Material'].default_value = md
     old = {bpy.data.materials.get(k) for k in ('daub_wall_v39c', 'own_daub')} - {None}; fixed = []
