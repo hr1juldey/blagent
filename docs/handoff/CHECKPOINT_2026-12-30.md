@@ -6,7 +6,7 @@ that is not marked OPEN.
 
 ## The file
 
-`out/room/lab/materials_v45.blend` (283 MB). v44 and the scratch `torn_try` are deleted on the owner's word (the work passed).
+`out/room/lab/materials_v46.blend` (283 MB). v44 and the scratch `torn_try` are deleted on the owner's word (the work passed).
 Backups kept (minimum): `~/.hermes/cache/scratch/keep/lab_cheap_hold.blend` (before the wear), `keep/lab_before_colours.blend`
 (wear and hold, before the material rebuild). `out/room/lab/materials_base.blend` is the 28 Dec base.
 
@@ -69,3 +69,17 @@ Open v45 in Blender (cli-anything-blender only; never raw `blender -b`), or rend
 Read `docs/plan/ROAD_AFTER_HOLD_2026-12-30.md`, `docs/handoff/HOUSE_CONTROLS.md`,
 `docs/references/wood_weathering_rules_2026-12-29.md`, `docs/references/wood_material_research_2026-12-30.md`.
 Owner's rules: English only, short numbered lines, no wide tables; compute law (GPU only through the gate); commits on main.
+
+## Second pass, same night (owner: "continue... the multiple variations of rotten wood, variations of colour, moss and fungus that was already there in older versions has not come back")
+
+`out/room/lab/materials_v46.blend` is now the current file; v45 stays as the locked fallback. The old material's features were
+found in `scripts/weather_v26.py` (WeatherWood / WeatherShingle) and `scripts/own_materials2.py` (wood8) and came back as
+family processes (all in wood.py and the CATALOGUE, in the recipe after grain.fibres): `tone.member` (per-member hue, sat,
+value via Object Info Random + the network's ring_phase), `biota.moss` (green cushions low and in the joints, tufts 22/m
+on 2.2/m patches, fuzz into `surface.bump`: 1.4 mm, grain relief 0.25 mm), `biota.lichen` (pale spots 22/m, 0.35),
+`water.runoff` (vertical drip streaks 3.5/3.5/0.35 world, 0.4), `wear.edge` (Bevel-normal arris lightening 0.55, radius
+0.035), `damp.rot` now three kinds by a ColorRamp (brown 0.25, white 0.50, black 0.80). Checks made sparse (0.72-0.80,
+0.45) after the foot view showed a peppered tread; the end fuzz now only on faces whose normal lies along the fibre.
+New view `stairs_foot` (cam 7.4, 8.9, 0.55; rot 73.9, 0, -97.1; 1.25 m) for the ground line. Judged equal to v45 on the
+walk view; the foot view still shows the bottom tread's torn end as pale flakes (a real broken end, reads strong up close).
+Commits b3e2115, a3bb570, e66a3b8, 358b5e8.
