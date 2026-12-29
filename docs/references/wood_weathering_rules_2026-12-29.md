@@ -61,3 +61,21 @@ physics does not: the same things happen in the same places for the same reasons
 Numbers: ridges 1 to 4 mm apart, 0.5 to 1.5 mm deep; checks 1 to 5 mm wide; nosing wear 5 to 10 mm radius; algae only
 where world normal z > 0.5 and within 1.5 m of the ground or in shade; rust stain 3 cm; hand polish between 0.9 and 1.2 m;
 splash band the lowest 0.3 m.
+
+## Splinters and torn fibres (owner, 30 Dec: "the general shape you are holding well, what you are not holding is those splinters")
+Evidence frames: a00 (a tread end, pale planed strip against silver-grey), a02 (the end split, lips rounded), a04 (the rail
+close-up, worn pale on top), a10 (a knot with a split running out of it). Reading them again at full resolution:
+1. Where fibres tear out: board ENDS (the earlywood shrinks back, the latewood stands proud, then checks open into splits);
+  around NAILS (crushed, lifted fibres, a splinter raised where a board was pried); out of KNOTS; never on worn faces or
+  arrises, which only round and grow ridges. So: cut only where something broke; elsewhere, displacement and ridges.
+2. Shape: long wedges ALONG the fibre, 2 to 6 cm long, 1 to 3 mm thick at the base, one end still in the board; a
+  tear-out is a hollow 2 to 4 cm wide and 2 to 5 cm deep with fibres standing at its rim; the lips are rounded by weather.
+3. Colour: the broken surfaces are PALE (fresh tan, the grain exposed), the weathered faces silver-grey, the grain dark.
+  A torn end is a pale patch with dark lines, never a dark one.
+4. Count: a few per end (2 to 6 tear-outs on a 30 cm tread end), clustered, never even.
+Implementation (scripts/wood_wear.py, the group BL_WoodWear): the end zone (6 cm) becomes a closed cap, goes to an SDF grid
+at 5 mm, wedge cutters with grain-stretched noise are booleaned out (SDF booleans never fail), a fillet rounds the lips,
+back to mesh under a 2 cm overlap; thin wedges stand at the rims as instances (with the member's material). Static, nothing
+of the timeline. Cost: about 3k faces a cap, 56k for the whole pass; the materials use object coordinates so no UV is lost.
+Cameras: a close-up is taken by walking closer (eyes 1.55 m, 1.8 m before the first step, looking down 29 deg), never
+from under or inside the stair (views stairs_detail, stairs_rail in visual_gate.py).

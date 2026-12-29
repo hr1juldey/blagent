@@ -265,8 +265,25 @@ def wood_weathering(mat_name, grain_axis='z', ground_z=0.0, hand=HAND, algae=0.8
     h1 = mapr(sep.outputs['Z'], hand[0] - 0.1, hand[0] + 0.08, 0.0, 1.0); h2 = mapr(sep.outputs['Z'], hand[1] + 0.1, hand[1] - 0.05, 0.0, 1.0)
     hf = n.new('ShaderNodeMath'); hf.operation = 'MULTIPLY'; L.new(h1, hf.inputs[0]); L.new(h2, hf.inputs[1]); made.append(hf)
     c = mix(c, (0.30, 0.22, 0.14), mul(hf.outputs['Value'], 0.35))
+    # the owner's word (30 Dec): colours must change drastically within one board, at the scale the eye reads at 4 m
+    # (2 to 20 cm patches: pale worn tan beside silver-grey beside dark brown grain bands), and roughness and coat with them.
+    pn = noise(4.5, 2.0, 0.5); ramp = n.new('ShaderNodeValToRGB'); L.new(pn.outputs['Fac'], ramp.inputs['Fac']); made.append(ramp)
+    cr = ramp.color_ramp; cr.interpolation = 'LINEAR'
+    cr.elements[0].position = 0.38; cr.elements[0].color = (0.10, 0.07, 0.05, 1.0)            # dark, wet-looking grain bands (a noise Fac lives within about 0.3 to 0.7: the stops sit inside that band or the patches never show)
+    cr.elements[1].position = 0.62; cr.elements[1].color = (0.34, 0.33, 0.30, 1.0)            # silver-grey weathered
+    e = cr.elements.new(0.50); e.color = (0.50, 0.38, 0.27, 1.0)                                # pale tan where the weathered layer wore off
+    c = mix(c, ramp.outputs['Color'], 0.85)
     L.new(c, b.inputs['Base Color'])
-    frame('grounding: bleach, valleys, algae, checks, damp, polish', [geo, sep, nrm] + made)
+    tanm = n.new('ShaderNodeMapRange'); L.new(pn.outputs['Fac'], tanm.inputs['Value']); tanm.inputs['From Min'].default_value = 0.44; tanm.inputs['From Max'].default_value = 0.50; tanm.inputs['To Min'].default_value = 0.0; tanm.inputs['To Max'].default_value = 1.0; made.append(tanm)
+    tanm2 = n.new('ShaderNodeMapRange'); L.new(pn.outputs['Fac'], tanm2.inputs['Value']); tanm2.inputs['From Min'].default_value = 0.56; tanm2.inputs['From Max'].default_value = 0.50; tanm2.inputs['To Min'].default_value = 0.0; tanm2.inputs['To Max'].default_value = 1.0; made.append(tanm2)
+    tanf = n.new('ShaderNodeMath'); tanf.operation = 'MULTIPLY'; L.new(tanm.outputs['Result'], tanf.inputs[0]); L.new(tanm2.outputs['Result'], tanf.inputs[1]); made.append(tanf)
+    rough = n.new('ShaderNodeMath'); rough.operation = 'MULTIPLY_ADD'; rough.inputs[1].default_value = -0.32; rough.inputs[2].default_value = 0.9; L.new(tanf.outputs['Value'], rough.inputs[0]); made.append(rough)
+    rough2 = n.new('ShaderNodeMath'); rough2.operation = 'MULTIPLY_ADD'; rough2.inputs[1].default_value = -0.45; L.new(d, rough2.inputs[0]); L.new(rough.outputs['Value'], rough2.inputs[2]); made.append(rough2)
+    L.new(rough2.outputs['Value'], b.inputs['Roughness'])
+    if b.inputs.get('Coat Weight'):
+        coat = n.new('ShaderNodeMath'); coat.operation = 'MULTIPLY_ADD'; coat.inputs[1].default_value = 0.3; L.new(tanf.outputs['Value'], coat.inputs[0]); L.new(mul(hf.outputs['Value'], 0.2), coat.inputs[2]); made.append(coat)
+        L.new(coat.outputs['Value'], b.inputs['Coat Weight'])
+    frame('grounding: bleach, valleys, algae, checks, damp, polish, colour patches, roughness, coat', [geo, sep, nrm] + made)
     print('GROUNDING wood_weathering', mat_name, len(made), 'nodes', flush=True)
     return m
 

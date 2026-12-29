@@ -21,7 +21,7 @@ name = 'BL_WoodWear'
 ng = bpy.data.node_groups.get(name) or bpy.data.node_groups.new(name, 'GeometryNodeTree')
 if name in bpy.data.node_groups: bpy.data.node_groups.remove(bpy.data.node_groups[name]); ng = bpy.data.node_groups.new(name, 'GeometryNodeTree')
 ng.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); ng.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
-for nm, st, dv in (('Amp mm', 'NodeSocketFloat', 1.2), ('Warp mm', 'NodeSocketFloat', 4.0), ('Warp Scale', 'NodeSocketFloat', 4.0), ('Grain', 'NodeSocketInt', 0), ('End Zone m', 'NodeSocketFloat', 0.06), ('End Amp mm', 'NodeSocketFloat', 3.0), ('Scale', 'NodeSocketFloat', 28.0), ('Splinters', 'NodeSocketFloat', 1.0), ('Splinter Len mm', 'NodeSocketFloat', 30.0)):
+for nm, st, dv in (('Amp mm', 'NodeSocketFloat', 1.2), ('Warp mm', 'NodeSocketFloat', 4.0), ('Warp Scale', 'NodeSocketFloat', 4.0), ('Grain', 'NodeSocketInt', 0), ('End Zone m', 'NodeSocketFloat', 0.06), ('End Amp mm', 'NodeSocketFloat', 3.0), ('Scale', 'NodeSocketFloat', 28.0), ('Splinters', 'NodeSocketFloat', 1.0), ('Splinter Len mm', 'NodeSocketFloat', 30.0), ('Material', 'NodeSocketMaterial', None)):
     s = ng.interface.new_socket(name=nm, in_out='INPUT', socket_type=st); s.default_value = dv
 s = [x for x in ng.interface.items_tree if x.name == 'Grain'][0]; s.description = '0 x, 1 y, 2 z: the fibre direction; checks open across it at the ends'
 N = ng.nodes; L = ng.links
@@ -99,24 +99,63 @@ sc3 = N.new('ShaderNodeVectorMath'); sc3.operation = 'SCALE'; L.new(nrm.outputs[
 total = N.new('ShaderNodeVectorMath'); total.operation = 'ADD'; L.new(sc1.outputs['Vector'], total.inputs[0]); L.new(sc2.outputs['Vector'], total.inputs[1])
 total2 = N.new('ShaderNodeVectorMath'); total2.operation = 'ADD'; L.new(total.outputs['Vector'], total2.inputs[0]); L.new(sc3.outputs['Vector'], total2.inputs[1])
 sp = N.new('GeometryNodeSetPosition'); L.new(gin.outputs['Geometry'], sp.inputs['Geometry']); L.new(total2.outputs['Vector'], sp.inputs['Offset'])
-# fibres that tore out of the ends: a few wedges per end, distributed on the end-zone faces with a minimum spacing,
-# each aligned to the end face's normal (outward along the grain) with a random tilt (instances: cheap)
+# torn ends (owner, 30 Dec): where fibres tore out of an end. Static, nothing of the timeline. The end zone becomes a closed
+# cap; the cap goes to an SDF grid (5 mm voxels); wedge cutters carrying grain-stretched noise are booleaned out of it
+# (SDF booleans never fail); a fillet rounds the torn lips the way weather does; back to a mesh, joined with the body
+# under a 2 cm overlap that hides the seam. Thin wedges stand around each notch as instances (the fibres still attached).
+# Cost: about 3k faces a cap; the materials use object coordinates, so no UV is lost.
+def cmp(sa, op, vb):
+    c = N.new('FunctionNodeCompare'); c.operation = op; L.new(sa, c.inputs['A']); c.inputs['B'].default_value = vb; return c.outputs['Result']
+def grain_factor(g, on, off):
+    sws = []
+    for i in range(3):
+        s = N.new('GeometryNodeSwitch'); s.input_type = 'FLOAT'; L.new(cmp(g, 'EQUAL', i), s.inputs['Switch']); s.inputs['True'].default_value = on; s.inputs['False'].default_value = off; sws.append(s)
+    v = N.new('ShaderNodeCombineXYZ'); [L.new(s.outputs[0], v.inputs[i]) for i, s in enumerate(sws)]; return v
 spl_noise = noise(pos.outputs['Position'], 90.0, 4.0, 0.6)
-dp = N.new('GeometryNodeDistributePointsOnFaces'); dp.distribute_method = 'POISSON'; dp.inputs['Distance Min'].default_value = 0.025; dp.inputs['Density Max'].default_value = 60.0
-L.new(sp.outputs['Geometry'], dp.inputs['Mesh'])
-selc = N.new('FunctionNodeCompare'); selc.operation = 'GREATER_THAN'
-L.new(math('MULTIPLY', endmask, spl_noise), selc.inputs['A']); selc.inputs['B'].default_value = 0.3
-L.new(selc.outputs['Result'], dp.inputs['Selection'])
+capm = mapr(dend, 0.0, math('ADD', gin.outputs['End Zone m'], 0.02), 1.0, 0.0)
+sep_cap = N.new('GeometryNodeSeparateGeometry'); sep_cap.domain = 'POINT'; L.new(sp.outputs['Geometry'], sep_cap.inputs['Geometry']); L.new(cmp(capm, 'GREATER_THAN', 0.5), sep_cap.inputs['Selection'])
+sep_body = N.new('GeometryNodeSeparateGeometry'); sep_body.domain = 'POINT'; L.new(sp.outputs['Geometry'], sep_body.inputs['Geometry']); L.new(cmp(endmask, 'LESS_THAN', 0.5), sep_body.inputs['Selection'])
+bedge = N.new('GeometryNodeInputMeshEdgeNeighbors'); m2c = N.new('GeometryNodeMeshToCurve'); L.new(sep_cap.outputs['Selection'], m2c.inputs['Mesh']); L.new(cmp(bedge.outputs['Face Count'], 'EQUAL', 1), m2c.inputs['Selection'])
+fill = N.new('GeometryNodeFillCurve'); L.new(m2c.outputs['Curve'], fill.inputs['Curve'])
+capj = N.new('GeometryNodeJoinGeometry'); L.new(sep_cap.outputs['Selection'], capj.inputs['Geometry']); L.new(fill.outputs['Mesh'], capj.inputs['Geometry'])
+sdf1 = N.new('GeometryNodeMeshToSDFGrid'); L.new(capj.outputs['Geometry'], sdf1.inputs['Mesh']); sdf1.inputs['Voxel Size'].default_value = 0.005; sdf1.inputs['Band Width'].default_value = 4
+# the cutters: wedges at the extreme end face, their sides ruffled by noise stretched along the grain, sunk 2 cm in
+dpn = N.new('GeometryNodeDistributePointsOnFaces'); dpn.distribute_method = 'POISSON'; dpn.inputs['Distance Min'].default_value = 0.03; dpn.inputs['Density Max'].default_value = 120.0
+L.new(capj.outputs['Geometry'], dpn.inputs['Mesh']); L.new(cmp(math('MULTIPLY', mapr(dend, 0.0, 0.012, 1.0, 0.0), spl_noise), 'GREATER_THAN', 0.25), dpn.inputs['Selection'])
+cut = N.new('GeometryNodeMeshCone'); cut.inputs['Vertices'].default_value = 6; cut.inputs['Radius Bottom'].default_value = 0.018; cut.inputs['Radius Top'].default_value = 0.004; cut.inputs['Depth'].default_value = 0.05
+cpos = N.new('GeometryNodeInputPosition'); cst = N.new('ShaderNodeVectorMath'); cst.operation = 'MULTIPLY'; L.new(cpos.outputs['Position'], cst.inputs[0]); L.new(grain_factor(gin.outputs['Grain'], 0.2, 1.0).outputs['Vector'], cst.inputs[1])
+cn = noise(cst.outputs['Vector'], 60.0, 3.0, 0.6); cnrm = N.new('GeometryNodeInputNormal'); csd = N.new('GeometryNodeSetPosition'); L.new(cut.outputs['Mesh'], csd.inputs['Geometry'])
+cnsc = N.new('ShaderNodeVectorMath'); cnsc.operation = 'SCALE'; L.new(cnrm.outputs['Normal'], cnsc.inputs[0]); L.new(math('MULTIPLY_ADD', cn, 0.012, vc=-0.006), cnsc.inputs['Scale']); L.new(cnsc.outputs['Vector'], csd.inputs['Offset'])
+cio = N.new('GeometryNodeInstanceOnPoints'); L.new(dpn.outputs['Points'], cio.inputs['Points']); L.new(csd.outputs['Geometry'], cio.inputs['Instance'])
+cal = N.new('FunctionNodeAlignEulerToVector'); cal.axis = 'Z'; L.new(dpn.outputs['Normal'], cal.inputs['Vector']); L.new(cal.outputs['Rotation'], cio.inputs['Rotation'])
+csr = N.new('FunctionNodeRandomValue'); csr.data_type = 'FLOAT'; csr.inputs['Min'].default_value = 0.6; csr.inputs['Max'].default_value = 1.3; L.new(csr.outputs['Value'], cio.inputs['Scale'])
+creal = N.new('GeometryNodeRealizeInstances'); L.new(cio.outputs['Instances'], creal.inputs['Geometry'])
+sunk = N.new('GeometryNodeSetPosition'); L.new(creal.outputs['Geometry'], sunk.inputs['Geometry']); snsc = N.new('ShaderNodeVectorMath'); snsc.operation = 'SCALE'; L.new(cnrm.outputs['Normal'], snsc.inputs[0]); snsc.inputs['Scale'].default_value = -0.02; L.new(snsc.outputs['Vector'], sunk.inputs['Offset'])
+sdf2 = N.new('GeometryNodeMeshToSDFGrid'); L.new(sunk.outputs['Geometry'], sdf2.inputs['Mesh']); sdf2.inputs['Voxel Size'].default_value = 0.005; sdf2.inputs['Band Width'].default_value = 4
+boo = N.new('GeometryNodeSDFGridBoolean'); boo.operation = 'DIFFERENCE'; L.new(sdf1.outputs['SDF Grid'], boo.inputs['Grid 1']); L.new(sdf2.outputs['SDF Grid'], boo.inputs['Grid 2'])
+fil = N.new('GeometryNodeSDFGridFillet'); L.new(boo.outputs['Grid'], fil.inputs['Grid']); fil.inputs['Iterations'].default_value = 2
+g2m = N.new('GeometryNodeGridToMesh'); L.new(fil.outputs['Grid'], g2m.inputs['Grid']); g2m.inputs['Threshold'].default_value = 0.0; g2m.inputs['Adaptivity'].default_value = 0.0
+setc = N.new('GeometryNodeSetMaterial'); L.new(g2m.outputs['Mesh'], setc.inputs['Geometry']); L.new(gin.outputs['Material'], setc.inputs['Material'])
+# the fibres still attached: thin wedges around each notch, jittered 2.5 cm, tilted, and the general end fuzz on the body
+jit = N.new('GeometryNodeSetPosition'); L.new(dpn.outputs['Points'], jit.inputs['Geometry']); jrv = N.new('FunctionNodeRandomValue'); jrv.data_type = 'FLOAT_VECTOR'; jrv.inputs['Min'].default_value = (-0.025, -0.025, -0.01); jrv.inputs['Max'].default_value = (0.025, 0.025, 0.01); L.new(jrv.outputs['Value'], jit.inputs['Offset'])
 cone = N.new('GeometryNodeMeshCone'); cone.inputs['Vertices'].default_value = 3; cone.inputs['Radius Top'].default_value = 0.0005; cone.inputs['Radius Bottom'].default_value = 0.003
 L.new(math('MULTIPLY', gin.outputs['Splinter Len mm'], 0.001), cone.inputs['Depth'])
-iop = N.new('GeometryNodeInstanceOnPoints'); L.new(dp.outputs['Points'], iop.inputs['Points']); L.new(cone.outputs['Mesh'], iop.inputs['Instance'])
-align = N.new('FunctionNodeAlignEulerToVector'); align.axis = 'Z'; L.new(dp.outputs['Normal'], align.inputs['Vector'])
-rs = N.new('FunctionNodeRandomValue'); rs.data_type = 'FLOAT_VECTOR'; rs.inputs['Min'].default_value = (-0.3, -0.3, -3.14); rs.inputs['Max'].default_value = (0.3, 0.3, 3.14)
-radd = N.new('ShaderNodeVectorMath'); radd.operation = 'ADD'; L.new(align.outputs['Rotation'], radd.inputs[0]); L.new(rs.outputs['Value'], radd.inputs[1]); L.new(radd.outputs['Vector'], iop.inputs['Rotation'])
-sc = N.new('FunctionNodeRandomValue'); sc.data_type = 'FLOAT'; sc.inputs['Min'].default_value = 0.4; sc.inputs['Max'].default_value = 1.3
-L.new(sc.outputs['Value'], iop.inputs['Scale'])
-join = N.new('GeometryNodeJoinGeometry'); L.new(sp.outputs['Geometry'], join.inputs['Geometry']); L.new(iop.outputs['Instances'], join.inputs['Geometry'])
+setm = N.new('GeometryNodeSetMaterial'); L.new(cone.outputs['Mesh'], setm.inputs['Geometry']); L.new(gin.outputs['Material'], setm.inputs['Material'])
+def fibres(points_geo, normal_src, tilt):
+    io = N.new('GeometryNodeInstanceOnPoints'); L.new(points_geo, io.inputs['Points']); L.new(setm.outputs['Geometry'], io.inputs['Instance'])
+    al = N.new('FunctionNodeAlignEulerToVector'); al.axis = 'Z'; L.new(normal_src, al.inputs['Vector'])
+    rv = N.new('FunctionNodeRandomValue'); rv.data_type = 'FLOAT_VECTOR'; rv.inputs['Min'].default_value = (-tilt, -tilt, -3.14); rv.inputs['Max'].default_value = (tilt, tilt, 3.14)
+    ra = N.new('ShaderNodeVectorMath'); ra.operation = 'ADD'; L.new(al.outputs['Rotation'], ra.inputs[0]); L.new(rv.outputs['Value'], ra.inputs[1]); L.new(ra.outputs['Vector'], io.inputs['Rotation'])
+    sc = N.new('FunctionNodeRandomValue'); sc.data_type = 'FLOAT'; sc.inputs['Min'].default_value = 0.5; sc.inputs['Max'].default_value = 1.4; L.new(sc.outputs['Value'], io.inputs['Scale'])
+    return io.outputs['Instances']
+fib1 = fibres(jit.outputs['Geometry'], dpn.outputs['Normal'], 0.45)
+dp = N.new('GeometryNodeDistributePointsOnFaces'); dp.distribute_method = 'POISSON'; dp.inputs['Distance Min'].default_value = 0.035; dp.inputs['Density Max'].default_value = 40.0
+L.new(sep_body.outputs['Selection'], dp.inputs['Mesh']); L.new(cmp(math('MULTIPLY', endmask, spl_noise), 'GREATER_THAN', 0.2), dp.inputs['Selection'])
+fib2 = fibres(dp.outputs['Points'], dp.outputs['Normal'], 0.3)
+join = N.new('GeometryNodeJoinGeometry')
+for s in (sep_body.outputs['Selection'], setc.outputs['Geometry'], fib1, fib2): L.new(s, join.inputs['Geometry'])
 L.new(join.outputs['Geometry'], gout.inputs['Geometry'])
+
 for n in N: n.location = (n.location.x if n.location.x else 0, 0)
 N['Group Input'].location = (-900, 0); N['Group Output'].location = (700, 0)
 
@@ -140,6 +179,7 @@ for oname, (grain, subdiv, bevel, amp, eamp, warp) in PLAN.items():
     ids = {s.name: s.identifier for s in ng.interface.items_tree if getattr(s, 'item_type', '') == 'SOCKET' and s.in_out == 'INPUT'}
     for k, v in (('Grain', grain), ('Amp mm', amp), ('End Amp mm', eamp), ('Warp mm', warp), ('Warp Scale', 3.0 if subdiv or oname == 'steps' else 8.0)):
         w.properties.inputs[ids[k]]['value'] = v
+    if ids.get('Material') and o.active_material: w.properties.inputs[ids['Material']]['value'] = o.active_material
     o.update_tag()
 scn.frame_set(120); dg = bpy.context.evaluated_depsgraph_get(); tot = 0
 for oname in PLAN:

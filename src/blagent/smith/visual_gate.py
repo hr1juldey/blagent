@@ -39,10 +39,12 @@ PRESETS = {  # the measured QA cameras of 29 Dec: name -> view (cam, rot deg, le
                           question='The base course meets the ground at 1 m: do the stones, the mortar and the ground line read as real (damp, splash, soil against stone) or as clean CG? What breaks it first?'),
     'eave_daub': dict(cam=[7.1, 10.2, 3.2], rot=[96, 0, 0], lens=35, roi=[0.25, 0.75, 0.30, 0.75], family='lime', distance_m=2.0,   # the long wall top (z to 3.95) under the long roof (from 3.7)
                       question='The wall top under the eave at 2 m: do the daub, the eave shadow line and the roof edge read as real, or as CG? What breaks it first?'),
+    'stairs_rail': dict(cam=[9.4, 10.9, 1.5], rot=[80, 0, -171.9], lens=50, roi=[0.2, 0.8, 0.3, 0.8], family='wood', distance_m=1.4,  # standing beside the rail side (y 9.5), looking at the handrail, the balusters and the tread ends at the stringer
+                         question='The rail at 1.4 m from beside: handrail worn pale, balusters uneven, tread ends torn'),
     'stairs_close': dict(cam=[6.5, 5.5, 1.6], rot=[94, 0, -43], lens=35, roi=[0.20, 0.80, 0.25, 0.85], family='wood', distance_m=4.4,   # the flight 'steps' (8.4-10.5, 8.0-9.5, 0-2.6) from its front left
                          question='The outdoor wooden stair at 4 m: does the wood read as weathered (silver-grey, grain ridges, checks, rounded nosings, algae on the up faces) or as new? What breaks it first?'),
-    'stairs_detail': dict(cam=[8.42, 9.14, 0.77], rot=[44.8, 0, -56.3], lens=50, roi=[0.25, 0.75, 0.25, 0.75], family='wood', distance_m=0.56,  # aimed at the nail at (8.75, 9.36, 0.37), tread 2's front nail over the far stringer; 0.56 m, 50 deg down, from the front left (to_track_quat from the nail's vertex)
-                          question='A tread at half a metre: grain, checks, nail heads, rust stains, crushed fibres, worn nosing, algae: which are there, which are missing, versus an old outdoor stair?'),
+    'stairs_detail': dict(cam=[7.2, 8.55, 1.55], rot=[61, 0, -91.6], lens=40, roi=[0.15, 0.85, 0.30, 0.85], family='wood', distance_m=2.1,  # walking up to the flight: eyes 1.55 m, 1.8 m before the first step, looking down 29 deg (rot_x 61) at the nosings of treads 3 to 5 (owner, 30 Dec: a close-up is taken by walking closer, never from under or inside the stair)
+                          question='Treads at two metres, standing before the stair: grain, checks, nail heads, rust stains, crushed fibres, worn nosings, torn ends: which are there, which are missing, versus an old outdoor stair?'),
 }
 DEFAULT_VIEWS = ['daub_close', 'plinth_close']
 RUBRIC = """You are a plasterer, stonemason and VFX material supervisor judging a render crop as a photo-real material target.
