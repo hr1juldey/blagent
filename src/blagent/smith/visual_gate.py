@@ -137,9 +137,15 @@ def last_verdicts(name, gate_root=None):
 
 
 def prompt_for(ctx, view):
-    """one view per call: the rubric, the pass context, this view's measured numbers, then the question."""
+    """one view per call: the rubric, the pass context, this view's PLANNING (lens, FOV, distance, pixel pitch, crop size) and
+    measured numbers, then the question. The judge is told what it is looking at, how far, and how fine it can see."""
+    meta = view.get('meta') or {}
+    plan = (f"PLANNING: {meta.get('lens_mm', '?')} mm lens on a 36 mm sensor, HFOV {meta.get('hfov_deg', '?')} deg, camera {meta.get('distance_m', '?')} m from the surface; "
+            f"the crop is {meta.get('crop_px', ['?'])[0]}x{meta.get('crop_px', ['?', '?'])[1]} px covering about {meta.get('crop_cm', ['?'])[0]}x{meta.get('crop_cm', ['?', '?'])[1]} cm "
+            f"of surface, so one pixel is about {meta.get('px_pitch_mm', '?')} mm: anything finer than 2 px is not resolvable here") if meta else ''
     return '\n'.join([RUBRIC, '', 'CONTEXT OF THE PASS:', json.dumps(ctx, indent=1)[:6000], '',
-                      f"VIEW: {view['view']}", f"MEASURED (display units, exposure calibrated to the ROI): {json.dumps(view.get('metrics'))}",
+                      f"VIEW: {view['view']}", plan,
+                      f"MEASURED (display units, exposure calibrated to the ROI): {json.dumps(view.get('metrics'))}",
                       f"QUESTION: {view.get('question', '')}"])
 
 
