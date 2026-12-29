@@ -11,11 +11,11 @@ from mathutils import Vector
 from blagent.scene import save as safe_save
 
 LAB = ROOT / 'out' / 'room' / 'lab'
-PROUD, DEPTH = 0.030, 0.045          # m: the stone stands 22-38 mm proud of the mortar, 45 mm deep into it
+PROUD, DEPTH = 0.015, 0.045          # m: the stone stands 9-21 mm proud of the mortar (a real lime wall's joints are shallow), 45 mm deep
 JOINTS = (0.010, 0.024)              # joint width drawn per gap (the first draw at 12-32 mm opened triangular mortar wedges at the corners)
 RNG = random.Random(44)
-SHAPES, CLASSES = 4, 4               # outline draws x length classes
-LENGTHS, HEIGHT = (0.18, 0.28, 0.42, 0.60), 0.17   # nominal metres of a candidate; the instance scale sets the real size
+SHAPES, CLASSES = 4, 5               # outline draws x length classes (the 0.10 m class is the small filler stone a rubble course packs between the big ones)
+LENGTHS, HEIGHT = (0.10, 0.18, 0.28, 0.42, 0.60), 0.17   # nominal metres of a candidate; the instance scale sets the real size
 COLS = ('stone_field', 'StoneCandidates')
 
 
@@ -53,7 +53,18 @@ def candidate(shape, cls, col):
     for faces in ([front, back[::-1]] + sides, ([front[::-1], back] + [s[::-1] for s in sides])):   # bmesh is not in this bpy build: wind by check
         me.clear_geometry(); me.from_pydata(verts, [], faces); me.update()
         if me.polygons[0].normal.y > 0: break
-    o = bpy.data.objects.new(f'cand_{shape}_{cls}', me); col.objects.link(o); return o
+    o = bpy.data.objects.new(f'cand_{shape}_{cls}', me); col.objects.link(o)
+    # the arris is real geometry, rounded once (the owner's word: rock cannot be that sharp), and the face carries real relief,
+    # +-12 mm over 5 cm, baked once into the 16 candidates: about 400 faces a candidate, 6k for the whole set.
+    tex = bpy.data.textures.get('cand_relief') or bpy.data.textures.new('cand_relief', 'CLOUDS'); tex.noise_scale = 0.05; tex.noise_depth = 2
+    bev = o.modifiers.new('bev', 'BEVEL'); bev.width = RNG.uniform(0.012, 0.025); bev.segments = 2; bev.limit_method = 'ANGLE'
+    sub = o.modifiers.new('sub', 'SUBSURF'); sub.subdivision_type = 'SIMPLE'; sub.levels = 2; sub.render_levels = 2
+    rel = o.modifiers.new('relief', 'DISPLACE'); rel.texture = tex; rel.strength = 0.024; rel.mid_level = 0.5; rel.texture_coords = 'LOCAL'
+    bpy.context.view_layer.objects.active = o
+    for m in ('bev', 'sub', 'relief'):
+        with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]): bpy.ops.object.modifier_apply(modifier=m)
+    for p in o.data.polygons: p.use_smooth = False                                           # flat facets read as rough rock; smooth shading read as clay
+    return o
 
 
 def stone_material():
@@ -68,8 +79,8 @@ def stone_material():
     r2 = n.new('ShaderNodeTexWhiteNoise'); r2.noise_dimensions = '3D'
     v1 = n.new('ShaderNodeCombineXYZ'); L.new(r1, v1.inputs['X']); v1.inputs['Y'].default_value = 0.37; v1.inputs['Z'].default_value = 0.11
     L.new(v1.outputs['Vector'], r2.inputs['Vector'])                                                 # a second random from the first
-    ramp = n.new('ShaderNodeValToRGB')
-    for c in [(0.28, 0.26, 0.24), (0.36, 0.33, 0.29), (0.42, 0.38, 0.33), (0.46, 0.42, 0.37), (0.52, 0.48, 0.42), (0.55, 0.50, 0.44)]:
+    ramp = n.new('ShaderNodeValToRGB')                                                        # the reference wall (Commons, limestone rubble, Adelaide): cream, tan, ochre, pale grey, and the odd dark weathered stone
+    for c in [(0.58, 0.52, 0.42), (0.62, 0.56, 0.46), (0.55, 0.45, 0.33), (0.48, 0.38, 0.26), (0.50, 0.49, 0.46)]:
         e = ramp.color_ramp.elements.new(0.5); e.color = (*c, 1.0)
     ramp.color_ramp.elements[0].color = (0.30, 0.27, 0.24, 1.0)
     for i, e in enumerate(ramp.color_ramp.elements): e.position = i / (len(ramp.color_ramp.elements) - 1)
@@ -85,8 +96,11 @@ def stone_material():
     # intermittent along the edge (a noise). A chipped arris shows fresh pale stone and roughens; the arris radius shrinks where
     # chipped. At the base, damp and lichen where the splash, a noise and a second per-stone random agree. All shading.
     geo = n.new('ShaderNodeNewGeometry')
-    edge = n.new('ShaderNodeMapRange'); edge.inputs['From Min'].default_value = 0.50; edge.inputs['From Max'].default_value = 0.62; edge.clamp = True
-    L.new(geo.outputs['Pointiness'], edge.inputs['Value'])
+    eb = n.new('ShaderNodeBevel'); eb.samples = 4; eb.inputs['Radius'].default_value = 0.02          # the arris as a normal, independent of the arris node below
+    dot = n.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; L.new(eb.outputs['Normal'], dot.inputs[0]); L.new(geo.outputs['True Normal'], dot.inputs[1])
+    inv = n.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; L.new(dot.outputs['Value'], inv.inputs[1])
+    edge = n.new('ShaderNodeMapRange'); edge.inputs['From Min'].default_value = 0.0; edge.inputs['From Max'].default_value = 0.25; edge.clamp = True
+    L.new(inv.outputs[0], edge.inputs['Value'])                                                   # 1 - N.N: zero on a flat face, up to 1 on the arris (Pointiness smeared over the ngons)
     sn = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sn.inputs[0])
     expo = n.new('ShaderNodeMapRange'); expo.inputs['From Min'].default_value = 1.0; expo.inputs['From Max'].default_value = -1.0; expo.clamp = True
     L.new(sn.outputs['Y'], expo.inputs['Value'])
@@ -102,11 +116,11 @@ def stone_material():
         v = n.new('ShaderNodeCombineXYZ'); L.new(x, v.inputs['X']); v.inputs['Y'].default_value = y
         w = n.new('ShaderNodeTexWhiteNoise'); w.noise_dimensions = '3D'; L.new(v.outputs['Vector'], w.inputs['Vector']); return w.outputs['Value']
     r3, r4 = wn_of(r1, 0.71), wn_of(r1, 0.23)
-    gate = n.new('ShaderNodeMapRange'); gate.inputs['From Min'].default_value = 0.45; gate.inputs['From Max'].default_value = 0.75; gate.clamp = True
-    L.new(r3, gate.inputs['Value'])                                                               # about half the stones carry damage, graded
+    gate = n.new('ShaderNodeMapRange'); gate.inputs['From Min'].default_value = 0.35; gate.inputs['From Max'].default_value = 0.60; gate.clamp = True
+    L.new(r3, gate.inputs['Value'])                                                               # about two thirds of the stones carry damage, graded
     chips = n.new('ShaderNodeTexNoise'); chips.inputs['Scale'].default_value = 25.0; chips.inputs['Detail'].default_value = 3.0
     L.new(geo.outputs['Position'], chips.inputs['Vector'])
-    chip = n.new('ShaderNodeMapRange'); chip.inputs['From Min'].default_value = 0.35; chip.inputs['From Max'].default_value = 0.65; chip.clamp = True
+    chip = n.new('ShaderNodeMapRange'); chip.inputs['From Min'].default_value = 0.30; chip.inputs['From Max'].default_value = 0.60; chip.clamp = True
     L.new(chips.outputs['Fac'], chip.inputs['Value'])                                             # intermittent along the edge
     def mul(a, b, c=None):
         m = n.new('ShaderNodeMath'); m.operation = 'MULTIPLY'
@@ -115,23 +129,45 @@ def stone_material():
             if isinstance(x, (int, float)): m.inputs[i].default_value = x
             else: L.new(x, m.inputs[i])
         return m.outputs[0]
+    def add(a, b):
+        m = n.new('ShaderNodeMath'); m.operation = 'ADD'
+        for i, x in enumerate((a, b)):
+            if isinstance(x, (int, float)): m.inputs[i].default_value = x
+            else: L.new(x, m.inputs[i])
+        return m.outputs[0]
     dmg = mul(mul(mul(edge.outputs['Result'], gate.outputs['Result']), exposure.outputs[0]), chip.outputs['Result'])
     wear = n.new('ShaderNodeMix'); wear.data_type = 'RGBA'
     L.new(gmix.outputs['Result'], wear.inputs['A']); wear.inputs['B'].default_value = (0.62, 0.58, 0.50, 1.0)   # a chipped arris shows fresh pale stone
-    L.new(mul(dmg, 0.75), wear.inputs['Factor'])
+    L.new(mul(dmg, 0.9), wear.inputs['Factor'])
     lich = n.new('ShaderNodeTexNoise'); lich.inputs['Scale'].default_value = 8.0; lich.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], lich.inputs['Vector'])
     lm = n.new('ShaderNodeMapRange'); lm.inputs['From Min'].default_value = 0.5; lm.inputs['From Max'].default_value = 0.7; lm.clamp = True; L.new(lich.outputs['Fac'], lm.inputs['Value'])
     damp = n.new('ShaderNodeMix'); damp.data_type = 'RGBA'
-    L.new(wear.outputs['Result'], damp.inputs['A']); damp.inputs['B'].default_value = (0.36, 0.38, 0.28, 1.0)   # lichen green at the splash zone
-    L.new(mul(mul(mul(splash.outputs['Result'], lm.outputs['Result']), r4), 0.6), damp.inputs['Factor'])
-    L.new(damp.outputs['Result'], bsdf.inputs['Base Color'])
+    L.new(wear.outputs['Result'], damp.inputs['A']); damp.inputs['B'].default_value = (0.42, 0.46, 0.30, 1.0)   # lichen yellow-green at the splash zone
+    L.new(mul(mul(mul(splash.outputs['Result'], lm.outputs['Result']), add(mul(r4, 0.7), 0.3)), 0.85), damp.inputs['Factor'])
+    dark = n.new('ShaderNodeMix'); dark.data_type = 'RGBA'; dark.blend_type = 'MULTIPLY'                  # rising damp: the lowest course darker
+    L.new(damp.outputs['Result'], dark.inputs['A']); dark.inputs['B'].default_value = (0.72, 0.72, 0.70, 1.0)
+    L.new(mul(splash.outputs['Result'], 0.7), dark.inputs['Factor'])
+    # pits (a Voronoi of 1.4 cm cells, dark inside) and the mortar smear on the arrises: a real lime wall is one rough surface,
+    # the mortar wiped over the stone edges, not clean joints between clean blocks (the reference, 29 Dec)
+    vor = n.new('ShaderNodeTexVoronoi'); vor.feature = 'F1'; vor.inputs['Scale'].default_value = 70.0; L.new(geo.outputs['Position'], vor.inputs['Vector'])
+    pit = n.new('ShaderNodeMapRange'); pit.inputs['From Min'].default_value = 0.12; pit.inputs['From Max'].default_value = 0.0; pit.clamp = True
+    L.new(vor.outputs['Distance'], pit.inputs['Value'])
+    pits = n.new('ShaderNodeMix'); pits.data_type = 'RGBA'; pits.blend_type = 'MULTIPLY'
+    L.new(dark.outputs['Result'], pits.inputs['A']); pits.inputs['B'].default_value = (0.72, 0.70, 0.66, 1.0)
+    L.new(mul(pit.outputs['Result'], 0.8), pits.inputs['Factor'])
+    smear_n = n.new('ShaderNodeTexNoise'); smear_n.inputs['Scale'].default_value = 25.0; L.new(geo.outputs['Position'], smear_n.inputs['Vector'])
+    smear = n.new('ShaderNodeMix'); smear.data_type = 'RGBA'
+    L.new(pits.outputs['Result'], smear.inputs['A']); smear.inputs['B'].default_value = (0.45, 0.41, 0.35, 1.0)
+    L.new(mul(mul(edge.outputs['Result'], smear_n.outputs['Fac']), 0.5), smear.inputs['Factor'])
+    L.new(smear.outputs['Result'], bsdf.inputs['Base Color'])
     rough = n.new('ShaderNodeMath'); rough.operation = 'MULTIPLY_ADD'; L.new(dmg, rough.inputs[0]); rough.inputs[1].default_value = 0.12
     L.new(rr.outputs['Result'], rough.inputs[2]); L.new(rough.outputs[0], bsdf.inputs['Roughness'])   # a chipped arris roughens
-    face = n.new('ShaderNodeTexNoise'); face.inputs['Scale'].default_value = 20.0; face.inputs['Detail'].default_value = 3.0    # 5 cm relief, +-2 cm
-    b1 = n.new('ShaderNodeBump'); b1.inputs['Distance'].default_value = 0.02; b1.inputs['Strength'].default_value = 0.5
+    face = n.new('ShaderNodeTexNoise'); face.inputs['Scale'].default_value = 20.0; face.inputs['Detail'].default_value = 3.0    # 5 cm relief, +-2 cm, in WORLD space: object space stretched with the instance and read as streaks
+    L.new(geo.outputs['Position'], face.inputs['Vector'])
+    b1 = n.new('ShaderNodeBump'); b1.inputs['Distance'].default_value = 0.02; b1.inputs['Strength'].default_value = 0.6
     L.new(face.outputs['Fac'], b1.inputs['Height'])
-    fine = n.new('ShaderNodeTexNoise'); fine.inputs['Scale'].default_value = 110.0; fine.inputs['Detail'].default_value = 4.0   # 9 mm grain
-    b2 = n.new('ShaderNodeBump'); b2.inputs['Distance'].default_value = 0.004; b2.inputs['Strength'].default_value = 0.4
+    fine = n.new('ShaderNodeTexNoise'); fine.inputs['Scale'].default_value = 60.0; fine.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], fine.inputs['Vector'])   # 1.7 cm stone mottle
+    b2 = n.new('ShaderNodeBump'); b2.inputs['Distance'].default_value = 0.004; b2.inputs['Strength'].default_value = 0.45
     L.new(fine.outputs['Fac'], b2.inputs['Height']); L.new(b1.outputs['Normal'], b2.inputs['Normal'])
     mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.012; mr.inputs['To Max'].default_value = 0.035         # arris radius per stone
     L.new(r2.outputs['Value'], mr.inputs['Value'])
@@ -145,10 +181,13 @@ def stone_material():
 def mortar_material():
     m = bpy.data.materials.new('mortar_lime_v44'); m.use_nodes = True
     nt = m.node_tree; n, L = nt.nodes, nt.links; b = n['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.50, 0.47, 0.41, 1.0); b.inputs['Roughness'].default_value = 0.92
-    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 14.0; nz.inputs['Detail'].default_value = 4.0
-    bp = n.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = 0.003; bp.inputs['Strength'].default_value = 0.6
-    L.new(nz.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
+    b.inputs['Base Color'].default_value = (0.45, 0.41, 0.35, 1.0); b.inputs['Roughness'].default_value = 0.95   # warm grey lime, not white
+    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 60.0; nz.inputs['Detail'].default_value = 4.0   # the mortar's own sand grain
+    bp = n.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = 0.004; bp.inputs['Strength'].default_value = 0.5
+    L.new(nz.outputs['Fac'], bp.inputs['Height'])
+    nz2 = n.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 10.0; nz2.inputs['Detail'].default_value = 3.0   # and its trowel roughness
+    bp2 = n.new('ShaderNodeBump'); bp2.inputs['Distance'].default_value = 0.003; bp2.inputs['Strength'].default_value = 0.4
+    L.new(nz2.outputs['Fac'], bp2.inputs['Height']); L.new(bp.outputs['Normal'], bp2.inputs['Normal']); L.new(bp2.outputs['Normal'], b.inputs['Normal'])
     return m
 
 
@@ -187,7 +226,8 @@ def lay_courses(lo, hi, hmin, hmax):
 
 def lay_stones(lo, hi, h):
     total = hi - lo; ls = []; js = []
-    while sum(ls) + sum(js) < total: ls.append(RNG.uniform(1.4, 2.4) * h); js.append(RNG.uniform(*JOINTS))
+    while sum(ls) + sum(js) < total:
+        ls.append(RNG.uniform(0.4, 0.7) * h if RNG.random() < 0.22 else RNG.uniform(1.4, 2.4) * h); js.append(RNG.uniform(*JOINTS))   # a fifth of the stones are small fillers
     k = (total - sum(js)) / sum(ls); cuts = [lo]
     for i, x in enumerate(ls): cuts.append(cuts[-1] + x * k + (js[i] if i + 1 < len(ls) else 0.0))
     cuts[-1] = hi; return list(zip(cuts[:-1], cuts[1:]))
@@ -203,8 +243,9 @@ def main():
         c = bpy.data.collections.get(name)
         if c: bpy.data.collections.remove(c)
     ccol = bpy.data.collections.new('StoneCandidates'); scn.collection.children.link(ccol)
-    ccol.hide_render = True; ccol.hide_viewport = True                                      # the library never renders on its own
     cands = [candidate(s, c, ccol) for s in range(SHAPES) for c in range(CLASSES)]
+    ccol.hide_render = True; ccol.hide_viewport = True                                      # the library never renders on its own (after the builds: a hidden object cannot be edited)
+    print('candidate faces:', [len(c.data.polygons) for c in cands[:4]], '...')
     smat = stone_material()
     for o in cands: o.data.materials.append(smat)
     mortar = mortar_material(); ng_inset = inset_group(); pts = []
@@ -225,8 +266,8 @@ def main():
                     h = zb - za
                     for (sa, sb) in lay_stones(lo + 0.01, hi - 0.01, h):
                         L = sb - sa
-                        if L < 0.12: continue
-                        proud = PROUD + RNG.uniform(-0.008, 0.008)
+                        if L < 0.06: continue                                                     # the small fillers stay (0.07-0.12 m)
+                        proud = PROUD + RNG.uniform(-0.006, 0.006)
                         c = [0.0, 0.0, (za + zb) / 2 + RNG.uniform(-0.003, 0.003)]; c[axis] = (sa + sb) / 2; c[other] = face_coord + sign * proud
                         cls = min(CLASSES - 1, max(0, min(range(CLASSES), key=lambda k: abs(LENGTHS[k] - L))))   # the nearest length class: least stretch
                         scl = [1.0, 1.0, 1.0]; scl[0] = L / LENGTHS[cls]; scl[2] = h / HEIGHT
