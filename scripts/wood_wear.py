@@ -167,14 +167,15 @@ for n in N: n.location = (n.location.x if n.location.x else 0, 0)
 N['Group Input'].location = (-900, 0); N['Group Output'].location = (700, 0)
 
 PLAN = {  # object: (grain axis, simple subdivision levels, bevel mm or None, amp mm, end amp mm, warp mm)
-    'steps': (0, 1, 8.0, 2.0, 4.0, 12.0), 'post1': (2, 2, None, 2.0, 0.0, 10.0), 'post2': (2, 2, None, 2.0, 0.0, 10.0), 'post3': (2, 2, None, 2.0, 0.0, 10.0),
+    'steps': (0, 1, 8.0, 2.0, 4.0, 12.0), 'post1': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post2': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post3': (2, 2, None, 2.0, 0.0, 10.0, 0.0),
     'porch_deck': (0, 2, None, 2.0, 4.0, 10.0), 'side_deck': (0, 2, None, 2.0, 4.0, 10.0), 'floor_long': (0, 2, None, 1.5, 0.0, 6.0), 'floor_tall': (0, 2, None, 1.5, 0.0, 6.0), 'floor_upper': (0, 2, None, 1.5, 0.0, 6.0),
     'P_plank_porch_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_side_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_floor_long': (0, 0, None, 1.0, 0.0, 4.0), 'P_plank_floor_tall': (0, 0, None, 1.0, 0.0, 4.0), 'P_plank_floor_upper': (0, 0, None, 1.0, 0.0, 4.0),
     'P_ridge_long_roof_A': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_long_roof_B': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_A': (1, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_B': (1, 3, 8.0, 2.0, 0.0, 8.0),
     'P_door_long': (2, 3, 8.0, 1.5, 0.0, 6.0), 'P_door_tall': (2, 3, 8.0, 1.5, 0.0, 6.0),
 }
 faces_before = 0
-for oname, (grain, subdiv, bevel, amp, eamp, warp) in PLAN.items():
+for oname, t in PLAN.items():
+    grain, subdiv, bevel, amp, eamp, warp = t[:6]; ez = t[6] if len(t) > 6 else 0.06   # the 7th: the end zone, 0 on a bearing end (the posts' feet and heads: a torn cap there reads as floating, owner 30 Dec)
     o = scn.objects.get(oname)
     if o is None: continue
     for m in [m for m in o.modifiers if m.name in ('WW sub', 'WW bev', 'WW wear')]: o.modifiers.remove(m)
@@ -184,9 +185,13 @@ for oname, (grain, subdiv, bevel, amp, eamp, warp) in PLAN.items():
         sd = o.modifiers.new('WW sub', 'SUBSURF'); sd.subdivision_type = 'SIMPLE'; sd.levels = subdiv; sd.render_levels = subdiv
     w = o.modifiers.new('WW wear', 'NODES'); w.node_group = ng
     ids = {s.name: s.identifier for s in ng.interface.items_tree if getattr(s, 'item_type', '') == 'SOCKET' and s.in_out == 'INPUT'}
-    for k, v in (('Grain', grain), ('Amp mm', amp), ('End Amp mm', eamp), ('Warp mm', warp), ('Warp Scale', 3.0 if subdiv or oname == 'steps' else 8.0)):
+    for k, v in (('Grain', grain), ('Amp mm', amp), ('End Amp mm', eamp), ('Warp mm', warp), ('Warp Scale', 3.0 if subdiv or oname == 'steps' else 8.0), ('End Zone m', ez)):
         w.properties.inputs[ids[k]]['value'] = v
-    if ids.get('Material') and o.active_material: w.properties.inputs[ids['Material']]['value'] = o.active_material
+    if ids.get('Material'):
+        mat = o.active_material
+        if mat is None:   # a network sets the materials itself (the decks): the object has no slot, so take the evaluated mesh's first material, or the cap and fibres render unmatted (black and white, 30 Dec)
+            dg0 = bpy.context.evaluated_depsgraph_get(); ev0 = o.evaluated_get(dg0); me0 = ev0.to_mesh(); mats0 = [mm for mm in me0.materials if mm]; mat = mats0[0] if mats0 else None; ev0.to_mesh_clear()
+        if mat: w.properties.inputs[ids['Material']]['value'] = mat
     o.update_tag()
 scn.frame_set(120); dg = bpy.context.evaluated_depsgraph_get(); tot = 0
 for oname in PLAN:

@@ -1,0 +1,11 @@
+# The house's conditions: the facts every process reads. A new scene writes its own file; the mathematics never changes.
+sun: {elevation_deg: 48, azimuth_deg: 135}       # the key light of the renders (south-east, midday)
+weather_side: -y                                  # the rain comes from -y (the porch faces it)
+ground_z: 0.0
+hand: [0.9, 1.25]                                 # where hands fall on a post or a rail (m)
+shelter: {eave_z: 3.7, within_m: 0.6}             # under the long roof: no rain within 0.6 m of the wall above z 3.7
+climate: {damp: 0.6, algae: 0.5, silver: 0.75}    # how wet, how green, how bleached (0 to 1): the three knobs
+fixings:
+  stair: {kind: nails, per_end: 2, over: stringer, pitch_m: 0.0}     # two nails a tread end over each stringer
+  deck:  {kind: screws, pitch_m: 0.6, edge_m: 0.03, per_joist: 2}     # a pair 3 cm inside each plank edge at every joist
+  post:  {kind: bolt, z_m: 1.39, face: [0, -1, 0]}                   # a carriage bolt and washer where the beam meets each post

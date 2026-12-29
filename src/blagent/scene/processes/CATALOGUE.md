@@ -1,0 +1,34 @@
+# The catalogue: one entry a process (the family's memory, versioned)
+
+Each entry: the mechanism in words, where it acts, its numbers, the evidence. A new reference video or photo adds an entry
+here, never a skill file. Processes live in `src/blagent/scene/processes/`; recipes in `assets/recipes/`; the scene's facts in
+`assets/conditions/`. Compile: `compile_material.compile(material, recipe, conditions, grain_axis)`.
+
+## The wood family (processes/wood.py)
+
+| process | mechanism | where it acts | numbers | evidence |
+|---|---|---|---|---|
+| grain.rings | stretched noise in object space through a two-stop ramp: latewood dark, earlywood pale | the whole surface; per member where `grain_dir` exists | along 0.06 (1.2 m streaks), across 22 (3 mm), scale 14, detail 7, no Distortion; spacing varies 0.75 to 1.25; poles (0.08, 0.05, 0.025) to (0.24, 0.17, 0.10) | the Grain lesson; photo-calibrated oak; render 30 Dec |
+| grain.fibres | a finer pass multiplied on top | the whole surface | across 70 (1 mm), strength 0.6 | pixelpastry rings-fibres-pores |
+| sun.bleach | a MASK with one knob: silver-grey over the grain where a broad noise plus the up-facing normal say so; the grain's contrast falls under it | up faces first; one or two patches a board | 2.5 patches a metre, edge 0.45 to 0.55, up 0.4 to 1.0, knob `silver` 0.75, colour (0.27, 0.26, 0.245) | the layered-materials lesson; Maderas 2017 (oak L* drops 16 in a year); owner: "perfect mask" |
+| wear.torn | fresh pale wood where a tear-out exposed the inner surfaces | the SDF caps and fibres of BL_WoodWear (`torn` attribute) | strength 0.85, colour (0.46, 0.30, 0.16) | frames a02, a06, a07, a10 |
+| biota.algae | a thin green film in sparse patches on up faces near the ground | within 0.6 m of the ground | knob `algae` 0.5 times 0.45; a 50 percent film everywhere buried the grain | frame a00 (green on the up faces) |
+| biota.slime | the wet green where shade and damp meet: AO high, up-facing, near the ground; wet, so smoother | under the stair, at the stringer's foot | reach 0.45, knob `algae` times 1.2, colour (0.12, 0.16, 0.08), roughness minus 0.35 | owner 30 Dec: "slime and green algae should be there in some places" |
+| grime.crevices | AO inverted times a grain-stretched noise: dirt in the recesses, never a clean outline | joints, under the rail, the stringer's face | AO distance 0.08, strength 0.5, colour (0.10, 0.085, 0.07) | edge-wear-and-grime article (research 30 Dec) |
+| dust.settle | pale dust on up faces, broken at the border; rain washes the open, so it holds under the shelter | under the eave, the porch ceiling | strength 0.35, colour (0.42, 0.40, 0.36), roughness plus 0.14 | "dust on top faces" (research 30 Dec) |
+| damp.rot | very dark, soft, fibrous at the ground line, strongest on the weather side | within 0.15 m of the ground | knob `damp` times 0.9, colour (0.07, 0.055, 0.04), reach 0.15 | frame a00: the bottom rotting at the ground |
+| grain.checks | dark lines along the grain in world space, sparse | lowest treads, the ends | threshold 0.62 to 0.70, strength 0.8 | frames a02, b01 |
+| damp.rising | dark within 0.3 m of the ground | the lowest members | reach 0.32, colour (0.16, 0.13, 0.10) | the slum house |
+| wear.contact | hand polish at hand height: darker, the wax of hands | 0.9 to 1.25 m | strength 0.35 | frame a04 |
+| surface.roughness | one mask drives three inputs: roughness and coat from every mask above | the whole surface | bare 0.78; silver +0.14, torn -0.08, damp -0.3, polish -0.18, grime +0.1, dust +0.14, rot -0.1, slime -0.35; coat polish 0.12 | the sky lesson: a glossy up face mirrors the sky and washes the grain |
+
+Geometry (BL_WoodWear, scripts/wood_wear.py): warp 6 to 12 mm cup and twist, ridges 1 to 2 mm, end checks, SDF torn ends
+at exposed fibre ends (never a bearing end), fibre wedges as instances.
+
+## Recipes
+
+- `oak_weathered`: the staircase, the posts, the decks, the beams, the door: all of the above in the order of the file.
+
+## Conditions (`assets/conditions/house.yaml`)
+
+sun, weather side, ground z, hand reach, shelter (the eave), climate knobs (damp, algae, silver), the fixing patterns.
