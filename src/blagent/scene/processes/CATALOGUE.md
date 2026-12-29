@@ -32,3 +32,13 @@ at exposed fibre ends (never a bearing end), fibre wedges as instances.
 ## Conditions (`assets/conditions/house.yaml`)
 
 sun, weather side, ground z, hand reach, shelter (the eave), climate knobs (damp, algae, silver), the fixing patterns.
+
+## Brought back from the older versions (owner, 30 Dec second pass: "the multiple variations of rotten wood, variations of colour, moss and fungus that was already there in older versions has not come back")
+
+| process | mechanism | where it acts | numbers | evidence |
+|---|---|---|---|---|
+| tone.member | per-member hue, saturation and value: Object Info Random, turned per member by the network's ring_phase (one object holds many members) | the whole member or instance | hue ±0.025, sat 0.85 to 1.15, value 0.825 to 1.175 | the older wood8 gave every board its own dark/mid/light tone (scripts/own_materials2.py) |
+| biota.moss | green fuzzy cushions: a patch noise, the lowest 0.8 m, more in joints (AO), a fine noise breaking the edge, a dark-to-yellow-green ramp | low on the members and in the joints | `algae` knob times 1.3, reach 0.8, colours (0.18, 0.24, 0.13) to (0.27, 0.31, 0.17), roughness +0.17 | scripts/weather_v26.py WeatherWood: moss = low × n2 × 1.4, #2f3d22; layer notes: moss in the gaps and lower courses |
+| biota.lichen | pale crusty spots 3 to 6 cm, clustered, dry (above 0.4 m), on up faces | up faces and the weather side, above the ground line | spots 18 per m, `strength` 0.35, colour (0.63, 0.60, 0.51), roughness +0.12 | weather_v26.py WeatherShingle lichen #a19a82; stone_lichen spots of 3 cm |
+| water.runoff | drip stains running down the vertical faces: noise stretched vertically in world space | posts, stringers, risers; stronger on the weather side | scale (3.5, 3.5, 0.35), threshold 0.56 to 0.70, strength 0.35, colour (0.20, 0.16, 0.11) | weather_v26.py streak #32291d; layer notes: drip stains run down |
+| damp.rot kinds | inside the rot region a slow noise picks brown rot (dark, warm), white rot (pale, fibrous) or soft black rot: one ColorRamp, three stops | the ground line, weather side | stops at 0.25 / 0.52 / 0.80: (0.07, 0.055, 0.04), (0.50, 0.44, 0.31), (0.055, 0.045, 0.035) | owner: "multiple variations of rotten wood" |

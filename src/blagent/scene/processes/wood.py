@@ -89,12 +89,12 @@ def contact(ctx, c, strength=0.35, colour=(0.30, 0.22, 0.14)):
 
 
 @process('surface.roughness')
-def roughness(ctx, c, bare=0.78, silver=0.14, torn=-0.08, damp=-0.3, polish=-0.18, coat=0.12, grime=0.1, dust=0.14, rot=-0.1, slime=-0.35):
+def roughness(ctx, c, bare=0.78, silver=0.14, torn=-0.08, damp=-0.3, polish=-0.18, coat=0.12, grime=0.1, dust=0.14, rot=-0.1, slime=-0.35, moss=0.17, lichen=0.12):
     """One mask drives three inputs. Weathered wood is matte: a base roughness of 0.55 mirrored the sky on every up face and
     washed the grain out (the treads read as cream, the posts, facing the dark ground, read as perfect). Wet layers (rot,
-    slime, damp) are smoother; dust and grime are rougher."""
+    slime, damp) are smoother; dust, grime, moss and lichen are rougher."""
     r = bare
-    for key, k in (('silver', silver), ('torn', torn), ('damp', damp), ('polish', polish), ('grime', grime), ('dust', dust), ('rot', rot), ('slime', slime)):
+    for key, k in (('silver', silver), ('torn', torn), ('damp', damp), ('polish', polish), ('grime', grime), ('dust', dust), ('rot', rot), ('slime', slime), ('moss', moss), ('lichen', lichen)):
         if key in ctx.masks: r = ctx.madd(ctx.masks[key], k, r)
     ctx.L.new(r, ctx.b.inputs['Roughness'])
     if ctx.b.inputs.get('Coat Weight') and 'polish' in ctx.masks:
@@ -142,7 +142,14 @@ def rot(ctx, c, strength=0.8, colour=(0.07, 0.055, 0.04), reach=0.3):
     r1 = ctx.new('ShaderNodeMath'); r1.operation = 'MULTIPLY'; ctx.L.new(low, r1.inputs[0]); ctx.L.new(fm, r1.inputs[1])
     r2 = ctx.new('ShaderNodeMath'); r2.operation = 'MULTIPLY'; ctx.L.new(r1.outputs['Value'], r2.inputs[0]); ctx.L.new(facing, r2.inputs[1])
     rm = ctx.mul(r2.outputs['Value'], strength); ctx.masks['rot'] = rm
-    return ctx.mix(c, colour, rm)
+    # three rot kinds inside the region (owner, 30 Dec: "multiple variations of rotten wood"): a slow noise picks brown rot
+    # (dark, cubical, warm), white rot (pale, fibrous) or soft black rot; one ColorRamp, three stops
+    kinds = ctx.mapr(ctx.noise(1.4, 2.0, 0.5).outputs['Fac'], 0.42, 0.60, 0.0, 1.0)
+    rk = ctx.new('ShaderNodeValToRGB'); ctx.L.new(kinds, rk.inputs['Fac'])
+    rk.color_ramp.elements[0].position = 0.25; rk.color_ramp.elements[0].color = (*colour, 1.0)
+    rk.color_ramp.elements[1].position = 0.80; rk.color_ramp.elements[1].color = (0.055, 0.045, 0.035, 1.0)
+    ek = rk.color_ramp.elements.new(0.52); ek.color = (0.50, 0.44, 0.31, 1.0)                   # white rot
+    return ctx.mix(c, rk.outputs['Color'], rm)
 
 
 @process('biota.slime')
@@ -160,3 +167,74 @@ def slime(ctx, c, strength=None, colour=(0.12, 0.16, 0.08), reach=0.5):
     k = ctx.cond.get('algae', 0.5) * 1.6 if strength is None else strength
     sm = ctx.mul(s3.outputs['Value'], k); ctx.masks['slime'] = sm
     return ctx.mix(c, colour, sm)
+
+
+@process('tone.member')
+def tone_member(ctx, c, hue=0.05, sat=0.3, val=0.35):
+    """Variations of colour board to board: the Object Info's Random gives every member (or instance) its own value and the
+    whole wood tone shifts in hue, saturation and value. The older wood8 gave each board its own dark/mid/light tone; this is
+    that, on the family's chain. Leaves ctx.masks['member']."""
+    oi = ctx.new('ShaderNodeObjectInfo'); rv = oi.outputs['Random']
+    # one network builds all the stair's members into one object, so the Object Info Random is the same on every tread: the
+    # network's own ring_phase (a per-member value) turns it per member; members without it keep the object's value
+    rp = ctx.new('ShaderNodeAttribute'); rp.attribute_name = 'ring_phase'
+    ra = ctx.new('ShaderNodeMath'); ra.operation = 'ADD'; ctx.L.new(rv, ra.inputs[0]); ctx.L.new(rp.outputs['Fac'], ra.inputs[1])
+    rf = ctx.new('ShaderNodeMath'); rf.operation = 'FRACT'; ctx.L.new(ra.outputs['Value'], rf.inputs[0])
+    r = rf.outputs['Value']; ctx.masks['member'] = r
+    hs = ctx.new('ShaderNodeHueSaturation')
+    ctx.L.new(c, hs.inputs['Color'])
+    h = ctx.new('ShaderNodeMath'); h.operation = 'MULTIPLY_ADD'; ctx.L.new(r, h.inputs[0]); h.inputs[1].default_value = hue; h.inputs[2].default_value = 0.5 - hue * 0.5; ctx.L.new(h.outputs['Value'], hs.inputs['Hue'])
+    s = ctx.new('ShaderNodeMath'); s.operation = 'MULTIPLY_ADD'; ctx.L.new(r, s.inputs[0]); s.inputs[1].default_value = sat; s.inputs[2].default_value = 1.0 - sat * 0.5; ctx.L.new(s.outputs['Value'], hs.inputs['Saturation'])
+    v = ctx.new('ShaderNodeMath'); v.operation = 'MULTIPLY_ADD'; ctx.L.new(r, v.inputs[0]); v.inputs[1].default_value = val; v.inputs[2].default_value = 1.0 - val * 0.5; ctx.L.new(v.outputs['Value'], hs.inputs['Value'])
+    return hs.outputs['Color']
+
+
+@process('water.runoff')
+def runoff(ctx, c, strength=0.35, colour=(0.20, 0.16, 0.11)):
+    """Drip stains: dark streaks running DOWN the vertical faces (posts, stringers, risers), noise in world space stretched
+    vertically (3.5, 3.5, 0.35) as WeatherWood did (v26); heavier under the weather side. Leaves ctx.masks['runoff']."""
+    mp = ctx.new('ShaderNodeMapping'); ctx.L.new(ctx.wpos(), mp.inputs['Vector']); mp.inputs['Scale'].default_value = (3.5, 3.5, 0.35)
+    n = ctx.noise(1.0, 2.0, 0.5, mp.outputs['Vector']); m = ctx.mapr(n.outputs['Fac'], 0.56, 0.70, 0.0, 1.0)
+    vert = ctx.mapr(ctx.nrm.outputs['Z'], 0.5, -0.2, 0.0, 1.0)
+    side = ctx.cond.get('weather_side', '-y'); ax = {'x': 0, 'y': 1, 'z': 2}[str(side)[-1]]; sign = -1.0 if str(side).startswith('-') else 1.0
+    facing = ctx.mapr(ctx.nrm.outputs[ax], -0.2 * sign, 0.8 * sign, 0.7, 1.0)
+    a = ctx.new('ShaderNodeMath'); a.operation = 'MULTIPLY'; ctx.L.new(m, a.inputs[0]); ctx.L.new(vert, a.inputs[1])
+    b = ctx.new('ShaderNodeMath'); b.operation = 'MULTIPLY'; ctx.L.new(a.outputs['Value'], b.inputs[0]); ctx.L.new(facing, b.inputs[1])
+    rm = ctx.mul(b.outputs['Value'], strength); ctx.masks['runoff'] = rm
+    return ctx.mix(c, colour, rm)
+
+
+@process('biota.moss')
+def moss(ctx, c, strength=None, colour=(0.18, 0.24, 0.13), colour2=(0.27, 0.31, 0.17), reach=0.8):
+    """Moss: green fuzzy cushions low on the members and in the joints, up faces and the sheltered side; a patch noise picks
+    where, a fine noise breaks its edge, a ramp goes dark green to yellow-green. (WeatherWood's moss near the ground, v26;
+    the layer notes: moss in the gaps and along the lower courses.) Leaves ctx.masks['moss']."""
+    gz = ctx.cond['ground_z']; low = ctx.mapr(ctx.pos.outputs['Z'], gz + reach, gz + 0.05, 0.0, 1.0)
+    ao = ctx.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.15; ao.samples = 8
+    shelter = ctx.mapr(ao.outputs['AO'], 0.45, 0.9, 0.5, 1.0)           # in joints and under the stair it holds more
+    n = ctx.noise(2.2, 3.0, 0.55); patch = ctx.mapr(n.outputs['Fac'], 0.52, 0.62, 0.0, 1.0)
+    fine = ctx.noise(30.0, 3.0, 0.6); edge = ctx.mapr(fine.outputs['Fac'], 0.35, 0.6, 0.25, 1.0)
+    a = ctx.new('ShaderNodeMath'); a.operation = 'MULTIPLY'; ctx.L.new(patch, a.inputs[0]); ctx.L.new(low, a.inputs[1])
+    b = ctx.new('ShaderNodeMath'); b.operation = 'MULTIPLY'; ctx.L.new(a.outputs['Value'], b.inputs[0]); ctx.L.new(shelter, b.inputs[1])
+    d = ctx.new('ShaderNodeMath'); d.operation = 'MULTIPLY'; ctx.L.new(b.outputs['Value'], d.inputs[0]); ctx.L.new(edge, d.inputs[1])
+    k = ctx.cond.get('algae', 0.5) * 1.3 if strength is None else strength
+    mm = ctx.mul(d.outputs['Value'], k); ctx.masks['moss'] = mm
+    c = ctx.mix(c, colour, mm)
+    # the cushions' own colour range: dark green to yellow-green by the fine noise (the older moss ramp, v26)
+    imm = ctx.new('ShaderNodeMath'); imm.operation = 'MULTIPLY'; ctx.L.new(mm, imm.inputs[0]); ctx.L.new(ctx.mapr(fine.outputs['Fac'], 0.3, 0.7, 0.0, 1.0), imm.inputs[1])
+    return ctx.mix(c, colour2, imm.outputs['Value'])
+
+
+@process('biota.lichen')
+def lichen(ctx, c, strength=0.35, colour=(0.63, 0.60, 0.51), spots=18.0):
+    """Lichen: pale crusty spots 3 to 6 cm, on the up faces and the weather side, dry (above 0.4 m), clustered; the older
+    shingle lichen (#a19a82). Leaves ctx.masks['lichen']."""
+    n = ctx.noise(spots, 2.0, 0.5); spot = ctx.mapr(n.outputs['Fac'], 0.60, 0.68, 0.0, 1.0)
+    cl = ctx.noise(3.0, 2.0, 0.5); clus = ctx.mapr(cl.outputs['Fac'], 0.48, 0.62, 0.0, 1.0)
+    up = ctx.masks.get('up') or ctx.mapr(ctx.nrm.outputs['Z'], -0.2, 0.9, 0.4, 1.0); ctx.masks['up'] = up
+    gz = ctx.cond['ground_z']; dry = ctx.mapr(ctx.pos.outputs['Z'], gz + 0.3, gz + 0.7, 0.0, 1.0)
+    a = ctx.new('ShaderNodeMath'); a.operation = 'MULTIPLY'; ctx.L.new(spot, a.inputs[0]); ctx.L.new(clus, a.inputs[1])
+    b = ctx.new('ShaderNodeMath'); b.operation = 'MULTIPLY'; ctx.L.new(a.outputs['Value'], b.inputs[0]); ctx.L.new(up, b.inputs[1])
+    d = ctx.new('ShaderNodeMath'); d.operation = 'MULTIPLY'; ctx.L.new(b.outputs['Value'], d.inputs[0]); ctx.L.new(dry, d.inputs[1])
+    lm = ctx.mul(d.outputs['Value'], strength); ctx.masks['lichen'] = lm
+    return ctx.mix(c, colour, lm)
