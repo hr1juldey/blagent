@@ -233,29 +233,53 @@ def wood_weathering(mat_name, grain_axis='z', ground_z=0.0, hand=HAND, algae=0.8
         if isinstance(other, tuple): x.inputs[7].default_value = (*other, 1.0) if len(other) == 3 else other
         else: L.new(other, x.inputs[7])
         made.append(x); return x.outputs[2]
-    # sun.bleach: silver on the up faces and the weather side, dark in the grain valleys (the existing grain pattern is
-    # taken from the material's own colour chain: its darker areas stay darker)
-    up = mapr(nrm.outputs['Z'], 0.2, 0.9, 0.15, 1.0)
-    patch = noise(0.9, 3.0, 0.5); pm = mapr(patch.outputs['Fac'], 0.35, 0.65, 0.0, 1.0)
-    sil = mul(up, 1.0); sil = n.new('ShaderNodeMath'); sil.operation = 'MULTIPLY'; L.new(up, sil.inputs[0]); L.new(pm, sil.inputs[1]); made.append(sil); sil = mul(sil.outputs['Value'], silver)
-    c = mix(src if src is not None else tuple(b.inputs['Base Color'].default_value)[:3], (0.22, 0.21, 0.19), sil) if src is not None else b.inputs['Base Color'].default_value
-    if src is None:
-        c = b.inputs['Base Color'].default_value = (0.22, 0.21, 0.19, 1.0)
-    # dark valleys: a fine noise stretched along the grain reads as latewood lines
+    # --- the configuration (research, 30 Dec 2026; the owner: "the masks are correct, what is behind them is not") ---
+    # A noise Fac lives in a narrow band about 0.5: every mask stretches it to the full range or its stops are never reached.
+    # Three frequencies, in OBJECT coordinates so the bands follow each member's own axis and scale: broad tone (the
+    # weathering patches), rings (3 mm), fibres (1 mm). The grain is stretched noise, never a Wave (machined lines).
+    def stretch(fac, lo=0.44, hi=0.56):
+        x = mapr(fac, lo, hi, 0.0, 1.0); made.append(x.node); return x
+    tc = n.new('ShaderNodeTexCoord'); made.append(tc)
+    gi = {'x': 0, 'y': 1, 'z': 2}[grain_axis]; across = [i for i in range(3) if i != gi]
+    def mapping(across_scale, vec=None):
+        mp = n.new('ShaderNodeMapping'); L.new(vec if vec is not None else wcoord.outputs['Vector'], mp.inputs['Vector']); sc = [1.0, 1.0, 1.0]; sc[gi] = 0.06
+        for i in across: sc[i] = across_scale
+        mp.inputs['Scale'].default_value = sc; made.append(mp); return mp
+    # a little wander of the lines themselves: 4 mm of low-frequency noise added to the coordinates before the stretch
+    wcoord = n.new('ShaderNodeVectorMath'); wcoord.operation = 'ADD'; made.append(wcoord)
+    wn2 = noise(6.0, 2.0, 0.5, tc.outputs['Object']); ws = n.new('ShaderNodeVectorMath'); ws.operation = 'SCALE'; L.new(wn2.outputs['Color'], ws.inputs[0]); ws.inputs['Scale'].default_value = 0.004; made.append(ws)
+    L.new(tc.outputs['Object'], wcoord.inputs[0]); L.new(ws.outputs['Vector'], wcoord.inputs[1])
+    # rings: latewood dark, earlywood pale (the two poles of fresh oak, photo-calibrated, the pale pole lifted for sun)
+    gn = noise(14.0, 7.0, 0.65, mapping(22.0).outputs['Vector']); gn.inputs['Distortion'].default_value = 0.0   # a Distortion on a heavily stretched lookup smears the 3 mm bands into 3 cm blobs (probe, 30 Dec): clean lines instead, the warp comes from the geometry
+    gramp = n.new('ShaderNodeValToRGB'); L.new(gn.outputs['Fac'], gramp.inputs['Fac']); made.append(gramp)
+    gramp.color_ramp.elements[0].position = 0.36; gramp.color_ramp.elements[0].color = (0.085, 0.042, 0.019, 1.0)
+    gramp.color_ramp.elements[1].position = 0.66; gramp.color_ramp.elements[1].color = (0.30, 0.19, 0.11, 1.0)
+    c = gramp.outputs['Color']
+    # fibres: a finer pass multiplied on top (dark streaks along the grain)
+    fn = noise(14.0, 8.0, 0.7, mapping(70.0).outputs['Vector']); fr = mapr(fn.outputs['Fac'], 0.35, 0.65, 0.72, 1.0)
+    fcol = n.new('ShaderNodeCombineColor'); L.new(fr, fcol.inputs[0]); L.new(fr, fcol.inputs[1]); L.new(fr, fcol.inputs[2]); made.append(fcol)
+    fmix = n.new('ShaderNodeMix'); fmix.data_type = 'RGBA'; fmix.blend_type = 'MULTIPLY'; L.new(c, fmix.inputs[6]); L.new(fcol.outputs['Color'], fmix.inputs[7]); fmix.inputs['Factor'].default_value = 0.6; made.append(fmix); c = fmix.outputs[2]
+    # the weathering layer is a MASK with one knob: silver-grey sits over the grain where a broad noise (one or two patches a
+    # board) plus the up-facing normal say so; under it the grain's contrast falls, as it does on real weathered oak
+    up = mapr(nrm.outputs['Z'], -0.2, 0.9, 0.4, 1.0)
+    mpw = n.new('ShaderNodeMapping'); L.new(tc.outputs['Object'], mpw.inputs['Vector']); mpw.inputs['Scale'].default_value = (2.5, 2.5, 2.5); made.append(mpw)
+    wn = noise(1.0, 3.0, 0.5, mpw.outputs['Vector']); wx = stretch(wn.outputs['Fac'], 0.47, 0.53)   # a hard-ish edge: bare patches where the grain shows in full, silver patches where it does not (a soft mask at 0.75 everywhere made every up face one flat grey)
+    sm = n.new('ShaderNodeMath'); sm.operation = 'MULTIPLY'; L.new(wx, sm.inputs[0]); L.new(up, sm.inputs[1]); made.append(sm)
+    silv = mul(sm.outputs['Value'], silver)
+    c = mix(c, (0.36, 0.345, 0.32), silv)
+    # torn: the inner surfaces the SDF cut expose (attribute 'torn' from BL_WoodWear) are fresh wood, pale, with the grain
+    at = n.new('ShaderNodeAttribute'); at.attribute_name = 'torn'; made.append(at)
+    c = mix(c, (0.46, 0.30, 0.16), mul(at.outputs['Fac'], 0.85))
+    # the grain valleys, in world space as before: dark latewood lines
     sv = n.new('ShaderNodeVectorMath'); sv.operation = 'MULTIPLY'; L.new(geo.outputs['Position'], sv.inputs[0]); sv.inputs[1].default_value = (40.0, 40.0, 2.0) if grain_axis == 'z' else (2.0, 40.0, 40.0); made.append(sv)
-    grain = noise(1.0, 3.0, 0.7, sv.outputs['Vector']); gm = mapr(grain.outputs['Fac'], 0.3, 0.7, 0.0, 0.35)
-    wv = n.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Y' if grain_axis == 'x' else 'X'; wv.wave_profile = 'SIN'; wv.inputs['Scale'].default_value = 220.0; wv.inputs['Distortion'].default_value = 6.0; wv.inputs['Detail'].default_value = 4.0; wv.inputs['Detail Scale'].default_value = 3.0; L.new(geo.outputs['Position'], wv.inputs['Vector']); made.append(wv)
-    wm = mapr(wv.outputs['Fac'], 0.0, 0.45, 0.6, 0.0); gm2 = n.new('ShaderNodeMath'); gm2.operation = 'MAXIMUM'; L.new(gm, gm2.inputs[0]); L.new(wm, gm2.inputs[1]); made.append(gm2)
-    c = mix(c, (0.16, 0.14, 0.11), gm2.outputs['Value'])
-    # biota.algae: green film on the up faces near the ground and in the shade patches
-    an = noise(9.0, 6.0, 0.7); am = mapr(an.outputs['Fac'], 0.5, 0.72, 0.0, 1.0)
-    low = mapr(sep.outputs['Z'], ground_z + 1.6, ground_z + 0.1, 0.0, 1.0)
+    # biota.algae: a thin green film, in sparse patches on the up faces within 0.6 m of the ground (a 50 percent film everywhere
+    # on every up face buried the grain of the treads under blue-green blobs: probe, 30 Dec)
+    an = noise(9.0, 6.0, 0.7); am = mapr(an.outputs['Fac'], 0.60, 0.74, 0.0, 1.0)
+    low = mapr(sep.outputs['Z'], ground_z + 0.6, ground_z + 0.05, 0.0, 1.0)
     af = n.new('ShaderNodeMath'); af.operation = 'MULTIPLY'; L.new(am, af.inputs[0]); L.new(up, af.inputs[1]); made.append(af)
-    af2 = n.new('ShaderNodeMath'); af2.operation = 'MULTIPLY'; L.new(af.outputs['Value'], af2.inputs[0]); L.new(low, af2.inputs[1]); af2.inputs[1].default_value = 1.0; made.append(af2)
-    # above the ground the algae fades but does not vanish (hand rails in the shade keep some)
-    af3 = n.new('ShaderNodeMath'); af3.operation = 'MULTIPLY_ADD'; L.new(af.outputs['Value'], af3.inputs[0]); L.new(low, af3.inputs[1]); L.new(af.outputs['Value'], af3.inputs[2]); af3.inputs[2].default_value = 0.0; af3.operation = 'MULTIPLY'; made.append(af3)
-    c = mix(c, (0.30, 0.36, 0.20), mul(af3.outputs['Value'], algae))
-    # grain.checks: dark lines along the grain, strongest in the lowest treads and at the ends (ends are where a board dries first)
+    alg = n.new('ShaderNodeMath'); alg.operation = 'MULTIPLY'; L.new(af.outputs['Value'], alg.inputs[0]); L.new(low, alg.inputs[1]); made.append(alg)
+    c = mix(c, (0.28, 0.33, 0.20), mul(alg.outputs['Value'], algae * 0.45))
+    # grain.checks: dark lines along the grain, strongest at the ends (ends are where a board dries first)
     ck = noise(1.0, 2.0, 0.5, sv.outputs['Vector']); cm = mapr(ck.outputs['Fac'], 0.62, 0.70, 0.0, 1.0)
     c = mix(c, (0.06, 0.05, 0.04), mul(cm, 0.8))
     # damp.rising: dark and rotting within 0.3 m of the ground
@@ -265,25 +289,22 @@ def wood_weathering(mat_name, grain_axis='z', ground_z=0.0, hand=HAND, algae=0.8
     h1 = mapr(sep.outputs['Z'], hand[0] - 0.1, hand[0] + 0.08, 0.0, 1.0); h2 = mapr(sep.outputs['Z'], hand[1] + 0.1, hand[1] - 0.05, 0.0, 1.0)
     hf = n.new('ShaderNodeMath'); hf.operation = 'MULTIPLY'; L.new(h1, hf.inputs[0]); L.new(h2, hf.inputs[1]); made.append(hf)
     c = mix(c, (0.30, 0.22, 0.14), mul(hf.outputs['Value'], 0.35))
-    # the owner's word (30 Dec): colours must change drastically within one board, at the scale the eye reads at 4 m
-    # (2 to 20 cm patches: pale worn tan beside silver-grey beside dark brown grain bands), and roughness and coat with them.
-    pn = noise(4.5, 2.0, 0.5); ramp = n.new('ShaderNodeValToRGB'); L.new(pn.outputs['Fac'], ramp.inputs['Fac']); made.append(ramp)
-    cr = ramp.color_ramp; cr.interpolation = 'LINEAR'
-    cr.elements[0].position = 0.38; cr.elements[0].color = (0.10, 0.07, 0.05, 1.0)            # dark, wet-looking grain bands (a noise Fac lives within about 0.3 to 0.7: the stops sit inside that band or the patches never show)
-    cr.elements[1].position = 0.62; cr.elements[1].color = (0.34, 0.33, 0.30, 1.0)            # silver-grey weathered
-    e = cr.elements.new(0.50); e.color = (0.50, 0.38, 0.27, 1.0)                                # pale tan where the weathered layer wore off
-    c = mix(c, ramp.outputs['Color'], 0.85)
     L.new(c, b.inputs['Base Color'])
-    tanm = n.new('ShaderNodeMapRange'); L.new(pn.outputs['Fac'], tanm.inputs['Value']); tanm.inputs['From Min'].default_value = 0.44; tanm.inputs['From Max'].default_value = 0.50; tanm.inputs['To Min'].default_value = 0.0; tanm.inputs['To Max'].default_value = 1.0; made.append(tanm)
-    tanm2 = n.new('ShaderNodeMapRange'); L.new(pn.outputs['Fac'], tanm2.inputs['Value']); tanm2.inputs['From Min'].default_value = 0.56; tanm2.inputs['From Max'].default_value = 0.50; tanm2.inputs['To Min'].default_value = 0.0; tanm2.inputs['To Max'].default_value = 1.0; made.append(tanm2)
-    tanf = n.new('ShaderNodeMath'); tanf.operation = 'MULTIPLY'; L.new(tanm.outputs['Result'], tanf.inputs[0]); L.new(tanm2.outputs['Result'], tanf.inputs[1]); made.append(tanf)
-    rough = n.new('ShaderNodeMath'); rough.operation = 'MULTIPLY_ADD'; rough.inputs[1].default_value = -0.32; rough.inputs[2].default_value = 0.9; L.new(tanf.outputs['Value'], rough.inputs[0]); made.append(rough)
-    rough2 = n.new('ShaderNodeMath'); rough2.operation = 'MULTIPLY_ADD'; rough2.inputs[1].default_value = -0.45; L.new(d, rough2.inputs[0]); L.new(rough.outputs['Value'], rough2.inputs[2]); made.append(rough2)
-    L.new(rough2.outputs['Value'], b.inputs['Roughness'])
+    # one mask drives three inputs: roughness (bare grain 0.55, weathered 0.9, torn and polished smoother, damp darker and wetter)
+    def madd(v, k, base):
+        x = n.new('ShaderNodeMath'); x.operation = 'MULTIPLY_ADD'; L.new(v, x.inputs[0]); x.inputs[1].default_value = k
+        if hasattr(base, 'links'): L.new(base, x.inputs[2])
+        else: x.inputs[2].default_value = base
+        made.append(x); return x.outputs['Value']
+    rough = madd(silv, 0.35, 0.55); rough = madd(at.outputs['Fac'], -0.12, rough); rough = madd(d, -0.4, rough); rough = madd(hf.outputs['Value'], -0.08, rough)
+    L.new(rough, b.inputs['Roughness'])
     if b.inputs.get('Coat Weight'):
-        coat = n.new('ShaderNodeMath'); coat.operation = 'MULTIPLY_ADD'; coat.inputs[1].default_value = 0.3; L.new(tanf.outputs['Value'], coat.inputs[0]); L.new(mul(hf.outputs['Value'], 0.2), coat.inputs[2]); made.append(coat)
-        L.new(coat.outputs['Value'], b.inputs['Coat Weight'])
-    frame('grounding: bleach, valleys, algae, checks, damp, polish, colour patches, roughness, coat', [geo, sep, nrm] + made)
+        baret = n.new('ShaderNodeMath'); baret.operation = 'SUBTRACT'; baret.inputs[0].default_value = 1.0; L.new(silv, baret.inputs[1]); made.append(baret)
+        coat = madd(hf.outputs['Value'], 0.15, mul(baret.outputs['Value'], 0.0))
+        coat2 = n.new('ShaderNodeMath'); coat2.operation = 'MULTIPLY'; L.new(coat, coat2.inputs[0]); L.new(baret.outputs['Value'], coat2.inputs[1]); made.append(coat2)
+        L.new(coat2.outputs['Value'], b.inputs['Coat Weight'])
+
+    frame('grounding: grain (rings, fibres), silver layer, torn, algae, checks, damp, polish, roughness, coat', [geo, sep, nrm] + made)
     print('GROUNDING wood_weathering', mat_name, len(made), 'nodes', flush=True)
     return m
 
@@ -300,3 +321,5 @@ def ground_stair(scene):
     # the treads' grain runs along x: the stair gets its own copy of the wood material
     st = scene.objects['steps']; m2 = bpy.data.materials.get('own_wood_v_steps') or bpy.data.materials['own_wood_v'].copy(); m2.name = 'own_wood_v_steps'; st.data.materials.clear(); st.data.materials.append(m2)
     wood_weathering('own_wood_v_steps', grain_axis='x', ground_z=0.0, algae=0.5)
+    # the same network sets 'own_timber' on the rail, the balusters and the stringers: the same weathering, the grain along z (the balusters)
+    if bpy.data.materials.get('own_timber'): wood_weathering('own_timber', grain_axis='z', ground_z=0.0, algae=0.5)

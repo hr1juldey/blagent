@@ -141,8 +141,10 @@ jit = N.new('GeometryNodeSetPosition'); L.new(dpn.outputs['Points'], jit.inputs[
 cone = N.new('GeometryNodeMeshCone'); cone.inputs['Vertices'].default_value = 3; cone.inputs['Radius Top'].default_value = 0.0005; cone.inputs['Radius Bottom'].default_value = 0.003
 L.new(math('MULTIPLY', gin.outputs['Splinter Len mm'], 0.001), cone.inputs['Depth'])
 setm = N.new('GeometryNodeSetMaterial'); L.new(cone.outputs['Mesh'], setm.inputs['Geometry']); L.new(gin.outputs['Material'], setm.inputs['Material'])
+sna_m = N.new('GeometryNodeStoreNamedAttribute'); sna_m.data_type = 'FLOAT'; sna_m.domain = 'POINT'; sna_m.inputs['Name'].default_value = 'torn'; sna_m.inputs['Value'].default_value = 1.0
+L.new(setm.outputs['Geometry'], sna_m.inputs['Geometry']); setm_out = sna_m.outputs['Geometry']
 def fibres(points_geo, normal_src, tilt):
-    io = N.new('GeometryNodeInstanceOnPoints'); L.new(points_geo, io.inputs['Points']); L.new(setm.outputs['Geometry'], io.inputs['Instance'])
+    io = N.new('GeometryNodeInstanceOnPoints'); L.new(points_geo, io.inputs['Points']); L.new(setm_out, io.inputs['Instance'])
     al = N.new('FunctionNodeAlignEulerToVector'); al.axis = 'Z'; L.new(normal_src, al.inputs['Vector'])
     rv = N.new('FunctionNodeRandomValue'); rv.data_type = 'FLOAT_VECTOR'; rv.inputs['Min'].default_value = (-tilt, -tilt, -3.14); rv.inputs['Max'].default_value = (tilt, tilt, 3.14)
     ra = N.new('ShaderNodeVectorMath'); ra.operation = 'ADD'; L.new(al.outputs['Rotation'], ra.inputs[0]); L.new(rv.outputs['Value'], ra.inputs[1]); L.new(ra.outputs['Vector'], io.inputs['Rotation'])
@@ -153,14 +155,19 @@ dp = N.new('GeometryNodeDistributePointsOnFaces'); dp.distribute_method = 'POISS
 L.new(sep_body.outputs['Selection'], dp.inputs['Mesh']); L.new(cmp(math('MULTIPLY', endmask, spl_noise), 'GREATER_THAN', 0.2), dp.inputs['Selection'])
 fib2 = fibres(dp.outputs['Points'], dp.outputs['Normal'], 0.3)
 join = N.new('GeometryNodeJoinGeometry')
-for s in (sep_body.outputs['Selection'], setc.outputs['Geometry'], fib1, fib2): L.new(s, join.inputs['Geometry'])
+# 'torn': the material reads it (grounding.wood_weathering): the cap the SDF cut and the fibres are fresh wood, the body weathered
+def torn(geo_in, value):
+    sa = N.new('GeometryNodeStoreNamedAttribute'); sa.data_type = 'FLOAT'; sa.domain = 'POINT'; sa.inputs['Name'].default_value = 'torn'
+    L.new(geo_in, sa.inputs['Geometry']); sa.inputs['Value'].default_value = value; return sa.outputs['Geometry']
+body_t = torn(sep_body.outputs['Selection'], 0.0); cap_t = torn(setc.outputs['Geometry'], 1.0)
+for s in (body_t, cap_t, fib1, fib2): L.new(s, join.inputs['Geometry'])
 L.new(join.outputs['Geometry'], gout.inputs['Geometry'])
 
 for n in N: n.location = (n.location.x if n.location.x else 0, 0)
 N['Group Input'].location = (-900, 0); N['Group Output'].location = (700, 0)
 
 PLAN = {  # object: (grain axis, simple subdivision levels, bevel mm or None, amp mm, end amp mm, warp mm)
-    'steps': (0, 0, 8.0, 2.0, 4.0, 12.0), 'post1': (2, 2, None, 2.0, 0.0, 10.0), 'post2': (2, 2, None, 2.0, 0.0, 10.0), 'post3': (2, 2, None, 2.0, 0.0, 10.0),
+    'steps': (0, 2, 8.0, 2.0, 4.0, 12.0), 'post1': (2, 2, None, 2.0, 0.0, 10.0), 'post2': (2, 2, None, 2.0, 0.0, 10.0), 'post3': (2, 2, None, 2.0, 0.0, 10.0),
     'porch_deck': (0, 2, None, 2.0, 4.0, 10.0), 'side_deck': (0, 2, None, 2.0, 4.0, 10.0), 'floor_long': (0, 2, None, 1.5, 0.0, 6.0), 'floor_tall': (0, 2, None, 1.5, 0.0, 6.0), 'floor_upper': (0, 2, None, 1.5, 0.0, 6.0),
     'P_plank_porch_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_side_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_floor_long': (0, 0, None, 1.0, 0.0, 4.0), 'P_plank_floor_tall': (0, 0, None, 1.0, 0.0, 4.0), 'P_plank_floor_upper': (0, 0, None, 1.0, 0.0, 4.0),
     'P_ridge_long_roof_A': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_long_roof_B': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_A': (1, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_B': (1, 3, 8.0, 2.0, 0.0, 8.0),

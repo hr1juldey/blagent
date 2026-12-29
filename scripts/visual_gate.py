@@ -145,7 +145,7 @@ def render_variant(bpy, Image, cam, camd, variant, views, a, device, out_dir, bl
         with VramWatch() as watch:
             probe = render(vdir / f"{v['name']}_probe.png", 8, -0.55)
             h, w = probe.shape[:2]; lum = probe @ np.array([.2126, .7152, .0722], dtype=np.float32)
-            exp = vg.exposure_for(lum[int(h * y0):int(h * y1), int(w * x0):int(w * x1)])
+            exp = 0.0 if a.no_cal else vg.exposure_for(lum[int(h * y0):int(h * y1), int(w * x0):int(w * x1)])   # --no-cal: the exposure is left at 0 so a material's own darkness shows (the calibration undoes a darkening of the wood)
             full = render(fp, spp, exp); peak = watch.peak
         rt = time.time() - t0; h, w = full.shape[:2]
         crop = full[int(h * y0):int(h * y1), int(w * x0):int(w * x1)]
@@ -208,6 +208,7 @@ def main():
     ap.add_argument('--device', default='CUDA', help='CUDA (no OptiX) or CPU; in batch mode CUDA takes the model stopped')
     ap.add_argument('--vram-gb', type=float, default=None, help='the card the scene cost is budgeted against (default: BLAGENT_VRAM_GB, then nvidia-smi)')
     ap.add_argument('--no-llm', action='store_true'); ap.add_argument('--keep-model', action='store_true', help='batch: leave the model loaded (CPU when VRAM is short)')
+    ap.add_argument('--no-cal', action='store_true', help='leave the exposure at 0 (no ROI calibration)')
     ap.add_argument('--reuse', action='store_true', help='single pass: judge the existing renders again (no render)')
     ap.add_argument('--intent', default=''); ap.add_argument('--claims', default=''); ap.add_argument('--bands', default='')
     ap.add_argument('--url', default=os.environ.get('GLIMMER_URL', vg.DEFAULT_URL)); ap.add_argument('--model', default=os.environ.get('GLIMMER_MODEL', vg.DEFAULT_MODEL))
