@@ -124,3 +124,18 @@ RENDER out/room/gate/_batch_*/v47_try (images ~/.hermes/images/v47t_*.png), read
 OPEN (owner's list 1 to 5): 1 moss tufts not visible (find why: check the tuft instances exist in the evaluated mesh and their material; then raise
 thickness/length and the moss ramp brightness); 2 torn ends on cut members still non-manifold; 3 drops on the ground not started; 4 soil speckle too
 regular (Voronoi cells read as circles: jitter, vary radius, break the grid); 5 no promotion yet.
+
+## 31 Dec, third pass: the SDF torn-end cut is OFF everywhere (per-member redesign needed)
+
+What the owner showed in Blender (proof_v47 viewport, stair at 4 m): jagged holes chewed through the balusters, rail and treads at the stair
+ends, torn open edges. Cause: 'steps' is 19 pieces under one object bounding box, so the end-zone slab (x < 8 cm from the object ends) and its
+cutters (5 cm cones every 2 cm on every face in that slab, at any height) punched through every piece lying in it; deck and ridge cuts left
+unwelded boundary edges.
+Change: End Zone 0 in PLAN for steps, porch_deck, side_deck, P_plank_porch_deck_f5, P_plank_side_deck_f5, P_ridge_*. Rebuilt out/room/lab/v47_try.blend
+(v46 + ground_wood + wood_wear + soil_grain). Measured: ALL 20 wood members boundary 0, non-manifold 0 (steps 104,736 faces, 19 pieces, 8 balusters;
+P_plank_porch_deck_f5 73,728; P_plank_side_deck_f5 104,448; floors/doors/posts clean); total wood 1,183,008 faces.
+Proof in the owner's Blender: out/room/lab/proof_v47.blend (copy), objects PROOF_<name> built from the evaluated meshes, Select Non-Manifold run on
+each in Edit Mode: selected verts/edges 0 everywhere (out/room/lab/proof_nonmanifold.json). Script: ~/.hermes/cache/scratch/proof_nm.py; launch
+flatpak run org.blender.Blender <file.blend> --python <script> (file FIRST: with --python first the script runs before the file loads).
+NEXT for torn ends: per-member cut (each piece its own end faces and its own bbox), only where the member end is exposed; revisit after the moss
+and soil items. v47_try still NOT promoted (moss tufts do not read, soil too regular, pale fibre wedges still on the bottom riser).
