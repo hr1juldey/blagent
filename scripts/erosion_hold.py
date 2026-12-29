@@ -85,12 +85,24 @@ def zr(frame):
 
 
 def snapshot(frame):
-    """The live simulation walked to the frame through its history, copied into the hidden proxy."""
+    """The live simulation walked to the frame through its history, copied into the hidden proxy WITH its instances
+    realized (new_from_object keeps only the mesh component: without this the frozen ground loses its pebbles)."""
     set_input('Freeze Sim', False)
     for f in range(1, frame):                                     # step through: a simulation zone only advances frame by frame
         scn.frame_set(f)
-    scn.frame_set(frame); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ev = live.evaluated_get(dg)
+    scn.frame_set(frame); bpy.context.view_layer.update()
+    go = [n for n in TN if n.bl_idname == 'NodeGroupOutput'][0]; sw = TN['Freeze Switch']
+    if 'Hold Realize' not in TN:
+        rz = TN.new('GeometryNodeRealizeInstances'); rz.name = 'Hold Realize'; rz.label = 'snapshot only: instances realized'
+    rz = TN['Hold Realize']
+    for l in list(rz.inputs['Geometry'].links): TL.remove(l)
+    TL.new(sw.inputs['False'].links[0].from_socket, rz.inputs['Geometry'])
+    for l in list(go.inputs['Geometry'].links): TL.remove(l)
+    TL.new(rz.outputs['Geometry'], go.inputs['Geometry']); live.update_tag(); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); ev = live.evaluated_get(dg)
     me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg); me.name = 'Erosion_Frozen_Cache'
+    for l in list(go.inputs['Geometry'].links): TL.remove(l)
+    TL.new(sw.outputs[0], go.inputs['Geometry']); TN.remove(rz); live.update_tag()   # back to the switch
     proxy = bpy.data.objects.get('Erosion_Frozen_Cache')
     if proxy is not None:
         old = proxy.data; proxy.data = me; bpy.data.meshes.remove(old)
@@ -99,6 +111,8 @@ def snapshot(frame):
         for c in live.users_collection: c.objects.link(proxy)
     proxy.matrix_world = live.matrix_world.copy(); proxy.data.materials.clear()
     for s in live.material_slots: proxy.data.materials.append(s.material)
+    for mt in [n.inputs['Material'].default_value for n in nt.nodes if n.bl_idname == 'GeometryNodeSetMaterial' and n.inputs['Material'].default_value]:
+        if mt is not None and mt.name not in [m.name for m in proxy.data.materials if m]: proxy.data.materials.append(mt)
     proxy.hide_render = True; proxy.hide_set(True); proxy.visible_camera = False     # hidden everywhere: Object Info still reads it (measured)
     return proxy
 
@@ -122,8 +136,15 @@ def erosion_hold_handler(scene, depsgraph=None):
         mod.properties.inputs[ids['Freeze Sim']]['value'] = False; obj.update_tag()     # the live simulation must be what is evaluated while walking to the frame
         for f in range(1, hold): scene.frame_set(f)
         scene.frame_set(hold); bpy.context.view_layer.update()
+        TN = T.nodes; TL = T.links; go = [n for n in TN if n.bl_idname == 'NodeGroupOutput'][0]; sw = TN.get('Freeze Switch')
+        rz = TN.new('GeometryNodeRealizeInstances'); rz.name = 'Hold Realize'        # instances (pebbles, stones) realized into the snapshot
+        TL.new(sw.inputs['False'].links[0].from_socket, rz.inputs['Geometry'])
+        for l in list(go.inputs['Geometry'].links): TL.remove(l)
+        TL.new(rz.outputs['Geometry'], go.inputs['Geometry']); obj.update_tag(); bpy.context.view_layer.update()
         dg = bpy.context.evaluated_depsgraph_get(); ev = obj.evaluated_get(dg)
         me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
+        for l in list(go.inputs['Geometry'].links): TL.remove(l)
+        TL.new(sw.outputs[0], go.inputs['Geometry']); TN.remove(rz); obj.update_tag()
         proxy = bpy.data.objects.get('Erosion_Frozen_Cache')
         if proxy is None:
             me.name = 'Erosion_Frozen_Cache'; proxy = bpy.data.objects.new('Erosion_Frozen_Cache', me)
