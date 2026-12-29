@@ -37,8 +37,18 @@ class VramWatch:
 
 
 def vram_free_gb():
-    o = subprocess.run(['nvidia-smi', '--query-gpu=memory.used,memory.total', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout.strip().splitlines()[0]
-    used, total = (int(x) for x in o.split(',')); return (total - used) / 1024
+    try:                                                                                                   # 29 Dec: the GPU fell off the bus (Xid 79); nvidia-smi then prints words, not numbers
+        o = subprocess.run(['nvidia-smi', '--query-gpu=memory.used,memory.total', '--format=csv,noheader,nounits'], capture_output=True, text=True, timeout=20).stdout.strip().splitlines()[0]
+        used, total = (int(x) for x in o.split(',')); return (total - used) / 1024
+    except Exception:
+        return 0.0
+
+
+SCENE_COST = {}                                                                                               # variant -> the cost measured in render_variant
+def scene_cost_rows(variant, a):
+    from blagent.scene import cost as scene_cost
+    sc = SCENE_COST.get(variant)
+    return scene_cost.cost_rows(sc, vram_gb=getattr(a, 'vram_gb', None)) if sc else []
 
 
 def model_state():
@@ -87,6 +97,9 @@ def render_variant(bpy, Image, cam, camd, variant, views, a, device, out_dir, bl
     bpy.ops.wm.open_mainfile(filepath=blend_path or str(LAB / f'{variant}.blend'))
     bpy.context.window.scene = bpy.data.scenes['Room']; scn = bpy.context.scene; scn.frame_set(60)
     claims = sorted({m.name for m in bpy.data.materials if m.get('bl_claim')})
+    from blagent.scene import cost as scene_cost                                          # the scene cost law (29 Dec): measured on every render, before it
+    SCENE_COST[variant] = scene_cost.measure(); scene_cost.report(SCENE_COST[variant])
+    (out_dir / f'{variant}_scene_cost.json').write_text(json.dumps(SCENE_COST[variant], indent=1))
     camd = bpy.data.cameras.new('GateCam'); cam = bpy.data.objects.new('GateCam', camd); camd.sensor_width = 36.0   # after the load: a camera made before it is dead RNA
     scn.collection.objects.link(cam)
     W, H = (int(x) for x in a.res.lower().split('x')); rs = 2 if a.res2x else 1
@@ -175,7 +188,7 @@ def judge(a, batch, out_root, bands_override=None):
                     print(f"Glimmer {variant}/{r['view']}: {secs:.0f}s", flush=True)
                 except Exception as e:
                     r['error'] = str(e); print('LLM gate failed:', variant, r['view'], e, flush=True)
-        rows = vg.run_visual(results, bands=ctx['bands'])
+        rows = scene_cost_rows(variant, a) + vg.run_visual(results, bands=ctx['bands'])   # G_SCENE_COST beside G_VISUAL_READ
         (out / 'gate.json').write_text(json.dumps(dict(name=variant, intent=intent, claims=claims, context=ctx, views=results, rows=rows), indent=1))
         bad = skill_gates.failed(rows)
         print(f"GATE {variant}: {len(rows)} rows, {len(bad)} failed -> {out / 'gate.json'}", flush=True)
@@ -193,6 +206,7 @@ def main():
     ap.add_argument('--views', default=','.join(vg.DEFAULT_VIEWS), help='preset names (daub_close, plinth_close, room) or a json file')
     ap.add_argument('--spp', type=int, default=64); ap.add_argument('--res', default='1280x720'); ap.add_argument('--res2x', action='store_true')
     ap.add_argument('--device', default='CUDA', help='CUDA (no OptiX) or CPU; in batch mode CUDA takes the model stopped')
+    ap.add_argument('--vram-gb', type=float, default=None, help='the card the scene cost is budgeted against (default: BLAGENT_VRAM_GB, then nvidia-smi)')
     ap.add_argument('--no-llm', action='store_true'); ap.add_argument('--keep-model', action='store_true', help='batch: leave the model loaded (CPU when VRAM is short)')
     ap.add_argument('--reuse', action='store_true', help='single pass: judge the existing renders again (no render)')
     ap.add_argument('--intent', default=''); ap.add_argument('--claims', default=''); ap.add_argument('--bands', default='')

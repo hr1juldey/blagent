@@ -45,7 +45,7 @@ def stack_violations(name, base, stack, evaluated=None):
                             why=f'{name}: {t} after a geometry nodes network (position {i} of {len(stack)}); it multiplies vertices '
                                 f'the network already made' + (f' by {round(mult):,}' if mult is not None else '') + '. Shade that relief with a Bump node.',
                             evidence=ev))
-    if mult is not None and mult > MULTIPLIER_MAX:
+    if mult is not None and mult > MULTIPLIER_MAX and base > 0 and any(t in ('SUBSURF', 'DISPLACE') for t in stack):   # a lone network that generates a panel from a placeholder is a generator; a stack that multiplies it is the crime
         out.append(dict(gate='G_SCENE_COST', code='VERTEX_MULTIPLIER', item=name, value=evaluated, bar=int(base * MULTIPLIER_MAX), unit='faces', ok=False,
                         why=f'{name}: {base:,} base faces become {evaluated:,} ({round(mult):,}x) through {" > ".join(stack) or "no modifiers"}; '
                             f'the detail belongs in a Bump or in instances, not in {round(mult):,} times the vertices',
