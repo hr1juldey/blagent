@@ -205,17 +205,22 @@ _m1 = math('MULTIPLY', _mz.outputs[0], _patch); _m1b = math('MULTIPLY', _m1, _up
 _sunv = N.new('ShaderNodeCombineXYZ'); _sunv.inputs['X'].default_value = -0.492; _sunv.inputs['Y'].default_value = 0.839; _sunv.inputs['Z'].default_value = 0.229
 _sdot = N.new('ShaderNodeVectorMath'); _sdot.operation = 'DOT_PRODUCT'; L.new(_mn.outputs['Normal'], _sdot.inputs[0]); L.new(_sunv.outputs['Vector'], _sdot.inputs[1])
 _suns = mapr(_sdot.outputs['Value'], 0.15, 0.55, 1.0, 0.0)
-_m1d = math('MULTIPLY', _m1c, _suns); _m2 = math('MULTIPLY', _m1d, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
+_m2 = math('MULTIPLY', _m1c, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
 _msel = cmp(_m3, 'GREATER_THAN', 0.34)
 _dpm = N.new('GeometryNodeDistributePointsOnFaces'); _dpm.distribute_method = 'POISSON'; _dpm.inputs['Distance Min'].default_value = 0.0012; _dpm.inputs['Density Max'].default_value = 60000.0   # dense inside a clump
 L.new(gin.outputs['Geometry'], _dpm.inputs['Mesh']); L.new(_msel, _dpm.inputs['Selection'])
+# sun-facing points deleted on the distributed FACE normal: the mesh-domain Normal input gave vertex-averaged (diagonal) normals at the bevels
+# and the mask did not correlate with where the strands went (measured: 39 percent still on dot > 0.35 after the mask, 31 Dec)
+_pdv = N.new('ShaderNodeVectorMath'); _pdv.operation = 'DOT_PRODUCT'; L.new(_dpm.outputs['Normal'], _pdv.inputs[0]); L.new(_sunv.outputs['Vector'], _pdv.inputs[1])
+_pdel = N.new('GeometryNodeDeleteGeometry'); _pdel.domain = 'POINT'; _pdel.mode = 'ALL'
+L.new(_dpm.outputs['Points'], _pdel.inputs['Geometry']); L.new(cmp(_pdv.outputs['Value'], 'GREATER_THAN', 0.35), _pdel.inputs['Selection'])
 # the strand: a 3-sided tapered needle 6 mm long (base 0.45 mm, tip 0.12 mm) kinked once above the middle so it bends
 _cn = N.new('GeometryNodeMeshCone'); _cn.inputs['Vertices'].default_value = 3; _cn.inputs['Radius Top'].default_value = 0.0003; _cn.inputs['Radius Bottom'].default_value = 0.0009; _cn.inputs['Depth'].default_value = 0.006   # 1.8 mm wide, 6 mm tall setae, packed: a moss cushion, not leaf blades (owner, 31 Dec)   # 11 mm strands, near 1 mm thick: a 6 mm 0.4 mm needle is sub-pixel at 1.25 m (render 30 Dec)
 _cp = N.new('GeometryNodeInputPosition'); _cs = N.new('ShaderNodeSeparateXYZ'); L.new(_cp.outputs['Position'], _cs.inputs[0])
 _csel = N.new('FunctionNodeCompare'); _csel.operation = 'GREATER_THAN'; L.new(_cs.outputs['Z'], _csel.inputs['A']); _csel.inputs['B'].default_value = 0.001
 _cb = N.new('GeometryNodeSetPosition'); L.new(_cn.outputs['Mesh'], _cb.inputs['Geometry']); L.new(_csel.outputs['Result'], _cb.inputs['Selection']); _cb.inputs['Offset'].default_value = (0.0006, 0.0004, 0.0)
 _setm = N.new('GeometryNodeSetMaterial'); L.new(_cb.outputs['Geometry'], _setm.inputs['Geometry']); L.new(gin.outputs['Moss Material'], _setm.inputs['Material'])
-_mio = N.new('GeometryNodeInstanceOnPoints'); L.new(_dpm.outputs['Points'], _mio.inputs['Points']); L.new(_setm.outputs['Geometry'], _mio.inputs['Instance'])
+_mio = N.new('GeometryNodeInstanceOnPoints'); L.new(_dpm.outputs['Points'], _mio.inputs['Points']); L.new(_setm.outputs['Geometry'], _mio.inputs['Instance']); L.new(cmp(_pdv.outputs['Value'], 'GREATER_THAN', 0.35), _mio.inputs['Selection']) if 'Selection' in _mio.inputs else None
 _mal = N.new('FunctionNodeAlignEulerToVector'); _mal.axis = 'Z'; L.new(_dpm.outputs['Normal'], _mal.inputs['Vector'])
 _mr = N.new('FunctionNodeRandomValue'); _mr.data_type = 'FLOAT_VECTOR'; _mr.inputs['Min'].default_value = (-0.22, -0.22, -3.14); _mr.inputs['Max'].default_value = (0.22, 0.22, 3.14)
 _mra = N.new('ShaderNodeVectorMath'); _mra.operation = 'ADD'; L.new(_mal.outputs['Rotation'], _mra.inputs[0]); L.new(_mr.outputs['Value'], _mra.inputs[1]); L.new(_mra.outputs['Vector'], _mio.inputs['Rotation'])
