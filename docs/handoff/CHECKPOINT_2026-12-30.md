@@ -1,0 +1,71 @@
+# CHECKPOINT 30 Dec 2026 (for the next model: read this first, then HOUSE_CONTROLS.md)
+
+Repo `/home/riju279/Documents/code/blagent`, branch main, commits 379588b .. 66f5d01 (all pushed? no: local only; push when online).
+The owner is switching models. Everything below is verified by tool output in the session of 29 to 30 Dec; nothing is planned
+that is not marked OPEN.
+
+## The file
+
+`out/room/lab/materials_v45.blend` (283 MB). v44 and the scratch `torn_try` are deleted on the owner's word (the work passed).
+Backups kept (minimum): `~/.hermes/cache/scratch/keep/lab_cheap_hold.blend` (before the wear), `keep/lab_before_colours.blend`
+(wear and hold, before the material rebuild). `out/room/lab/materials_base.blend` is the 28 Dec base.
+
+Verified on v45: the erosion hold is on (object `P_terrain_ground`, Freeze Sim true, Hold Frame 60, proxy
+`Erosion_Frozen_Cache`, 65,155 vertices); the frozen state hash is identical at frames 1, 30 and 150 (`4b34d3ad55`).
+Whole scene about 1.4 M evaluated faces; the 20 wood members 992,006.
+
+## What was built (all in the repo)
+
+1. Geometry, `scripts/wood_wear.py`, group `BL_WoodWear` at the end of each wood member's stack: cup and twist 6 to 12 mm,
+   ridges 1 to 2 mm, end checks, SDF torn ends on EXPOSED fibre ends only (5 mm voxel caps, grain-stretched-noise cutters sunk
+   along the end-face normal before instancing, fillet, 2 cm overlap; posts keep their bearing ends whole: `End Zone m` 0),
+   fibre wedges as instances carrying the member's material, attribute `torn` (1 on caps and fibres). Static: nothing of the
+   timeline. PLAN tuples: (grain, subdiv, bevel, amp, end amp, warp[, end zone]).
+2. The weathering family (the generalization, started): `src/blagent/scene/processes/` (`__init__.py`: registry, Ctx with
+   helpers and `grain_space` in WORLD space reading `grain_dir` per member; `wood.py`: 13 processes; `CATALOGUE.md`),
+   `assets/conditions/house.yaml`, `assets/recipes/oak_weathered.yaml`, `src/blagent/scene/compile_material.py`
+   (`compile(material, recipe, cond, grain_axis, debug=mask)`), `src/blagent/scene/mini_yaml.py` (Blender's Python has no
+   PyYAML). `grounding.wood_weathering()` now compiles the recipe; `scripts/ground_wood.py` applies fixings + compile;
+   `scripts/wood_wear.py` applies geometry. Router skill `weathering-family` (profile skills, creative).
+3. Cameras in `src/blagent/smith/visual_gate.py`: `stairs_detail` (walking up: eyes 1.55 m, 1.8 m before the first step,
+   rot_x 61), `stairs_rail` (on the side deck at the foot of the flight), `stairs_close` (4 m). Gate flag `--no-cal`.
+
+## Laws (each cost an hour; do not re-learn)
+
+- A noise Fac lives in a narrow band about 0.5: stretch it to the full range or a ramp's stops are never reached.
+- Grain: stretched noise in WORLD space along the fibre (per-member `grain_dir` where present); never a Wave texture; no
+  Distortion on a stretched lookup; an object's scale must never set the ring width (the deck planks).
+- Weathered wood is matte (0.78 bare, 0.92 silver): a glossy up face mirrors the sky and reads as cream.
+- Weathering is a MASK with one knob (silver: a broad noise times the up normal), never a flat mix.
+- See where a layer lands before tuning it: `compile(..., debug='grime')` renders that mask alone (the mask sheet).
+- Torn ends only on exposed fibre ends; a torn cap on a bearing end reads as a floating post.
+- Close-ups by walking closer, never from under or inside the structure (check the camera point against the object bounds).
+- Every modifier input edit needs `obj.update_tag()`. Background Blender never bakes a simulation zone; the hold freezes the
+  state and the droplet points, the scatter stays instances.
+- `import numpy`/PIL fails inside Blender's Python here: compose images with Blender's own API or the gate.
+- A `pkill -f` pattern that appears in your own command line kills your shell; kill by session with process_manage.
+
+## The task list (owner's order)
+
+A splinters (done), B wood material (done, tuned by the mask sheet), C lock (done: v45, commits), D generalization (in
+progress: the wood family exists; REMAIN: the gate checks as rows (cost, macro variation, relief, recess grime, edge wear,
+weather-side consistency), the stone and daub families from `weathering.py`'s kernels, a fresh-brief acceptance test),
+E trees (not started: research free GN tree add-ons; one tree per kind in its own GN group, organized and hidden; instanced
+onto the terrain with separate masks replacing the stand-ins; no intersections).
+
+## OPEN (known, not fixed)
+
+- A thin dark seam line along the back of a tread (the SDF cap's 2 cm overlap shows at some angles).
+- The deck rim's torn end shows pale fibre shards under the deck (the instances point down); acceptable, judged.
+- Slime and rot are barely visible in the walking view (they live at the ground line); the lowest tread darkens correctly.
+- The owner's last word before switching: "after applying the correct masks you forgot grime, dust, the dark and rotten
+  wood, slime and green algae": these are now processes (grime.crevices, dust.settle, damp.rot, biota.slime, biota.algae)
+  and tuned by the mask sheet; confirm in a lower view (a camera at 0.5 m looking at the stringer's foot) when resuming.
+
+## How to resume
+
+Open v45 in Blender (cli-anything-blender only; never raw `blender -b`), or render:
+`PYTHONPATH=src .venv/bin/python scripts/visual_gate.py --variants materials_v45 --views stairs_detail,stairs_close,stairs_rail --spp 64 --res 1280x720 --res2x --device CUDA --keep-model --no-llm`
+Read `docs/plan/ROAD_AFTER_HOLD_2026-12-30.md`, `docs/handoff/HOUSE_CONTROLS.md`,
+`docs/references/wood_weathering_rules_2026-12-29.md`, `docs/references/wood_material_research_2026-12-30.md`.
+Owner's rules: English only, short numbered lines, no wide tables; compute law (GPU only through the gate); commits on main.

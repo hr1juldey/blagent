@@ -1,6 +1,6 @@
 # The house file: controls, in one page (30 Dec 2026)
 
-File: `out/room/lab/materials_v44.blend` (the lab; the one to open). Scene `Room`. Frame 120 is the held state.
+File: `out/room/lab/materials_v45.blend` (the lab; the one to open). Scene `Room`. Frame 120 is the held state.
 Blender 5.3 (the modifier inputs are typed properties: `mod.properties.inputs.<identifier>.value`).
 
 ## The ground (object `Terrain_Erosion`, Geometry Nodes)
@@ -34,7 +34,7 @@ Every pass reports evaluated faces and object count before any render; ceiling 1
 candidate meshes; relief goes in the shader or on the GN's existing vertices, never subdivision on a GN output.
 
 ## Renders
-`PYTHONPATH=src .venv/bin/python scripts/visual_gate.py --variants materials_v44 --views stairs_close,stairs_detail,stairs_rail --spp 64 --res 1280x720 --res2x --device CUDA --keep-model --no-llm`
+`PYTHONPATH=src .venv/bin/python scripts/visual_gate.py --variants materials_v45 --views stairs_close,stairs_detail,stairs_rail --spp 64 --res 1280x720 --res2x --device CUDA --keep-model --no-llm`
 Views: `stairs_close` (4 m, front left), `stairs_detail` (standing before the flight, eyes 1.55 m, 1.8 m from the first
 step, looking down 29 deg: a close-up is taken by walking closer, never from under or inside the stair), `stairs_rail`
 (beside the rail side, 1.4 m). Outputs under `out/room/gate/_batch_*/<variant>/`.
