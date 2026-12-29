@@ -1,0 +1,202 @@
+"""visual_gate: the look-and-judge gate of a material pass (29 Dec 2026, the owner's design).
+
+The pattern is skill_gates': a gate function returns rows (code, value, bar, ok, why) that CAN fail; a runner collects them;
+`failed(rows)` and `fmt(row)` are the shared ones. What is new is that one row's evidence comes from a local multimodal
+model (Muse Glimmer on Magnitude) instead of numpy: the render crop, the pass context and a fixed JSON rubric go to the
+model, its answer comes back as data. Nothing here reasons in the main model: the main model reads `fmt` lines.
+
+Pure python (numpy, urllib): bpy stays in scripts/visual_gate.py, which renders the PRESETS and calls run_visual().
+"""
+import base64
+import json
+import math
+import pathlib
+import re
+import time
+import urllib.request
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+DEFAULT_URL = 'http://127.0.0.1:10100/inference/v1/chat/completions'
+DEFAULT_MODEL = 'hf:magnitudedev/Muse-Glimmer-1.5-30B-GGUF/IQ2_XXS/Muse-Glimmer-1.5-30B-IQ2_XXS.gguf'
+CONFIDENCE_MIN = 0.6          # under this the read is UNCERTAIN: a finding, not a pass
+SEVERITY_MAX = 2              # a severity-3 fault (breaks the illusion) fails the gate however confident
+
+PRESETS = {  # the measured QA cameras of 29 Dec: name -> view (cam, rot deg, lens, ROI fractions); 'room' is the house camera
+    'daub_close': dict(cam=[7.1, 9.55, 2.75], rot=[88, 0, 0], lens=35, roi=[0.20, 0.812, 0.515, 0.995], family='lime',
+                       question='Does this read as hand-troweled limewash on earth plaster (smooth creamy wash, broad lighter patches over a darker tan substrate, fine grain) or as roughcast stucco / sandpaper / plastic?'),
+    'plinth_close': dict(cam=[7.1, 10.45, 0.72], rot=[88, 0, 0], lens=35, roi=[0.22, 0.78, 0.30, 0.80], family='stone',
+                         question='Does this read as coursed rubble masonry (irregular bedded stones, per-stone value, recessed mortar joints that shade, chipped arrises) or as a drawn / cracked-pavement pattern?'),
+    'room': dict(cam='house_cam', roi=[0.0, 1.0, 0.0, 1.0], family=None,
+                 question='Which two material areas break the photo-real illusion most in this whole-house view, and why (one line each)?'),
+}
+DEFAULT_VIEWS = ['daub_close', 'plinth_close']
+RUBRIC = """You are a plasterer, stonemason and VFX material supervisor judging a render crop as a photo-real material target.
+Answer with ONE JSON object and nothing else (no markdown fences), exactly this shape:
+{"reads_as": "<what the surface reads as, one phrase>", "verdict": "pass"|"fail", "confidence": <0..1>,
+ "faults": [{"what": "<one line>", "where": "<region or scale>", "severity": <1..3>}],
+ "fix": "<the single highest-leverage fix, one sentence>",
+ "scores": {"patchiness": <0..10>, "grain": <0..10>, "relief": <0..10>, "colour": <0..10>}}
+Judge against the question and the context (what the pass intended, the measured numbers and their bands). Be candid; severity 3 = breaks the illusion."""
+
+
+# ---------------------------------------------------------------- pure parts
+def parse_json_answer(text):
+    """the model's answer -> dict; tolerates fences and leading prose. ValueError with the head of the text when it is not one object."""
+    if not text:
+        raise ValueError('empty answer')
+    t = re.sub(r'\s*```$', '', re.sub(r'^```(?:json)?\s*', '', text.strip()))
+    i, j = t.find('{'), t.rfind('}')
+    if i < 0 or j <= i:
+        raise ValueError('no JSON object in: ' + t[:120])
+    try:
+        return json.loads(t[i:j + 1])
+    except json.JSONDecodeError as e:
+        raise ValueError(f'{e} in: ' + t[i:i + 120])
+
+
+def roi_metrics(lum):
+    """mean, std, mean gradient and high-pass std (k=9) of a luminance patch in 0..1 display units: the bands' units."""
+    a = np.asarray(lum, dtype=np.float32); k = 9
+    box = np.cumsum(np.cumsum(np.pad(a, k, mode='edge'), 0), 1); box = np.pad(box, ((1, 0), (1, 0)))
+    s = box[2 * k + 1:, 2 * k + 1:] - box[:-2 * k - 1, 2 * k + 1:] - box[2 * k + 1:, :-2 * k - 1] + box[:-2 * k - 1, :-2 * k - 1]
+    hp = a - s / ((2 * k + 1) ** 2)
+    return dict(mean=round(float(a.mean()), 4), std=round(float(a.std()), 4),
+                grad=round(float((np.abs(np.diff(a, axis=1)).mean() + np.abs(np.diff(a, axis=0)).mean()) / 2), 4),
+                hp=round(float(hp.std()), 4))
+
+
+def s2l(c):
+    c = np.asarray(c, dtype=np.float32)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def exposure_for(lum_roi, anchor=0.214, start=-0.55):
+    """the exposure that puts the ROI's linear mean on the anchor (mid-grey), from an 8 spp probe."""
+    return round(start + math.log2(anchor / max(float(s2l(lum_roi).mean()), 1e-4)), 2)
+
+
+# ---------------------------------------------------------------- the model
+def ask(url, model, prompt, images, max_tokens=1200, effort='low', timeout=900):
+    """images: [(label, png_bytes)] -> (content, reasoning_head, seconds). Raises on transport errors."""
+    content = [{'type': 'text', 'text': prompt}]
+    for label, b in images:
+        content.append({'type': 'text', 'text': label})
+        content.append({'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + base64.b64encode(b).decode()}})
+    body = dict(model=model, messages=[dict(role='user', content=content)], max_tokens=max_tokens, temperature=0.2,
+                reasoning_effort=effort)
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+    t0 = time.time()
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        out = json.loads(r.read())
+    msg = out['choices'][0]['message']
+    return msg.get('content') or '', (msg.get('reasoning_content') or '')[:400], time.time() - t0
+
+
+# ---------------------------------------------------------------- the context, parameterised
+def build_context(name, intent, claims, bands_override=None, last=None, claims_dir=None):
+    """never a hand-written json per check: the intent is a CLI string, the claim summaries come from the claim files the
+    pass compiled, the bands from skill_gates' constants, the last verdicts from the previous gate.json."""
+    from blagent.smith import matclaim, skill_gates
+    LAB = pathlib.Path(claims_dir) if claims_dir else ROOT / 'out' / 'room' / 'lab' / 'claims'
+    fam = skill_gates.FAMILIES
+    bands = {}
+    for f in ('lime', 'stone', 'timber'):
+        fb = fam.get(f, {})
+        if fb.get('patch_std'):
+            bands[f'patch_std_{f}'] = list(fb['patch_std']); bands[f'patch_gradient_{f}'] = list(fb.get('patch_gradient', ()))
+    bands.update({'tilt_std_deg': [4.2, 7.2], 'micro_distance_m': skill_gates.BUMP_MICRO_DISTANCE_M})
+    bands.update(bands_override or {})
+    cl = []
+    for cn in claims:
+        p = LAB / f'{cn}.json'
+        if not p.exists():
+            continue
+        c = matclaim.load(str(p)); f = skill_gates.family(c)
+        cl.append(dict(claim=cn, family=f, layers=[dict(name=l['name'][:60], kind=l['field']['kind'], coverage=l.get('coverage', {}).get('v'),
+                                                         relief_mm=l.get('relief', {}).get('v'), soft=l.get('soft', {}).get('v'),
+                                                         colors=[x['v'] for x in l.get('color', [])]) for l in c['layers']],
+                       spec={k: c[k]['v'] for k in ('micro', 'grain', 'macro', 'warp', 'vary', 'sheen') if k in c}))
+    return dict(pass_name=name, intent=intent or 'no intent given', claims=cl, bands=bands, last_verdicts=last or {})
+
+
+def last_verdicts(name, gate_root=None):
+    """the llm verdict of the newest OTHER gate.json: what the gate said last time."""
+    root = pathlib.Path(gate_root) if gate_root else ROOT / 'out' / 'room' / 'gate'
+    cands = sorted((p for p in root.glob('*/gate.json') if p.parent.name != name), key=lambda p: p.stat().st_mtime, reverse=True)
+    for p in cands:
+        try:
+            g = json.loads(p.read_text())
+        except Exception:
+            continue
+        v = next((v.get('llm') for v in g.get('views', []) if v.get('llm')), None)
+        if v:
+            return {p.parent.name: dict(verdict=v.get('verdict'), reads_as=v.get('reads_as'), faults=v.get('faults'), fix=v.get('fix'))}
+    return {}
+
+
+def prompt_for(ctx, view):
+    """one view per call: the rubric, the pass context, this view's measured numbers, then the question."""
+    return '\n'.join([RUBRIC, '', 'CONTEXT OF THE PASS:', json.dumps(ctx, indent=1)[:6000], '',
+                      f"VIEW: {view['view']}", f"MEASURED (display units, exposure calibrated to the ROI): {json.dumps(view.get('metrics'))}",
+                      f"QUESTION: {view.get('question', '')}"])
+
+
+# ---------------------------------------------------------------- the gate rows (skill_gates' pattern)
+def _row(gid, code, item, value, bar, unit, ok, why, **ev):
+    return dict(gate=gid, cls='material', code=code, item=str(item), value=round(float(value), 4), bar=bar, unit=unit,
+                ok=bool(ok), why=why, evidence=ev)
+
+
+def visual_read(view, answer=None, error=None, metrics=None, bands=None):
+    """G_VISUAL_READ rows for one view: the model's verdict (READS_WRONG / UNCERTAIN / SEVERE_FAULT / LLM_ERROR / BAD_JSON),
+    then the measured numbers against their bands (PATCH_STD, GRADIENT). A row that cannot fail is not written."""
+    gid = 'G_VISUAL_READ'; rows = []; bands = bands or {}
+    if error:
+        rows.append(_row(gid, 'LLM_ERROR', view, 0, 1, 'answer', False, f'the visual gate got no answer: {str(error)[:160]}'))
+    elif answer is None:
+        rows.append(_row(gid, 'NO_LLM', view, 0, 1, 'answer', False, 'no answer given (run with the model, or --no-llm is a render-only run)'))
+    else:
+        try:
+            a = parse_json_answer(answer) if isinstance(answer, str) else answer
+        except ValueError as e:
+            rows.append(_row(gid, 'BAD_JSON', view, 0, 1, 'answer', False, f'the model did not answer in the rubric: {e}'))
+            a = None
+        if a:
+            conf = float(a.get('confidence', 0) or 0)
+            verdict = str(a.get('verdict', '')).lower()
+            faults = a.get('faults') or []
+            sev = max((int(f.get('severity', 1) or 1) for f in faults if isinstance(f, dict)), default=0)
+            ok = verdict == 'pass' and conf >= CONFIDENCE_MIN and sev <= SEVERITY_MAX
+            code = ('OK' if ok else 'READS_WRONG' if verdict != 'pass' else 'SEVERE_FAULT' if sev > SEVERITY_MAX else 'UNCERTAIN')
+            rows.append(_row(gid, code, view, conf, CONFIDENCE_MIN, 'confidence', ok,
+                             f"reads as: {a.get('reads_as')}; verdict {verdict or '?'}, confidence {conf:.2f}, worst fault severity {sev}/3"
+                             + (': ' + '; '.join(str(f.get('what')) for f in faults[:3] if isinstance(f, dict)) if faults else '')
+                             + (f' | fix: {a.get("fix")}' if a.get('fix') else ''),
+                             reads_as=a.get('reads_as'), verdict=verdict, severity=sev, faults=faults, fix=a.get('fix'), scores=a.get('scores')))
+    if metrics:
+        fam = (bands.get('_family') or 'lime')
+        ps = bands.get(f'patch_std_{fam}') or bands.get('patch_std')
+        if ps and len(ps) == 2:
+            inside = ps[0] <= metrics['std'] <= ps[1]
+            rows.append(_row(gid, 'OK' if inside else ('PATCH_FLAT' if metrics['std'] < ps[0] else 'PATCH_BUSY'), view, metrics['std'], ps[0] if metrics['std'] < ps[0] else ps[1], 'std', inside,
+                             f"patch std {metrics['std']} against the {fam} band {ps[0]}..{ps[1]} (display units, mid-grey anchored)", band=ps))
+        pg = bands.get(f'patch_gradient_{fam}') or bands.get('patch_gradient')
+        if pg and len(pg) == 2:
+            inside = pg[0] <= metrics['grad'] <= pg[1]
+            rows.append(_row(gid, 'OK' if inside else ('GRADIENT_LOW' if metrics['grad'] < pg[0] else 'GRADIENT_HIGH'), view, metrics['grad'], pg[0] if metrics['grad'] < pg[0] else pg[1], 'gradient', inside,
+                             f"mean gradient {metrics['grad']} against the {fam} band {pg[0]}..{pg[1]}", band=pg))
+    return rows
+
+
+def run_visual(results, bands=None):
+    """results: [{view, answer|error|llm, metrics, family}] -> every row of every view, failures first (skill_gates' order).
+    The bands are the family's: a stone face is not judged by the lime patch band, a whole-room view by neither."""
+    rows = []
+    for r in results:
+        b = dict(bands or {}); b['_family'] = r.get('family') or (None if r.get('family') is None and 'family' in r else 'lime')
+        rows += visual_read(r['view'], answer=r.get('answer') if 'answer' in r else r.get('llm'), error=r.get('error'),
+                            metrics=r.get('metrics') if b['_family'] else None, bands=b)
+    bad = [x for x in rows if not x['ok']]
+    return bad + [x for x in rows if x['ok']]
