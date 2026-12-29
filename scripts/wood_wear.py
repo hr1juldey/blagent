@@ -158,7 +158,20 @@ def fibres(points_geo, normal_src, tilt):
     return io.outputs['Instances']
 fib1 = fibres(jit.outputs['Geometry'], dpn.outputs['Normal'], 0.45)
 dp = N.new('GeometryNodeDistributePointsOnFaces'); dp.distribute_method = 'POISSON'; dp.inputs['Distance Min'].default_value = 0.035; dp.inputs['Density Max'].default_value = 40.0
-L.new(sep_body.outputs['Selection'], dp.inputs['Mesh']); L.new(cmp(math('MULTIPLY', endmask, spl_noise), 'GREATER_THAN', 0.2), dp.inputs['Selection'])
+L.new(sep_body.outputs['Selection'], dp.inputs['Mesh'])
+# the general end fuzz only on faces that look along the fibre (+-1.2 cm of the end AND normal along the grain): without the
+# normal check the bottom faces near the end sprouted wedges down into the soil (foot view, 30 Dec)
+_gax = []
+for _i in range(3):
+    _s = N.new('FunctionNodeCompare'); _s.operation = 'EQUAL'; L.new(gin.outputs['Grain'], _s.inputs['A']); _s.inputs['B'].default_value = _i
+    _w = N.new('GeometryNodeSwitch'); _w.input_type = 'FLOAT'; L.new(_s.outputs['Result'], _w.inputs['Switch']); _w.inputs['True'].default_value = 1.0; _w.inputs['False'].default_value = 0.0; _gax.append(_w)
+_gv = N.new('ShaderNodeCombineXYZ'); [L.new(w.outputs[0], _gv.inputs[i]) for i, w in enumerate(_gax)]
+_nrmv = N.new('GeometryNodeInputNormal'); _dot = N.new('ShaderNodeVectorMath'); _dot.operation = 'DOT_PRODUCT'; L.new(_nrmv.outputs['Normal'], _dot.inputs[0]); L.new(_gv.outputs['Vector'], _dot.inputs[1])
+_abs = N.new('ShaderNodeMath'); _abs.operation = 'ABSOLUTE'; L.new(_dot.outputs['Value'], _abs.inputs[0])
+_along = N.new('FunctionNodeCompare'); _along.operation = 'GREATER_THAN'; L.new(_abs.outputs['Value'], _along.inputs['A']); _along.inputs['B'].default_value = 0.65
+_sel0 = cmp(math('MULTIPLY', endmask, spl_noise), 'GREATER_THAN', 0.2)
+_sel = N.new('FunctionNodeCompare'); _sel.operation = 'GREATER_THAN'; L.new(math('MULTIPLY', _sel0, _along.outputs['Result']), _sel.inputs['A']); _sel.inputs['B'].default_value = 0.5
+L.new(_sel.outputs['Result'], dp.inputs['Selection'])
 fib2 = fibres(dp.outputs['Points'], dp.outputs['Normal'], 0.3)
 join = N.new('GeometryNodeJoinGeometry')
 # 'torn': the material reads it (grounding.wood_weathering): the cap the SDF cut and the fibres are fresh wood, the body weathered

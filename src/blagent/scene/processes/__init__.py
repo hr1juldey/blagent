@@ -49,6 +49,12 @@ class Ctx:
             g = self.new('ShaderNodeNewGeometry'); self._wpos = g.outputs['Position']
         return self._wpos
 
+    def nrm_vec(self):
+        """The world normal vector (the separate XYZ is ctx.nrm)."""
+        if not hasattr(self, '_nvec'):
+            g = self.new('ShaderNodeNewGeometry'); self._nvec = g.outputs['Normal']
+        return self._nvec
+
     def mapr(self, v, a, b_, c=0.0, d=1.0):
         x = self.new('ShaderNodeMapRange'); self.L.new(v, x.inputs['Value']); x.inputs['From Min'].default_value = a; x.inputs['From Max'].default_value = b_
         x.inputs['To Min'].default_value = c; x.inputs['To Max'].default_value = d; return x.outputs['Result']

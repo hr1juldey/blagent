@@ -63,11 +63,11 @@ def algae(ctx, c, strength=None, colour=(0.28, 0.33, 0.20), reach=0.6):
 
 
 @process('grain.checks')
-def checks(ctx, c, strength=0.8, colour=(0.06, 0.05, 0.04)):
+def checks(ctx, c, strength=0.45, colour=(0.06, 0.05, 0.04)):
     """Dark lines along the grain in world space, sparse; strongest in the lowest treads and at the ends (ends dry first)."""
     sv = ctx.new('ShaderNodeVectorMath'); sv.operation = 'MULTIPLY'; ctx.L.new(ctx.geo_pos(), sv.inputs[0])
     sv.inputs[1].default_value = (40.0, 40.0, 2.0) if ctx.grain_axis == 'z' else (2.0, 40.0, 40.0)
-    ck = ctx.noise(1.0, 2.0, 0.5, sv.outputs['Vector']); cm = ctx.mapr(ck.outputs['Fac'], 0.62, 0.70, 0.0, 1.0)
+    ck = ctx.noise(1.0, 2.0, 0.5, sv.outputs['Vector']); cm = ctx.mapr(ck.outputs['Fac'], 0.72, 0.80, 0.0, 1.0)   # sparse thin lines: at 0.62, then 0.66, a dark speckle peppered every tread (renders, 30 Dec)
     return ctx.mix(c, colour, ctx.mul(cm, strength))
 
 
@@ -130,7 +130,7 @@ def dust(ctx, c, strength=0.22, colour=(0.42, 0.40, 0.36)):
 
 
 @process('damp.rot')
-def rot(ctx, c, strength=0.8, colour=(0.07, 0.055, 0.04), reach=0.3):
+def rot(ctx, c, strength=0.9, colour=(0.07, 0.055, 0.04), reach=0.35):
     """Rot at the ground line: very dark, soft, fibrous, within `reach` of the ground, a little stronger on the weather side.
     Stronger than damp.rising and below it. Not scaled by the damp knob: at the ground line rot is a fact, not a climate
     (the knob and the weather-side factor together made it invisible: mask sheet, 30 Dec). Leaves ctx.masks['rot']."""
@@ -148,7 +148,7 @@ def rot(ctx, c, strength=0.8, colour=(0.07, 0.055, 0.04), reach=0.3):
     rk = ctx.new('ShaderNodeValToRGB'); ctx.L.new(kinds, rk.inputs['Fac'])
     rk.color_ramp.elements[0].position = 0.25; rk.color_ramp.elements[0].color = (*colour, 1.0)
     rk.color_ramp.elements[1].position = 0.80; rk.color_ramp.elements[1].color = (0.055, 0.045, 0.035, 1.0)
-    ek = rk.color_ramp.elements.new(0.52); ek.color = (0.50, 0.44, 0.31, 1.0)                   # white rot
+    ek = rk.color_ramp.elements.new(0.50); ek.color = (0.50, 0.44, 0.31, 1.0)                   # white rot
     return ctx.mix(c, rk.outputs['Color'], rm)
 
 
@@ -190,7 +190,7 @@ def tone_member(ctx, c, hue=0.05, sat=0.3, val=0.35):
 
 
 @process('water.runoff')
-def runoff(ctx, c, strength=0.35, colour=(0.20, 0.16, 0.11)):
+def runoff(ctx, c, strength=0.55, colour=(0.20, 0.16, 0.11)):
     """Drip stains: dark streaks running DOWN the vertical faces (posts, stringers, risers), noise in world space stretched
     vertically (3.5, 3.5, 0.35) as WeatherWood did (v26); heavier under the weather side. Leaves ctx.masks['runoff']."""
     mp = ctx.new('ShaderNodeMapping'); ctx.L.new(ctx.wpos(), mp.inputs['Vector']); mp.inputs['Scale'].default_value = (3.5, 3.5, 0.35)
@@ -205,19 +205,21 @@ def runoff(ctx, c, strength=0.35, colour=(0.20, 0.16, 0.11)):
 
 
 @process('biota.moss')
-def moss(ctx, c, strength=None, colour=(0.18, 0.24, 0.13), colour2=(0.27, 0.31, 0.17), reach=0.8):
+def moss(ctx, c, strength=None, colour=(0.16, 0.28, 0.09), colour2=(0.26, 0.36, 0.14), reach=1.0):
     """Moss: green fuzzy cushions low on the members and in the joints, up faces and the sheltered side; a patch noise picks
     where, a fine noise breaks its edge, a ramp goes dark green to yellow-green. (WeatherWood's moss near the ground, v26;
     the layer notes: moss in the gaps and along the lower courses.) Leaves ctx.masks['moss']."""
     gz = ctx.cond['ground_z']; low = ctx.mapr(ctx.pos.outputs['Z'], gz + reach, gz + 0.05, 0.0, 1.0)
     ao = ctx.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.15; ao.samples = 8
     shelter = ctx.mapr(ao.outputs['AO'], 0.45, 0.9, 0.5, 1.0)           # in joints and under the stair it holds more
-    n = ctx.noise(2.2, 3.0, 0.55); patch = ctx.mapr(n.outputs['Fac'], 0.52, 0.62, 0.0, 1.0)
+    n = ctx.noise(2.2, 3.0, 0.55); patch = ctx.mapr(n.outputs['Fac'], 0.46, 0.56, 0.0, 1.0)
     fine = ctx.noise(30.0, 3.0, 0.6); edge = ctx.mapr(fine.outputs['Fac'], 0.35, 0.6, 0.25, 1.0)
+    tuft = ctx.noise(22.0, 2.0, 0.5); tufts = ctx.mapr(tuft.outputs['Fac'], 0.55, 0.59, 0.0, 1.0)   # cushions of small tufts, not a wash (foot view, 30 Dec)
+    _p = ctx.new('ShaderNodeMath'); _p.operation = 'MULTIPLY'; ctx.L.new(patch, _p.inputs[0]); ctx.L.new(tufts, _p.inputs[1]); patch = _p.outputs['Value']
     a = ctx.new('ShaderNodeMath'); a.operation = 'MULTIPLY'; ctx.L.new(patch, a.inputs[0]); ctx.L.new(low, a.inputs[1])
     b = ctx.new('ShaderNodeMath'); b.operation = 'MULTIPLY'; ctx.L.new(a.outputs['Value'], b.inputs[0]); ctx.L.new(shelter, b.inputs[1])
     d = ctx.new('ShaderNodeMath'); d.operation = 'MULTIPLY'; ctx.L.new(b.outputs['Value'], d.inputs[0]); ctx.L.new(edge, d.inputs[1])
-    k = ctx.cond.get('algae', 0.5) * 1.3 if strength is None else strength
+    k = ctx.cond.get('algae', 0.5) * 2.4 if strength is None else strength
     mm = ctx.mul(d.outputs['Value'], k); ctx.masks['moss'] = mm
     c = ctx.mix(c, colour, mm)
     # the cushions' own colour range: dark green to yellow-green by the fine noise (the older moss ramp, v26)
@@ -226,10 +228,10 @@ def moss(ctx, c, strength=None, colour=(0.18, 0.24, 0.13), colour2=(0.27, 0.31, 
 
 
 @process('biota.lichen')
-def lichen(ctx, c, strength=0.35, colour=(0.63, 0.60, 0.51), spots=18.0):
+def lichen(ctx, c, strength=0.45, colour=(0.63, 0.60, 0.51), spots=22.0):
     """Lichen: pale crusty spots 3 to 6 cm, on the up faces and the weather side, dry (above 0.4 m), clustered; the older
     shingle lichen (#a19a82). Leaves ctx.masks['lichen']."""
-    n = ctx.noise(spots, 2.0, 0.5); spot = ctx.mapr(n.outputs['Fac'], 0.60, 0.68, 0.0, 1.0)
+    n = ctx.noise(spots, 2.0, 0.5); spot = ctx.mapr(n.outputs['Fac'], 0.58, 0.62, 0.0, 1.0)
     cl = ctx.noise(3.0, 2.0, 0.5); clus = ctx.mapr(cl.outputs['Fac'], 0.48, 0.62, 0.0, 1.0)
     up = ctx.masks.get('up') or ctx.mapr(ctx.nrm.outputs['Z'], -0.2, 0.9, 0.4, 1.0); ctx.masks['up'] = up
     gz = ctx.cond['ground_z']; dry = ctx.mapr(ctx.pos.outputs['Z'], gz + 0.3, gz + 0.7, 0.0, 1.0)
@@ -238,3 +240,17 @@ def lichen(ctx, c, strength=0.35, colour=(0.63, 0.60, 0.51), spots=18.0):
     d = ctx.new('ShaderNodeMath'); d.operation = 'MULTIPLY'; ctx.L.new(b.outputs['Value'], d.inputs[0]); ctx.L.new(dry, d.inputs[1])
     lm = ctx.mul(d.outputs['Value'], strength); ctx.masks['lichen'] = lm
     return ctx.mix(c, colour, lm)
+
+
+@process('wear.edge')
+def wear_edge(ctx, c, strength=0.4, colour=(0.55, 0.47, 0.36), radius=0.03):
+    """Worn arrises: a Bevel node's normal against the true normal marks the edge; the light bare wood shows there, broken by
+    the grain noise so the edge wear never draws a clean outline (the v26 WeatherWood edge #b39c79, back; the owner: "your
+    edges are lighter than the other parts"). Leaves ctx.masks['edge']."""
+    bv = ctx.new('ShaderNodeBevel'); bv.samples = 3; bv.inputs['Radius'].default_value = radius
+    dot = ctx.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; ctx.L.new(ctx.nrm_vec(), dot.inputs[0]); ctx.L.new(bv.outputs['Normal'], dot.inputs[1])
+    edge = ctx.mapr(dot.outputs['Value'], 0.72, 0.96, 1.0, 0.0)
+    fn = ctx.noise(14.0, 6.0, 0.6, ctx.grain_space(14.0).outputs['Vector']); brk = ctx.mapr(fn.outputs['Fac'], 0.35, 0.65, 0.35, 1.0)
+    e = ctx.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; ctx.L.new(edge, e.inputs[0]); ctx.L.new(brk, e.inputs[1])
+    em = ctx.mul(e.outputs['Value'], strength); ctx.masks['edge'] = em
+    return ctx.mix(c, colour, em)
