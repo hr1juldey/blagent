@@ -93,6 +93,29 @@ shots PROJECT [hero,nosing,cloth,door]      measured hero stills
 
 A declared attachment (a cloth against what it hangs on, a tray on its table) may touch within 2 cm.
 
+## Proof: the house materials and weathering (30 to 31 Dec 2026)
+
+The same room, every wood surface weathered as a family: 13 wood processes (grime, dust, rot, slime and algae placed by a mask sheet:
+grime only in recesses, dust on true up faces, rot a fact at the ground line), compiled from `assets/recipes/oak_weathered.yaml`
+through `src/blagent/scene/compile_material.py` onto 20 wood members of the house.
+
+![The house with its materials: plaster, stone, weathered wood](docs/brand/renders/house_materials_v44.png)
+
+![The stair at 4 m: treads, rail, balusters, all weathered](docs/brand/renders/stairs_close_v48.png)
+
+![The foot of the stair: moss as Geometry Nodes instances, placed by a sun raycast](docs/brand/renders/stairs_foot_moss_v48.png)
+
+Measured, not said:
+
+- Every one of the 20 wood members is watertight: boundary edges 0, non-manifold 0 (`Select Non-Manifold` in Blender returns 0 vertices
+  on each), 1,162,272 wood faces in all. The SDF torn-end cut was taken off after it chewed through the stair's pieces; it comes back
+  per member, not per object bounding box.
+- Moss is Geometry Nodes instances of one 4-face cone: 35,429 tufts on the stair, each 1.8 mm wide and 6 mm tall, kept only where a
+  ray toward the sun is blocked (`GeometryNodeRaycast`, the lab_sun direction), with a dark green material varied per tuft.
+- Soil: `own_ground` carries a 220 per m grain and 8 to 20 mm pebbles.
+- Open: the moss strands are too small to read at the test resolution and their placement is not yet verified in a render; the sky
+  and the weather system are not built; two Xid 79 GPU drops happened during bursts of renders, so renders run one at a time.
+
 ## Limits
 
 1. One photograph: hidden sides are assumptions, and depth rests on where things meet the floor and their supports.

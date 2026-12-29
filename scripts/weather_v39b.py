@@ -35,12 +35,18 @@ def stone_relief_group():
     for i, sock in enumerate(('Size', 'Size', 'Stretch Z')):
         m = n.new('ShaderNodeMath'); m.operation = 'DIVIDE'; m.inputs[0].default_value = 1.0; L.new(gi.outputs[sock], m.inputs[1]); L.new(m.outputs[0], scale.inputs[i])
     vm = n.new('ShaderNodeVectorMath'); vm.operation = 'MULTIPLY'; L.new(pos.outputs[0], vm.inputs[0]); L.new(scale.outputs[0], vm.inputs[1])
-    edge = n.new('ShaderNodeTexVoronoi'); edge.feature = 'DISTANCE_TO_EDGE'; edge.inputs['Scale'].default_value = 1.0; edge.inputs['Randomness'].default_value = 1.0
+    edge = n.new('ShaderNodeTexVoronoi'); edge.feature = 'F1'; edge.inputs['Scale'].default_value = 1.0; edge.inputs['Randomness'].default_value = 1.0
     L.new(vm.outputs[0], edge.inputs['Vector'])
+    edge2 = n.new('ShaderNodeTexVoronoi'); edge2.feature = 'F2'; edge2.inputs['Scale'].default_value = 1.0; edge2.inputs['Randomness'].default_value = 1.0
+    L.new(vm.outputs[0], edge2.inputs['Vector'])
+    # distance to the cell edge = (F2 - F1) / 2 (measured 29 Dec: the Voronoi node's DISTANCE_TO_EDGE output reads 0 inside
+    # Geometry Nodes on this build, so the joint band never existed in v39b/v39c; F1 and F2 distances do evaluate)
+    half = n.new('ShaderNodeMath'); half.operation = 'SUBTRACT'; L.new(edge2.outputs['Distance'], half.inputs[0]); L.new(edge.outputs['Distance'], half.inputs[1])
+    edge_d = n.new('ShaderNodeMath'); edge_d.operation = 'MULTIPLY'; L.new(half.outputs[0], edge_d.inputs[0]); edge_d.inputs[1].default_value = 0.5
     ws = n.new('ShaderNodeMath'); ws.operation = 'DIVIDE'; L.new(gi.outputs['Joint'], ws.inputs[0]); L.new(gi.outputs['Size'], ws.inputs[1])      # joint width in scaled units
     mr = n.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs['From Min'].default_value = 0.0
     L.new(ws.outputs[0], mr.inputs['From Max']); mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0
-    L.new(edge.outputs['Distance'], mr.inputs['Value'])                                                                                 # 1 in the joint band, 0 on the face
+    L.new(edge_d.outputs[0], mr.inputs['Value'])                                                                                         # 1 in the joint band, 0 on the face
     cell = n.new('ShaderNodeTexVoronoi'); cell.feature = 'F1'; cell.inputs['Scale'].default_value = 1.0; cell.inputs['Randomness'].default_value = 1.0
     L.new(vm.outputs[0], cell.inputs['Vector'])
     try:

@@ -220,7 +220,15 @@ _cp = N.new('GeometryNodeInputPosition'); _cs = N.new('ShaderNodeSeparateXYZ'); 
 _csel = N.new('FunctionNodeCompare'); _csel.operation = 'GREATER_THAN'; L.new(_cs.outputs['Z'], _csel.inputs['A']); _csel.inputs['B'].default_value = 0.001
 _cb = N.new('GeometryNodeSetPosition'); L.new(_cn.outputs['Mesh'], _cb.inputs['Geometry']); L.new(_csel.outputs['Result'], _cb.inputs['Selection']); _cb.inputs['Offset'].default_value = (0.0006, 0.0004, 0.0)
 _setm = N.new('GeometryNodeSetMaterial'); L.new(_cb.outputs['Geometry'], _setm.inputs['Geometry']); L.new(gin.outputs['Moss Material'], _setm.inputs['Material'])
-_mio = N.new('GeometryNodeInstanceOnPoints'); L.new(_dpm.outputs['Points'], _mio.inputs['Points']); L.new(_setm.outputs['Geometry'], _mio.inputs['Instance']); L.new(cmp(_pdv.outputs['Value'], 'GREATER_THAN', 0.35), _mio.inputs['Selection']) if 'Selection' in _mio.inputs else None
+_mio = N.new('GeometryNodeInstanceOnPoints'); L.new(_dpm.outputs['Points'], _mio.inputs['Points']); L.new(_setm.outputs['Geometry'], _mio.inputs['Instance']); # sun reachability by raycast (owner, 31 Dec): from each point cast a ray toward the sun; a hit = something blocks the sun = shade,
+# moss stays; no hit = full sun, the point drops. The normal-dot test never matched the faces (render: moss still on the lit risers).
+_rc = N.new('GeometryNodeRaycast'); L.new(gin.outputs['Geometry'], _rc.inputs['Target Geometry'])
+_rp0 = N.new('GeometryNodeInputPosition'); _rsc = N.new('ShaderNodeVectorMath'); _rsc.operation = 'SCALE'
+L.new(_dpm.outputs['Normal'], _rsc.inputs[0]); _rsc.inputs['Scale'].default_value = 0.004
+_radd = N.new('ShaderNodeVectorMath'); _radd.operation = 'ADD'; L.new(_rp0.outputs['Position'], _radd.inputs[0]); L.new(_rsc.outputs['Vector'], _radd.inputs[1])
+L.new(_radd.outputs['Vector'], _rc.inputs['Source Position'])
+L.new(_sunv.outputs['Vector'], _rc.inputs['Ray Direction']); _rc.inputs['Ray Length'].default_value = 6.0
+L.new(_rc.outputs['Is Hit'], _mio.inputs['Selection'])
 _mal = N.new('FunctionNodeAlignEulerToVector'); _mal.axis = 'Z'; L.new(_dpm.outputs['Normal'], _mal.inputs['Vector'])
 _mr = N.new('FunctionNodeRandomValue'); _mr.data_type = 'FLOAT_VECTOR'; _mr.inputs['Min'].default_value = (-0.22, -0.22, -3.14); _mr.inputs['Max'].default_value = (0.22, 0.22, 3.14)
 _mra = N.new('ShaderNodeVectorMath'); _mra.operation = 'ADD'; L.new(_mal.outputs['Rotation'], _mra.inputs[0]); L.new(_mr.outputs['Value'], _mra.inputs[1]); L.new(_mra.outputs['Vector'], _mio.inputs['Rotation'])

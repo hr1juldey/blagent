@@ -1,0 +1,10 @@
+blender | 5.3.0 | numpy | 2.3.4 | python | 3.13.13 | charmorph | (0, 4, 3)
+catalog | Antonia | L1 | 1 | L2 | 261 | L3 | 33 | presets | 0 | assets | 2 | hairstyles | 1 | tex | ['/'] | arm | ['rigify']
+catalog | Reom | L1 | 1 | L2 | 110 | L3 | 287 | presets | 0 | assets | 1 | hairstyles | 12 | tex | ['4K', '8K'] | arm | ['rigify2', 'rigify', 'arp']
+catalog | Vitruvian | L1 | 1 | L2 | 183 | L3 | 725 | presets | 12 | assets | 5 | hairstyles | 20 | tex | ['4K'] | arm | ['rigify', 'game-rig', 'mixamo']
+import | Vitruvian | {'FINISHED'} | seconds | 6.59
+obj | cm_vitruvian | verts | 173928 | shapekeys | 186 | morphs_l2 | 183 | categories | 26
+L2 catalog vs live | 183 | 183 | missing_live | 0 | extra_live | 0
+materials | 33 | first | ['Primary Iris Color', 'Secondary Iris Color', 'Linear Melanin Texture Blend', 'EastAsian', 'Lip Bump Strength', 'Scalp Tan', 'Hair Ambient Occlusion', "Five O' Clock Shadow"]
+preset | NorthIndian | seconds | 0.04 | nonzero | 22 | [('Cheeks_BoneDefinition', 0.1254), ('Cheeks_BuccalFat', -0.5423), ('Cheeks_CheeksBonePositionZ', 0.7383), ('Cheeks_UpperCheek_Bone', 0.449), ('Ears_Height', 0.2507), ('Ears_Length', 0.2741), ('Ears_Lobe', 0.2332), ('Ears_Round', -0.0408), ('Eyes_Distance', 0.3324), ('Eyes_EyeBagsProminence', 0.4781), ('Eyes_EyeBagsSize', -0.3324), ('Eyes_EyelidsCrease', 1.0)]
+batch_set | seconds | 0.028 | values | [0.25, 0.15]
