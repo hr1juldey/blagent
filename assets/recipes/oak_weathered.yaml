@@ -1,0 +1,48 @@
+# Weathered oak, outdoors: the staircase's material, proven 29 and 30 Dec 2026. One entry a process, in order.
+# `with` carries the process's own numbers; blank strength = the conditions' knob.
+base: grain.rings
+processes:
+  - grain.fibres
+  - tone.member          # every member (or instance) its own hue, saturation and value: the board-to-board colour variation of the older wood8
+  - sun.bleach
+  - wear.torn
+  - biota.algae
+  - biota.moss           # green cushions low on the members and in the joints (the v26 WeatherWood moss, back)
+  - biota.lichen         # pale crusty spots, dry up faces and the weather side (the v26 shingle lichen, back)
+  - biota.slime          # the wet green where shade and damp meet, under the stair and at the stringer's foot
+  - grime.crevices       # dirt in the recesses, never a clean outline
+  - dust.settle          # pale dust on the up faces that the rain does not wash
+  - damp.rot             # brown, white or soft black rot at the ground line on the weather side
+  - grain.checks
+  - water.runoff         # dark drip streaks running down the vertical faces (the v26 vertical streaks, back)
+  - damp.rising
+  - wear.contact
+  - wear.edge            # the light bare wood on the worn arrises (the v26 edge #b39c79, back)
+  - surface.bump         # grain relief + the moss cushions' fuzz into the Normal (a green colour without a normal is not moss)
+  - surface.roughness
+with:
+  grain.rings:      {latewood: [0.08, 0.05, 0.025], earlywood: [0.24, 0.17, 0.10], across: 22.0}
+  grain.fibres:     {across: 70.0, strength: 0.6}
+  tone.member:      {hue: 0.05, sat: 0.3, val: 0.35}
+  sun.bleach:       {colour: [0.27, 0.26, 0.245], patch_per_m: 2.5, edge: [0.45, 0.55]}
+  wear.torn:        {strength: 0.6, colour: [0.36, 0.25, 0.14]}   # weathered broken wood, not fresh white flakes (foot view, 30 Dec)
+  biota.algae:      {colour: [0.28, 0.33, 0.20], reach: 0.6}
+  biota.moss:       {colour: [0.09, 0.14, 0.06], colour2: [0.15, 0.20, 0.09], reach: 0.55, strength: 0.8}
+  biota.lichen:     {colour: [0.55, 0.52, 0.44], strength: 0.35, spots: 22.0}
+  biota.slime:      {colour: [0.045, 0.085, 0.028], reach: 0.55}
+  grime.crevices:   {strength: 0.6, colour: [0.10, 0.085, 0.07]}   # the recess only
+  dust.settle:      {strength: 0.22, colour: [0.42, 0.40, 0.36]}   # up faces only (mask sheet, 30 Dec)
+  damp.rot:         {colour: [0.07, 0.055, 0.04], reach: 0.35, strength: 0.9}
+  grain.checks:     {strength: 0.45}
+  water.runoff:     {strength: 0.4, colour: [0.20, 0.16, 0.11]}
+  damp.rising:      {reach: 0.32}
+  wear.contact:     {strength: 0.35}
+  surface.bump:     {grain_mm: 0.25, moss_mm: 1.4, moss_strength: 0.8, distance_mm: 2.0}
+  wear.edge:        {strength: 0.55, colour: [0.55, 0.47, 0.36], radius: 0.035}
+  surface.roughness: {bare: 0.78, silver: 0.14, torn: -0.08, damp: -0.3, polish: -0.18, coat: 0.12, grime: 0.1, dust: 0.14, rot: -0.1, slime: -0.5, moss: 0.17, lichen: 0.12}
+silhouette:                                 # the geometry side, applied by BL_WoodWear on the candidates before instancing
+  warp_mm: 12
+  amp_mm: 2
+  end_zone_m: 0.06                           # 0 on a bearing end (a post's foot and head): a torn cap there reads as floating
+  torn_ends: true
+  splinter_len_mm: 22

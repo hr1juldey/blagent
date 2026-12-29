@@ -52,21 +52,36 @@ def compile_terrain(look=True):
     sc = bpy.data.scenes.get('Lab') or bpy.data.scenes.new('Lab'); bpy.context.window.scene = sc; sc.frame_start = 1; sc.frame_end = 60; sc.frame_set(int(bpy.data.scenes['Room'].frame_current))   # the stage frame: the bake is held for it
     for o in ('P_terrain_ground',): sc.collection.objects.link(bpy.data.objects[o])
     cam_d = bpy.data.cameras.new('lab_cam'); cam = bpy.data.objects.new('lab_cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
-    sun_d = bpy.data.lights.new('lab_sun', 'SUN'); sun_d.energy = 4.5; sun = bpy.data.objects.new('lab_sun', sun_d); sc.collection.objects.link(sun); sun.rotation_euler = (0.9, 0.0, 0.6)
-    w = bpy.data.worlds.new('lab_world'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.55, 0.62, 0.72, 1.0); w.node_tree.nodes['Background'].inputs[1].default_value = 0.8; sc.world = w
+    # the light (28 Dec, the Creative Shrimp references): reverse key is the key (behind the subject, the camera looks into the shadow),
+    # warm low golden-hour sun against a cool reduced sky, AgX with contrast, a cool low fill, haze later. The 9a world was flat grey and a sun at 60 degrees: IGI 2.
+    import math
+    sun_d = bpy.data.lights.new('lab_sun', 'SUN'); sun_d.energy = 4.5; sun_d.color = (1.0, 0.80, 0.58); sun_d.angle = math.radians(1.2)
+    sun = bpy.data.objects.new('lab_sun', sun_d); sc.collection.objects.link(sun)
+    E = math.radians(13.0); PHI = math.radians(300.0)                       # elevation 13 degrees, travelling toward azimuth 300 (it comes from 120: behind the flank as seen from the camera at az 300)
+    sun.rotation_euler = (math.radians(90.0) - E, 0.0, PHI - math.radians(90.0))
+    world_d = bpy.data.worlds.new('lab_world'); world_d.use_nodes = True
+    nt = world_d.node_tree; bg = nt.nodes['Background']
+    sky = nt.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'SINGLE_SCATTERING' if 'SINGLE_SCATTERING' in [i.identifier for i in sky.bl_rna.properties['sky_type'].enum_items] else sky.sky_type
+    sky.sun_elevation = E; sky.sun_rotation = PHI - math.radians(90.0)
+    nt.links.new(sky.outputs['Color'], bg.inputs['Color']); bg.inputs['Strength'].default_value = 0.22
+    sc.world = world_d
+    fill_d = bpy.data.lights.new('lab_fill', 'AREA'); fill_d.energy = 300.0; fill_d.size = 12.0; fill_d.color = (0.62, 0.74, 0.95)
+    fill = bpy.data.objects.new('lab_fill', fill_d); sc.collection.objects.link(fill)
+    fill.location = (-45.0, -25.0, 18.0); fill.rotation_euler = (0.9, 0.0, -0.9)      # cool low fill from camera left; front light as a colour pass at low strength
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = 0.35
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.use_denoising = True; sc.render.resolution_x = 960; sc.render.resolution_y = 540
     sc.cycles.device = 'GPU' if __import__('importlib').util.find_spec('bpy') and False else 'CPU'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 8
     from mathutils import Vector
     out = []
-    for name, centre, dist, az, el in (('flank', (-15.0, 35.0, 6.0), 50.0, 300, 30), ('valley', (5.0, 20.0, 5.0), 55.0, 25, 28)):
+    for name, centre, dist, az, el in (('into_sun', (-12.0, 33.0, 5.5), 32.0, 292, 12), ('side', (-10.0, 30.0, 5.0), 38.0, 335, 16)):
         import math
         a = math.radians(az); e = math.radians(el)
-        cam.location = (centre[0] + dist * math.cos(e) * math.cos(a), centre[1] + dist * math.cos(e) * math.sin(a), centre[2] + dist * math.sin(e))
+        cam.location = (centre[0] + dist * math.cos(e) * math.cos(a), centre[1] + dist * math.cos(e) * math.sin(a), centre[2] + dist * math.sin(e)); cam_d.lens = 35.0
         d = Vector(centre) - cam.location; cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-        sc.render.filepath = str(LAB / 'renders' / f'terrain_c6_{name}.png')
+        sc.render.filepath = str(LAB / 'renders' / f'terrain_v2_{name}.png')
         t0 = time.time(); bpy.ops.render.render(write_still=True); out.append((name, round(time.time() - t0, 1)))
     print('renders', out)
-    bpy.ops.wm.save_as_mainfile(filepath=str(LAB / 'materials_v1.blend'), compress=True); print('saved', LAB / 'materials_v1.blend')
+    bpy.ops.wm.save_as_mainfile(filepath=str(LAB / 'materials_v2.blend'), compress=True); print('saved', LAB / 'materials_v2.blend')
 
 
 if __name__ == '__main__':
