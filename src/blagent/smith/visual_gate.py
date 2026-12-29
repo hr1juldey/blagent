@@ -106,7 +106,7 @@ def build_context(name, intent, claims, bands_override=None, last=None, claims_d
         fb = fam.get(f, {})
         if fb.get('patch_std'):
             bands[f'patch_std_{f}'] = list(fb['patch_std']); bands[f'patch_gradient_{f}'] = list(fb.get('patch_gradient', ()))
-    bands.update({'tilt_std_deg': [4.2, 7.2], 'micro_distance_m': skill_gates.BUMP_MICRO_DISTANCE_M})
+    bands.update({'tilt_std_deg_lime': [0.8, 2.0], 'tilt_std_deg_stone': [1.5, 4.0], 'micro_distance_m': skill_gates.BUMP_MICRO_DISTANCE_M})   # 29 Dec: the judge passed lime at ~1 deg
     bands.update(bands_override or {})
     cl = []
     for cn in claims:

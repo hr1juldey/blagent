@@ -47,10 +47,11 @@ BUMP_MESO_STRENGTH = 1.0          # strength 0..1: the relief numbers are physic
 # (22/m + 45/m + 110/m octaves; sigma_h ~0.34 mm = the 4.2..7.2 deg normal tilt the sunlit patch's contrast needs), measured on the
 # Cycles Normal pass of the 2.5 m close view (scripts/qa_normal_v32.py). 1.5 mm at .45 read 0.004 rad (invisible) and .0045 read
 # 2.50 deg; .45 was the 'modulation' idea, the derivation says the band itself is the relief.
-BUMP_MICRO_DISTANCE_M = 0.052     # m: the micro Bump's Distance at micro 1.0 (octaves 22, 45, 110 /m); CALIBRATED 29 Dec on the
-                                  # Normal pass (inlier tilt std): geometry alone 1.24 deg, micro +1.47 deg at .010, +3.96 at .038 (sub-linear);
-                                  # the derived 4.2..7.2 band's mid needs .052 (Height Fac sigma ~.006 x .052 = sigma_h ~.3 mm)
-BUMP_MICRO_DISTANCE_TOL_M = 0.0100   # m: the micro Distance's tolerance (+- 10 mm)
+BUMP_MICRO_DISTANCE_M = 0.010     # m: the micro Bump's Distance at micro 1.0 (octaves 22, 45, 110 /m at .70/.25/.05). 29 Dec, DECIDED BY THE JUDGE:
+                                  # the derived 4.2..7.2 deg band (Distance .052) read as "sandpaper / roughcast" in v37 and v38; the same face at
+                                  # ~1.0 deg (v39a, micro .2 x .052) PASSED as "smooth hand-troweled limewash". A thin wash is smooth; its contrast is the
+                                  # wash patches. The tilt QA band for lime is therefore 0.8..2.0 deg, stone keeps its own.
+BUMP_MICRO_DISTANCE_TOL_M = 0.0040   # m: the micro Distance's tolerance (+- 4 mm)
 BUMP_MICRO_STRENGTH = 1.0         # strength 0..1: the sampled band IS the relief, not a modulation
 BUMP_MICRO_STRENGTH_TOL = 0.10    # strength 0..1: the micro strength's tolerance
 # --- pixel sampling (lesson pixel-sampling): a law of any sampled render
@@ -125,7 +126,7 @@ NORMAL_TILTED_FRAC = (0.06, 0.18) # share of surface pixels that tilt (lips, joi
 # names) that infer the family when none is declared.
 FAMILIES = {
     'lime': dict(porous=True, masonry=False, base_detail=(6, 8), lime_y=(0.42, 0.56), contrast_min=12.0, rough_spread=0.30,
-                 sheen=(0.15, 0.70), patch_std=(0.050, 0.085), patch_gradient=(0.010, 0.025), patch_hp=(0.008, 0.018),
+                 sheen=(0.15, 0.70), patch_std=(0.050, 0.085), patch_gradient=(0.006, 0.025), patch_hp=(0.008, 0.018),   # gradient floor .010 -> .006 (29 Dec): the smooth wash that the judge PASSED (v39a, micro ~1 deg) reads .0084; the .010 floor was measured on a crop with cracks and edges in it
                  lum_std=None, silhouette_rms_mm=None,
                  keys=('limewash', 'lime', 'daub', 'plaster', 'render', 'whitewash', 'chalk', 'stucco'),
                  note='limewash, plaster, daub, render, stucco, chalk: the bands are measured (a consult on lime renders)'),

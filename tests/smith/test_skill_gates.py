@@ -162,7 +162,7 @@ def stilted_scene():
 def good_shader():
     return dict(name='mat_good', principled_count=1, bsdf_normal_from=1, view=dict(width_m=3.5, pixels=960), bumps=[
         dict(distance_m=0.001, strength=1.0, height_source='layers', normal_from=None),
-        dict(distance_m=0.052, strength=1.0, height_source='micro', normal_from=0,         # 29 Dec: the sampled band, .052 m at micro 1.0 (calibrated on the Normal pass)
+        dict(distance_m=0.010, strength=1.0, height_source='micro', normal_from=0,         # 29 Dec: the judge's band: ~1 deg for lime (micro 1.0 = .010 m)
              frequencies_per_m=[22.0, 45.0, 110.0], detail=[3, 5, 3], persistence=[0.60, 0.65, 0.65])])
 
 

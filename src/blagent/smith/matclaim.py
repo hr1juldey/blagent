@@ -1092,7 +1092,9 @@ def compile_material(claim):
     # in Distance, .038 read 4.15 total (3.96 micro: sub-linear, the pixel footprint averages the 9 mm octave), so the band's
     # mid (5.7 total) needs .052 m. The node's Height has a Fac sigma of ~.006 in this band: .052 x .006 = sigma_h ~.3 mm,
     # the derived .26..0.44 mm at the 22/m octave.
-    micro.inputs["Distance"].default_value = .052 * r["micro"]["v"]
+    # 29 Dec, DECIDED BY THE JUDGE (v37/v38 vs v39a): Distance .052 (the derived 4.2..7.2 deg band) read as sandpaper; the same
+    # face at .010 (about 1.0 deg of micro tilt on the Normal pass) passed as smooth hand-troweled limewash. micro 1.0 = .010 m.
+    micro.inputs["Distance"].default_value = .010 * r["micro"]["v"]
     # weights .60/.30/.10 (29 Dec, v37): the tilt band belongs to the 45 and 22 mm trowel waves; the 9 mm wave at .20
     # read as uniform sandpaper (v36 close) and a limewash face carries little power there
     mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", coarse, .70),
