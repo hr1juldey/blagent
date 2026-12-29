@@ -199,21 +199,27 @@ _tn = noise(pos.outputs['Position'], 14.0, 2.0, 0.5); _tuft = mapr(_tn, 0.55, 0.
 # tread tops: full sun) and none on faces looking down (undersides: no light); vertical and side faces keep the damp.
 _mn = N.new('GeometryNodeInputNormal'); _mnz = N.new('ShaderNodeSeparateXYZ'); L.new(_mn.outputs['Normal'], _mnz.inputs[0])
 _upf = mapr(_mnz.outputs['Z'], 0.35, 0.75, 1.0, 0.0); _dnf = mapr(_mnz.outputs['Z'], -0.45, -0.1, 0.0, 1.0)
-_m1 = math('MULTIPLY', _mz.outputs[0], _patch); _m1b = math('MULTIPLY', _m1, _upf); _m1c = math('MULTIPLY', _m1b, _dnf); _m2 = math('MULTIPLY', _m1c, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
-_msel = cmp(_m3, 'GREATER_THAN', 0.30)
-_dpm = N.new('GeometryNodeDistributePointsOnFaces'); _dpm.distribute_method = 'POISSON'; _dpm.inputs['Distance Min'].default_value = 0.0020; _dpm.inputs['Density Max'].default_value = 24000.0   # dense inside a clump
+_m1 = math('MULTIPLY', _mz.outputs[0], _patch); _m1b = math('MULTIPLY', _m1, _upf); _m1c = math('MULTIPLY', _m1b, _dnf)
+# the sun direction (the lab_sun light's +Z): a face turned to it gets no moss. Measured on the build before this mask: 39 percent of the
+# tufts sat on faces with dot(N, sun) > 0.35 (the sunny side of the stair foot), which is "too much sun" (owner, 31 Dec)
+_sunv = N.new('ShaderNodeCombineXYZ'); _sunv.inputs['X'].default_value = -0.492; _sunv.inputs['Y'].default_value = 0.839; _sunv.inputs['Z'].default_value = 0.229
+_sdot = N.new('ShaderNodeVectorMath'); _sdot.operation = 'DOT_PRODUCT'; L.new(_mn.outputs['Normal'], _sdot.inputs[0]); L.new(_sunv.outputs['Vector'], _sdot.inputs[1])
+_suns = mapr(_sdot.outputs['Value'], 0.15, 0.55, 1.0, 0.0)
+_m1d = math('MULTIPLY', _m1c, _suns); _m2 = math('MULTIPLY', _m1d, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
+_msel = cmp(_m3, 'GREATER_THAN', 0.34)
+_dpm = N.new('GeometryNodeDistributePointsOnFaces'); _dpm.distribute_method = 'POISSON'; _dpm.inputs['Distance Min'].default_value = 0.0012; _dpm.inputs['Density Max'].default_value = 60000.0   # dense inside a clump
 L.new(gin.outputs['Geometry'], _dpm.inputs['Mesh']); L.new(_msel, _dpm.inputs['Selection'])
 # the strand: a 3-sided tapered needle 6 mm long (base 0.45 mm, tip 0.12 mm) kinked once above the middle so it bends
-_cn = N.new('GeometryNodeMeshCone'); _cn.inputs['Vertices'].default_value = 3; _cn.inputs['Radius Top'].default_value = 0.0011; _cn.inputs['Radius Bottom'].default_value = 0.0042; _cn.inputs['Depth'].default_value = 0.015   # thick but NOT longer: 8.4 mm wide, 15 mm long (owner 31 Dec: length was unnecessarily increased)   # 11 mm strands, near 1 mm thick: a 6 mm 0.4 mm needle is sub-pixel at 1.25 m (render 30 Dec)
+_cn = N.new('GeometryNodeMeshCone'); _cn.inputs['Vertices'].default_value = 3; _cn.inputs['Radius Top'].default_value = 0.0003; _cn.inputs['Radius Bottom'].default_value = 0.0009; _cn.inputs['Depth'].default_value = 0.006   # 1.8 mm wide, 6 mm tall setae, packed: a moss cushion, not leaf blades (owner, 31 Dec)   # 11 mm strands, near 1 mm thick: a 6 mm 0.4 mm needle is sub-pixel at 1.25 m (render 30 Dec)
 _cp = N.new('GeometryNodeInputPosition'); _cs = N.new('ShaderNodeSeparateXYZ'); L.new(_cp.outputs['Position'], _cs.inputs[0])
 _csel = N.new('FunctionNodeCompare'); _csel.operation = 'GREATER_THAN'; L.new(_cs.outputs['Z'], _csel.inputs['A']); _csel.inputs['B'].default_value = 0.001
-_cb = N.new('GeometryNodeSetPosition'); L.new(_cn.outputs['Mesh'], _cb.inputs['Geometry']); L.new(_csel.outputs['Result'], _cb.inputs['Selection']); _cb.inputs['Offset'].default_value = (0.0032, 0.0018, 0.0)
+_cb = N.new('GeometryNodeSetPosition'); L.new(_cn.outputs['Mesh'], _cb.inputs['Geometry']); L.new(_csel.outputs['Result'], _cb.inputs['Selection']); _cb.inputs['Offset'].default_value = (0.0006, 0.0004, 0.0)
 _setm = N.new('GeometryNodeSetMaterial'); L.new(_cb.outputs['Geometry'], _setm.inputs['Geometry']); L.new(gin.outputs['Moss Material'], _setm.inputs['Material'])
 _mio = N.new('GeometryNodeInstanceOnPoints'); L.new(_dpm.outputs['Points'], _mio.inputs['Points']); L.new(_setm.outputs['Geometry'], _mio.inputs['Instance'])
 _mal = N.new('FunctionNodeAlignEulerToVector'); _mal.axis = 'Z'; L.new(_dpm.outputs['Normal'], _mal.inputs['Vector'])
-_mr = N.new('FunctionNodeRandomValue'); _mr.data_type = 'FLOAT_VECTOR'; _mr.inputs['Min'].default_value = (-0.5, -0.5, -3.14); _mr.inputs['Max'].default_value = (0.5, 0.5, 3.14)
+_mr = N.new('FunctionNodeRandomValue'); _mr.data_type = 'FLOAT_VECTOR'; _mr.inputs['Min'].default_value = (-0.22, -0.22, -3.14); _mr.inputs['Max'].default_value = (0.22, 0.22, 3.14)
 _mra = N.new('ShaderNodeVectorMath'); _mra.operation = 'ADD'; L.new(_mal.outputs['Rotation'], _mra.inputs[0]); L.new(_mr.outputs['Value'], _mra.inputs[1]); L.new(_mra.outputs['Vector'], _mio.inputs['Rotation'])
-_msc = N.new('FunctionNodeRandomValue'); _msc.data_type = 'FLOAT_VECTOR'; _msc.inputs['Min'].default_value = (0.7, 0.7, 0.55); _msc.inputs['Max'].default_value = (1.5, 1.5, 1.9)
+_msc = N.new('FunctionNodeRandomValue'); _msc.data_type = 'FLOAT_VECTOR'; _msc.inputs['Min'].default_value = (0.7, 0.7, 0.6); _msc.inputs['Max'].default_value = (1.3, 1.3, 1.8)
 L.new(_msc.outputs['Value'], _mio.inputs['Scale'])
 moss_tufts = _mio.outputs['Instances']
 join = N.new('GeometryNodeJoinGeometry')
