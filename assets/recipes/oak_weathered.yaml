@@ -20,10 +20,10 @@ with:
   sun.bleach:       {colour: [0.27, 0.26, 0.245], patch_per_m: 2.5, edge: [0.45, 0.55]}
   wear.torn:        {strength: 0.85, colour: [0.46, 0.30, 0.16]}
   biota.algae:      {colour: [0.28, 0.33, 0.20], reach: 0.6}
-  biota.slime:      {colour: [0.12, 0.16, 0.08], reach: 0.45}
-  grime.crevices:   {strength: 0.5, colour: [0.10, 0.085, 0.07]}
-  dust.settle:      {strength: 0.35, colour: [0.42, 0.40, 0.36]}
-  damp.rot:         {colour: [0.07, 0.055, 0.04], reach: 0.15}
+  biota.slime:      {colour: [0.12, 0.16, 0.08], reach: 0.5}
+  grime.crevices:   {strength: 0.6, colour: [0.10, 0.085, 0.07]}   # the recess only
+  dust.settle:      {strength: 0.22, colour: [0.42, 0.40, 0.36]}   # up faces only (mask sheet, 30 Dec)
+  damp.rot:         {colour: [0.07, 0.055, 0.04], reach: 0.3, strength: 0.8}
   grain.checks:     {strength: 0.8}
   damp.rising:      {reach: 0.32}
   wear.contact:     {strength: 0.35}

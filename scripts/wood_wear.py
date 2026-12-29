@@ -120,7 +120,7 @@ fill = N.new('GeometryNodeFillCurve'); L.new(m2c.outputs['Curve'], fill.inputs['
 capj = N.new('GeometryNodeJoinGeometry'); L.new(sep_cap.outputs['Selection'], capj.inputs['Geometry']); L.new(fill.outputs['Mesh'], capj.inputs['Geometry'])
 sdf1 = N.new('GeometryNodeMeshToSDFGrid'); L.new(capj.outputs['Geometry'], sdf1.inputs['Mesh']); sdf1.inputs['Voxel Size'].default_value = 0.005; sdf1.inputs['Band Width'].default_value = 4
 # the cutters: wedges at the extreme end face, their sides ruffled by noise stretched along the grain, sunk 2 cm in
-dpn = N.new('GeometryNodeDistributePointsOnFaces'); dpn.distribute_method = 'POISSON'; dpn.inputs['Distance Min'].default_value = 0.03; dpn.inputs['Density Max'].default_value = 120.0
+dpn = N.new('GeometryNodeDistributePointsOnFaces'); dpn.distribute_method = 'POISSON'; dpn.inputs['Distance Min'].default_value = 0.02; dpn.inputs['Density Max'].default_value = 150.0
 L.new(capj.outputs['Geometry'], dpn.inputs['Mesh']); L.new(cmp(math('MULTIPLY', mapr(dend, 0.0, 0.012, 1.0, 0.0), spl_noise), 'GREATER_THAN', 0.25), dpn.inputs['Selection'])
 cut = N.new('GeometryNodeMeshCone'); cut.inputs['Vertices'].default_value = 6; cut.inputs['Radius Bottom'].default_value = 0.018; cut.inputs['Radius Top'].default_value = 0.004; cut.inputs['Depth'].default_value = 0.05
 cpos = N.new('GeometryNodeInputPosition'); cst = N.new('ShaderNodeVectorMath'); cst.operation = 'MULTIPLY'; L.new(cpos.outputs['Position'], cst.inputs[0]); L.new(grain_factor(gin.outputs['Grain'], 0.2, 1.0).outputs['Vector'], cst.inputs[1])
@@ -128,10 +128,16 @@ cn = noise(cst.outputs['Vector'], 60.0, 3.0, 0.6); cnrm = N.new('GeometryNodeInp
 cnsc = N.new('ShaderNodeVectorMath'); cnsc.operation = 'SCALE'; L.new(cnrm.outputs['Normal'], cnsc.inputs[0]); L.new(math('MULTIPLY_ADD', cn, 0.012, vc=-0.006), cnsc.inputs['Scale']); L.new(cnsc.outputs['Vector'], csd.inputs['Offset'])
 cio = N.new('GeometryNodeInstanceOnPoints'); L.new(dpn.outputs['Points'], cio.inputs['Points']); L.new(csd.outputs['Geometry'], cio.inputs['Instance'])
 cal = N.new('FunctionNodeAlignEulerToVector'); cal.axis = 'Z'; L.new(dpn.outputs['Normal'], cal.inputs['Vector']); L.new(cal.outputs['Rotation'], cio.inputs['Rotation'])
-csr = N.new('FunctionNodeRandomValue'); csr.data_type = 'FLOAT'; csr.inputs['Min'].default_value = 0.6; csr.inputs['Max'].default_value = 1.3; L.new(csr.outputs['Value'], cio.inputs['Scale'])
+csr = N.new('FunctionNodeRandomValue'); csr.data_type = 'FLOAT'; csr.inputs['Min'].default_value = 0.4; csr.inputs['Max'].default_value = 1.5   # irregular: one radius at a regular spacing cut a scallop (the deck rim, 30 Dec)
+L.new(csr.outputs['Value'], cio.inputs['Scale'])
+# sink the cutters into the end BEFORE instancing, along the end-face normal (the points' normal), 1 to 3 cm at random; after
+# realizing, the Normal input is each cone face's own normal and sinks nothing
+ptsunk = N.new('GeometryNodeSetPosition'); L.new(dpn.outputs['Points'], ptsunk.inputs['Geometry'])
+srand = N.new('FunctionNodeRandomValue'); srand.data_type = 'FLOAT'; srand.inputs['Min'].default_value = -0.03; srand.inputs['Max'].default_value = -0.01
+ssc = N.new('ShaderNodeVectorMath'); ssc.operation = 'SCALE'; L.new(dpn.outputs['Normal'], ssc.inputs[0]); L.new(srand.outputs['Value'], ssc.inputs['Scale']); L.new(ssc.outputs['Vector'], ptsunk.inputs['Offset'])
+L.new(ptsunk.outputs['Geometry'], cio.inputs['Points'])
 creal = N.new('GeometryNodeRealizeInstances'); L.new(cio.outputs['Instances'], creal.inputs['Geometry'])
-sunk = N.new('GeometryNodeSetPosition'); L.new(creal.outputs['Geometry'], sunk.inputs['Geometry']); snsc = N.new('ShaderNodeVectorMath'); snsc.operation = 'SCALE'; L.new(cnrm.outputs['Normal'], snsc.inputs[0]); snsc.inputs['Scale'].default_value = -0.02; L.new(snsc.outputs['Vector'], sunk.inputs['Offset'])
-sdf2 = N.new('GeometryNodeMeshToSDFGrid'); L.new(sunk.outputs['Geometry'], sdf2.inputs['Mesh']); sdf2.inputs['Voxel Size'].default_value = 0.005; sdf2.inputs['Band Width'].default_value = 4
+sdf2 = N.new('GeometryNodeMeshToSDFGrid'); L.new(creal.outputs['Geometry'], sdf2.inputs['Mesh']); sdf2.inputs['Voxel Size'].default_value = 0.005; sdf2.inputs['Band Width'].default_value = 4
 boo = N.new('GeometryNodeSDFGridBoolean'); boo.operation = 'DIFFERENCE'; L.new(sdf1.outputs['SDF Grid'], boo.inputs['Grid 1']); L.new(sdf2.outputs['SDF Grid'], boo.inputs['Grid 2'])
 fil = N.new('GeometryNodeSDFGridFillet'); L.new(boo.outputs['Grid'], fil.inputs['Grid']); fil.inputs['Iterations'].default_value = 2
 g2m = N.new('GeometryNodeGridToMesh'); L.new(fil.outputs['Grid'], g2m.inputs['Grid']); g2m.inputs['Threshold'].default_value = 0.0; g2m.inputs['Adaptivity'].default_value = 0.0

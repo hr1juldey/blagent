@@ -32,7 +32,7 @@ def sun_bleach(ctx, c, strength=None, colour=(0.27, 0.26, 0.245), patch_per_m=2.
     board) plus the up-facing normal say so. Under it the grain's contrast falls, as on real weathered oak. A soft mask at
     0.75 everywhere made every up face one flat grey; hard edges read as whitewash. Leaves ctx.masks['silver']."""
     up = ctx.mapr(ctx.nrm.outputs['Z'], -0.2, 0.9, 0.4, 1.0); ctx.masks['up'] = up
-    mpw = ctx.new('ShaderNodeMapping'); ctx.L.new(ctx.tc.outputs['Object'], mpw.inputs['Vector']); mpw.inputs['Scale'].default_value = (patch_per_m,) * 3
+    mpw = ctx.new('ShaderNodeMapping'); ctx.L.new(ctx.wpos(), mpw.inputs['Vector']); mpw.inputs['Scale'].default_value = (patch_per_m,) * 3   # world space: one patch a board whatever the object's scale
     wn = ctx.noise(1.0, 3.0, 0.5, mpw.outputs['Vector']); wx = ctx.stretch(wn.outputs['Fac'], *edge)
     sm = ctx.new('ShaderNodeMath'); sm.operation = 'MULTIPLY'; ctx.L.new(wx, sm.inputs[0]); ctx.L.new(up, sm.inputs[1])
     k = ctx.cond['silver'] if strength is None else strength
@@ -106,20 +106,21 @@ def roughness(ctx, c, bare=0.78, silver=0.14, torn=-0.08, damp=-0.3, polish=-0.1
 def grime(ctx, c, strength=0.5, colour=(0.10, 0.085, 0.07)):
     """Dirt and grime in the recesses: the Ambient Occlusion node inverted (recesses read white) times a noise stretched along
     the grain, so the wear looks chipped, never a clean outline (research: edge wear and cavity grime). Leaves ctx.masks['grime']."""
-    ao = ctx.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.08; ao.samples = 8
-    inv = ctx.mapr(ao.outputs['AO'], 0.35, 0.95, 1.0, 0.0)
-    fn = ctx.noise(14.0, 6.0, 0.6, ctx.grain_space(12.0).outputs['Vector']); brk = ctx.mapr(fn.outputs['Fac'], 0.4, 0.6, 0.3, 1.0)
+    ao = ctx.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.06; ao.samples = 8
+    inv = ctx.mapr(ao.outputs['AO'], 0.55, 0.95, 1.0, 0.0)           # the recess only: a looser band greyed every whole riser face (mask sheet, 30 Dec)
+    fn = ctx.noise(14.0, 6.0, 0.6, ctx.grain_space(12.0).outputs['Vector']); brk = ctx.mapr(fn.outputs['Fac'], 0.35, 0.65, 0.1, 1.0)
     g = ctx.new('ShaderNodeMath'); g.operation = 'MULTIPLY'; ctx.L.new(inv, g.inputs[0]); ctx.L.new(brk, g.inputs[1])
     gm = ctx.mul(g.outputs['Value'], strength); ctx.masks['grime'] = gm
     return ctx.mix(c, colour, gm)
 
 
 @process('dust.settle')
-def dust(ctx, c, strength=0.35, colour=(0.42, 0.40, 0.36)):
-    """Dust on the up faces, broken at the border by a fine noise; rain washes the open, so it holds under the shelter (the
-    conditions' eave). Leaves ctx.masks['dust']."""
-    up = ctx.masks.get('up') or ctx.mapr(ctx.nrm.outputs['Z'], -0.2, 0.9, 0.4, 1.0); ctx.masks['up'] = up
-    fine = ctx.noise(25.0, 4.0, 0.6); edge = ctx.mapr(fine.outputs['Fac'], 0.45, 0.6, 0.0, 1.0)
+def dust(ctx, c, strength=0.22, colour=(0.42, 0.40, 0.36)):
+    """Dust on the up faces only, broken at the border by a fine noise; rain washes the open, so it holds under the shelter (the
+    conditions' eave). An up mask from 0.4 let every vertical face through and paled the whole stair (mask sheet, 30 Dec).
+    Leaves ctx.masks['dust']."""
+    up = ctx.masks.get('up_strict') or ctx.mapr(ctx.nrm.outputs['Z'], 0.5, 0.95, 0.0, 1.0); ctx.masks['up_strict'] = up
+    fine = ctx.noise(25.0, 4.0, 0.6); edge = ctx.mapr(fine.outputs['Fac'], 0.4, 0.6, 0.3, 1.0)
     d = ctx.new('ShaderNodeMath'); d.operation = 'MULTIPLY'; ctx.L.new(up, d.inputs[0]); ctx.L.new(edge, d.inputs[1])
     sh = ctx.cond.get('shelter') or {}; eave = sh.get('eave_z', 3.7)
     under = ctx.mapr(ctx.pos.outputs['Z'], eave - 0.3, eave + 0.3, 0.45, 1.0)          # more under the roof, less in the rain
@@ -129,23 +130,23 @@ def dust(ctx, c, strength=0.35, colour=(0.42, 0.40, 0.36)):
 
 
 @process('damp.rot')
-def rot(ctx, c, strength=None, colour=(0.07, 0.055, 0.04), reach=0.15):
-    """Rot at the ground line: very dark, soft, fibrous, within `reach` of the ground, strongest on the weather side. Stronger
-    than damp.rising and below it. Leaves ctx.masks['rot']."""
+def rot(ctx, c, strength=0.8, colour=(0.07, 0.055, 0.04), reach=0.3):
+    """Rot at the ground line: very dark, soft, fibrous, within `reach` of the ground, a little stronger on the weather side.
+    Stronger than damp.rising and below it. Not scaled by the damp knob: at the ground line rot is a fact, not a climate
+    (the knob and the weather-side factor together made it invisible: mask sheet, 30 Dec). Leaves ctx.masks['rot']."""
     gz = ctx.cond['ground_z']
     low = ctx.mapr(ctx.pos.outputs['Z'], gz + reach, gz - 0.02, 0.0, 1.0)
-    fib = ctx.noise(14.0, 6.0, 0.7, ctx.grain_space(30.0).outputs['Vector']); fm = ctx.mapr(fib.outputs['Fac'], 0.35, 0.65, 0.6, 1.0)
+    fib = ctx.noise(14.0, 6.0, 0.7, ctx.grain_space(30.0).outputs['Vector']); fm = ctx.mapr(fib.outputs['Fac'], 0.35, 0.65, 0.7, 1.0)
     side = ctx.cond.get('weather_side', '-y'); ax = {'x': 0, 'y': 1, 'z': 2}[str(side)[-1]]; sign = -1.0 if str(side).startswith('-') else 1.0
-    facing = ctx.mapr(ctx.nrm.outputs[ax], -0.2 * sign, 0.8 * sign, 0.6, 1.0)   # the faces that look into the weather
+    facing = ctx.mapr(ctx.nrm.outputs[ax], -0.2 * sign, 0.8 * sign, 0.7, 1.0)   # the faces that look into the weather rot a little more
     r1 = ctx.new('ShaderNodeMath'); r1.operation = 'MULTIPLY'; ctx.L.new(low, r1.inputs[0]); ctx.L.new(fm, r1.inputs[1])
     r2 = ctx.new('ShaderNodeMath'); r2.operation = 'MULTIPLY'; ctx.L.new(r1.outputs['Value'], r2.inputs[0]); ctx.L.new(facing, r2.inputs[1])
-    k = ctx.cond.get('damp', 0.6) * 0.9 if strength is None else strength
-    rm = ctx.mul(r2.outputs['Value'], k); ctx.masks['rot'] = rm
+    rm = ctx.mul(r2.outputs['Value'], strength); ctx.masks['rot'] = rm
     return ctx.mix(c, colour, rm)
 
 
 @process('biota.slime')
-def slime(ctx, c, strength=None, colour=(0.12, 0.16, 0.08), reach=0.45):
+def slime(ctx, c, strength=None, colour=(0.12, 0.16, 0.08), reach=0.5):
     """The wet green slime where shade and damp meet: on up faces within `reach` of the ground where the ambient occlusion is
     high (under the stair, at the stringer's foot). Wet: it lowers roughness. Leaves ctx.masks['slime']."""
     ao = ctx.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.25; ao.samples = 8
@@ -156,6 +157,6 @@ def slime(ctx, c, strength=None, colour=(0.12, 0.16, 0.08), reach=0.45):
     s1 = ctx.new('ShaderNodeMath'); s1.operation = 'MULTIPLY'; ctx.L.new(shaded, s1.inputs[0]); ctx.L.new(up, s1.inputs[1])
     s2 = ctx.new('ShaderNodeMath'); s2.operation = 'MULTIPLY'; ctx.L.new(s1.outputs['Value'], s2.inputs[0]); ctx.L.new(low, s2.inputs[1])
     s3 = ctx.new('ShaderNodeMath'); s3.operation = 'MULTIPLY'; ctx.L.new(s2.outputs['Value'], s3.inputs[0]); ctx.L.new(patch, s3.inputs[1])
-    k = ctx.cond.get('algae', 0.5) * 1.2 if strength is None else strength
+    k = ctx.cond.get('algae', 0.5) * 1.6 if strength is None else strength
     sm = ctx.mul(s3.outputs['Value'], k); ctx.masks['slime'] = sm
     return ctx.mix(c, colour, sm)

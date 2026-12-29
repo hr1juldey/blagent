@@ -43,6 +43,12 @@ class Ctx:
     def geo_pos(self):
         g = self.new('ShaderNodeNewGeometry'); return g.outputs['Position']
 
+    def wpos(self):
+        """The world position, one socket shared by every process."""
+        if not hasattr(self, '_wpos'):
+            g = self.new('ShaderNodeNewGeometry'); self._wpos = g.outputs['Position']
+        return self._wpos
+
     def mapr(self, v, a, b_, c=0.0, d=1.0):
         x = self.new('ShaderNodeMapRange'); self.L.new(v, x.inputs['Value']); x.inputs['From Min'].default_value = a; x.inputs['From Max'].default_value = b_
         x.inputs['To Min'].default_value = c; x.inputs['To Max'].default_value = d; return x.outputs['Result']
@@ -78,8 +84,8 @@ class Ctx:
         fibres at 70). The ring spacing itself varies (0.75 to 1.25) with a slow noise, as real rings do."""
         if not hasattr(self, '_wcoord'):
             wc = self.new('ShaderNodeVectorMath'); wc.operation = 'ADD'
-            wn2 = self.noise(6.0, 2.0, 0.5, self.tc.outputs['Object']); ws = self.new('ShaderNodeVectorMath'); ws.operation = 'SCALE'; self.L.new(wn2.outputs['Color'], ws.inputs[0]); ws.inputs['Scale'].default_value = wander
-            self.L.new(self.tc.outputs['Object'], wc.inputs[0]); self.L.new(ws.outputs['Vector'], wc.inputs[1]); self._wcoord = wc
+            wn2 = self.noise(6.0, 2.0, 0.5, self.wpos()); ws = self.new('ShaderNodeVectorMath'); ws.operation = 'SCALE'; self.L.new(wn2.outputs['Color'], ws.inputs[0]); ws.inputs['Scale'].default_value = wander
+            self.L.new(self.wpos(), wc.inputs[0]); self.L.new(ws.outputs['Vector'], wc.inputs[1]); self._wcoord = wc   # WORLD position: an object's scale must never set the ring width (the deck planks, 30 Dec)
         if not hasattr(self, '_gdir'):
             gi = {'x': 0, 'y': 1, 'z': 2}[self.grain_axis]
             ax = self.new('ShaderNodeCombineXYZ'); [setattr(ax.inputs[i], 'default_value', 1.0 if i == gi else 0.0) for i in range(3)]
@@ -91,7 +97,7 @@ class Ctx:
         along = self.new('ShaderNodeVectorMath'); along.operation = 'DOT_PRODUCT'; self.L.new(self._wcoord.outputs['Vector'], along.inputs[0]); self.L.new(self._gdir.outputs['Vector'], along.inputs[1])
         gs = self.new('ShaderNodeVectorMath'); gs.operation = 'SCALE'; self.L.new(self._gdir.outputs['Vector'], gs.inputs[0]); self.L.new(along.outputs['Value'], gs.inputs['Scale'])
         across = self.new('ShaderNodeVectorMath'); across.operation = 'SUBTRACT'; self.L.new(self._wcoord.outputs['Vector'], across.inputs[0]); self.L.new(gs.outputs['Vector'], across.inputs[1])
-        sp = self.noise(2.0, 2.0, 0.5, self.tc.outputs['Object']); spm = self.mapr(sp.outputs['Fac'], 0.42, 0.58, 0.75, 1.25)
+        sp = self.noise(2.0, 2.0, 0.5, self.wpos()); spm = self.mapr(sp.outputs['Fac'], 0.42, 0.58, 0.75, 1.25)
         amul = self.new('ShaderNodeMath'); amul.operation = 'MULTIPLY'; self.L.new(spm, amul.inputs[0]); amul.inputs[1].default_value = across_scale
         asc = self.new('ShaderNodeVectorMath'); asc.operation = 'SCALE'; self.L.new(across.outputs['Vector'], asc.inputs[0]); self.L.new(amul.outputs['Value'], asc.inputs['Scale'])
         als = self.new('ShaderNodeVectorMath'); als.operation = 'SCALE'; self.L.new(gs.outputs['Vector'], als.inputs[0]); als.inputs['Scale'].default_value = along_scale

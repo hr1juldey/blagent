@@ -28,8 +28,9 @@ def conditions(name, **overrides):
     cond.update(cond.get('climate', {})); cond.update(overrides); return cond
 
 
-def compile(mat_name, recipe='oak_weathered', cond=None, grain_axis='z', label=None, **overrides):
-    """cond: a conditions dict (see conditions()); overrides: ground_z, hand, algae, silver per material."""
+def compile(mat_name, recipe='oak_weathered', cond=None, grain_axis='z', label=None, debug=None, **overrides):
+    """cond: a conditions dict (see conditions()); overrides: ground_z, hand, algae, silver per material.
+    debug: a mask key ('silver', 'torn', 'grime', 'dust', 'rot', 'slime', 'damp', 'polish') -> the material renders that mask alone."""
     rec = load_yaml('assets', 'recipes', recipe + '.yaml') if isinstance(recipe, str) else recipe
     cond = conditions(cond or 'house', **overrides)
     ctx = Ctx(bpy.data.materials[mat_name].node_tree, cond, grain_axis)
@@ -49,4 +50,10 @@ def compile(mat_name, recipe='oak_weathered', cond=None, grain_axis='z', label=N
         c = PROCESSES[nm](ctx, c, **{**(withs.get(nm) or {}), **extra})
     if c is not None: nt.links.new(c, b.inputs['Base Color'])
     frame(ctx, label or 'weathering: ' + ', '.join(n for n in names if n != 'surface.roughness') + ', roughness')
-    return {'material': mat_name, 'recipe': recipe if isinstance(recipe, str) else 'inline', 'processes': names, 'nodes': len(ctx.made)}
+    if debug:   # the check's basis: render one mask alone (Emission) to see where a layer lands; None -> blue
+        outn = [x for x in ctx.n if x.type == 'OUTPUT_MATERIAL' and x.is_active_output][0]
+        em = ctx.n.new('ShaderNodeEmission'); s = ctx.masks.get(debug)
+        if s is not None: nt.links.new(s, em.inputs['Color'])
+        else: em.inputs['Color'].default_value = (0.0, 0.0, 1.0, 1.0)
+        nt.links.new(em.outputs[0], outn.inputs['Surface'])
+    return {'material': mat_name, 'recipe': recipe if isinstance(recipe, str) else 'inline', 'processes': names, 'nodes': len(ctx.made), 'masks': sorted(ctx.masks)}

@@ -39,7 +39,7 @@ PRESETS = {  # the measured QA cameras of 29 Dec: name -> view (cam, rot deg, le
                           question='The base course meets the ground at 1 m: do the stones, the mortar and the ground line read as real (damp, splash, soil against stone) or as clean CG? What breaks it first?'),
     'eave_daub': dict(cam=[7.1, 10.2, 3.2], rot=[96, 0, 0], lens=35, roi=[0.25, 0.75, 0.30, 0.75], family='lime', distance_m=2.0,   # the long wall top (z to 3.95) under the long roof (from 3.7)
                       question='The wall top under the eave at 2 m: do the daub, the eave shadow line and the roof edge read as real, or as CG? What breaks it first?'),
-    'stairs_rail': dict(cam=[7.9, 9.85, 1.5], rot=[70, 0, -128], lens=50, roi=[0.2, 0.8, 0.3, 0.8], family='wood', distance_m=1.4,  # standing before the wall at the foot of the flight, beside the rail's lower end (1.3 m): the handrail, the balusters, the tread ends at the stringer
+    'stairs_rail': dict(cam=[7.6, 9.9, 1.7], rot=[61.8, 0, -116.6], lens=50, roi=[0.2, 0.8, 0.3, 0.8], family='wood', distance_m=1.4,  # standing on the side deck at the foot of the flight, beside the rail's lower end (1.3 m): the handrail, the balusters, the tread ends at the stringer
                          question='The rail at 1.4 m from beside: handrail worn pale, balusters uneven, tread ends torn'),
     'stairs_close': dict(cam=[6.5, 5.5, 1.6], rot=[94, 0, -43], lens=35, roi=[0.20, 0.80, 0.25, 0.85], family='wood', distance_m=4.4,   # the flight 'steps' (8.4-10.5, 8.0-9.5, 0-2.6) from its front left
                          question='The outdoor wooden stair at 4 m: does the wood read as weathered (silver-grey, grain ridges, checks, rounded nosings, algae on the up faces) or as new? What breaks it first?'),
