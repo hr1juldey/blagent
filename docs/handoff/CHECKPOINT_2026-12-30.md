@@ -83,3 +83,21 @@ on 2.2/m patches, fuzz into `surface.bump`: 1.4 mm, grain relief 0.25 mm), `biot
 New view `stairs_foot` (cam 7.4, 8.9, 0.55; rot 73.9, 0, -97.1; 1.25 m) for the ground line. Judged equal to v45 on the
 walk view; the foot view still shows the bottom tread's torn end as pale flakes (a real broken end, reads strong up close).
 Commits b3e2115, a3bb570, e66a3b8, 358b5e8.
+
+## 31 Dec, unresolved: the torn-end cut breaks open-shell members (owner's viewport: pillars gone, floorboard floating, non-manifold)
+
+State: `materials_v46.blend` is still the working file. The experiment file was deleted; code changes are in git (5c44434 and after).
+Diagnosis (measured with scripts/../scratch/gapcheck2.py on the experiment file):
+1. With End Zone 0 the mask divided by zero and the body selection came out empty: floors lost their bodies, only 1 cm caps were
+   left (the huge gap, the floating board). FIXED in code: the cut is guarded by an enable flag (`_ezen`), floors and door
+   get end zone 0. Verified after the fix: floor_long/tall/upper boundary edges 0, torn verts 0, full extents.
+2. Open-shell members cannot go through the SDF path: P_plank_porch_deck_f5 shows 37,824 boundary edges of 70,924 faces and
+   6,048 torn verts, P_ridge_long_roof_A 613 boundary edges. Mesh to SDF Grid on an open shell makes garbage (the bad shape
+   the owner saw). NEXT: end zone 0 for every P_plank_* and P_ridge_* (or any member whose raw mesh is not watertight:
+   check with bmesh edge face counts before planning the cut).
+3. The body's closing wall (Fill Curve) is not welded to the body: steps 442, porch_deck 402, side_deck 398 boundary edges
+   remain. NEXT: add a Merge by Distance (1e-5) over body + wall before storing `torn`.
+4. The balusters/rail (own_timber in the steps network, grain z) still get the cut; whether any of them lost their cap
+   (the owner: "supporting pillars gone") must be checked per member: count raw vs evaluated faces and the torn verts in the
+   rail/baluster z-range before trusting the SDF cut on network-built members.
+Rule: a member only gets torn ends if its evaluated mesh is watertight first (0 boundary edges before the cut).
