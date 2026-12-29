@@ -1095,8 +1095,8 @@ def compile_material(claim):
     micro.inputs["Distance"].default_value = .052 * r["micro"]["v"]
     # weights .60/.30/.10 (29 Dec, v37): the tilt band belongs to the 45 and 22 mm trowel waves; the 9 mm wave at .20
     # read as uniform sandpaper (v36 close) and a limewash face carries little power there
-    mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", coarse, .60),
-                                  _math(t, "ADD", _math(t, "MULTIPLY", mid, .30), _math(t, "MULTIPLY", fine, .10))))
+    mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", coarse, .70),
+                                  _math(t, "ADD", _math(t, "MULTIPLY", mid, .25), _math(t, "MULTIPLY", fine, .05))))
     _set(t, micro.inputs["Height"], mh)
     t.links.new(bump.outputs[0], micro.inputs["Normal"])
     for name, v in (("Base Color", acc[0]), ("Roughness", acc[1]), ("Metallic", acc[2]), ("Coat Weight", acc[4])):
