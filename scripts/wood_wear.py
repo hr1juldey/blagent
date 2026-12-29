@@ -225,10 +225,11 @@ for n in N: n.location = (n.location.x if n.location.x else 0, 0)
 N['Group Input'].location = (-900, 0); N['Group Output'].location = (700, 0)
 
 PLAN = {  # object: (grain axis, simple subdivision levels, bevel mm or None, amp mm, end amp mm, warp mm)
-    'steps': (0, 1, 8.0, 2.0, 4.0, 12.0), 'post1': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post2': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post3': (2, 2, None, 2.0, 0.0, 10.0, 0.0),
-    'porch_deck': (0, 2, None, 2.0, 4.0, 10.0), 'side_deck': (0, 2, None, 2.0, 4.0, 10.0), 'floor_long': (0, 2, None, 1.5, 0.0, 6.0, 0.0), 'floor_tall': (0, 2, None, 1.5, 0.0, 6.0, 0.0), 'floor_upper': (0, 2, None, 1.5, 0.0, 6.0, 0.0),   # 0 end zone: interior joinery gets no torn-end cut (it left the floorboards non-manifold, owner 30 Dec)
-    'P_plank_porch_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_side_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_floor_long': (0, 0, None, 1.0, 0.0, 4.0, 0.0), 'P_plank_floor_tall': (0, 0, None, 1.0, 0.0, 4.0, 0.0), 'P_plank_floor_upper': (0, 0, None, 1.0, 0.0, 4.0, 0.0),
-    'P_ridge_long_roof_A': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_long_roof_B': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_A': (1, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_B': (1, 3, 8.0, 2.0, 0.0, 8.0),
+    'steps': (0, 1, 8.0, 2.0, 4.0, 12.0, 0.0), 'post1': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post2': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post3': (2, 2, None, 2.0, 0.0, 10.0, 0.0),
+    # end zone 0 on 'steps': its 19 pieces share one bounding box, so the slab cut punched cutters through every baluster, rail and tread lying in it (owner's viewport, 31 Dec). The cut must be per member before it is used again.
+    'porch_deck': (0, 2, None, 2.0, 4.0, 10.0, 0.0), 'side_deck': (0, 2, None, 2.0, 4.0, 10.0, 0.0), 'floor_long': (0, 2, None, 1.5, 0.0, 6.0, 0.0), 'floor_tall': (0, 2, None, 1.5, 0.0, 6.0, 0.0), 'floor_upper': (0, 2, None, 1.5, 0.0, 6.0, 0.0),   # 0 end zone: interior joinery gets no torn-end cut (it left the floorboards non-manifold, owner 30 Dec)
+    'P_plank_porch_deck_f5': (0, 0, None, 1.2, 0.0, 5.0, 0.0), 'P_plank_side_deck_f5': (0, 0, None, 1.2, 0.0, 5.0, 0.0), 'P_plank_floor_long': (0, 0, None, 1.0, 0.0, 4.0, 0.0), 'P_plank_floor_tall': (0, 0, None, 1.0, 0.0, 4.0, 0.0), 'P_plank_floor_upper': (0, 0, None, 1.0, 0.0, 4.0, 0.0),
+    'P_ridge_long_roof_A': (0, 3, 8.0, 2.0, 0.0, 8.0, 0.0), 'P_ridge_long_roof_B': (0, 3, 8.0, 2.0, 0.0, 8.0, 0.0), 'P_ridge_tall_roof_A': (1, 3, 8.0, 2.0, 0.0, 8.0, 0.0), 'P_ridge_tall_roof_B': (1, 3, 8.0, 2.0, 0.0, 8.0, 0.0),
     'P_door_long': (2, 3, 8.0, 1.5, 0.0, 6.0, 0.0), 'P_door_tall': (2, 3, 8.0, 1.5, 0.0, 6.0, 0.0),
 }
 faces_before = 0
