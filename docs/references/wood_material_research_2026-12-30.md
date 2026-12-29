@@ -34,3 +34,16 @@ The configuration now (grounding.wood_weathering):
 - Torn: BL_WoodWear stores the attribute `torn` (1 on the SDF cap and the fibres, 0 on the body); the material mixes fresh
   wood (0.46, 0.30, 0.16) at 0.85 where it is set, and lowers roughness there.
 - Algae, checks, damp and polish stay as they were; the coat exists only on bare, hand-polished wood.
+
+Two findings from the probes, same morning (both cost an hour each):
+6. The sky. Weathered wood is matte. A base roughness of 0.55 made every up-facing surface mirror the sky: the treads read
+   as cream whatever the grain under them, while the posts, facing the dark ground, read as perfect. Roughness now 0.78
+   bare, 0.92 under the silver, 0.7 on torn wood, 0.6 only on the hand-polished band. A material probe on a glossy plane
+   is worthless: the same static sky reflected in every run and hid every change.
+7. The network already carries the per-member grain space as attributes: `grain_dir`, `member_axis`, `ring_phase`,
+   `earlywood`, `end_grain` on every vertex. The owner's word ("group parts of the geometry together; the internal scale of
+   each component has to be fixed") is that space. The next step for the family: one wood material for the whole stair that
+   reads `grain_dir` for the stretch axis instead of a fixed x/y/z per material, with the member's own size setting the
+   ring frequency. Until then the treads (x) and the posts (z) carry two copies of the material.
+Also: the Noise Texture's Distortion on a heavily stretched lookup smears 3 mm lines into 3 cm blobs; the wander of the
+lines comes from 4 mm of low-frequency noise added to the coordinates before the stretch, never from Distortion.

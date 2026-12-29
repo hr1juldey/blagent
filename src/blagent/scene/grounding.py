@@ -290,19 +290,17 @@ def wood_weathering(mat_name, grain_axis='z', ground_z=0.0, hand=HAND, algae=0.8
     hf = n.new('ShaderNodeMath'); hf.operation = 'MULTIPLY'; L.new(h1, hf.inputs[0]); L.new(h2, hf.inputs[1]); made.append(hf)
     c = mix(c, (0.30, 0.22, 0.14), mul(hf.outputs['Value'], 0.35))
     L.new(c, b.inputs['Base Color'])
-    # one mask drives three inputs: roughness (bare grain 0.55, weathered 0.9, torn and polished smoother, damp darker and wetter)
+    # one mask drives three inputs. Weathered wood is matte: a base roughness of 0.55 mirrored the sky on every up face and
+    # washed the grain out (the treads read as cream, the posts, facing the dark ground, read as perfect). 0.78 bare, 0.92 silver.
     def madd(v, k, base):
         x = n.new('ShaderNodeMath'); x.operation = 'MULTIPLY_ADD'; L.new(v, x.inputs[0]); x.inputs[1].default_value = k
         if hasattr(base, 'links'): L.new(base, x.inputs[2])
         else: x.inputs[2].default_value = base
         made.append(x); return x.outputs['Value']
-    rough = madd(silv, 0.35, 0.55); rough = madd(at.outputs['Fac'], -0.12, rough); rough = madd(d, -0.4, rough); rough = madd(hf.outputs['Value'], -0.08, rough)
+    rough = madd(silv, 0.14, 0.78); rough = madd(at.outputs['Fac'], -0.08, rough); rough = madd(d, -0.3, rough); rough = madd(hf.outputs['Value'], -0.18, rough)
     L.new(rough, b.inputs['Roughness'])
     if b.inputs.get('Coat Weight'):
-        baret = n.new('ShaderNodeMath'); baret.operation = 'SUBTRACT'; baret.inputs[0].default_value = 1.0; L.new(silv, baret.inputs[1]); made.append(baret)
-        coat = madd(hf.outputs['Value'], 0.15, mul(baret.outputs['Value'], 0.0))
-        coat2 = n.new('ShaderNodeMath'); coat2.operation = 'MULTIPLY'; L.new(coat, coat2.inputs[0]); L.new(baret.outputs['Value'], coat2.inputs[1]); made.append(coat2)
-        L.new(coat2.outputs['Value'], b.inputs['Coat Weight'])
+        L.new(mul(hf.outputs['Value'], 0.12), b.inputs['Coat Weight'])
 
     frame('grounding: grain (rings, fibres), silver layer, torn, algae, checks, damp, polish, roughness, coat', [geo, sep, nrm] + made)
     print('GROUNDING wood_weathering', mat_name, len(made), 'nodes', flush=True)
