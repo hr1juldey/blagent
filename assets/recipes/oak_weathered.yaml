@@ -27,18 +27,18 @@ with:
   sun.bleach:       {colour: [0.27, 0.26, 0.245], patch_per_m: 2.5, edge: [0.45, 0.55]}
   wear.torn:        {strength: 0.85, colour: [0.46, 0.30, 0.16]}
   biota.algae:      {colour: [0.28, 0.33, 0.20], reach: 0.6}
-  biota.moss:       {colour: [0.07, 0.22, 0.035], colour2: [0.16, 0.38, 0.06], reach: 1.0, strength: 1.2}
-  biota.lichen:     {colour: [0.63, 0.60, 0.51], strength: 0.45, spots: 22.0}
+  biota.moss:       {colour: [0.09, 0.14, 0.06], colour2: [0.15, 0.20, 0.09], reach: 0.55, strength: 0.8}
+  biota.lichen:     {colour: [0.55, 0.52, 0.44], strength: 0.35, spots: 22.0}
   biota.slime:      {colour: [0.12, 0.16, 0.08], reach: 0.5}
   grime.crevices:   {strength: 0.6, colour: [0.10, 0.085, 0.07]}   # the recess only
   dust.settle:      {strength: 0.22, colour: [0.42, 0.40, 0.36]}   # up faces only (mask sheet, 30 Dec)
   damp.rot:         {colour: [0.07, 0.055, 0.04], reach: 0.35, strength: 0.9}
   grain.checks:     {strength: 0.45}
-  water.runoff:     {strength: 0.55, colour: [0.20, 0.16, 0.11]}
+  water.runoff:     {strength: 0.4, colour: [0.20, 0.16, 0.11]}
   damp.rising:      {reach: 0.32}
   wear.contact:     {strength: 0.35}
   surface.bump:     {grain_mm: 0.25, moss_mm: 1.4, moss_strength: 0.8, distance_mm: 2.0}
-  wear.edge:        {strength: 0.4, colour: [0.55, 0.47, 0.36], radius: 0.03}
+  wear.edge:        {strength: 0.55, colour: [0.55, 0.47, 0.36], radius: 0.035}
   surface.roughness: {bare: 0.78, silver: 0.14, torn: -0.08, damp: -0.3, polish: -0.18, coat: 0.12, grime: 0.1, dust: 0.14, rot: -0.1, slime: -0.35, moss: 0.17, lichen: 0.12}
 silhouette:                                 # the geometry side, applied by BL_WoodWear on the candidates before instancing
   warp_mm: 12
