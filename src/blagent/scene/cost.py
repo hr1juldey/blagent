@@ -76,7 +76,7 @@ def cost_rows(cost, vram_gb=None):
 def measure(scene=None):
     """The loaded file, measured: evaluated faces per mesh object (the viewport state of the modifiers) and their stacks."""
     import bpy
-    scn = scene or bpy.data.scenes['Room']; dg = bpy.context.evaluated_depsgraph_get()
+    scn = scene or bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()   # the current scene (Room in the house files, whatever is open elsewhere)
     def nfaces(o):
         oe = o.evaluated_get(dg); m = oe.to_mesh(); n = len(m.polygons); oe.to_mesh_clear(); return n
     objects = []

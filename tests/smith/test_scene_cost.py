@@ -35,3 +35,18 @@ def test_the_budget_scales_to_the_card():
     assert all(r['ok'] for r in cost.cost_rows(c, vram_gb=24))
     assert cost.fits(c['total_faces'], 4) is False and cost.fits(c['total_faces'], 8) is True
     assert cost.vram_gb(None) is None or cost.vram_gb(None) > 0              # no card readable -> None, never a crash (the GPU is off the bus today)
+
+
+def test_the_save_guard_refuses_over_the_ceiling_and_allows_over_with_a_word(tmp_path, monkeypatch, capsys):
+    import bpy
+    from blagent.scene import save
+    bpy.ops.wm.read_homefile(use_empty=True)
+    bpy.ops.mesh.primitive_cube_add()                                           # 6 faces in a fresh scene
+    monkeypatch.setattr(cost, 'CEILING', 4)                                     # a ceiling the cube breaks
+    with pytest.raises(SystemExit):
+        save.save(tmp_path / 'cube.blend', vram_gb=24)
+    assert 'REFUSED to leave' in capsys.readouterr().out
+    c = save.save(tmp_path / 'cube.blend', allow_over=True, vram_gb=24)
+    assert c['total_faces'] == 6 and 'ALLOWED OVER BUDGET' in capsys.readouterr().out
+    monkeypatch.setattr(cost, 'CEILING', 30_000_000)
+    assert save.save(tmp_path / 'cube.blend', vram_gb=4)['total_faces'] == 6   # under the ceiling: no word, just the table
