@@ -194,22 +194,26 @@ _gp = N.new('GeometryNodeInputPosition'); _gs = N.new('ShaderNodeSeparateXYZ'); 
 _mz = N.new('GeometryNodeSwitch'); _mz.input_type = 'FLOAT'; _zcmp = cmp(gin.outputs['Moss Zone m'], 'GREATER_THAN', 0.001); L.new(_zcmp, _mz.inputs['Switch'])
 _low = mapr(_gs.outputs['Z'], gin.outputs['Moss Zone m'], 0.05, 0.0, 1.0); L.new(_low, _mz.inputs['True']); _mz.inputs['False'].default_value = 0.0   # was wired to False with True=0: the zone ON zeroed the whole moss mask, so no tuft ever appeared (owner, 31 Dec)
 _pn = noise(pos.outputs['Position'], 2.2, 3.0, 0.55); _patch = mapr(_pn, 0.44, 0.54, 0.0, 1.0)
-_tn = noise(pos.outputs['Position'], 22.0, 2.0, 0.5); _tuft = mapr(_tn, 0.50, 0.58, 0.0, 1.0)
-_m1 = math('MULTIPLY', _mz.outputs[0], _patch); _m2 = math('MULTIPLY', _m1, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
-_msel = cmp(_m3, 'GREATER_THAN', 0.28)
-_dpm = N.new('GeometryNodeDistributePointsOnFaces'); _dpm.distribute_method = 'POISSON'; _dpm.inputs['Distance Min'].default_value = 0.0022; _dpm.inputs['Density Max'].default_value = 16000.0
+_tn = noise(pos.outputs['Position'], 14.0, 2.0, 0.5); _tuft = mapr(_tn, 0.55, 0.61, 0.0, 1.0)   # narrow ramp: clumps of ~4 cm, not a spread
+# sun reachability (owner, 31 Dec): too much sun kills moss, too little inhibits it. No moss on faces looking up (floors, deck tops,
+# tread tops: full sun) and none on faces looking down (undersides: no light); vertical and side faces keep the damp.
+_mn = N.new('GeometryNodeInputNormal'); _mnz = N.new('ShaderNodeSeparateXYZ'); L.new(_mn.outputs['Normal'], _mnz.inputs[0])
+_upf = mapr(_mnz.outputs['Z'], 0.35, 0.75, 1.0, 0.0); _dnf = mapr(_mnz.outputs['Z'], -0.45, -0.1, 0.0, 1.0)
+_m1 = math('MULTIPLY', _mz.outputs[0], _patch); _m1b = math('MULTIPLY', _m1, _upf); _m1c = math('MULTIPLY', _m1b, _dnf); _m2 = math('MULTIPLY', _m1c, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
+_msel = cmp(_m3, 'GREATER_THAN', 0.30)
+_dpm = N.new('GeometryNodeDistributePointsOnFaces'); _dpm.distribute_method = 'POISSON'; _dpm.inputs['Distance Min'].default_value = 0.0020; _dpm.inputs['Density Max'].default_value = 24000.0   # dense inside a clump
 L.new(gin.outputs['Geometry'], _dpm.inputs['Mesh']); L.new(_msel, _dpm.inputs['Selection'])
 # the strand: a 3-sided tapered needle 6 mm long (base 0.45 mm, tip 0.12 mm) kinked once above the middle so it bends
-_cn = N.new('GeometryNodeMeshCone'); _cn.inputs['Vertices'].default_value = 3; _cn.inputs['Radius Top'].default_value = 0.00025; _cn.inputs['Radius Bottom'].default_value = 0.00085; _cn.inputs['Depth'].default_value = 0.011   # 11 mm strands, near 1 mm thick: a 6 mm 0.4 mm needle is sub-pixel at 1.25 m (render 30 Dec)
+_cn = N.new('GeometryNodeMeshCone'); _cn.inputs['Vertices'].default_value = 3; _cn.inputs['Radius Top'].default_value = 0.0011; _cn.inputs['Radius Bottom'].default_value = 0.0042; _cn.inputs['Depth'].default_value = 0.015   # thick but NOT longer: 8.4 mm wide, 15 mm long (owner 31 Dec: length was unnecessarily increased)   # 11 mm strands, near 1 mm thick: a 6 mm 0.4 mm needle is sub-pixel at 1.25 m (render 30 Dec)
 _cp = N.new('GeometryNodeInputPosition'); _cs = N.new('ShaderNodeSeparateXYZ'); L.new(_cp.outputs['Position'], _cs.inputs[0])
 _csel = N.new('FunctionNodeCompare'); _csel.operation = 'GREATER_THAN'; L.new(_cs.outputs['Z'], _csel.inputs['A']); _csel.inputs['B'].default_value = 0.001
-_cb = N.new('GeometryNodeSetPosition'); L.new(_cn.outputs['Mesh'], _cb.inputs['Geometry']); L.new(_csel.outputs['Result'], _cb.inputs['Selection']); _cb.inputs['Offset'].default_value = (0.0010, 0.0005, 0.0)
+_cb = N.new('GeometryNodeSetPosition'); L.new(_cn.outputs['Mesh'], _cb.inputs['Geometry']); L.new(_csel.outputs['Result'], _cb.inputs['Selection']); _cb.inputs['Offset'].default_value = (0.0032, 0.0018, 0.0)
 _setm = N.new('GeometryNodeSetMaterial'); L.new(_cb.outputs['Geometry'], _setm.inputs['Geometry']); L.new(gin.outputs['Moss Material'], _setm.inputs['Material'])
 _mio = N.new('GeometryNodeInstanceOnPoints'); L.new(_dpm.outputs['Points'], _mio.inputs['Points']); L.new(_setm.outputs['Geometry'], _mio.inputs['Instance'])
 _mal = N.new('FunctionNodeAlignEulerToVector'); _mal.axis = 'Z'; L.new(_dpm.outputs['Normal'], _mal.inputs['Vector'])
 _mr = N.new('FunctionNodeRandomValue'); _mr.data_type = 'FLOAT_VECTOR'; _mr.inputs['Min'].default_value = (-0.5, -0.5, -3.14); _mr.inputs['Max'].default_value = (0.5, 0.5, 3.14)
 _mra = N.new('ShaderNodeVectorMath'); _mra.operation = 'ADD'; L.new(_mal.outputs['Rotation'], _mra.inputs[0]); L.new(_mr.outputs['Value'], _mra.inputs[1]); L.new(_mra.outputs['Vector'], _mio.inputs['Rotation'])
-_msc = N.new('FunctionNodeRandomValue'); _msc.data_type = 'FLOAT_VECTOR'; _msc.inputs['Min'].default_value = (0.7, 0.7, 0.55); _msc.inputs['Max'].default_value = (1.4, 1.4, 1.7)
+_msc = N.new('FunctionNodeRandomValue'); _msc.data_type = 'FLOAT_VECTOR'; _msc.inputs['Min'].default_value = (0.7, 0.7, 0.55); _msc.inputs['Max'].default_value = (1.5, 1.5, 1.9)
 L.new(_msc.outputs['Value'], _mio.inputs['Scale'])
 moss_tufts = _mio.outputs['Instances']
 join = N.new('GeometryNodeJoinGeometry')
@@ -233,17 +237,26 @@ PLAN = {  # object: (grain axis, simple subdivision levels, bevel mm or None, am
     'P_door_long': (2, 3, 8.0, 1.5, 0.0, 6.0, 0.0), 'P_door_tall': (2, 3, 8.0, 1.5, 0.0, 6.0, 0.0),
 }
 faces_before = 0
+_MOSS = [None]
 def moss_material():
     """The tufts' own material: a dark to yellow-green noise ramp, roughness 0.9, a fine bump; created once in the file."""
+    if _MOSS[0] and _MOSS[0].name in bpy.data.materials: return _MOSS[0]   # build once per run: rebuilding per member removed the material the earlier members had just been given (Moss Material read None, 31 Dec)
     m = bpy.data.materials.get('own_moss')
-    if m: return m
+    if m: bpy.data.materials.remove(m)   # rebuild every run: an existing own_moss kept the old colours
     m = bpy.data.materials.new('own_moss'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 90.0; n.inputs['Detail'].default_value = 4.0; n.inputs['Roughness'].default_value = 0.6
-    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.35; ramp.color_ramp.elements[0].color = (0.045, 0.10, 0.02, 1.0)
-    ramp.color_ramp.elements[1].position = 0.65; ramp.color_ramp.elements[1].color = (0.17, 0.30, 0.065, 1.0)   # a true moss green: the dark olive ramp sank into the wood tone (render 30 Dec)
-    nt.links.new(n.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.32; ramp.color_ramp.elements[0].color = (0.010, 0.036, 0.007, 1.0)
+    ramp.color_ramp.elements[1].position = 0.66; ramp.color_ramp.elements[1].color = (0.060, 0.150, 0.026, 1.0)   # DARK green (owner 31 Dec: the bright ramp read as video-game light green)   # saturated yellow-green top (owner, 31 Dec: more saturation, colour variation)
+    vs = bpy.data.materials.get('own_moss')
+    oi = nt.nodes.new('ShaderNodeObjectInfo')   # each tuft a little different: Random shifts the noise value
+    m1 = nt.nodes.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'; m1.inputs[1].default_value = 0.62
+    m2 = nt.nodes.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; m2.inputs[1].default_value = 0.42
+    m3 = nt.nodes.new('ShaderNodeMath'); m3.operation = 'ADD'
+    nt.links.new(n.outputs['Fac'], m1.inputs[0]); nt.links.new(oi.outputs['Random'], m2.inputs[0]); nt.links.new(m1.outputs[0], m3.inputs[0]); nt.links.new(m2.outputs[0], m3.inputs[1])
+    nt.links.new(m3.outputs[0], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.9
     bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.5; nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    _MOSS[0] = m
     return m
 
 
