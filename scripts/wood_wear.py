@@ -21,7 +21,7 @@ name = 'BL_WoodWear'
 ng = bpy.data.node_groups.get(name) or bpy.data.node_groups.new(name, 'GeometryNodeTree')
 if name in bpy.data.node_groups: bpy.data.node_groups.remove(bpy.data.node_groups[name]); ng = bpy.data.node_groups.new(name, 'GeometryNodeTree')
 ng.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); ng.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
-for nm, st, dv in (('Amp mm', 'NodeSocketFloat', 1.2), ('Warp mm', 'NodeSocketFloat', 4.0), ('Warp Scale', 'NodeSocketFloat', 4.0), ('Grain', 'NodeSocketInt', 0), ('End Zone m', 'NodeSocketFloat', 0.06), ('End Amp mm', 'NodeSocketFloat', 3.0), ('Scale', 'NodeSocketFloat', 28.0), ('Splinters', 'NodeSocketFloat', 1.0), ('Splinter Len mm', 'NodeSocketFloat', 30.0), ('Material', 'NodeSocketMaterial', None)):
+for nm, st, dv in (('Amp mm', 'NodeSocketFloat', 1.2), ('Warp mm', 'NodeSocketFloat', 4.0), ('Warp Scale', 'NodeSocketFloat', 4.0), ('Grain', 'NodeSocketInt', 0), ('End Zone m', 'NodeSocketFloat', 0.06), ('End Amp mm', 'NodeSocketFloat', 3.0), ('Scale', 'NodeSocketFloat', 28.0), ('Splinters', 'NodeSocketFloat', 1.0), ('Splinter Len mm', 'NodeSocketFloat', 30.0), ('Material', 'NodeSocketMaterial', None), ('Moss', 'NodeSocketFloat', 1.0), ('Moss Zone m', 'NodeSocketFloat', 0.55), ('Moss Material', 'NodeSocketMaterial', None)):
     s = ng.interface.new_socket(name=nm, in_out='INPUT', socket_type=st); s.default_value = dv
 s = [x for x in ng.interface.items_tree if x.name == 'Grain'][0]; s.description = '0 x, 1 y, 2 z: the fibre direction; checks open across it at the ends'
 N = ng.nodes; L = ng.links
@@ -113,8 +113,19 @@ def grain_factor(g, on, off):
     v = N.new('ShaderNodeCombineXYZ'); [L.new(s.outputs[0], v.inputs[i]) for i, s in enumerate(sws)]; return v
 spl_noise = noise(pos.outputs['Position'], 90.0, 4.0, 0.6)
 capm = mapr(dend, 0.0, math('ADD', gin.outputs['End Zone m'], 0.02), 1.0, 0.0)
-sep_cap = N.new('GeometryNodeSeparateGeometry'); sep_cap.domain = 'POINT'; L.new(sp.outputs['Geometry'], sep_cap.inputs['Geometry']); L.new(cmp(capm, 'GREATER_THAN', 0.5), sep_cap.inputs['Selection'])
-sep_body = N.new('GeometryNodeSeparateGeometry'); sep_body.domain = 'POINT'; L.new(sp.outputs['Geometry'], sep_body.inputs['Geometry']); L.new(cmp(endmask, 'LESS_THAN', 0.5), sep_body.inputs['Selection'])
+# the cut only when the end zone is set: with End Zone 0 the mask divided by zero, the body selection came out empty and the
+# floorboards kept only their 1 cm caps (a huge gap, the board floating: owner's viewport, 30 Dec)
+_ezen = cmp(gin.outputs['End Zone m'], 'GREATER_THAN', 0.001)
+_cap_on = math('MULTIPLY', cmp(capm, 'GREATER_THAN', 0.5), _ezen)
+_ezen_inv = N.new('FunctionNodeCompare'); _ezen_inv.operation = 'GREATER_THAN'; L.new(math('SUBTRACT', b=_ezen, v=1.0), _ezen_inv.inputs['A']); _ezen_inv.inputs['B'].default_value = 0.5
+_body_on = N.new('FunctionNodeCompare'); _body_on.operation = 'GREATER_THAN'; L.new(math('MAXIMUM', cmp(endmask, 'LESS_THAN', 0.5), _ezen_inv.outputs['Result']), _body_on.inputs['A']); _body_on.inputs['B'].default_value = 0.5
+sep_cap = N.new('GeometryNodeSeparateGeometry'); sep_cap.domain = 'POINT'; L.new(sp.outputs['Geometry'], sep_cap.inputs['Geometry']); L.new(cmp(_cap_on, 'GREATER_THAN', 0.5), sep_cap.inputs['Selection'])
+sep_body = N.new('GeometryNodeSeparateGeometry'); sep_body.domain = 'POINT'; L.new(sp.outputs['Geometry'], sep_body.inputs['Geometry']); L.new(_body_on.outputs['Result'], sep_body.inputs['Selection'])
+# close the body's cut (the body was open at the end-zone plane: boundary edges = non-manifold, owner 30 Dec found the floorboards)
+_bedge = N.new('GeometryNodeInputMeshEdgeNeighbors'); _bm2c = N.new('GeometryNodeMeshToCurve'); L.new(sep_body.outputs['Selection'], _bm2c.inputs['Mesh']); L.new(cmp(_bedge.outputs['Face Count'], 'EQUAL', 1), _bm2c.inputs['Selection'])
+_bfill = N.new('GeometryNodeFillCurve'); L.new(_bm2c.outputs['Curve'], _bfill.inputs['Curve'])
+_bodyj = N.new('GeometryNodeJoinGeometry'); L.new(sep_body.outputs['Selection'], _bodyj.inputs['Geometry']); L.new(_bfill.outputs['Mesh'], _bodyj.inputs['Geometry'])
+_body_closed = _bodyj.outputs['Geometry']
 bedge = N.new('GeometryNodeInputMeshEdgeNeighbors'); m2c = N.new('GeometryNodeMeshToCurve'); L.new(sep_cap.outputs['Selection'], m2c.inputs['Mesh']); L.new(cmp(bedge.outputs['Face Count'], 'EQUAL', 1), m2c.inputs['Selection'])
 fill = N.new('GeometryNodeFillCurve'); L.new(m2c.outputs['Curve'], fill.inputs['Curve'])
 capj = N.new('GeometryNodeJoinGeometry'); L.new(sep_cap.outputs['Selection'], capj.inputs['Geometry']); L.new(fill.outputs['Mesh'], capj.inputs['Geometry'])
@@ -173,13 +184,38 @@ _sel0 = cmp(math('MULTIPLY', endmask, spl_noise), 'GREATER_THAN', 0.2)
 _sel = N.new('FunctionNodeCompare'); _sel.operation = 'GREATER_THAN'; L.new(math('MULTIPLY', _sel0, _along.outputs['Result']), _sel.inputs['A']); _sel.inputs['B'].default_value = 0.5
 L.new(_sel.outputs['Result'], dp.inputs['Selection'])
 fib2 = fibres(dp.outputs['Points'], dp.outputs['Normal'], 0.3)
+# moss tufts (owner, 30 Dec, third pass): a mask-driven scatter of short hair strands, Geometry Nodes instances of a 3-sided
+# curved strand 3 to 8 mm long, leaning with the face normal: the cushion reads as hair, not as paint. Mask: low (below the
+# moss zone), a broad patch noise and a tuft noise; the material is own_moss (Set Material).
+_gp = N.new('GeometryNodeInputPosition'); _gs = N.new('ShaderNodeSeparateXYZ'); L.new(_gp.outputs['Position'], _gs.inputs[0])
+_mz = N.new('GeometryNodeSwitch'); _mz.input_type = 'FLOAT'; _zcmp = cmp(gin.outputs['Moss Zone m'], 'GREATER_THAN', 0.001); L.new(_zcmp, _mz.inputs['Switch'])
+_low = mapr(_gs.outputs['Z'], gin.outputs['Moss Zone m'], 0.05, 0.0, 1.0); L.new(_low, _mz.inputs['False']); _mz.inputs['True'].default_value = 0.0
+_pn = noise(pos.outputs['Position'], 2.2, 3.0, 0.55); _patch = mapr(_pn, 0.44, 0.54, 0.0, 1.0)
+_tn = noise(pos.outputs['Position'], 22.0, 2.0, 0.5); _tuft = mapr(_tn, 0.50, 0.58, 0.0, 1.0)
+_m1 = math('MULTIPLY', _mz.outputs[0], _patch); _m2 = math('MULTIPLY', _m1, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
+_msel = cmp(_m3, 'GREATER_THAN', 0.28)
+_dpm = N.new('GeometryNodeDistributePointsOnFaces'); _dpm.distribute_method = 'POISSON'; _dpm.inputs['Distance Min'].default_value = 0.0022; _dpm.inputs['Density Max'].default_value = 16000.0
+L.new(gin.outputs['Geometry'], _dpm.inputs['Mesh']); L.new(_msel, _dpm.inputs['Selection'])
+# the strand: a 3-sided tapered needle 6 mm long (base 0.45 mm, tip 0.12 mm) kinked once above the middle so it bends
+_cn = N.new('GeometryNodeMeshCone'); _cn.inputs['Vertices'].default_value = 3; _cn.inputs['Radius Top'].default_value = 0.00025; _cn.inputs['Radius Bottom'].default_value = 0.00085; _cn.inputs['Depth'].default_value = 0.011   # 11 mm strands, near 1 mm thick: a 6 mm 0.4 mm needle is sub-pixel at 1.25 m (render 30 Dec)
+_cp = N.new('GeometryNodeInputPosition'); _cs = N.new('ShaderNodeSeparateXYZ'); L.new(_cp.outputs['Position'], _cs.inputs[0])
+_csel = N.new('FunctionNodeCompare'); _csel.operation = 'GREATER_THAN'; L.new(_cs.outputs['Z'], _csel.inputs['A']); _csel.inputs['B'].default_value = 0.001
+_cb = N.new('GeometryNodeSetPosition'); L.new(_cn.outputs['Mesh'], _cb.inputs['Geometry']); L.new(_csel.outputs['Result'], _cb.inputs['Selection']); _cb.inputs['Offset'].default_value = (0.0010, 0.0005, 0.0)
+_setm = N.new('GeometryNodeSetMaterial'); L.new(_cb.outputs['Geometry'], _setm.inputs['Geometry']); L.new(gin.outputs['Moss Material'], _setm.inputs['Material'])
+_mio = N.new('GeometryNodeInstanceOnPoints'); L.new(_dpm.outputs['Points'], _mio.inputs['Points']); L.new(_setm.outputs['Geometry'], _mio.inputs['Instance'])
+_mal = N.new('FunctionNodeAlignEulerToVector'); _mal.axis = 'Z'; L.new(_dpm.outputs['Normal'], _mal.inputs['Vector'])
+_mr = N.new('FunctionNodeRandomValue'); _mr.data_type = 'FLOAT_VECTOR'; _mr.inputs['Min'].default_value = (-0.5, -0.5, -3.14); _mr.inputs['Max'].default_value = (0.5, 0.5, 3.14)
+_mra = N.new('ShaderNodeVectorMath'); _mra.operation = 'ADD'; L.new(_mal.outputs['Rotation'], _mra.inputs[0]); L.new(_mr.outputs['Value'], _mra.inputs[1]); L.new(_mra.outputs['Vector'], _mio.inputs['Rotation'])
+_msc = N.new('FunctionNodeRandomValue'); _msc.data_type = 'FLOAT_VECTOR'; _msc.inputs['Min'].default_value = (0.7, 0.7, 0.55); _msc.inputs['Max'].default_value = (1.4, 1.4, 1.7)
+L.new(_msc.outputs['Value'], _mio.inputs['Scale'])
+moss_tufts = _mio.outputs['Instances']
 join = N.new('GeometryNodeJoinGeometry')
 # 'torn': the material reads it (grounding.wood_weathering): the cap the SDF cut and the fibres are fresh wood, the body weathered
 def torn(geo_in, value):
     sa = N.new('GeometryNodeStoreNamedAttribute'); sa.data_type = 'FLOAT'; sa.domain = 'POINT'; sa.inputs['Name'].default_value = 'torn'
     L.new(geo_in, sa.inputs['Geometry']); sa.inputs['Value'].default_value = value; return sa.outputs['Geometry']
-body_t = torn(sep_body.outputs['Selection'], 0.0); cap_t = torn(setc.outputs['Geometry'], 1.0)
-for s in (body_t, cap_t, fib1, fib2): L.new(s, join.inputs['Geometry'])
+body_t = torn(_body_closed, 0.0); cap_t = torn(setc.outputs['Geometry'], 1.0)
+for s in (body_t, cap_t, fib1, fib2, moss_tufts): L.new(s, join.inputs['Geometry'])
 L.new(join.outputs['Geometry'], gout.inputs['Geometry'])
 
 for n in N: n.location = (n.location.x if n.location.x else 0, 0)
@@ -187,12 +223,26 @@ N['Group Input'].location = (-900, 0); N['Group Output'].location = (700, 0)
 
 PLAN = {  # object: (grain axis, simple subdivision levels, bevel mm or None, amp mm, end amp mm, warp mm)
     'steps': (0, 1, 8.0, 2.0, 4.0, 12.0), 'post1': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post2': (2, 2, None, 2.0, 0.0, 10.0, 0.0), 'post3': (2, 2, None, 2.0, 0.0, 10.0, 0.0),
-    'porch_deck': (0, 2, None, 2.0, 4.0, 10.0), 'side_deck': (0, 2, None, 2.0, 4.0, 10.0), 'floor_long': (0, 2, None, 1.5, 0.0, 6.0), 'floor_tall': (0, 2, None, 1.5, 0.0, 6.0), 'floor_upper': (0, 2, None, 1.5, 0.0, 6.0),
-    'P_plank_porch_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_side_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_floor_long': (0, 0, None, 1.0, 0.0, 4.0), 'P_plank_floor_tall': (0, 0, None, 1.0, 0.0, 4.0), 'P_plank_floor_upper': (0, 0, None, 1.0, 0.0, 4.0),
+    'porch_deck': (0, 2, None, 2.0, 4.0, 10.0), 'side_deck': (0, 2, None, 2.0, 4.0, 10.0), 'floor_long': (0, 2, None, 1.5, 0.0, 6.0, 0.0), 'floor_tall': (0, 2, None, 1.5, 0.0, 6.0, 0.0), 'floor_upper': (0, 2, None, 1.5, 0.0, 6.0, 0.0),   # 0 end zone: interior joinery gets no torn-end cut (it left the floorboards non-manifold, owner 30 Dec)
+    'P_plank_porch_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_side_deck_f5': (0, 0, None, 1.2, 0.0, 5.0), 'P_plank_floor_long': (0, 0, None, 1.0, 0.0, 4.0, 0.0), 'P_plank_floor_tall': (0, 0, None, 1.0, 0.0, 4.0, 0.0), 'P_plank_floor_upper': (0, 0, None, 1.0, 0.0, 4.0, 0.0),
     'P_ridge_long_roof_A': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_long_roof_B': (0, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_A': (1, 3, 8.0, 2.0, 0.0, 8.0), 'P_ridge_tall_roof_B': (1, 3, 8.0, 2.0, 0.0, 8.0),
-    'P_door_long': (2, 3, 8.0, 1.5, 0.0, 6.0), 'P_door_tall': (2, 3, 8.0, 1.5, 0.0, 6.0),
+    'P_door_long': (2, 3, 8.0, 1.5, 0.0, 6.0, 0.0), 'P_door_tall': (2, 3, 8.0, 1.5, 0.0, 6.0, 0.0),
 }
 faces_before = 0
+def moss_material():
+    """The tufts' own material: a dark to yellow-green noise ramp, roughness 0.9, a fine bump; created once in the file."""
+    m = bpy.data.materials.get('own_moss')
+    if m: return m
+    m = bpy.data.materials.new('own_moss'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 90.0; n.inputs['Detail'].default_value = 4.0; n.inputs['Roughness'].default_value = 0.6
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.35; ramp.color_ramp.elements[0].color = (0.045, 0.10, 0.02, 1.0)
+    ramp.color_ramp.elements[1].position = 0.65; ramp.color_ramp.elements[1].color = (0.17, 0.30, 0.065, 1.0)   # a true moss green: the dark olive ramp sank into the wood tone (render 30 Dec)
+    nt.links.new(n.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.9
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.5; nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
 for oname, t in PLAN.items():
     grain, subdiv, bevel, amp, eamp, warp = t[:6]; ez = t[6] if len(t) > 6 else 0.06   # the 7th: the end zone, 0 on a bearing end (the posts' feet and heads: a torn cap there reads as floating, owner 30 Dec)
     o = scn.objects.get(oname)
@@ -204,13 +254,15 @@ for oname, t in PLAN.items():
         sd = o.modifiers.new('WW sub', 'SUBSURF'); sd.subdivision_type = 'SIMPLE'; sd.levels = subdiv; sd.render_levels = subdiv
     w = o.modifiers.new('WW wear', 'NODES'); w.node_group = ng
     ids = {s.name: s.identifier for s in ng.interface.items_tree if getattr(s, 'item_type', '') == 'SOCKET' and s.in_out == 'INPUT'}
-    for k, v in (('Grain', grain), ('Amp mm', amp), ('End Amp mm', eamp), ('Warp mm', warp), ('Warp Scale', 3.0 if subdiv or oname == 'steps' else 8.0), ('End Zone m', ez)):
+    for k, v in (('Grain', grain), ('Amp mm', amp), ('End Amp mm', eamp), ('Warp mm', warp), ('Warp Scale', 3.0 if subdiv or oname == 'steps' else 8.0), ('End Zone m', ez), ('Splinter Len mm', 22.0)):
         w.properties.inputs[ids[k]]['value'] = v
     if ids.get('Material'):
         mat = o.active_material
         if mat is None:   # a network sets the materials itself (the decks): the object has no slot, so take the evaluated mesh's first material, or the cap and fibres render unmatted (black and white, 30 Dec)
             dg0 = bpy.context.evaluated_depsgraph_get(); ev0 = o.evaluated_get(dg0); me0 = ev0.to_mesh(); mats0 = [mm for mm in me0.materials if mm]; mat = mats0[0] if mats0 else None; ev0.to_mesh_clear()
         if mat: w.properties.inputs[ids['Material']]['value'] = mat
+    if ids.get('Moss Material'):
+        w.properties.inputs[ids['Moss Material']]['value'] = moss_material(); w.properties.inputs[ids['Moss']]['value'] = 1.0; w.properties.inputs[ids['Moss Zone m']]['value'] = 0.55
     o.update_tag()
 scn.frame_set(120); dg = bpy.context.evaluated_depsgraph_get(); tot = 0
 for oname in PLAN:

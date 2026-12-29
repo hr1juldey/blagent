@@ -153,7 +153,7 @@ def rot(ctx, c, strength=0.9, colour=(0.07, 0.055, 0.04), reach=0.35):
 
 
 @process('biota.slime')
-def slime(ctx, c, strength=None, colour=(0.12, 0.16, 0.08), reach=0.5):
+def slime(ctx, c, strength=None, colour=(0.045, 0.085, 0.028), reach=0.55):   # wet dark green, not a pale film (owner, 30 Dec: slime still very light)
     """The wet green slime where shade and damp meet: on up faces within `reach` of the ground where the ambient occlusion is
     high (under the stair, at the stringer's foot). Wet: it lowers roughness. Leaves ctx.masks['slime']."""
     ao = ctx.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.25; ao.samples = 8
@@ -164,7 +164,7 @@ def slime(ctx, c, strength=None, colour=(0.12, 0.16, 0.08), reach=0.5):
     s1 = ctx.new('ShaderNodeMath'); s1.operation = 'MULTIPLY'; ctx.L.new(shaded, s1.inputs[0]); ctx.L.new(up, s1.inputs[1])
     s2 = ctx.new('ShaderNodeMath'); s2.operation = 'MULTIPLY'; ctx.L.new(s1.outputs['Value'], s2.inputs[0]); ctx.L.new(low, s2.inputs[1])
     s3 = ctx.new('ShaderNodeMath'); s3.operation = 'MULTIPLY'; ctx.L.new(s2.outputs['Value'], s3.inputs[0]); ctx.L.new(patch, s3.inputs[1])
-    k = ctx.cond.get('algae', 0.5) * 1.6 if strength is None else strength
+    k = ctx.cond.get('algae', 0.5) * 2.2 if strength is None else strength
     sm = ctx.mul(s3.outputs['Value'], k); ctx.masks['slime'] = sm
     return ctx.mix(c, colour, sm)
 
