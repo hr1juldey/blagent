@@ -162,8 +162,8 @@ def stilted_scene():
 def good_shader():
     return dict(name='mat_good', principled_count=1, bsdf_normal_from=1, view=dict(width_m=3.5, pixels=960), bumps=[
         dict(distance_m=0.001, strength=1.0, height_source='layers', normal_from=None),
-        dict(distance_m=0.0015, strength=0.45, height_source='micro', normal_from=0,
-             frequencies_per_m=[45.0, 110.0], detail=[5, 3], persistence=[0.65, 0.65])])
+        dict(distance_m=0.052, strength=1.0, height_source='micro', normal_from=0,         # 29 Dec: the sampled band, .052 m at micro 1.0 (calibrated on the Normal pass)
+             frequencies_per_m=[22.0, 45.0, 110.0], detail=[3, 5, 3], persistence=[0.60, 0.65, 0.65])])
 
 
 def weak_shader():
@@ -331,6 +331,44 @@ def test_G_DETAIL_PERSISTENCE_fails_low_detail_the_default_persistence_and_curta
     bad = prove_fail('G_DETAIL_PERSISTENCE', sg.detail_persistence(weak_daub()))
     assert codes(bad) == {'DETAIL_TOO_LOW', 'PERSISTENCE_LOW', 'PERIODIC_CURTAINS'}
     all_ok('G_DETAIL_PERSISTENCE', sg.detail_persistence(good_daub()))        # the 0.025 m sticks at detail 1 are not curtains
+
+
+def test_G_DETAIL_PERSISTENCE_stops_the_base_bar_at_the_pixel_nyquist():
+    """29 Dec: a 25 cm wash-patch base (4/m) carries octave 5 (128/m) but not octave 6 (256/m > 137/m):
+    detail 5 passes with bar 5, detail 4 fails with bar 5; a coarse 1 m base keeps the family bar 6."""
+    fine = good_daub()
+    fine['layers'][0]['field']['size'] = C(0.25)
+    fine['layers'][0]['field']['detail'] = C(5)
+    rows = sg.detail_persistence(fine)
+    assert not [r for r in rows if r['code'] == 'DETAIL_TOO_LOW'], sg.fmt(rows[0])
+    assert rows[0]['code'] == 'OK' and rows[0]['evidence'].get('nyquist_bar') == 5 and 'alias' in rows[0]['why']
+    fine['layers'][0]['field']['detail'] = C(4)
+    bad = prove_fail('G_DETAIL_PERSISTENCE', sg.detail_persistence(fine))
+    assert bad[0]['code'] == 'DETAIL_TOO_LOW' and bad[0]['bar'] == 5
+    coarse = good_daub()
+    coarse['layers'][0]['field']['size'] = C(1.0)
+    coarse['layers'][0]['field']['detail'] = C(5)
+    bad = prove_fail('G_DETAIL_PERSISTENCE', sg.detail_persistence(coarse))
+    assert bad[0]['code'] == 'DETAIL_TOO_LOW' and bad[0]['bar'] == 6 and 'alias' not in bad[0]['why']
+
+
+def test_G_STONE_MASONRY_accepts_a_blocks_layer_as_the_per_block_value():
+    """29 Dec: kind 'blocks' is a pattern layer (no joint check) and IS the per-block value: a face with no
+    rvar and no claim vary still passes NO_BLOCK_VARIATION when a blocks layer carries the spread."""
+    c = good_stone()
+    c['layers'].insert(1, L('blocks: per-block value', ('#7a7466', '#b3ab94'),
+                            dict(kind='blocks', size=C(0.20), detail=C(2), stretch=[C(1), C(1), C(1)]),
+                            0.78, 0.15, 4.0, 0.004))
+    rows = sg.stone_masonry(c)
+    all_ok('G_STONE_MASONRY', rows)
+    assert any(r['code'] == 'OK' and r['evidence'].get('kind') == 'blocks' for r in rows)
+    bare = good_stone()
+    bare['layers'][0]['rvar'] = C(0.0); bare['vary'] = C(0.0)
+    assert 'NO_BLOCK_VARIATION' in codes(sg.stone_masonry(bare))         # without it the face is still refused
+    bare['layers'].insert(1, L('blocks: per-block value', ('#7a7466', '#b3ab94'),
+                               dict(kind='blocks', size=C(0.20), detail=C(2), stretch=[C(1), C(1), C(1)]),
+                               0.78, 0.15, 4.0, 0.004))
+    assert 'NO_BLOCK_VARIATION' not in codes(sg.stone_masonry(bare))
 
 
 def test_G_CRACKS_SHAPE_fails_a_chicken_wire_net():

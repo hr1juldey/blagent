@@ -43,17 +43,24 @@ SPALL_MIN_RELIEF_MM = 3.0         # mm: a layer at least this deep is DAMAGE (a 
 SPALL_LIP_MIN_DEG = 40.0          # deg: atan(relief / lip width) of a damage layer's lip; real fracture cliffs read 45..80
 BUMP_MESO_DISTANCE_M = 0.001      # m: the meso Bump's Distance when layer heights are in mm (Strength 1 -> 1 unit = 1 mm)
 BUMP_MESO_STRENGTH = 1.0          # strength 0..1: the relief numbers are physical millimetres
-BUMP_MICRO_DISTANCE_M = 0.0015    # m: the micro Bump's peak-to-peak budget (grit: sand, straw, trowel marks: 1.5 mm)
-BUMP_MICRO_DISTANCE_TOL_M = 0.0005   # m: the micro Distance's tolerance (+- 0.5 mm around 1.5 mm)
-BUMP_MICRO_STRENGTH = 0.45        # strength 0..1: grain as a modulation of the meso normal
-BUMP_MICRO_STRENGTH_TOL = 0.15    # strength 0..1: the micro strength's tolerance
+# 29 Dec 2026, reconciled to PHYSICS_DERIVATION_2026-12-28 and measured: the micro Bump's Distance is .0045 m at micro 1.0
+# (22/m + 45/m + 110/m octaves; sigma_h ~0.34 mm = the 4.2..7.2 deg normal tilt the sunlit patch's contrast needs), measured on the
+# Cycles Normal pass of the 2.5 m close view (scripts/qa_normal_v32.py). 1.5 mm at .45 read 0.004 rad (invisible) and .0045 read
+# 2.50 deg; .45 was the 'modulation' idea, the derivation says the band itself is the relief.
+BUMP_MICRO_DISTANCE_M = 0.052     # m: the micro Bump's Distance at micro 1.0 (octaves 22, 45, 110 /m); CALIBRATED 29 Dec on the
+                                  # Normal pass (inlier tilt std): geometry alone 1.24 deg, micro +1.47 deg at .010, +3.96 at .038 (sub-linear);
+                                  # the derived 4.2..7.2 band's mid needs .052 (Height Fac sigma ~.006 x .052 = sigma_h ~.3 mm)
+BUMP_MICRO_DISTANCE_TOL_M = 0.0100   # m: the micro Distance's tolerance (+- 10 mm)
+BUMP_MICRO_STRENGTH = 1.0         # strength 0..1: the sampled band IS the relief, not a modulation
+BUMP_MICRO_STRENGTH_TOL = 0.10    # strength 0..1: the micro strength's tolerance
 # --- pixel sampling (lesson pixel-sampling): a law of any sampled render
 QA_VIEW_WIDTH_M = 3.5             # m: the reference close QA view spans this much surface
 QA_VIEW_PIXELS = 960              # px across
 REFERENCE_PITCH_M = QA_VIEW_WIDTH_M / QA_VIEW_PIXELS   # m per px: 3.6 mm; the pitch every texture band below is defined at
 PITCH_TOLERANCE = 0.10            # ratio: a crop's pitch may deviate this far from the reference before its bands are refused
 MICRO_NYQUIST_FACTOR = 0.85       # a micro octave stays under this share of the pixel Nyquist (110/137 = 0.80 passes, 260 fails)
-MICRO_FREQ_MIN_PER_M = 30.0       # 1/m: under this (33 mm features) a noise is meso colour, not micro relief
+MICRO_FREQ_MIN_PER_M = 20.0       # 1/m: under this (50 mm features) a noise is meso colour, not micro relief. 29 Dec: was 30; the
+                                 # PHYSICS_DERIVATION puts the 4.2..7.2 deg tilt on 22..45 mm waves (22..45/m), resolvable at 137/m
 MICRO_OCTAVES_MIN = 2             # band-limited octaves the micro Bump carries (45/m + 110/m)
 MICRO_DETAIL_MIN = 3              # Blender noise Detail of a micro octave
 PERSISTENCE_MIN, PERSISTENCE_MAX = 0.60, 0.70   # Blender noise 'Roughness' (persistence) on mineral surfaces (.65 is the number)
@@ -416,11 +423,19 @@ def detail_persistence(claim):
     band = bands.get('base_detail')
     if band and _kind(b) == 'noise':
         d, p = _detail(b), _persistence(b)
-        ok = band[0] <= d <= band[1]
-        code = 'OK' if ok else 'DETAIL_TOO_LOW' if d < band[0] else 'DETAIL_TOO_HIGH'
-        bar = band[0] if d < band[0] else band[1]
+        # 29 Dec: a base coat's octaves stop at the view's pixel Nyquist (lesson pixel-sampling): octave k of a noise of
+        # size s sits at 1/s x 2^k; a fine-pitched base (a 25 cm wash patch) cannot carry octave 6 (256/m > 137/m) without
+        # aliasing, so its bar is min(band[0], floor(log2(NYQUIST x s))) and the row says so
+        nyq_bar = min(band[0], int(math.floor(math.log2(max(1e-9, nyquist_per_m(REFERENCE_PITCH_M) * _size(b))))))
+        ok = nyq_bar <= d <= band[1]
+        code = 'OK' if ok else 'DETAIL_TOO_LOW' if d < nyq_bar else 'DETAIL_TOO_HIGH'
+        bar = nyq_bar if d < nyq_bar else band[1]
         rows.append(_row('G_DETAIL_PERSISTENCE', code, _name(b), d, bar, 'octaves', ok,
-                         f'base detail {d}; a {family(claim)} base coat wants {band[0]}..{band[1]} (cost units rise with it: that is the price)'))
+                         f'base detail {d}; a {family(claim)} base coat wants {band[0]}..{band[1]}'
+                         + ('' if nyq_bar >= band[0] else
+                            f', but a {_size(b):.2f} m base field stops at octave {nyq_bar} (pixel Nyquist {nyquist_per_m(REFERENCE_PITCH_M):.0f}/m):'
+                            ' octaves above it alias')
+                         + ' (cost units rise with it: that is the price)', size_m=_size(b), nyquist_bar=nyq_bar))
         ok = PERSISTENCE_MIN <= p <= PERSISTENCE_MAX
         code = 'OK' if ok else 'PERSISTENCE_LOW' if p < PERSISTENCE_MIN else 'PERSISTENCE_HIGH'
         bar = PERSISTENCE_MIN if p < PERSISTENCE_MIN else PERSISTENCE_MAX
@@ -583,11 +598,15 @@ def stone_masonry(claim):
     if not bands.get('masonry'):
         return [_skip('G_STONE_MASONRY', claim.get('name', 'claim'), f'family {family(claim)} is not masonry: not applicable')]
     rows = []
-    pat = [l for l in _layers(claim) if _kind(l) in ('bricks', 'cells')]
+    pat = [l for l in _layers(claim) if _kind(l) in ('bricks', 'cells', 'blocks')]
     if not pat:
         rows.append(_row('G_STONE_MASONRY', 'NO_MORTAR_JOINTS', claim.get('name', 'claim'), 0.0, 1, 'layers', False,
                          'no blocks layer: a masonry face is coursed blocks (a bricks field, size = course height .19..0.22 m) with mortar joints, not Perlin blobs'))
     for l in pat:
+        if _kind(l) == 'blocks':                 # the per-block value layer: faces sit +-2 mm out of plane, it carries no joints
+            rows.append(_row('G_STONE_MASONRY', 'OK', _name(l), 1, 1, 'layers', True,
+                             'a blocks layer: a random value per stone on the mortar lattice, faces +-2 mm out of plane', kind='blocks'))
+            continue
         relief, joint = _n(l, 'relief', 0.0), (lip_width_m(l) or 0.0)
         ok = relief <= MORTAR_RECESS_MIN_MM
         rows.append(_row('G_STONE_MASONRY', 'OK' if ok else 'MORTAR_NOT_RECESSED', _name(l), relief, MORTAR_RECESS_MIN_MM, 'mm', ok,
@@ -599,7 +618,10 @@ def stone_masonry(claim):
                              f'joint {joint * 1000:.0f} mm = 0.07 x size {_size(l):.2f} m; real joints are {MORTAR_JOINT_M[0] * 1000:.0f}..{MORTAR_JOINT_M[1] * 1000:.0f} mm'))
     b = _base(claim)
     rvar, vary = _n(b, 'rvar', 0.1), float(_v(claim.get('vary'), 0.0))
-    ok = rvar >= BLOCK_VALUE_VAR_MIN or vary >= BLOCK_VARY_MIN
+    blocks = [l for l in _layers(claim) if _kind(l) == 'blocks']        # a blocks layer IS the per-block value (29 Dec)
+    ok = bool(blocks) or rvar >= BLOCK_VALUE_VAR_MIN or vary >= BLOCK_VARY_MIN
+    if blocks:
+        rvar = max(rvar, _n(blocks[0], 'rvar', BLOCK_VALUE_VAR_MIN))
     rows.append(_row('G_STONE_MASONRY', 'OK' if ok else 'NO_BLOCK_VARIATION', _name(b), max(rvar, vary), BLOCK_VALUE_VAR_MIN, 'rvar', ok,
                      f'face rvar {rvar:.2f}, claim vary {vary:.2f}; every block shifts in value ((cell colour - .5) x 0.18, std ~0.08) and tilts '
                      f'((cell colour - .5) x 0.08 m across the block) so low sun catches each differently'))

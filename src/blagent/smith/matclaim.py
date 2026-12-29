@@ -102,8 +102,8 @@ import numpy as np
 BUDGET = 64                                   # cost units, about one noise octave each (was 40: the detail 6..8
                                               # angle of the 28 Dec consult costs 7..9 a field)
 TAGS = ("measured", "adopted", "assumed", "derived")
-KINDS = ("noise", "cells", "rings", "bricks", "attribute", "planks", "cracks")
-PROCEDURAL = ("noise", "cells", "rings", "bricks", "cracks")
+KINDS = ("noise", "cells", "rings", "bricks", "blocks", "attribute", "planks", "cracks")
+PROCEDURAL = ("noise", "cells", "rings", "bricks", "blocks", "cracks")
 CAUSES = ("none", "edge", "cavity", "up", "low", "under", "facing", "corner", "walllow")
 _CAUSE_METRES = ("low", "edge", "cavity", "under", "walllow")  # causes whose lo/hi are metres (walllow: above the wall's own base)
 _BOX = ("x_lo", "x_hi", "y_lo", "y_hi", "z_lo", "z_hi")  # an anchor part's box, world metres
@@ -143,6 +143,7 @@ _NUM = {
     "coverage": (0.0, 1.0, 1.0), "bias": (-1.0, 1.0, 0.0), "rvar": (0.0, 0.4, 0.1),
     "soft": (0.002, 0.5, 0.15), "opacity": (0.0, 1.0, 1.0),    # layer level
     "size": (0.0005, 10.0, 0.2), "scale": (0.0001, 100000.0, 1.0),  # field level
+    "gain": (1.0, 6.0, 1.0),      # a field's patch contrast: stretches its own spread (noise Fac sigma ~0.1) to fill 0..1
 }
 _INT = {"detail": (0, 8, 2)}
 _STRETCH = (0.1, 100.0, 1.0)
@@ -238,7 +239,7 @@ def _field_err(f, where):
             if k in f:
                 e.append(f"{where}.{k}: name/scale are for the 'attribute' kind only")
         for k, (lo, hi, d) in list(_NUM.items()) + list(_INT.items()):
-            if k in ("size", "scale", "detail") and k in f:
+            if k in ("size", "scale", "detail", "gain") and k in f:
                 v, ee = _claim(f"{where}.{k}", f[k], lo, hi, integer=(k in _INT))
                 e += ee
                 if v is not None:
@@ -455,15 +456,17 @@ def cost(claim):
     """cost units against BUDGET: one noise octave each; fields shared between layers are counted once
     (the shared-field budget of STUDY 1); an attribute read costs 1; warp, macro and micro cost 6."""
     per = {"noise": lambda f: f["detail"]["v"] + 1, "cells": lambda f: 9 * (f["detail"]["v"] + 1),
-           "rings": lambda f: f["detail"]["v"] + 2, "bricks": lambda f: 2,
+           "rings": lambda f: f["detail"]["v"] + 2, "bricks": lambda f: 2, "blocks": lambda f: 2,
            "attribute": lambda f: 1, "planks": lambda f: 2, "cracks": lambda f: 8}
+    def _gc(f):
+        g = f.get("gain", {"v": 1.0}); return 1 if (g["v"] if isinstance(g, dict) else g) > 1.0 else 0
     r = resolve(claim)
     fields = {}
     for l in r["layers"]:
         fields[_canon(l["field"])] = l["field"]
         if "height_field" in l:
             fields[_canon(l["height_field"])] = l["height_field"]
-    return sum(per[f["kind"]](f) for f in fields.values()) + len(r["layers"]) + 6
+    return sum(per[f["kind"]](f) + _gc(f) for f in fields.values()) + len(r["layers"]) + 6
 
 
 # ---------------------------------------------------------------- audit
@@ -599,6 +602,18 @@ def _hex(lin):
 
 
 def _field(t, coord, f):
+    """one scalar field in object space; a procedural field with gain > 1 has its own spread stretched
+    around .5 (clamp 0..1): a thin wash shows its substrate in broad patches, which is a coverage fact,
+    not a wider palette. attribute/planks/cracks/rings fields are returned untouched."""
+    v = _field_raw(t, coord, f)
+    g = f.get("gain", 1.0)
+    g = g["v"] if isinstance(g, dict) else g
+    if f["kind"] in ("noise", "cells", "bricks", "blocks") and abs(g - 1.0) > 1e-9:
+        return _clamp01(t, _math(t, "ADD", .5, _math(t, "MULTIPLY", _math(t, "SUBTRACT", v, .5), g)))
+    return v
+
+
+def _field_raw(t, coord, f):
     """one scalar field in object space. Procedural kinds: Claude's node lines unchanged. 'attribute':
     the mesh's own named attribute (Attribute node), scaled by the claim — no noise, no warp."""
     if f["kind"] == "attribute":
@@ -649,6 +664,22 @@ def _field(t, coord, f):
     v, kind = m.outputs[0], f["kind"]
     if kind == "cells":
         n = _n(t, "ShaderNodeTexVoronoi")
+    elif kind == "blocks":
+        # per-block value: the brick pattern's Color output (Color1 white, Color2 black) is a random
+        # 0..1 per block; size = course height, the same lattice the mortar joints use
+        n = _n(t, "ShaderNodeTexBrick")
+        sep = _n(t, "ShaderNodeSeparateXYZ"); t.links.new(v, sep.inputs[0])
+        com = _n(t, "ShaderNodeCombineXYZ")
+        nz = _n(t, "ShaderNodeSeparateXYZ"); t.links.new(_n(t, "ShaderNodeTexCoord").outputs["Normal"], nz.inputs[0])
+        flat = _math(t, "GREATER_THAN", _math(t, "ABSOLUTE", nz.outputs[2]), .7)
+        t.links.new(_mix(t, flat, _math(t, "ADD", sep.outputs[0], sep.outputs[1]), sep.outputs[0]), com.inputs[0])
+        t.links.new(_mix(t, flat, sep.outputs[2], sep.outputs[1]), com.inputs[1])
+        for name, val in (("Scale", 1), ("Brick Width", 3), ("Row Height", 1), ("Mortar Size", .07), ("Bias", 0.0)):
+            n.inputs[name].default_value = val
+        n.inputs["Color1"].default_value = (1, 1, 1, 1); n.inputs["Color2"].default_value = (0, 0, 0, 1)
+        t.links.new(com.outputs[0], n.inputs["Vector"])
+        bw = _n(t, "ShaderNodeRGBToBW"); t.links.new(n.outputs["Color"], bw.inputs[0])
+        return bw.outputs[0]
     elif kind == "bricks":
         n = _n(t, "ShaderNodeTexBrick")
         # size = course height; 2D pattern: (x+y, z) on walls, (x, y) on floors
@@ -1033,6 +1064,7 @@ def compile_material(claim):
     # 138/m pixel Nyquist and the denoiser erased it): 45/m (22 mm) and 110/m (9 mm), both detail 5/3
     # at persistence 0.65, carried by a SECOND Bump chained onto the meso bump's normal
     big, mid, fine = noise(1.3, 3), noise(45.0, 5, 0.65), noise(110.0, 3, 0.65)
+    coarse = noise(22.0, 3, 0.60)
     acc[0] = scale_color(acc[0], _math(t, "ADD", 1, _math(t, "MULTIPLY", big, 1.6 * r["macro"]["v"])))
     acc[1] = _math(t, "ADD", acc[1], _math(t, "ADD", _math(t, "MULTIPLY", big, .35), _math(t, "MULTIPLY", fine, .3)))
     if r["grain"]["v"]:         # albedo speckle: 22 mm + 9 mm band, strong enough to survive 960 px + OIDN
@@ -1057,10 +1089,18 @@ def compile_material(claim):
     bump.inputs["Distance"].default_value = .001
     bump.inputs["Strength"].default_value = 1.0
     _set(t, bump.inputs["Height"], acc[3])
-    micro = _n(t, "ShaderNodeBump")                   # micro: 45/m + 110/m multi-octave; the 28 Dec v27 render showed a .27-strength
-    micro.inputs["Strength"].default_value = 1.0 * min(r["micro"]["v"], 1.0)   # 1.5 mm micro was invisible (slope ~0.004 rad),
-    micro.inputs["Distance"].default_value = .0015 * r["micro"]["v"] / 0.6    # so the claim's micro 0.6 now means 2.5 mm at full strength
-    mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", mid, .65), _math(t, "MULTIPLY", fine, .35)))
+    micro = _n(t, "ShaderNodeBump")                   # micro: the physically sampled band only (PHYSICS_DERIVATION 2026-12-28):
+    # pixel pitch 3.65 mm -> 2 px = 7.3 mm Nyquist wavelength; features shorter than that cannot shade this view.
+    # octaves 22/m (45 mm, w .45), 45/m (22 mm, w .35), 110/m (9 mm, w .20); Distance .010 m at micro 1.0 (calibrated below).
+    micro.inputs["Strength"].default_value = 1.0 * min(r["micro"]["v"], 1.0)
+    # CALIBRATED 29 Dec on the Cycles Normal pass of the 2.5 m close view (scripts/qa_normal_v32.py, inlier tilt std):
+    # the geometry alone reads 1.24 deg; the micro adds 1.47 deg at Distance .010 m (nothing at .0045), and tilt is linear
+    # in Distance, .038 read 4.15 total (3.96 micro: sub-linear, the pixel footprint averages the 9 mm octave), so the band's
+    # mid (5.7 total) needs .052 m. The node's Height has a Fac sigma of ~.006 in this band: .052 x .006 = sigma_h ~.3 mm,
+    # the derived .26..0.44 mm at the 22/m octave.
+    micro.inputs["Distance"].default_value = .052 * r["micro"]["v"]
+    mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", coarse, .45),
+                                  _math(t, "ADD", _math(t, "MULTIPLY", mid, .35), _math(t, "MULTIPLY", fine, .20))))
     _set(t, micro.inputs["Height"], mh)
     t.links.new(bump.outputs[0], micro.inputs["Normal"])
     for name, v in (("Base Color", acc[0]), ("Roughness", acc[1]), ("Metallic", acc[2]), ("Coat Weight", acc[4])):

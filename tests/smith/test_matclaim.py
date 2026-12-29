@@ -546,3 +546,33 @@ def test_the_plank_cost_stays_within_the_budget(plank_claim):
     assert matclaim.cost(plank_claim) <= matclaim.BUDGET
     a = matclaim.audit(plank_claim)
     assert a['ok'] and 'cost %d of %d' % (matclaim.cost(plank_claim), matclaim.BUDGET) in a['line']
+
+
+def test_gain_stretches_a_fields_patches_and_costs_one():
+    """gain (29 Dec): a thin wash shows its substrate in broad patches; the field's own spread is
+    stretched around .5 instead of widening the palette. Range 1..6, a cost unit above 1."""
+    c = _grime_claim()
+    base = matclaim.cost(c)
+    c['layers'][0]['field']['gain'] = C(3.0, 'measured', 'limewash thin/thick patch share')
+    assert not matclaim.validate(c), matclaim.validate(c)
+    assert matclaim.cost(c) == base + 1
+    m = matclaim.compile_material(c); bpy.data.materials.remove(m)      # the stretch nodes build
+    c['layers'][0]['field']['gain'] = C(7.0, 'assumed', 'x')
+    e = matclaim.validate(c)
+    assert any('gain' in x and 'outside' in x for x in e), e
+
+
+def test_blocks_is_a_per_block_value_on_the_mortar_lattice():
+    """kind blocks (29 Dec): a random 0..1 per stone on the same brick lattice the joints use
+    (size = course height); cost 2 like bricks."""
+    c = _grime_claim()
+    c['layers'].append({"name": "blocks", "color": [C("#7a7466", "measured", "darkest block"),
+                                                     C("#b3ab94", "measured", "lightest block")],
+                        "rough": C(0.75, "assumed", "stone matte"), "metal": C(0.0, "adopted", "dielectric"),
+                        "field": {"kind": "blocks", "size": C(0.20, "measured", "course height 200 mm"),
+                                  "detail": C(2, "assumed", "unused by the lattice")},
+                        "relief": C(4.0, "measured", "faces out of plane +-2 mm")})
+    base = matclaim.cost(_grime_claim())
+    assert not matclaim.validate(c), matclaim.validate(c)
+    assert matclaim.cost(c) == base + 2 + 1                   # the field + the layer
+    m = matclaim.compile_material(c); bpy.data.materials.remove(m)
