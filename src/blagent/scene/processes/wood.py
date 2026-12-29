@@ -205,7 +205,7 @@ def runoff(ctx, c, strength=0.55, colour=(0.20, 0.16, 0.11)):
 
 
 @process('biota.moss')
-def moss(ctx, c, strength=None, colour=(0.16, 0.28, 0.09), colour2=(0.26, 0.36, 0.14), reach=1.0):
+def moss(ctx, c, strength=None, colour=(0.07, 0.22, 0.035), colour2=(0.16, 0.38, 0.06), reach=1.0):
     """Moss: green fuzzy cushions low on the members and in the joints, up faces and the sheltered side; a patch noise picks
     where, a fine noise breaks its edge, a ramp goes dark green to yellow-green. (WeatherWood's moss near the ground, v26;
     the layer notes: moss in the gaps and along the lower courses.) Leaves ctx.masks['moss']."""
@@ -254,3 +254,19 @@ def wear_edge(ctx, c, strength=0.4, colour=(0.55, 0.47, 0.36), radius=0.03):
     e = ctx.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; ctx.L.new(edge, e.inputs[0]); ctx.L.new(brk, e.inputs[1])
     em = ctx.mul(e.outputs['Value'], strength); ctx.masks['edge'] = em
     return ctx.mix(c, colour, em)
+
+
+@process('surface.bump')
+def bump(ctx, c, grain_mm=0.25, moss_mm=1.4, moss_strength=0.8, distance_mm=2.0):
+    """Relief: the grain's fine noise plus the moss cushions' fuzz feed one Bump node into the Principled Normal. A green
+    colour without a normal is not moss (owner, 30 Dec): the cushions stand 1 to 2 mm proud and catch the light. Leaves no mask."""
+    fn = ctx.noise(110.0, 4.0, 0.6, ctx.grain_space(40.0).outputs['Vector']); h = ctx.mul(fn.outputs['Fac'], grain_mm / 1000.0)
+    if 'moss' in ctx.masks:
+        fz = ctx.noise(160.0, 3.0, 0.6); fv = ctx.mapr(fz.outputs['Fac'], 0.3, 0.7, 0.5, 1.5)
+        mh = ctx.new('ShaderNodeMath'); mh.operation = 'MULTIPLY'; ctx.L.new(ctx.masks['moss'], mh.inputs[0]); ctx.L.new(fv, mh.inputs[1])
+        m2 = ctx.new('ShaderNodeMath'); m2.operation = 'MULTIPLY_ADD'; ctx.L.new(mh.outputs['Value'], m2.inputs[0]); m2.inputs[1].default_value = moss_mm / 1000.0; ctx.L.new(h, m2.inputs[2])
+        h = m2.outputs['Value']
+    bp = ctx.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = moss_strength; bp.inputs['Distance'].default_value = distance_mm / 1000.0
+    ctx.L.new(h, bp.inputs['Height'])
+    ctx.L.new(bp.outputs['Normal'], ctx.b.inputs['Normal'])
+    return c
