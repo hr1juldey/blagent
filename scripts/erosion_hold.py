@@ -23,6 +23,9 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 path = args[0]
 bpy.ops.wm.open_mainfile(filepath=path)
 scn = bpy.data.scenes['Room']; live = scn.objects['P_terrain_ground']; m = live.modifiers['GN']
+lock = scn.objects.get('P_terrain_ground_lock')                        # a leftover mesh freeze of the earlier approach hides the live ground: remove it
+if lock is not None: bpy.data.objects.remove(lock, do_unlink=True)
+live.hide_render = False; live.hide_set(False); live.hide_viewport = False
 T = m.node_group; TN = T.nodes; TL = T.links
 nt = [n.node_tree for n in TN if n.bl_idname == 'GeometryNodeGroup' and n.node_tree and any(x.bl_idname == 'GeometryNodeSimulationOutput' for x in n.node_tree.nodes)][0]
 N = nt.nodes; L = nt.links
@@ -62,6 +65,9 @@ TL.new(orig, sw.inputs['False']); TL.new(oi.outputs['Geometry'], sw.inputs['True
 for name, stype in (('Freeze Sim', 'NodeSocketBool'), ('Frozen State', 'NodeSocketObject'), ('Hold Frame', 'NodeSocketInt')):
     if name not in [s.name for s in T.interface.items_tree if getattr(s, 'item_type', '') == 'SOCKET' and s.in_out == 'INPUT']:
         T.interface.new_socket(name=name, in_out='INPUT', socket_type=stype)
+    for s in T.interface.items_tree:
+        if getattr(s, 'item_type', '') == 'SOCKET' and s.in_out == 'INPUT' and s.name == name:
+            s.description = 'Hold Frame: read by the frame-change handler saved in this .blend (change it, the ground re-freezes at that frame)' if name == 'Hold Frame' else s.description
 TL.new(tgi.outputs['Freeze Sim'], sw.inputs['Switch']); TL.new(tgi.outputs['Frozen State'], oi.inputs['Object'])
 
 
@@ -93,7 +99,7 @@ def snapshot(frame):
         for c in live.users_collection: c.objects.link(proxy)
     proxy.matrix_world = live.matrix_world.copy(); proxy.data.materials.clear()
     for s in live.material_slots: proxy.data.materials.append(s.material)
-    proxy.hide_render = True; proxy.hide_set(False); proxy.visible_camera = False
+    proxy.hide_render = True; proxy.hide_set(True); proxy.visible_camera = False     # hidden everywhere: Object Info still reads it (measured)
     return proxy
 
 
@@ -126,7 +132,7 @@ def erosion_hold_handler(scene, depsgraph=None):
             old = proxy.data; proxy.data = me; bpy.data.meshes.remove(old)
         proxy.matrix_world = obj.matrix_world.copy(); proxy.data.materials.clear()
         for s in obj.material_slots: proxy.data.materials.append(s.material)
-        proxy.hide_render = True; proxy.visible_camera = False
+        proxy.hide_render = True; proxy.hide_set(True); proxy.visible_camera = False
         mod.properties.inputs[ids['Frozen State']]['value'] = proxy
         mod.properties.inputs[ids['Freeze Sim']]['value'] = True
         obj.update_tag(); scene['erosion_hold_frame'] = hold
