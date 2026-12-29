@@ -76,9 +76,57 @@ def stone_material():
     L.new(r1, ramp.inputs['Fac'])
     grain = n.new('ShaderNodeTexNoise'); grain.inputs['Scale'].default_value = 150.0; grain.inputs['Detail'].default_value = 6.0
     gmix = n.new('ShaderNodeMix'); gmix.data_type = 'RGBA'; gmix.blend_type = 'MULTIPLY'; gmix.inputs['Factor'].default_value = 0.25
-    L.new(ramp.outputs['Color'], gmix.inputs['A']); L.new(grain.outputs['Color'], gmix.inputs['B']); L.new(gmix.outputs['Result'], bsdf.inputs['Base Color'])
+    L.new(ramp.outputs['Color'], gmix.inputs['A']); L.new(grain.outputs['Color'], gmix.inputs['B'])
     rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.68; rr.inputs['To Max'].default_value = 0.90
-    L.new(r2.outputs['Value'], rr.inputs['Value']); L.new(rr.outputs['Result'], bsdf.inputs['Roughness'])
+    L.new(r2.outputs['Value'], rr.inputs['Value'])
+    # ---- edge weathering (the owner's word, 29 Dec: a perfect wall needs proof of weathering; NOT all edges: directional and
+    # conditional). The arris by Pointiness; the weather side by the world normal (the faces toward -Y take the rain), up-facing
+    # arrises hold water, the splash zone by world Z; about half the stones carry damage (a per-stone random), and the damage is
+    # intermittent along the edge (a noise). A chipped arris shows fresh pale stone and roughens; the arris radius shrinks where
+    # chipped. At the base, damp and lichen where the splash, a noise and a second per-stone random agree. All shading.
+    geo = n.new('ShaderNodeNewGeometry')
+    edge = n.new('ShaderNodeMapRange'); edge.inputs['From Min'].default_value = 0.50; edge.inputs['From Max'].default_value = 0.62; edge.clamp = True
+    L.new(geo.outputs['Pointiness'], edge.inputs['Value'])
+    sn = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sn.inputs[0])
+    expo = n.new('ShaderNodeMapRange'); expo.inputs['From Min'].default_value = 1.0; expo.inputs['From Max'].default_value = -1.0; expo.clamp = True
+    L.new(sn.outputs['Y'], expo.inputs['Value'])
+    top = n.new('ShaderNodeMath'); top.operation = 'MAXIMUM'; top.inputs[1].default_value = 0.0; L.new(sn.outputs['Z'], top.inputs[0])
+    sp = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sp.inputs[0])
+    splash = n.new('ShaderNodeMapRange'); splash.inputs['From Min'].default_value = 1.2; splash.inputs['From Max'].default_value = 0.25; splash.clamp = True
+    L.new(sp.outputs['Z'], splash.inputs['Value'])
+    e1 = n.new('ShaderNodeMath'); e1.operation = 'MAXIMUM'; L.new(expo.outputs['Result'], e1.inputs[0]); L.new(splash.outputs['Result'], e1.inputs[1])
+    e2 = n.new('ShaderNodeMath'); e2.operation = 'MAXIMUM'; L.new(e1.outputs[0], e2.inputs[0]); L.new(top.outputs[0], e2.inputs[1])
+    exposure = n.new('ShaderNodeMath'); exposure.operation = 'MULTIPLY_ADD'; exposure.inputs[1].default_value = 0.65; exposure.inputs[2].default_value = 0.35
+    L.new(e2.outputs[0], exposure.inputs[0])                                                     # 0.35 everywhere, 1.0 on the weather side, the splash zone, the top arrises
+    def wn_of(x, y):
+        v = n.new('ShaderNodeCombineXYZ'); L.new(x, v.inputs['X']); v.inputs['Y'].default_value = y
+        w = n.new('ShaderNodeTexWhiteNoise'); w.noise_dimensions = '3D'; L.new(v.outputs['Vector'], w.inputs['Vector']); return w.outputs['Value']
+    r3, r4 = wn_of(r1, 0.71), wn_of(r1, 0.23)
+    gate = n.new('ShaderNodeMapRange'); gate.inputs['From Min'].default_value = 0.45; gate.inputs['From Max'].default_value = 0.75; gate.clamp = True
+    L.new(r3, gate.inputs['Value'])                                                               # about half the stones carry damage, graded
+    chips = n.new('ShaderNodeTexNoise'); chips.inputs['Scale'].default_value = 25.0; chips.inputs['Detail'].default_value = 3.0
+    L.new(geo.outputs['Position'], chips.inputs['Vector'])
+    chip = n.new('ShaderNodeMapRange'); chip.inputs['From Min'].default_value = 0.35; chip.inputs['From Max'].default_value = 0.65; chip.clamp = True
+    L.new(chips.outputs['Fac'], chip.inputs['Value'])                                             # intermittent along the edge
+    def mul(a, b, c=None):
+        m = n.new('ShaderNodeMath'); m.operation = 'MULTIPLY'
+        for i, x in enumerate((a, b, c)):
+            if x is None: continue
+            if isinstance(x, (int, float)): m.inputs[i].default_value = x
+            else: L.new(x, m.inputs[i])
+        return m.outputs[0]
+    dmg = mul(mul(mul(edge.outputs['Result'], gate.outputs['Result']), exposure.outputs[0]), chip.outputs['Result'])
+    wear = n.new('ShaderNodeMix'); wear.data_type = 'RGBA'
+    L.new(gmix.outputs['Result'], wear.inputs['A']); wear.inputs['B'].default_value = (0.62, 0.58, 0.50, 1.0)   # a chipped arris shows fresh pale stone
+    L.new(mul(dmg, 0.75), wear.inputs['Factor'])
+    lich = n.new('ShaderNodeTexNoise'); lich.inputs['Scale'].default_value = 8.0; lich.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], lich.inputs['Vector'])
+    lm = n.new('ShaderNodeMapRange'); lm.inputs['From Min'].default_value = 0.5; lm.inputs['From Max'].default_value = 0.7; lm.clamp = True; L.new(lich.outputs['Fac'], lm.inputs['Value'])
+    damp = n.new('ShaderNodeMix'); damp.data_type = 'RGBA'
+    L.new(wear.outputs['Result'], damp.inputs['A']); damp.inputs['B'].default_value = (0.36, 0.38, 0.28, 1.0)   # lichen green at the splash zone
+    L.new(mul(mul(mul(splash.outputs['Result'], lm.outputs['Result']), r4), 0.6), damp.inputs['Factor'])
+    L.new(damp.outputs['Result'], bsdf.inputs['Base Color'])
+    rough = n.new('ShaderNodeMath'); rough.operation = 'MULTIPLY_ADD'; L.new(dmg, rough.inputs[0]); rough.inputs[1].default_value = 0.12
+    L.new(rr.outputs['Result'], rough.inputs[2]); L.new(rough.outputs[0], bsdf.inputs['Roughness'])   # a chipped arris roughens
     face = n.new('ShaderNodeTexNoise'); face.inputs['Scale'].default_value = 20.0; face.inputs['Detail'].default_value = 3.0    # 5 cm relief, +-2 cm
     b1 = n.new('ShaderNodeBump'); b1.inputs['Distance'].default_value = 0.02; b1.inputs['Strength'].default_value = 0.5
     L.new(face.outputs['Fac'], b1.inputs['Height'])
@@ -88,7 +136,9 @@ def stone_material():
     mr = n.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.012; mr.inputs['To Max'].default_value = 0.035         # arris radius per stone
     L.new(r2.outputs['Value'], mr.inputs['Value'])
     bev = n.new('ShaderNodeBevel'); bev.samples = 6
-    L.new(mr.outputs['Result'], bev.inputs['Radius']); L.new(b2.outputs['Normal'], bev.inputs['Normal']); L.new(bev.outputs['Normal'], bsdf.inputs['Normal'])
+    shrink = n.new('ShaderNodeMath'); shrink.operation = 'MULTIPLY_ADD'; L.new(dmg, shrink.inputs[0]); shrink.inputs[1].default_value = -0.6; shrink.inputs[2].default_value = 1.0
+    L.new(mul(mr.outputs['Result'], shrink.outputs[0]), bev.inputs['Radius'])                     # the arris thins where chipped
+    L.new(b2.outputs['Normal'], bev.inputs['Normal']); L.new(bev.outputs['Normal'], bsdf.inputs['Normal'])
     return m
 
 
