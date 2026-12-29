@@ -87,8 +87,8 @@ def render_variant(bpy, Image, cam, camd, variant, views, a, device, out_dir, bl
     bpy.ops.wm.open_mainfile(filepath=blend_path or str(LAB / f'{variant}.blend'))
     bpy.context.window.scene = bpy.data.scenes['Room']; scn = bpy.context.scene; scn.frame_set(60)
     claims = sorted({m.name for m in bpy.data.materials if m.get('bl_claim')})
-    if cam.name not in scn.objects:
-        scn.collection.objects.link(cam)
+    camd = bpy.data.cameras.new('GateCam'); cam = bpy.data.objects.new('GateCam', camd); camd.sensor_width = 36.0   # after the load: a camera made before it is dead RNA
+    scn.collection.objects.link(cam)
     W, H = (int(x) for x in a.res.lower().split('x')); rs = 2 if a.res2x else 1
     scn.render.engine = 'CYCLES'
     if device.upper() == 'CUDA':
@@ -202,7 +202,7 @@ def main():
     from PIL import Image
     views = ([dict(v, name=v.get('name', f'view{i}')) for i, v in enumerate(json.loads(pathlib.Path(a.views).read_text()))]
              if a.views.endswith('.json') else [dict(vg.PRESETS[n.strip()], name=n.strip()) for n in a.views.split(',') if n.strip()])
-    camd = bpy.data.cameras.new('GateCam'); cam = bpy.data.objects.new('GateCam', camd); camd.sensor_width = 36.0
+    camd = None; cam = None                     # made per blend inside render_variant (after the file load)
     need_gb = 2.5 if a.res2x else 2.0
     # ------------------------------------------------------------------ batch: one GPU window, then one sitting
     if a.variants:

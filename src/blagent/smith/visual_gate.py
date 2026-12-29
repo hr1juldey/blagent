@@ -24,11 +24,11 @@ CONFIDENCE_MIN = 0.6          # under this the read is UNCERTAIN: a finding, not
 SEVERITY_MAX = 2              # a severity-3 fault (breaks the illusion) fails the gate however confident
 
 PRESETS = {  # the measured QA cameras of 29 Dec: name -> view (cam, rot deg, lens, ROI fractions); 'room' is the house camera
-    'daub_close': dict(cam=[7.1, 9.55, 2.75], rot=[88, 0, 0], lens=35, roi=[0.20, 0.812, 0.515, 0.995], family='lime',
+    'daub_close': dict(cam=[7.1, 9.55, 2.75], rot=[88, 0, 0], lens=35, roi=[0.20, 0.812, 0.515, 0.995], family='lime', distance_m=2.58,   # the wall face at y=12.13
                        question='Does this read as hand-troweled limewash on earth plaster (smooth creamy wash, broad lighter patches over a darker tan substrate, fine grain) or as roughcast stucco / sandpaper / plastic?'),
-    'plinth_close': dict(cam=[7.1, 10.45, 0.72], rot=[88, 0, 0], lens=35, roi=[0.22, 0.78, 0.30, 0.80], family='stone',
+    'plinth_close': dict(cam=[7.1, 10.45, 0.72], rot=[88, 0, 0], lens=35, roi=[0.22, 0.78, 0.30, 0.80], family='stone', distance_m=1.78,   # the plinth face at y=12.23
                          question='Does this read as coursed rubble masonry (irregular bedded stones, per-stone value, recessed mortar joints that shade, chipped arrises) or as a drawn / cracked-pavement pattern?'),
-    'room': dict(cam='house_cam', roi=[0.0, 1.0, 0.0, 1.0], family=None,
+    'room': dict(cam='house_cam', roi=[0.0, 1.0, 0.0, 1.0], family=None, distance_m=22.0,     # house_cam at (-1,-11,2.2) to the house centre
                  question='Which two material areas break the photo-real illusion most in this whole-house view, and why (one line each)?'),
 }
 DEFAULT_VIEWS = ['daub_close', 'plinth_close']
