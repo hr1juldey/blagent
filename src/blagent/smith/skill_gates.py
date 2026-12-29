@@ -87,6 +87,7 @@ CRACK_COVERAGE_MAX = 0.25         # share of a surface that may carry cracks (78
 CRACK_GATE_BIAS_MIN = 0.3         # bias 0..1: a crack layer's cause bias (or a placement) gates the net so cracks terminate
 WARP_MIN = 0.25                   # warp 0..1 (a share of the coordinate): cracks follow jagged fractures, never Voronoi edges
 MORTAR_RECESS_MIN_MM = -5.0       # mm: the joints of a masonry pattern layer sit at least this deep (measured example: -10)
+JOINT_LATTICE_MIN_M = 0.010       # m: a cracks field this wide is a mortar-joint lattice (rubble joints 12..35 mm), not a crack
 MORTAR_JOINT_M = (0.012, 0.035)   # m: joint width = the Brick node's Mortar Size (0.07) x the bricks field's size (course height)
 BLOCK_VALUE_VAR_MIN = 0.15        # rvar on a masonry face: per-block value spread (measured example: std 0.08)
 BLOCK_VARY_MIN = 0.05             # vary 0..1: or the claim's per-object value spread
@@ -330,6 +331,8 @@ def bump_slope(claim):
         relief = _n(l, 'relief', 0.0)
         if abs(relief) < SPALL_MIN_RELIEF_MM:
             continue
+        if _joint_lattice(claim, l):
+            continue                                     # 29 Dec: a tooled mortar joint edge (30..45 deg) is not a fracture cliff
         w, ang = lip_width_m(l), lip_angle_deg(l)
         ok = ang >= SPALL_LIP_MIN_DEG
         soft_max = soft_for_lip(relief, _size(l), stretch=sum(_stretch(l)) / 3.0)
@@ -456,6 +459,17 @@ def detail_persistence(claim):
     return rows
 
 
+def _joint_lattice(claim, l):
+    """29 Dec: a cracks field is a mortar-joint lattice only when the face is masonry AND a blocks layer shares its pitch
+    (the lattice IS the cells' border). A 20 mm net on a daub wall is still a wrong crack."""
+    if _kind(l) != 'cracks' or float(_v(_field(l).get('width'), 0.004)) < JOINT_LATTICE_MIN_M:
+        return False
+    bands, _ = fam(claim)
+    if not bands.get('masonry'):
+        return False
+    return any(abs(_size(b) - _size(l)) <= 0.2 * _size(l) for b in _layers(claim) if _kind(b) == 'blocks')
+
+
 @gate('G_CRACKS_SHAPE', 'claim', 'nonstationary-detail', 'cracks are warped, gated and open-ended, never a net')
 def cracks_shape(claim):
     """every cracks layer: line width <= CRACK_WIDTH_MAX_M; coverage <= CRACK_COVERAGE_MAX and gated (a cause with bias
@@ -467,6 +481,10 @@ def cracks_shape(claim):
         if _kind(l) != 'cracks':
             continue
         width = float(_v(_field(l).get('width'), 0.004))
+        if _joint_lattice(claim, l):                      # 29 Dec: a mortar-joint lattice, not a crack: judged by G_STONE_MASONRY
+            rows.append(_row('G_CRACKS_SHAPE', 'OK', _name(l), width * 1000, JOINT_LATTICE_MIN_M * 1000, 'mm', True,
+                             f'a joint lattice {width * 1000:.0f} mm wide (>= {JOINT_LATTICE_MIN_M * 1000:.0f} mm): the hairline rules do not apply, G_STONE_MASONRY judges it'))
+            continue
         ok = width <= CRACK_WIDTH_MAX_M
         rows.append(_row('G_CRACKS_SHAPE', 'OK' if ok else 'CRACK_TOO_WIDE', _name(l), width * 1000, CRACK_WIDTH_MAX_M * 1000, 'mm', ok,
                          f'crack width {width * 1000:.1f} mm; hairlines are 2..{CRACK_WIDTH_MAX_M * 1000:g} mm (drying checks 3..10 mm)'))
@@ -598,7 +616,7 @@ def stone_masonry(claim):
     if not bands.get('masonry'):
         return [_skip('G_STONE_MASONRY', claim.get('name', 'claim'), f'family {family(claim)} is not masonry: not applicable')]
     rows = []
-    pat = [l for l in _layers(claim) if _kind(l) in ('bricks', 'cells', 'blocks')]
+    pat = [l for l in _layers(claim) if _kind(l) in ('bricks', 'cells', 'blocks', 'cracks')]
     if not pat:
         rows.append(_row('G_STONE_MASONRY', 'NO_MORTAR_JOINTS', claim.get('name', 'claim'), 0.0, 1, 'layers', False,
                          'no blocks layer: a masonry face is coursed blocks (a bricks field, size = course height .19..0.22 m) with mortar joints, not Perlin blobs'))
@@ -616,6 +634,12 @@ def stone_masonry(claim):
             bar = MORTAR_JOINT_M[0] if joint < MORTAR_JOINT_M[0] else MORTAR_JOINT_M[1]
             rows.append(_row('G_STONE_MASONRY', 'OK' if ok else 'JOINT_WIDTH', _name(l), joint * 1000, bar * 1000, 'mm', ok,
                              f'joint {joint * 1000:.0f} mm = 0.07 x size {_size(l):.2f} m; real joints are {MORTAR_JOINT_M[0] * 1000:.0f}..{MORTAR_JOINT_M[1] * 1000:.0f} mm'))
+        if _kind(l) == 'cracks':                       # 29 Dec: an irregular rubble lattice: the joint IS the cracks width
+            w = float(_v(l['field'].get('width'), 0.0))
+            ok = MORTAR_JOINT_M[0] <= w <= MORTAR_JOINT_M[1]
+            bar = MORTAR_JOINT_M[0] if w < MORTAR_JOINT_M[0] else MORTAR_JOINT_M[1]
+            rows.append(_row('G_STONE_MASONRY', 'OK' if ok else 'JOINT_WIDTH', _name(l), w * 1000, bar * 1000, 'mm', ok,
+                             f'rubble joint {w * 1000:.0f} mm wide on a {_size(l):.2f} m Voronoi lattice; real joints are {MORTAR_JOINT_M[0] * 1000:.0f}..{MORTAR_JOINT_M[1] * 1000:.0f} mm'))
     b = _base(claim)
     rvar, vary = _n(b, 'rvar', 0.1), float(_v(claim.get('vary'), 0.0))
     blocks = [l for l in _layers(claim) if _kind(l) == 'blocks']        # a blocks layer IS the per-block value (29 Dec)

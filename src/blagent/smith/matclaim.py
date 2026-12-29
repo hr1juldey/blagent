@@ -665,20 +665,14 @@ def _field_raw(t, coord, f):
     if kind == "cells":
         n = _n(t, "ShaderNodeTexVoronoi")
     elif kind == "blocks":
-        # per-block value: the brick pattern's Color output (Color1 white, Color2 black) is a random
-        # 0..1 per block; size = course height, the same lattice the mortar joints use
-        n = _n(t, "ShaderNodeTexBrick")
-        sep = _n(t, "ShaderNodeSeparateXYZ"); t.links.new(v, sep.inputs[0])
-        com = _n(t, "ShaderNodeCombineXYZ")
-        nz = _n(t, "ShaderNodeSeparateXYZ"); t.links.new(_n(t, "ShaderNodeTexCoord").outputs["Normal"], nz.inputs[0])
-        flat = _math(t, "GREATER_THAN", _math(t, "ABSOLUTE", nz.outputs[2]), .7)
-        t.links.new(_mix(t, flat, _math(t, "ADD", sep.outputs[0], sep.outputs[1]), sep.outputs[0]), com.inputs[0])
-        t.links.new(_mix(t, flat, sep.outputs[2], sep.outputs[1]), com.inputs[1])
-        for name, val in (("Scale", 1), ("Brick Width", 3), ("Row Height", 1), ("Mortar Size", .07), ("Bias", 0.0)):
-            n.inputs[name].default_value = val
-        n.inputs["Color1"].default_value = (1, 1, 1, 1); n.inputs["Color2"].default_value = (0, 0, 0, 1)
-        t.links.new(com.outputs[0], n.inputs["Vector"])
-        bw = _n(t, "ShaderNodeRGBToBW"); t.links.new(n.outputs["Color"], bw.inputs[0])
+        # per-block value (29 Dec): a Voronoi cell's Colour output is a continuous random 0..1 per cell and the
+        # cells are irregular polygons (rubble); size = the cell pitch in metres. The mortar joints are a 'cracks'
+        # field at the same size (its distance-to-edge lattice IS the cell border). The Brick node's Colour output
+        # measured bimodal (0 or 1 by the offset pattern), so it was not a per-block value.
+        vn = _n(t, "ShaderNodeTexVoronoi"); vn.feature = "F1"
+        vn.inputs["Scale"].default_value = 1.0; vn.inputs["Randomness"].default_value = 1.0
+        t.links.new(v, vn.inputs["Vector"])
+        bw = _n(t, "ShaderNodeRGBToBW"); t.links.new(vn.outputs["Color"], bw.inputs[0])
         return bw.outputs[0]
     elif kind == "bricks":
         n = _n(t, "ShaderNodeTexBrick")
@@ -998,8 +992,8 @@ def compile_material(claim):
             # below the field's minimum, where cause 0 still passes (measured: moss at a constant
             # 60 percent over a whole 3 m wall, the band gone). 'bias' is inert here.
             mask = cause(l["cause"], l)
-        elif kind == "bricks" and l.get("cause", "none") == "none":
-            mask = f             # joint mask is already 0/1; coverage is set by the pattern
+        elif kind in ("bricks", "cracks") and l.get("cause", "none") == "none":
+            mask = f             # joint mask is already 0/1 (bricks) or 1 on the lattice lines (cracks: rubble joints); coverage is set by the pattern
         else:
             if q is not None:
                 thr = float(np.interp(1 - cov, np.linspace(0, 1, 101), q))
@@ -1099,8 +1093,10 @@ def compile_material(claim):
     # mid (5.7 total) needs .052 m. The node's Height has a Fac sigma of ~.006 in this band: .052 x .006 = sigma_h ~.3 mm,
     # the derived .26..0.44 mm at the 22/m octave.
     micro.inputs["Distance"].default_value = .052 * r["micro"]["v"]
-    mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", coarse, .45),
-                                  _math(t, "ADD", _math(t, "MULTIPLY", mid, .35), _math(t, "MULTIPLY", fine, .20))))
+    # weights .60/.30/.10 (29 Dec, v37): the tilt band belongs to the 45 and 22 mm trowel waves; the 9 mm wave at .20
+    # read as uniform sandpaper (v36 close) and a limewash face carries little power there
+    mh = _math(t, "ADD", .5, _math(t, "ADD", _math(t, "MULTIPLY", coarse, .60),
+                                  _math(t, "ADD", _math(t, "MULTIPLY", mid, .30), _math(t, "MULTIPLY", fine, .10))))
     _set(t, micro.inputs["Height"], mh)
     t.links.new(bump.outputs[0], micro.inputs["Normal"])
     for name, v in (("Base Color", acc[0]), ("Roughness", acc[1]), ("Metallic", acc[2]), ("Coat Weight", acc[4])):

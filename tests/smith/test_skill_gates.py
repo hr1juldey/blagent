@@ -371,6 +371,23 @@ def test_G_STONE_MASONRY_accepts_a_blocks_layer_as_the_per_block_value():
     assert 'NO_BLOCK_VARIATION' not in codes(sg.stone_masonry(bare))
 
 
+def test_a_rubble_joint_lattice_is_judged_as_masonry_not_as_a_crack():
+    """29 Dec: a cracks field 12 mm wide on a masonry face with a blocks layer at the same pitch is the mortar lattice:
+    G_CRACKS_SHAPE and G_BUMP_SLOPE leave it to G_STONE_MASONRY; on a daub wall the same width is still a wrong crack."""
+    c = good_stone()
+    c['layers'].insert(1, L('blocks: per-stone value', ('#7a7466', '#b3ab94'),
+                            dict(kind='blocks', size=C(0.22), detail=C(2), stretch=[C(1), C(1), C(1)]),
+                            0.78, 0.15, 4.0, 0.004))
+    c['layers'][2]['field'] = dict(kind='cracks', size=C(0.22), width=C(0.012), detail=C(2), stretch=[C(1), C(1), C(1)])
+    c['layers'][2]['soft'] = C(0.08)
+    all_ok('G_CRACKS_SHAPE', sg.cracks_shape(c))
+    all_ok('G_STONE_MASONRY', sg.stone_masonry(c))
+    assert 'LIP_TOO_SOFT' not in codes(sg.bump_slope(c))                    # a tooled joint edge is not a fracture cliff
+    daub = good_daub()
+    daub['layers'][5]['field']['width'] = C(0.012)
+    assert 'CRACK_TOO_WIDE' in codes(sg.cracks_shape(daub))                  # 12 mm on a daub wall: not a joint lattice
+
+
 def test_G_CRACKS_SHAPE_fails_a_chicken_wire_net():
     net = good_daub()
     l6 = net['layers'][5]
