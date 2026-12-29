@@ -147,13 +147,16 @@ def stone_material():
     dark = n.new('ShaderNodeMix'); dark.data_type = 'RGBA'; dark.blend_type = 'MULTIPLY'                  # rising damp: the lowest course darker
     L.new(damp.outputs['Result'], dark.inputs['A']); dark.inputs['B'].default_value = (0.72, 0.72, 0.70, 1.0)
     L.new(mul(splash.outputs['Result'], 0.7), dark.inputs['Factor'])
+    dirt = n.new('ShaderNodeMix'); dirt.data_type = 'RGBA'                                             # and soil-stained, brown not just dark
+    L.new(dark.outputs['Result'], dirt.inputs['A']); dirt.inputs['B'].default_value = (0.42, 0.37, 0.29, 1.0)
+    L.new(mul(splash.outputs['Result'], 0.45), dirt.inputs['Factor'])
     # pits (a Voronoi of 1.4 cm cells, dark inside) and the mortar smear on the arrises: a real lime wall is one rough surface,
     # the mortar wiped over the stone edges, not clean joints between clean blocks (the reference, 29 Dec)
     vor = n.new('ShaderNodeTexVoronoi'); vor.feature = 'F1'; vor.inputs['Scale'].default_value = 70.0; L.new(geo.outputs['Position'], vor.inputs['Vector'])
     pit = n.new('ShaderNodeMapRange'); pit.inputs['From Min'].default_value = 0.12; pit.inputs['From Max'].default_value = 0.0; pit.clamp = True
     L.new(vor.outputs['Distance'], pit.inputs['Value'])
     pits = n.new('ShaderNodeMix'); pits.data_type = 'RGBA'; pits.blend_type = 'MULTIPLY'
-    L.new(dark.outputs['Result'], pits.inputs['A']); pits.inputs['B'].default_value = (0.72, 0.70, 0.66, 1.0)
+    L.new(dirt.outputs['Result'], pits.inputs['A']); pits.inputs['B'].default_value = (0.72, 0.70, 0.66, 1.0)
     L.new(mul(pit.outputs['Result'], 0.8), pits.inputs['Factor'])
     smear_n = n.new('ShaderNodeTexNoise'); smear_n.inputs['Scale'].default_value = 25.0; L.new(geo.outputs['Position'], smear_n.inputs['Vector'])
     smear = n.new('ShaderNodeMix'); smear.data_type = 'RGBA'
@@ -179,16 +182,92 @@ def stone_material():
 
 
 def mortar_material():
+    """Lime mortar as it is (the owner's word, 29 Dec: not plaster): sand grains of 2 mm each with its own value and a sharper
+    normal (quartz pale, dark mineral specks), lumps of lime at 1 cm, a trowel undulation at 8 cm, damp darkening low on the
+    wall. Three Voronoi/noise bumps chained coarse to fine; colour per grain by the Voronoi's own random."""
     m = bpy.data.materials.new('mortar_lime_v44'); m.use_nodes = True
     nt = m.node_tree; n, L = nt.nodes, nt.links; b = n['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.45, 0.41, 0.35, 1.0); b.inputs['Roughness'].default_value = 0.95   # warm grey lime, not white
-    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 60.0; nz.inputs['Detail'].default_value = 4.0   # the mortar's own sand grain
-    bp = n.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = 0.004; bp.inputs['Strength'].default_value = 0.5
-    L.new(nz.outputs['Fac'], bp.inputs['Height'])
-    nz2 = n.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 10.0; nz2.inputs['Detail'].default_value = 3.0   # and its trowel roughness
-    bp2 = n.new('ShaderNodeBump'); bp2.inputs['Distance'].default_value = 0.003; bp2.inputs['Strength'].default_value = 0.4
-    L.new(nz2.outputs['Fac'], bp2.inputs['Height']); L.new(bp.outputs['Normal'], bp2.inputs['Normal']); L.new(bp2.outputs['Normal'], b.inputs['Normal'])
+    geo = n.new('ShaderNodeNewGeometry'); pos = geo.outputs['Position']
+    # ---- colour: sand grains (constant ramp on the Voronoi's per-cell random), under a 50 cm damp/dry patchiness
+    grain = n.new('ShaderNodeTexVoronoi'); grain.feature = 'F1'; grain.inputs['Scale'].default_value = 420.0; grain.inputs['Randomness'].default_value = 1.0
+    L.new(pos, grain.inputs['Vector'])
+    sep = n.new('ShaderNodeSeparateColor'); L.new(grain.outputs['Color'], sep.inputs[0])
+    ramp = n.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'CONSTANT'
+    ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (0.47, 0.43, 0.36, 1.0)   # lime-washed sand, warm grey
+    e = ramp.color_ramp.elements.new(0.72); e.color = (0.64, 0.59, 0.50, 1.0)                                   # quartz grains, pale
+    e = ramp.color_ramp.elements.new(0.90); e.color = (0.24, 0.22, 0.20, 1.0)                                   # dark mineral specks
+    L.new(sep.outputs[0], ramp.inputs['Fac'])
+    patch = n.new('ShaderNodeTexNoise'); patch.inputs['Scale'].default_value = 2.0; patch.inputs['Detail'].default_value = 3.0; L.new(pos, patch.inputs['Vector'])
+    pm = n.new('ShaderNodeMapRange'); pm.inputs['From Min'].default_value = 0.35; pm.inputs['From Max'].default_value = 0.65; pm.clamp = True; L.new(patch.outputs['Fac'], pm.inputs['Value'])
+    dampc = n.new('ShaderNodeMix'); dampc.data_type = 'RGBA'; dampc.blend_type = 'MULTIPLY'
+    L.new(ramp.outputs['Color'], dampc.inputs['A']); dampc.inputs['B'].default_value = (0.78, 0.77, 0.76, 1.0); L.new(pm.outputs['Result'], dampc.inputs['Factor'])   # the damp patches darker
+    sp = n.new('ShaderNodeSeparateXYZ'); L.new(pos, sp.inputs[0])
+    low = n.new('ShaderNodeMapRange'); low.inputs['From Min'].default_value = 0.9; low.inputs['From Max'].default_value = 0.2; low.clamp = True; L.new(sp.outputs['Z'], low.inputs['Value'])
+    base = n.new('ShaderNodeMix'); base.data_type = 'RGBA'; base.blend_type = 'MULTIPLY'
+    L.new(dampc.outputs['Result'], base.inputs['A']); base.inputs['B'].default_value = (0.70, 0.69, 0.66, 1.0); L.new(mul(local_n := n, L, low.outputs['Result'], 0.8), base.inputs['Factor'])
+    # ---- lime coat: a 3 cm noise decides where the grains show (gritty) and where the lime coats them (smooth, paler)
+    coat_n = n.new('ShaderNodeTexNoise'); coat_n.inputs['Scale'].default_value = 35.0; coat_n.inputs['Detail'].default_value = 2.0; L.new(pos, coat_n.inputs['Vector'])
+    coat = n.new('ShaderNodeMapRange'); coat.inputs['From Min'].default_value = 0.40; coat.inputs['From Max'].default_value = 0.60; coat.clamp = True; L.new(coat_n.outputs['Fac'], coat.inputs['Value'])
+    coated = n.new('ShaderNodeMix'); coated.data_type = 'RGBA'
+    L.new(base.outputs['Result'], coated.inputs['A']); coated.inputs['B'].default_value = (0.60, 0.56, 0.48, 1.0)
+    L.new(mul(n, L, coat.outputs['Result'], 0.6), coated.inputs['Factor'])
+    L.new(coated.outputs['Result'], b.inputs['Base Color'])
+    # ---- roughness: the quartz grains glossier than the lime
+    rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.95; rr.inputs['To Max'].default_value = 0.60; L.new(sep.outputs[0], rr.inputs['Value']); L.new(rr.outputs['Result'], b.inputs['Roughness'])
+    # ---- height: trowel undulation (8 cm, 4 mm) -> lime lumps (1 cm) -> sand grains (2 mm, only where not coated), coarse to fine
+    def bump(dist, strength, height_socket, prev=None):
+        bp = n.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = dist
+        if isinstance(strength, (int, float)): bp.inputs['Strength'].default_value = strength
+        else: L.new(strength, bp.inputs['Strength'])
+        L.new(height_socket, bp.inputs['Height'])
+        if prev: L.new(prev.outputs['Normal'], bp.inputs['Normal'])
+        return bp
+    tro = n.new('ShaderNodeTexNoise'); tro.inputs['Scale'].default_value = 12.0; tro.inputs['Detail'].default_value = 3.0; L.new(pos, tro.inputs['Vector'])
+    b1 = bump(0.004, 0.7, tro.outputs['Fac'])
+    lump = n.new('ShaderNodeTexVoronoi'); lump.feature = 'F1'; lump.inputs['Scale'].default_value = 80.0; L.new(pos, lump.inputs['Vector'])
+    b2 = bump(0.0025, 0.7, lump.outputs['Distance'], b1)
+    gstr = n.new('ShaderNodeMath'); gstr.operation = 'MULTIPLY_ADD'; L.new(coat.outputs['Result'], gstr.inputs[0]); gstr.inputs[1].default_value = -0.7; gstr.inputs[2].default_value = 1.0
+    b3 = bump(0.0008, gstr.outputs[0], grain.outputs['Distance'], b2)
+    L.new(b3.outputs['Normal'], b.inputs['Normal'])
+    # ---- the last layer (the owner's word, 29 Dec): black mold and fungus on the joints, random, where there is no sun
+    # (ambient occlusion as the shade), where water stays (the splash zone, up-facing mortar, the weather side), patchy
+    # (a 15 cm noise and a fine speckle). Algae green where it is wettest. Matte, slightly rough to the touch.
+    ao = n.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 0.05; ao.samples = 8     # 5 cm: a 15 mm joint reads as occluded, an open face does not
+    shade = n.new('ShaderNodeMapRange'); shade.inputs['From Min'].default_value = 0.05; shade.inputs['From Max'].default_value = 0.50; shade.clamp = True
+    inv = n.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; L.new(ao.outputs['AO'], inv.inputs[1]); L.new(inv.outputs[0], shade.inputs['Value'])
+    nn = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], nn.inputs[0])
+    top = n.new('ShaderNodeMath'); top.operation = 'MAXIMUM'; top.inputs[1].default_value = 0.0; L.new(nn.outputs['Z'], top.inputs[0])
+    expo = n.new('ShaderNodeMapRange'); expo.inputs['From Min'].default_value = 1.0; expo.inputs['From Max'].default_value = -1.0; expo.clamp = True; L.new(nn.outputs['Y'], expo.inputs['Value'])
+    w1 = n.new('ShaderNodeMath'); w1.operation = 'MAXIMUM'; L.new(low.outputs['Result'], w1.inputs[0]); L.new(top.outputs[0], w1.inputs[1])
+    w2 = n.new('ShaderNodeMath'); w2.operation = 'MAXIMUM'; L.new(w1.outputs[0], w2.inputs[0]); L.new(mul(n, L, expo.outputs['Result'], 0.5), w2.inputs[1])
+    water = n.new('ShaderNodeMath'); water.operation = 'MULTIPLY_ADD'; L.new(w2.outputs[0], water.inputs[0]); water.inputs[1].default_value = 0.7; water.inputs[2].default_value = 0.3
+    patch_n = n.new('ShaderNodeTexNoise'); patch_n.inputs['Scale'].default_value = 6.0; patch_n.inputs['Detail'].default_value = 3.0; L.new(pos, patch_n.inputs['Vector'])
+    patch = n.new('ShaderNodeMapRange'); patch.inputs['From Min'].default_value = 0.35; patch.inputs['From Max'].default_value = 0.62; patch.clamp = True; L.new(patch_n.outputs['Fac'], patch.inputs['Value'])
+    fine_n = n.new('ShaderNodeTexNoise'); fine_n.inputs['Scale'].default_value = 60.0; fine_n.inputs['Detail'].default_value = 3.0; L.new(pos, fine_n.inputs['Vector'])
+    fine = n.new('ShaderNodeMapRange'); fine.inputs['From Min'].default_value = 0.3; fine.inputs['From Max'].default_value = 0.7; fine.clamp = True; L.new(fine_n.outputs['Fac'], fine.inputs['Value'])
+    speck = n.new('ShaderNodeMath'); speck.operation = 'MULTIPLY_ADD'; L.new(fine.outputs['Result'], speck.inputs[0]); speck.inputs[1].default_value = 0.6; speck.inputs[2].default_value = 0.4
+    algae = mul(n, L, mul(n, L, low.outputs['Result'], patch.outputs['Result']), 0.55)                 # green where the splash and a patch agree
+    alg = n.new('ShaderNodeMix'); alg.data_type = 'RGBA'
+    L.new(coated.outputs['Result'], alg.inputs['A']); alg.inputs['B'].default_value = (0.22, 0.26, 0.14, 1.0); L.new(algae, alg.inputs['Factor'])
+    mold = mul(n, L, mul(n, L, mul(n, L, shade.outputs['Result'], water.outputs[0]), speck.outputs[0]), mul(n, L, patch.outputs['Result'], 0.9))
+    wet = mul(n, L, mul(n, L, mul(n, L, low.outputs['Result'], shade.outputs['Result']), patch.outputs['Result']), 0.8)   # the splash zone keeps its mold even where the speckle says no
+    mx = n.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; L.new(mold, mx.inputs[0]); L.new(wet, mx.inputs[1]); mold = mx.outputs[0]
+    mo = n.new('ShaderNodeMix'); mo.data_type = 'RGBA'
+    L.new(alg.outputs['Result'], mo.inputs['A']); mo.inputs['B'].default_value = (0.08, 0.08, 0.06, 1.0); L.new(mold, mo.inputs['Factor'])
+    L.new(mo.outputs['Result'], b.inputs['Base Color'])
+    rg = n.new('ShaderNodeMapRange'); rg.inputs['To Min'].default_value = 0.0; rg.inputs['To Max'].default_value = 1.0; L.new(mold, rg.inputs['Value'])   # mold matte
+    rrm = n.new('ShaderNodeMath'); rrm.operation = 'MULTIPLY_ADD'; L.new(rg.outputs['Result'], rrm.inputs[0]); rrm.inputs[1].default_value = 0.6; L.new(rr.outputs['Result'], rrm.inputs[2]); L.new(rrm.outputs[0], b.inputs['Roughness'])
+    b4 = bump(0.0006, mold, fine_n.outputs['Fac'], b3)
+    L.new(b4.outputs['Normal'], b.inputs['Normal'])
     return m
+
+
+def mul(n, L, a, k):
+    m = n.new('ShaderNodeMath'); m.operation = 'MULTIPLY'
+    for i, x in enumerate((a, k)):
+        if isinstance(x, (int, float)): m.inputs[i].default_value = x
+        else: L.new(x, m.inputs[i])
+    return m.outputs[0]
 
 
 def stone_set_group(col):
