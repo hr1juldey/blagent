@@ -101,3 +101,26 @@ Diagnosis (measured with scripts/../scratch/gapcheck2.py on the experiment file)
    (the owner: "supporting pillars gone") must be checked per member: count raw vs evaluated faces and the torn verts in the
    rail/baluster z-range before trusting the SDF cut on network-built members.
 Rule: a member only gets torn ends if its evaluated mesh is watertight first (0 boundary edges before the cut).
+
+## 31 Dec, second pass: what was fixed, what is measured, what remains
+
+SCRIPT scripts/wood_wear.py now: the cut is gated by an enable flag (End Zone 0 = no cut, no division by zero); the body's closing wall is welded by a
+Merge by Distance (2e-5 m) that runs only when a cut happened (0.2 mm and an always-on merge collapsed bevel corners: P_door 2043 non-manifold).
+Measured on the candidate out/room/lab/v47_try.blend (v46 + ground_wood + wood_wear + soil_grain):
+  clean (boundary 0, non-manifold 0): floor_long, floor_tall, floor_upper, post1, post2, post3, P_plank_floor_long/tall/upper, P_door_long, P_door_tall
+  steps: 19 pieces present, 8 balusters (>=1.0 m tall, 0.1 m wide) present, boundary 382, non-manifold 1
+  porch_deck 397 / side_deck 397 boundary; P_plank_porch_deck_f5 boundary 9678 non-manifold 2147; P_plank_side_deck_f5 12399 / 3736
+  P_ridge_* 492 to 530 boundary, non-manifold 0 to 1; total wood faces 1,176,374
+So: every member WITHOUT a cut is watertight; every member WITH a cut still leaves boundary edges (the fill wall does not weld). NEXT: do not use the
+GN Fill Curve wall; either close the body with a boolean/remesh (SDF union of the open body is not valid) or cut on baked per-piece geometry in Python.
+The SDF cut must stay off (End Zone 0) on any member until its boundary count is 0 after the cut.
+
+RENDER out/room/gate/_batch_*/v47_try (images ~/.hermes/images/v47t_*.png), read with the vision judge:
+  - 4 m: balusters, newel, rail, stringers all there; no gap at the stair.
+  - foot close: the moss tufts do NOT read as hair (only faint green stains); the soil speckle reads as flat circular dots (too regular); the pale
+    jagged shards on the bottom riser are still there (the fibre wedges and the pale torn colour).
+  v47_try was NOT promoted; materials_v46.blend is still the working file.
+
+OPEN (owner's list 1 to 5): 1 moss tufts not visible (find why: check the tuft instances exist in the evaluated mesh and their material; then raise
+thickness/length and the moss ramp brightness); 2 torn ends on cut members still non-manifold; 3 drops on the ground not started; 4 soil speckle too
+regular (Voronoi cells read as circles: jitter, vary radius, break the grid); 5 no promotion yet.

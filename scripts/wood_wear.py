@@ -125,7 +125,10 @@ sep_body = N.new('GeometryNodeSeparateGeometry'); sep_body.domain = 'POINT'; L.n
 _bedge = N.new('GeometryNodeInputMeshEdgeNeighbors'); _bm2c = N.new('GeometryNodeMeshToCurve'); L.new(sep_body.outputs['Selection'], _bm2c.inputs['Mesh']); L.new(cmp(_bedge.outputs['Face Count'], 'EQUAL', 1), _bm2c.inputs['Selection'])
 _bfill = N.new('GeometryNodeFillCurve'); L.new(_bm2c.outputs['Curve'], _bfill.inputs['Curve'])
 _bodyj = N.new('GeometryNodeJoinGeometry'); L.new(sep_body.outputs['Selection'], _bodyj.inputs['Geometry']); L.new(_bfill.outputs['Mesh'], _bodyj.inputs['Geometry'])
-_body_closed = _bodyj.outputs['Geometry']
+_mrg = N.new('GeometryNodeMergeByDistance'); L.new(_bodyj.outputs['Geometry'], _mrg.inputs['Geometry']); _mrg.inputs['Distance'].default_value = 0.00002   # weld the closing wall: exact-position copies, 0.02 mm is enough; 0.2 mm collapsed bevel vertices (P_door 2043 non-manifold, 30 Dec)
+# only weld when there is a cut: on a member with no cut the merge collapsed beveled corners (doors, floors)
+_swm = N.new('GeometryNodeSwitch'); _swm.input_type = 'GEOMETRY'; L.new(_ezen, _swm.inputs['Switch']); L.new(sep_body.outputs['Selection'], _swm.inputs['False']); L.new(_mrg.outputs['Geometry'], _swm.inputs['True'])
+_body_closed = _swm.outputs[0]
 bedge = N.new('GeometryNodeInputMeshEdgeNeighbors'); m2c = N.new('GeometryNodeMeshToCurve'); L.new(sep_cap.outputs['Selection'], m2c.inputs['Mesh']); L.new(cmp(bedge.outputs['Face Count'], 'EQUAL', 1), m2c.inputs['Selection'])
 fill = N.new('GeometryNodeFillCurve'); L.new(m2c.outputs['Curve'], fill.inputs['Curve'])
 capj = N.new('GeometryNodeJoinGeometry'); L.new(sep_cap.outputs['Selection'], capj.inputs['Geometry']); L.new(fill.outputs['Mesh'], capj.inputs['Geometry'])
