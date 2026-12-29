@@ -192,7 +192,7 @@ fib2 = fibres(dp.outputs['Points'], dp.outputs['Normal'], 0.3)
 # moss zone), a broad patch noise and a tuft noise; the material is own_moss (Set Material).
 _gp = N.new('GeometryNodeInputPosition'); _gs = N.new('ShaderNodeSeparateXYZ'); L.new(_gp.outputs['Position'], _gs.inputs[0])
 _mz = N.new('GeometryNodeSwitch'); _mz.input_type = 'FLOAT'; _zcmp = cmp(gin.outputs['Moss Zone m'], 'GREATER_THAN', 0.001); L.new(_zcmp, _mz.inputs['Switch'])
-_low = mapr(_gs.outputs['Z'], gin.outputs['Moss Zone m'], 0.05, 0.0, 1.0); L.new(_low, _mz.inputs['False']); _mz.inputs['True'].default_value = 0.0
+_low = mapr(_gs.outputs['Z'], gin.outputs['Moss Zone m'], 0.05, 0.0, 1.0); L.new(_low, _mz.inputs['True']); _mz.inputs['False'].default_value = 0.0   # was wired to False with True=0: the zone ON zeroed the whole moss mask, so no tuft ever appeared (owner, 31 Dec)
 _pn = noise(pos.outputs['Position'], 2.2, 3.0, 0.55); _patch = mapr(_pn, 0.44, 0.54, 0.0, 1.0)
 _tn = noise(pos.outputs['Position'], 22.0, 2.0, 0.5); _tuft = mapr(_tn, 0.50, 0.58, 0.0, 1.0)
 _m1 = math('MULTIPLY', _mz.outputs[0], _patch); _m2 = math('MULTIPLY', _m1, _tuft); _m3 = math('MULTIPLY', _m2, gin.outputs['Moss'])
