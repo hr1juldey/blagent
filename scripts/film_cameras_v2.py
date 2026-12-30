@@ -47,9 +47,9 @@ SHOTS = [
     ('Munshi_Ghat', 'KF-20_cam', (0.6, 1.2, 0.45), 85, 0.50, 180, 'r-002.png'), ('Munshi_Ghat', 'KF-21_cam', (6.0, -1.0, 2.2), 35, 0.50, 76, 'r-024.png'),
     ('Munshi_Ghat', 'KF-23_cam', (0.0, -4.0, 0.25), 50, 0.50, -90, 'r-026.png'), ('Munshi_Ghat', 'KF-26_cam', (0.0, -3.5, 0.8), 24, 0.50, 0, 'r-029.png'),
     ('Munshi_Ghat', 'KF-27_cam', (2.2, 6.0, 3.2), 135, 0.50, 180, 'r-030.png'), ('Munshi_Ghat', 'KF-29_cam', (-4.0, -1.0, 3.5), 35, 0.50, -90, 'r-032.png'),
-    ('Munshi_Ghat', 'KF-31_cam', (2.0, 1.0, 6.0), 35, 0.50, -90, 'r-034.png'), ('Munshi_Ghat', 'KF-32_cam', (0.0, -6.0, 0.5), 85, 0.50, 180, 'r-035.png'),
+    ('Munshi_Ghat', 'KF-31_cam', (2.0, 1.0, 6.0), 35, 0.50, -90, 'r-034.png'), ('Munshi_Ghat', 'KF-32_cam', (-3.0, -9.0, 0.6), 85, 0.50, 190, 'r-035.png'),
     ('Millennium_Park', 'KF-06_cam', (1.2, 3.0, 2.2), 50, 0.30, -90, 'r-007.png'), ('Millennium_Park', 'KF-08_cam', (6.0, 1.0, 0.7), 24, 0.50, 180, 'r-011.png'),
-    ('Millennium_Park', 'KF-11_cam', (3.0, -2.0, 5.0), 24, 0.50, -90, 'r-014.png'), ('Millennium_Park', 'KF-12_cam', (8.0, 4.0, 1.0), 135, 0.50, 167, 'r-015.png'),
+    ('Millennium_Park', 'KF-11_cam', (3.0, -2.0, 5.0), 24, 0.50, -90, 'r-014.png'), ('Millennium_Park', 'KF-12_cam', (6.0, 1.2, 3.6), 135, 0.49, 117, 'r-015.png'),
     ('Millennium_Park', 'KF-14_cam', (0.4, 2.2, 1.25), 85, 0.50, 180, 'r-017.png'), ('Millennium_Park', 'KF-16_cam', (0.0, 0.5, 1.4), 135, 0.50, 90, 'r-019.png'),
     ('Millennium_Park', 'KF-18_cam', (5.0, 0.0, 1.5), 28, 0.50, 90, 'r-021.png'), ('Millennium_Park', 'KF-22_cam', (2.0, 1.0, 0.3), 35, 0.50, -90, 'r-025.png'),
     ('Millennium_Park', 'KF-24_cam', (6.5, 2.5, 1.8), 85, 0.50, 180, 'r-027.png'), ('Millennium_Park', 'KF-28_cam', (4.0, -3.0, 2.0), 28, 0.50, 90, 'r-031.png'),
@@ -61,6 +61,7 @@ for sc_name, cname, loc, lens, hrow, yaw, frame in SHOTS:
 # steep shots need the pitch override (the horizon-row range reaches only about 11 deg down at 85 mm)
 place_cam('Munshi_Ghat', 'KF-02_cam', (-1.0, -4.2, 0.1), 85, 0.5, 185, 'r-004.png', pitch=-35.0)     # step macro, 35 deg down onto the treads
 place_cam('Munshi_Ghat', 'KF-13_cam', (2.0, 4.0, 10.5), 50, 0.5, -90, 'r-016.png', pitch=-89.0)      # straight down the flight
+place_cam('Munshi_Ghat', 'KF-32_cam', (-3.0, -9.0, 0.6), 85, 0.5, 190, 'r-035.png', pitch=-20.0)   # water reflection: 20 deg down over the river
 # KF-13 (straight down 50 mm at (2, 4, 10.5)) is not placed: place_cam cannot pitch to -90 deg; add a dedicated up/down camera when needed.
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

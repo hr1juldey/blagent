@@ -270,3 +270,11 @@ the lens and are skipped, so KF-14's reading is a known false negative).
 Fix: place_cam gained an optional pitch override (deg, same sign as pitch_deg: NEGATIVE = down) because the horizon-row range reaches only
 about 11 deg down at 85 mm. KF-02 re-placed at (-1.0, -4.2, 0.1), 85 mm, yaw 185, pitch -35 (frames flight_down, the step macro);
 KF-13 at (2.0, 4.0, 10.5), 50 mm, yaw -90, pitch -89 (straight down; frames landing, water, pavilion). film_seen confirms both.
+
+## Yaw convention fixed in the notes; KF-12 and KF-32 re-aimed (30 Dec)
+Exact convention of place_cam (measured from the blend): forward at pitch 0 is (-sin(yaw), cos(yaw)); so yaw = heading_deg - 90 where
+heading is CCW from +X (yaw -90 = +X, 0 = +Y, 90 = -X, 180 = -Y). My quick hand model had the forward vector wrong for general yaw
+(it only matched at yaw = -90); all numbers taken from film_check / film_seen stay valid because they use Blender's own camera matrix.
+KF-12 (lamp halo 135): camera (6.0, 1.2, 3.6), yaw 117, horizon 0.49 -> film_seen sees lantern_post_2 + lantern_2 (+ trees).
+KF-32 (water reflection 85): camera (-3.0, -9.0, 0.6), pitch -20 (override), yaw 190 -> sees boat_canopy_0 (water plane is skipped by
+the group rule). Rebuilt (37 cameras), GN swap OK.
