@@ -217,3 +217,10 @@ corner is behind the lens; next fix is to clip per point (project only the point
 Ghat numbers unchanged: KF-03 pavilion 0.08..0.67 / 0.24..0.69; temple 0.67..0.72 / 0.29..0.46; wide cam pavement etc.
 Park KF-05 still reads wrong (bench_0 y 1.08..2.37 below the frame at 2 m; lamps only 2/9 in front; bridge deck -1.18..0.17): the park
 camera (-9.5, -0.6, 1.6, yaw -90) is too close to the rail and too low for r-001; re-fit it against out/film/refcrop/r-001_grid.jpg next.
+
+## Park KF-05 camera re-fit (30 Dec)
+r-001 grid read: rail top at the left edge y 0.69; rail vanishes (VP) at x 0.80; horizon y 0.46; lamp post x 0.93; pavers lower edge 0.94.
+New KF-05 camera (-9.5, -1.68, 1.6), 28 mm, horizon row 0.54 (pitch 1.66 down), yaw -69 (psi -21 deg toward the river; VP of +X at
+0.80). Checked analytically: rail top at x -8..7.5 lands x -0.3..0.69 with the far end at y 0.49 (near the horizon 0.46), lamp heads at
+x 0.67..0.75. film_check on the GN balustrade still reads 2/25 groups (its per-instance bbox corners are skipped when any corner is behind,
+and the run starts behind the lens) so it cannot confirm the rail line yet; trust the analytic numbers for now.
