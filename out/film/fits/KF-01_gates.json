@@ -3,16 +3,16 @@
  "cam": "Munshi_Ghat_cam",
  "G1_iou": {
   "sky": 0.824,
-  "water": 0.768,
-  "steps": 0.661,
-  "stone": 0.651,
-  "boat": 0.643,
-  "foliage": 0.437
+  "water": 0.811,
+  "steps": 0.78,
+  "stone": 0.696,
+  "boat": 0.644,
+  "foliage": 0.434
  },
  "G3_ref_water_top_frac": 0.4497,
  "G3_ren_water_top_frac": 0.4556,
  "G3_abs_diff": 0.0058,
- "G5_agree": "6/9",
+ "G5_agree": "8/11",
  "G5_grid": [
   [
    168,
@@ -41,6 +41,20 @@
    "sky",
    null,
    null
+  ],
+  [
+   168,
+   378,
+   "steps",
+   "steps",
+   "ghat_fstep_22.001"
+  ],
+  [
+   504,
+   378,
+   "steps",
+   "steps",
+   "ghat_fstep_18.001"
   ],
   [
    1176,

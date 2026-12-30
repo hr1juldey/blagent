@@ -933,7 +933,7 @@ tree_canopy_2 | 1232 | 7.1..13.5 | -8.8..-2.4 | 2.9..8.1
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (154 objects)
+**scene Munshi_Ghat** (164 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
 boat_0 | 91 | 8.6..15.0 | -4.8..-1.2 | -4.1..-2.6
 boat_0_thwart_0 | 8 | 9.6..10.4 | -4.6..-3.3 | -3.9..-3.8
@@ -951,50 +951,60 @@ chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
 dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
 flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
-ghat_fstep_0.001 | 8 | -32.6..32.5 | -142.4..88.9 | -4.2..-3.8
-ghat_fstep_1.001 | 8 | -33.0..32.1 | -142.2..89.0 | -4.2..-3.7
-ghat_fstep_10.001 | 8 | -36.9..28.2 | -141.1..90.1 | -4.2..-2.2
-ghat_fstep_11.001 | 8 | -37.3..27.7 | -141.0..90.2 | -4.2..-2.0
-ghat_fstep_12.001 | 8 | -37.8..27.3 | -140.9..90.4 | -4.2..-1.8
-ghat_fstep_13.001 | 8 | -38.2..26.9 | -140.8..90.5 | -4.2..-1.7
-ghat_fstep_14.001 | 8 | -38.6..26.4 | -140.7..90.6 | -4.2..-1.5
-ghat_fstep_15.001 | 8 | -39.1..26.0 | -140.5..90.7 | -4.2..-1.3
-ghat_fstep_16.001 | 8 | -39.5..25.6 | -140.4..90.8 | -4.2..-1.2
-ghat_fstep_17.001 | 8 | -39.9..25.1 | -140.3..91.0 | -4.2..-1.0
-ghat_fstep_18.001 | 8 | -40.4..24.7 | -140.2..91.1 | -4.2..-0.8
-ghat_fstep_19.001 | 8 | -40.8..24.3 | -140.1..91.2 | -4.2..-0.7
-ghat_fstep_2.001 | 8 | -33.4..31.6 | -142.1..89.1 | -4.2..-3.5
-ghat_fstep_3.001 | 8 | -33.9..31.2 | -142.0..89.3 | -4.2..-3.3
-ghat_fstep_4.001 | 8 | -34.3..30.8 | -141.9..89.4 | -4.2..-3.2
-ghat_fstep_5.001 | 8 | -34.7..30.3 | -141.8..89.5 | -4.2..-3.0
-ghat_fstep_6.001 | 8 | -35.2..29.9 | -141.6..89.6 | -4.2..-2.8
-ghat_fstep_7.001 | 8 | -35.6..29.5 | -141.5..89.7 | -4.2..-2.7
-ghat_fstep_8.001 | 8 | -36.0..29.0 | -141.4..89.9 | -4.2..-2.5
-ghat_fstep_9.001 | 8 | -36.5..28.6 | -141.3..90.0 | -4.2..-2.3
-ghat_step_0.001 | 8 | -102.1..111.2 | -83.8..27.2 | -4.2..-3.8
-ghat_step_1.001 | 8 | -102.3..111.0 | -84.2..26.8 | -4.2..-3.7
-ghat_step_10.001 | 8 | -104.1..109.1 | -87.8..23.2 | -4.2..-2.2
-ghat_step_11.001 | 8 | -104.3..108.9 | -88.2..22.8 | -4.2..-2.0
-ghat_step_12.001 | 8 | -104.5..108.7 | -88.6..22.4 | -4.2..-1.8
-ghat_step_13.001 | 8 | -104.7..108.5 | -89.0..22.0 | -4.2..-1.7
-ghat_step_14.001 | 8 | -105.0..108.3 | -89.4..21.6 | -4.2..-1.5
-ghat_step_15.001 | 8 | -105.2..108.1 | -89.8..21.2 | -4.2..-1.3
-ghat_step_16.001 | 8 | -105.4..107.8 | -90.2..20.8 | -4.2..-1.2
-ghat_step_17.001 | 8 | -105.6..107.6 | -90.6..20.4 | -4.2..-1.0
-ghat_step_18.001 | 8 | -105.8..107.4 | -91.0..20.0 | -4.2..-0.8
-ghat_step_19.001 | 8 | -106.0..107.2 | -91.4..19.6 | -4.2..-0.7
-ghat_step_2.001 | 8 | -102.5..110.7 | -84.6..26.4 | -4.2..-3.5
-ghat_step_20.001 | 8 | -106.2..107.0 | -91.8..19.2 | -4.2..-0.5
-ghat_step_21.001 | 8 | -106.4..106.8 | -92.2..18.8 | -4.2..-0.3
-ghat_step_22.001 | 8 | -106.6..106.6 | -92.6..18.4 | -4.2..-0.2
-ghat_step_23.001 | 8 | -106.8..106.4 | -93.0..18.0 | -4.2..0.0
-ghat_step_3.001 | 8 | -102.7..110.5 | -85.0..26.0 | -4.2..-3.3
-ghat_step_4.001 | 8 | -102.9..110.3 | -85.4..25.6 | -4.2..-3.2
-ghat_step_5.001 | 8 | -103.1..110.1 | -85.8..25.2 | -4.2..-3.0
-ghat_step_6.001 | 8 | -103.3..109.9 | -86.2..24.8 | -4.2..-2.8
-ghat_step_7.001 | 8 | -103.5..109.7 | -86.6..24.4 | -4.2..-2.7
-ghat_step_8.001 | 8 | -103.7..109.5 | -87.0..24.0 | -4.2..-2.5
-ghat_step_9.001 | 8 | -103.9..109.3 | -87.4..23.6 | -4.2..-2.3
+ghat_fstep_0.001 | 8 | -32.5..10.4 | -142.3..10.0 | -4.2..-3.8
+ghat_fstep_1.001 | 8 | -33.0..10.0 | -142.2..10.1 | -4.2..-3.7
+ghat_fstep_10.001 | 8 | -36.9..6.1 | -141.1..11.2 | -4.2..-2.2
+ghat_fstep_11.001 | 8 | -37.3..5.7 | -141.0..11.3 | -4.2..-2.0
+ghat_fstep_12.001 | 8 | -37.7..5.2 | -140.9..11.4 | -4.2..-1.8
+ghat_fstep_13.001 | 8 | -38.2..4.8 | -140.7..11.5 | -4.2..-1.7
+ghat_fstep_14.001 | 8 | -38.6..4.4 | -140.6..11.7 | -4.2..-1.5
+ghat_fstep_15.001 | 8 | -39.0..3.9 | -140.5..11.8 | -4.2..-1.3
+ghat_fstep_16.001 | 8 | -39.5..3.5 | -140.4..11.9 | -4.2..-1.2
+ghat_fstep_17.001 | 8 | -39.9..3.1 | -140.3..12.0 | -4.2..-1.0
+ghat_fstep_18.001 | 8 | -40.3..2.6 | -140.1..12.1 | -4.2..-0.8
+ghat_fstep_19.001 | 8 | -40.8..2.2 | -140.0..12.3 | -4.2..-0.7
+ghat_fstep_2.001 | 8 | -33.4..9.6 | -142.1..10.2 | -4.2..-3.5
+ghat_fstep_20.001 | 8 | -41.2..1.8 | -139.9..12.4 | -4.2..-0.5
+ghat_fstep_21.001 | 8 | -41.6..1.3 | -139.8..12.5 | -4.2..-0.3
+ghat_fstep_22.001 | 8 | -42.1..0.9 | -139.7..12.6 | -4.2..-0.2
+ghat_fstep_23.001 | 8 | -42.5..0.5 | -139.5..12.8 | -4.2..0.0
+ghat_fstep_24.001 | 8 | -42.9..0.0 | -139.4..12.9 | -4.2..0.2
+ghat_fstep_25.001 | 8 | -43.4..-0.4 | -139.3..13.0 | -4.2..0.3
+ghat_fstep_26.001 | 8 | -43.8..-0.8 | -139.2..13.1 | -4.2..0.5
+ghat_fstep_27.001 | 8 | -44.2..-1.3 | -139.0..13.2 | -4.2..0.7
+ghat_fstep_28.001 | 8 | -44.7..-1.7 | -138.9..13.4 | -4.2..0.8
+ghat_fstep_29.001 | 8 | -45.1..-2.1 | -138.8..13.5 | -4.2..1.0
+ghat_fstep_3.001 | 8 | -33.8..9.1 | -142.0..10.3 | -4.2..-3.3
+ghat_fstep_4.001 | 8 | -34.3..8.7 | -141.8..10.5 | -4.2..-3.2
+ghat_fstep_5.001 | 8 | -34.7..8.3 | -141.7..10.6 | -4.2..-3.0
+ghat_fstep_6.001 | 8 | -35.1..7.8 | -141.6..10.7 | -4.2..-2.8
+ghat_fstep_7.001 | 8 | -35.6..7.4 | -141.5..10.8 | -4.2..-2.7
+ghat_fstep_8.001 | 8 | -36.0..7.0 | -141.3..10.9 | -4.2..-2.5
+ghat_fstep_9.001 | 8 | -36.4..6.5 | -141.2..11.1 | -4.2..-2.3
+ghat_step_0.001 | 8 | -104.9..11.4 | -32.0..28.6 | -4.2..-3.8
+ghat_step_1.001 | 8 | -105.1..11.2 | -32.4..28.2 | -4.2..-3.7
+ghat_step_10.001 | 8 | -106.9..9.3 | -36.0..24.7 | -4.2..-2.2
+ghat_step_11.001 | 8 | -107.2..9.1 | -36.4..24.3 | -4.2..-2.0
+ghat_step_12.001 | 8 | -107.4..8.9 | -36.8..23.9 | -4.2..-1.8
+ghat_step_13.001 | 8 | -107.6..8.7 | -37.2..23.5 | -4.2..-1.7
+ghat_step_14.001 | 8 | -107.8..8.5 | -37.6..23.1 | -4.2..-1.5
+ghat_step_15.001 | 8 | -108.0..8.3 | -38.0..22.7 | -4.2..-1.3
+ghat_step_16.001 | 8 | -108.2..8.1 | -38.4..22.3 | -4.2..-1.2
+ghat_step_17.001 | 8 | -108.4..7.9 | -38.8..21.9 | -4.2..-1.0
+ghat_step_18.001 | 8 | -108.6..7.7 | -39.2..21.5 | -4.2..-0.8
+ghat_step_19.001 | 8 | -108.8..7.5 | -39.6..21.1 | -4.2..-0.7
+ghat_step_2.001 | 8 | -105.3..11.0 | -32.8..27.8 | -4.2..-3.5
+ghat_step_20.001 | 8 | -109.0..7.3 | -40.0..20.7 | -4.2..-0.5
+ghat_step_21.001 | 8 | -109.2..7.1 | -40.4..20.3 | -4.2..-0.3
+ghat_step_22.001 | 8 | -109.4..6.9 | -40.8..19.9 | -4.2..-0.2
+ghat_step_23.001 | 8 | -109.6..6.7 | -41.2..19.5 | -4.2..0.0
+ghat_step_3.001 | 8 | -105.5..10.8 | -33.2..27.4 | -4.2..-3.3
+ghat_step_4.001 | 8 | -105.7..10.6 | -33.6..27.0 | -4.2..-3.2
+ghat_step_5.001 | 8 | -105.9..10.4 | -34.0..26.6 | -4.2..-3.0
+ghat_step_6.001 | 8 | -106.1..10.2 | -34.4..26.2 | -4.2..-2.8
+ghat_step_7.001 | 8 | -106.3..10.0 | -34.8..25.8 | -4.2..-2.7
+ghat_step_8.001 | 8 | -106.5..9.8 | -35.2..25.4 | -4.2..-2.5
+ghat_step_9.001 | 8 | -106.7..9.6 | -35.6..25.0 | -4.2..-2.3
 ghat_tree_0 | 1232 | -31.8..-27.8 | 10.0..13.9 | 18.1..20.8
 ghat_tree_1 | 1232 | -27.5..-23.6 | 10.0..13.9 | 18.4..21.1
 ghat_tree_2 | 1232 | -23.2..-19.3 | 10.0..13.9 | 18.1..20.8
@@ -1009,7 +1019,7 @@ jharokha_3 | 8 | 7.5..8.5 | 15.2..15.8 | 7.2..8.8
 jharokha_4 | 8 | 13.5..14.5 | 15.2..15.8 | 7.2..8.8
 jharokha_5 | 8 | 19.5..20.5 | 15.2..15.8 | 7.2..8.8
 ladder | 8 | -23.0..-17.0 | 12.7..13.1 | 2.0..2.1
-landing_terrace.001 | 8 | -139.1..106.2 | -155.1..17.6 | -3.0..0.0
+landing_terrace.001 | 8 | -141.9..6.4 | -103.4..19.0 | -3.0..0.0
 lightning_rod | 12 | 9.6..9.7 | 8.4..8.4 | 7.0..7.9
 litter_bin | 8 | 30.8..31.2 | 12.1..12.6 | 1.9..2.8
 palace_left | 8 | -37.2..-11.2 | 14.0..28.0 | 0.0..21.3
@@ -2123,6 +2133,37 @@ ref top-left cluster is a wedge (bottom edge row 17 at col 90, row 62 at col 250
 gives a flat bottom edge; the bank cluster is 2x the ref area. Next: a dome canopy (radius max at mid height, not the
 cone's base) or KIT_scatter clumps over ellipsoid envelopes per cluster (the reference blend's own method: 53 leaves
 objects + KIT_scatter), with the cluster areas pinned to ref 1175 / 303 / 65 px.
+
+=== L02 loop q: steps mask re-prompted (SAM2) + flights cut to the measured mask | KF-01 | FAIL (steps 0.661 -> 0.780, water 0.768 -> 0.811) ===
+1. Mask fix (F-SEE class): the KF-01 steps_landing mask was incomplete. Photo read of r-000 region rows 330-470 cols 150-650
+   = stone steps; the old mask (area 0.1774, bbox rows 394..753 cols 0..949, score 0.861) had no pixels above row 394 there.
+   Prompt added [300,400,1] [500,380,1] [250,430,1] to out/film/masks/KF-01_prompt.json steps_landing (negatives kept).
+   New mask: area 0.2322, bbox rows 305..752 cols 0..868, score 0.921. All other classes unchanged (same areas/scores).
+   The new mask is the target from here on. Re-measured with it, the loop-i far-flight placement (20 steps) was wrong:
+   steps 0.661 -> 0.581 at once.
+2. Geometry against the new mask (all in scripts/film_build_v2.py):
+   - ghat_step_* and landing_terrace: the 240 m boxes ran to the bottom-right corner; ref steps end at col 868 (new mask col_max).
+     Right end cut at s = 5.6 along U (ray(937,750) hit step 23 top at s 5.58), then at s = 4.5 (col 868 / 75 px per s).
+   - ghat_fstep_*: 20 steps (top rows 350..392) -> 13 steps and a right cut at l = 10 -> 30 steps with the right end cut at l = 38
+     along U2 (top-edge projection: N=30, l=40 -> col 575 row 335; the ref top edge is flat rows 329..333 at cols 300..540 and
+     descends to row 393 at col 720 = the stepped right end of the flight).
+3. Measurements in order (G1 IoU):
+   start (old mask, 20-step far flight, full-length flights): sky .824 water .768 steps .661 stone .651 boat .643 foliage .437 G5 6/9
+   after re-prompt, same geometry:                               steps .581 G5 6/11
+   13-step far flight + s 5.6 cuts:                              water .686 steps .761 stone .651 G5 6/11
+   30-step far flight, l 10 cut, terrace cut:                    water .728 steps .696 stone .677 G5 7/11
+   30-step far flight, l 38 cut, s 4.5 cut:                      sky .824 water .811 steps .780 stone .696 boat .644 foliage .434 G3 .0058 G5 8/11  <- kept
+   boat stack trial (boat_0/1/2 + canopies + skiffs moved onto the ref boats mask columns 767..980): boat .601 water .801 -> reverted.
+4. Verdict FAIL: steps .780 and water .811 pass; sky .824 passes; stone .696, boat .644, foliage .434 below 0.75; G5 8/11.
+   Failure class F-STD (geometry below the measured mask), with the F-SEE mask-error recorded here (the r-000 masks were
+   under-segmented for steps; FR entry: masks are re-prompted when the photo shows a class the mask misses, and the prompt file
+   is part of the evidence).
+5. Next (measured): stone FP cells rows 0..112 cols 313..403 and rows 308..340 cols 448..716 (stone 5,652 FP / 2,338 FN);
+   boat: ref mask is a receding stack of about 6 hulls rows 370..456 cols 767..980: near hull band rows 425..456 (210 px wide,
+   31 rows tall); at WATER_Z -4 the bottom row 456 lies at 54 m, not 33 m (ray math), so the near hull distance/height must be
+   fixed by a raycast on the hull top before any move; foliage 0.434 (unchanged, loop p).
+Files: scripts/film_build_v2.py, out/film/masks/KF-01_prompt.json, KF-01_masks.json, KF-01_masks.png, out/film/overlays/Munshi_Ghat_*,
+out/film/fits/KF-01_gates.json, out/film/hitch_film.blend.
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place

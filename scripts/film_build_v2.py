@@ -186,12 +186,13 @@ mg = new_scene('Munshi_Ghat', 24)
 # L02 loop c: foreground from the KF-01 masks: oblique waterline (world (-2.2,-18.7) -> (9.7,-26.8) at z -2.4,
 # dx/dy -1.47). u = unit along the waterline (-0.83, 0.56), w = unit land->water (0.56, 0.83).
 U = (0.888, -0.461); Wd = (0.461, 0.888); P0 = (4.66, -28.11); TH = math.atan2(U[1], U[0])   # L02d: waterline = LSQ line of the 165 mask boundary pixels (cols 694-949) at z -4.0 heading 27.8 deg; P0 = ray(694,660) hit; camera 0.73 m landward of the flight top on the terrace
-M['terrace'] = box('landing_terrace', G, (240, 70, 3.0), (0, 0, 0), rot=(0, 0, TH), col=sand)
-link(mg, 'landing_terrace', M['terrace'], (P0[0] - Wd[0] * 45.8, P0[1] - Wd[1] * 45.8, -1.5))   # rot baked in the mesh data (FR-027); terrace from w -10.8 landward
+M['terrace'] = box('landing_terrace', G, (130.8, 70, 3.0), (0, 0, 0), rot=(0, 0, TH), col=sand)
+link(mg, 'landing_terrace', M['terrace'], (P0[0] - Wd[0] * 45.8 + U[0] * (-57.75), P0[1] - Wd[1] * 45.8 + U[1] * (-57.75), -1.5))   # L02q: same s 5.6 cut   # rot baked in the mesh data (FR-027); terrace from w -10.8 landward
+FL_L, FL_S = 130.8, (4.5 - 120) / 2   # L02q: right end cut at s 5.6 along U (ray(937,750)->step 23 top s 5.58; ref steps end col 937 at the bottom, cols 960+ none); length 240 -> 125.6, centre -57.2 along U
 for k in range(24):   # L02d: 24 steps, rise 0.167 (=4.0/24), tread 0.45, from water z -4.0 up to the terrace at z 0
     top = WATER_Z + 0.1667 * (k + 1); base = WATER_Z - 0.2; h = top - base
-    nm = f'ghat_step_{k}'; M[nm] = box(nm, G, (240, 0.45, h), (0, 0, 0), rot=(0, 0, TH), col=sand)
-    link(mg, nm, M[nm], (P0[0] - Wd[0] * (k + 0.5) * 0.45, P0[1] - Wd[1] * (k + 0.5) * 0.45, (top + base) / 2))
+    nm = f'ghat_step_{k}'; M[nm] = box(nm, G, (FL_L, 0.45, h), (0, 0, 0), rot=(0, 0, TH), col=sand)
+    link(mg, nm, M[nm], (P0[0] - Wd[0] * (k + 0.5) * 0.45 + U[0] * FL_S, P0[1] - Wd[1] * (k + 0.5) * 0.45 + U[1] * FL_S, (top + base) / 2))
 PX, PY = -2.0, 1.0                      # the pavilion: arches on the river face and on both side faces (perpendicular)
 link(mg, 'pavilion_plinth', M['plinth'], (PX, PY, 0.5))
 for i, (dx, dy) in enumerate(((-3.8, -3.8), (3.8, -3.8), (-3.8, 3.8), (3.8, 3.8))):
@@ -235,7 +236,7 @@ def facade(name, x0, x1, yface, storeys_z, balconies=False):
     m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
 facade('palace_left', -37.2, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
 facade('palace_right', -12.5, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)
-link(mg, 'boat_0', M['hull'], (11.8, -3.0, WATER_Z + 0.90), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
+link(mg, 'boat_0', M['hull'], (11.8, -3.0, WATER_Z + 0.90), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
 link(mg, 'boat_1', M['hull'], (13.8, -1.0, WATER_Z + 0.90), (0, 0, math.radians(24)))
 for i, (x, y, rz) in enumerate(((11.8, -3.0, 28), (13.8, -1.0, 24))):
     for k, dx in enumerate((-2.0, 0.0, 2.0)):
@@ -264,10 +265,11 @@ link(mg, 'boat_canopy_2', M['canopy'], (15.2, 0.5, WATER_Z + 1.65), (0, 0, math.
 # to (9.2,5.09) col 769 row 430 -> waterline line Q0 + u2*t, u2 = (0.269,0.962) heading 74.4; landward w2 = (-0.962,0.269).
 # 8 steps chosen so the top edge projects to row ~430 (eq: 0.66+0.1667N = 0.1235*(14.54+0.121N) -> N 7.5).
 Q0 = (0.19, -26.79); U2 = (0.269, 0.962); TH2 = math.atan2(U2[1], U2[0])
-for k in range(20):   # L02i: 8 -> 20 steps: rows 330..430 across the left half are the far ghat's upper steps (render was water, ref not water)
+FL2_L, FL2_S = 158.0, (38.0 - 120) / 2   # L02q: N 30 steps (ref steps mask re-prompted: top rows 305..333 cols 0..540), right end cut at l 10 along U2 (top edge end col ~575)
+for k in range(30):
     top = WATER_Z + 0.1667 * (k + 1); base = WATER_Z - 0.2; h = top - base
-    nm = f'ghat_fstep_{k}'; M[nm] = box(nm, G, (240, 0.45, h), (0, 0, 0), rot=(0, 0, TH2), col=sand)
-    link(mg, nm, M[nm], (Q0[0] - U2[1] * (k + 0.5) * 0.45, Q0[1] + U2[0] * (k + 0.5) * 0.45, (top + base) / 2))
+    nm = f'ghat_fstep_{k}'; M[nm] = box(nm, G, (FL2_L, 0.45, h), (0, 0, 0), rot=(0, 0, TH2), col=sand)
+    link(mg, nm, M[nm], (Q0[0] - U2[1] * (k + 0.5) * 0.45 + U2[0] * FL2_S, Q0[1] + U2[0] * (k + 0.5) * 0.45 + U2[1] * FL2_S, (top + base) / 2))
 
 # L02e: foliage from the KF-01 foliage mask (bbox cols 80..861 rows 0..307): cluster A cols 60..320 rows 0..64
 # -> roofline trees at y 18, x -32..-22, z 20.5..21.5 (top z 24.5 = mask top z 23.6); cluster B cols 720..860
