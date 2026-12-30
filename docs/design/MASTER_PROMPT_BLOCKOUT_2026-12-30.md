@@ -229,7 +229,8 @@ FR-020 F-GEO (+ F-MATH). LOOP L01 Step F: the KF-01 camera fit against the SAM2 
   reference masks (column edges at known rows, horizon-row ground depth, known building sizes)
   before anchors are chosen. Do not tune the camera against contradictory geometry.
 
-SECTION 2. THE STANDARD (measured, not impressionistic)
+FR-033 F-SEE (owner correction, 30 Dec 2026): "You are only visually analyzing the reference. You are not recreating it in blockouts and showing it to me... You have to superimpose those things with geometry that will back it." The L02 loops reported mask IoU numbers and VLM reads but never put the blockout geometry over the reference photograph, so the owner could not see where the built mass does not back the photo. Law: every loop report carries the superposition sheet (scripts/film_super.py -> out/film/overlays/<KF>_super.jpg: reference + render class contours, match map red = geometry where the mask has no class, blue = mask where geometry is absent, flat render) delivered in his Firefox.
+==================================================================== SECTION 2. THE STANDARD (measured, not impressionistic)
 ====================================================================
 2.1 The owner's reference blend: /home/riju279/Downloads/blagent_film.blend
   measured with blend_study (read-only, cli-anything backend):
@@ -2194,6 +2195,30 @@ objects + KIT_scatter), with the cluster areas pinned to ref 1175 / 303 / 65 px.
    fixed by a raycast on the hull top before any move; foliage 0.434 (unchanged, loop p).
 Files: scripts/film_build_v2.py, out/film/masks/KF-01_prompt.json, KF-01_masks.json, KF-01_masks.png, out/film/overlays/Munshi_Ghat_*,
 out/film/fits/KF-01_gates.json, out/film/hitch_film.blend.
+
+=== L02 loop r: palace masses split to the measured skyline + superposition sheet | KF-01 | FAIL (sky 0.824 -> 0.853, stone 0.696 -> 0.721) ===
+1. Ref sky bottom edge = skyline (rows per 50-col band, cols 250..1100): 2, 53, 53, 64, 64, 98, 117, 125, 193, 215, 232, 240, 263, 285, 285, 296, 305.
+   Mapped through the camera to z at the palace front plane y 14: x -20 -> 21.2; -17 -> 18.2; -14 -> 18.2; -11 -> 17.5; -8 -> 17.5; -5 -> 15.5;
+   -2 -> 14.3; +1 -> 13.8; +4 -> 9.7; +7 -> 8.3; +10 -> 7.3; +13 -> 6.8; +17 -> 5.4; +20 -> 4.1; +23 -> 4.1; +26 -> 3.4; +29 -> 2.8.
+   Stone pixels drawn where the ref has sky were sampled and raycast (607 pts): palace_left 260, palace_right 194, facade_left 47,
+   facade_right 42, tower_left 22, roof_chhatri_2 16, temple_shikhara 15, temple_amalaka 6, roof_chhatri_dome_2 4.
+2. Change (scripts/film_build_v2.py): palace_left (was one 26 x 14 x 21.3 box) -> palace_left x -37.25..-17.5 top 21.2 + palace_left_r x -17.5..-11.25
+   top 18.0; palace_right (was 13.2 x 12 x 18.3) -> palace_right x -12.5..-5.0 top 17.5 + palace_right_b x -5.0..0.7 top 14.8; facades split to match
+   (left storeys to 18; palace_left_r to 15 -> merlons 16.9; palace_right to 15 -> 16.9; palace_right_b to 12 -> 13.9).
+   G1: sky 0.824 -> 0.853 (FP 3,492, FN 1,252), stone 0.696 -> 0.721 (FP 4,502, FN 2,507), water 0.811, steps 0.780, boat 0.644, foliage 0.434, G3 0.0058, G5 8/11.
+3. Mask re-prompt trial (reverted): added positive points to facade_left [300,320] [200,330], facade_right [480,310] [560,300], retaining_wall [600,335] [680,330].
+   Result: facade_left area 0.102 -> 0.0855 (bbox bottom 329 -> 367), facade_right 0.0367 -> 0.0426, retaining_wall 0.0052 -> 0.0150 (cols 488..833 rows 311..447, score 0.907 -> 0.768).
+   Gates: stone 0.694 (all three) and 0.675 (facade_left points only) -> worse than 0.721; masks restored to loop q (verified identical: area and bbox for every class).
+4. Superposition (FR-033): scripts/film_super.py writes out/film/overlays/KF-01_super.jpg + .html (reference + render class contours;
+   match map red = geometry where the mask has no class, blue = mask where geometry is absent; flat render), delivered in his Firefox.
+   Read of the sheet: the class contours sit on the photo at coarse mass scale for buildings/sky/water; contour gaps: no person (ref figures mask 0.0052),
+   the flight reduced to slabs, the right band rows 280..336 cols 761..1300 where the render is sky and the ref sky ends at rows 215..305 (gap, not a class;
+   sky FP 3,492 concentrated there).
+5. Verdict FAIL: sky .853, water .811, steps .780 pass; stone .721, boat .644, foliage .434 below 0.75; G5 8/11.
+   Next: right-band gap rows 280..340 cols 761..1300 (far bank / distant riverfront: far_bank mask is a 0.0004 sliver; decide by re-prompting far_bank or building it as background);
+   person stand-in for the figures mask; boat stack (ref rows 370..456 cols 767..980); foliage 0.434.
+Files: scripts/film_build_v2.py, scripts/film_super.py, out/film/overlays/KF-01_super.jpg, KF-01_super.html, out/film/masks/KF-01_prompt.json (restored),
+out/film/masks/KF-01_masks.json/png (restored), out/film/fits/KF-01_gates.json, out/film/hitch_film.blend, out/film/overlays/Munshi_Ghat_*.
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
