@@ -935,18 +935,18 @@ tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
 **scene Munshi_Ghat** (154 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
-boat_0 | 8 | 7.3..13.7 | -4.9..-1.1 | -3.5..-2.7
-boat_0_thwart_0 | 8 | 8.3..9.1 | -4.6..-3.3 | -3.5..-3.5
-boat_0_thwart_1 | 8 | 10.1..10.9 | -3.6..-2.4 | -3.5..-3.5
-boat_0_thwart_2 | 8 | 11.9..12.7 | -2.7..-1.4 | -3.5..-3.5
-boat_1 | 8 | 10.2..16.8 | -2.7..0.7 | -3.5..-2.7
-boat_1_thwart_0 | 8 | 11.3..12.1 | -2.5..-1.2 | -3.5..-3.5
-boat_1_thwart_1 | 8 | 13.1..13.9 | -1.6..-0.4 | -3.5..-3.5
-boat_1_thwart_2 | 8 | 14.9..15.7 | -0.8..0.5 | -3.5..-3.5
-boat_2 | 8 | 13.1..19.9 | -1.0..2.0 | -3.5..-2.7
-boat_canopy_0 | 8 | 9.0..12.0 | -3.8..-2.2 | -1.5..-0.8
-boat_canopy_1 | 8 | 12.0..15.0 | -1.8..-0.2 | -1.5..-0.8
-boat_canopy_2 | 8 | 14.8..18.2 | -0.7..1.7 | -1.5..-0.8
+boat_0 | 8 | 8.6..15.0 | -4.9..-1.1 | -3.9..-3.0
+boat_0_thwart_0 | 8 | 9.6..10.4 | -4.6..-3.3 | -3.9..-3.8
+boat_0_thwart_1 | 8 | 11.4..12.2 | -3.6..-2.4 | -3.9..-3.8
+boat_0_thwart_2 | 8 | 13.2..14.0 | -2.7..-1.4 | -3.9..-3.8
+boat_1 | 8 | 10.5..17.1 | -2.7..0.7 | -3.9..-3.0
+boat_1_thwart_0 | 8 | 11.6..12.4 | -2.5..-1.2 | -3.9..-3.8
+boat_1_thwart_1 | 8 | 13.4..14.2 | -1.6..-0.4 | -3.9..-3.8
+boat_1_thwart_2 | 8 | 15.2..16.0 | -0.8..0.5 | -3.9..-3.8
+boat_2 | 8 | 11.8..18.6 | -1.0..2.0 | -3.9..-3.0
+boat_canopy_0 | 8 | 10.3..13.3 | -3.8..-2.2 | -2.1..-1.4
+boat_canopy_1 | 8 | 12.3..15.3 | -1.8..-0.2 | -2.1..-1.4
+boat_canopy_2 | 8 | 13.5..16.9 | -0.7..1.7 | -2.1..-1.4
 chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
 dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
@@ -1039,10 +1039,10 @@ shed_post_1 | 8 | -12.7..-12.7 | 5.0..5.0 | 0.0..2.4
 shed_post_2 | 8 | -15.3..-15.3 | 7.0..7.0 | 0.0..2.4
 shed_post_3 | 8 | -12.7..-12.7 | 7.0..7.0 | 0.0..2.4
 shed_roof | 8 | -15.5..-12.5 | 4.7..7.3 | 2.3..2.8
-skiff_0 | 8 | 7.0..11.0 | -4.7..-4.3 | -3.6..-3.0
-skiff_1 | 8 | 10.5..14.5 | -6.2..-4.8 | -3.6..-3.0
-skiff_2 | 8 | 16.7..20.3 | -4.2..-1.8 | -3.6..-3.0
-skiff_3 | 8 | 19.4..22.6 | -0.1..3.1 | -3.6..-3.0
+skiff_0 | 8 | 9.2..13.2 | -4.7..-4.3 | -3.6..-3.0
+skiff_1 | 8 | 11.4..15.4 | -6.2..-4.8 | -3.6..-3.0
+skiff_2 | 8 | 13.8..17.4 | -4.2..-1.8 | -3.6..-3.0
+skiff_3 | 8 | 15.8..19.0 | -0.1..3.1 | -3.6..-3.0
 stall_tarp_0 | 8 | -19.3..-16.7 | 1.0..3.0 | 0.9..1.3
 stall_tarp_1 | 8 | 6.7..9.3 | 4.5..6.5 | 0.9..1.3
 stall_tarp_2 | 8 | 20.7..23.3 | 0.5..2.5 | 0.9..1.3
@@ -1977,6 +1977,24 @@ steps 0.656 -> 0.665, sky 0.816 -> 0.820, stone 0.664 -> 0.649 (wall extension a
 boat, foliage unchanged.
 Failure class: F-STD (far ghat above row 410 still missing; boats 0.319; foliage 0.395).
 Next: the far ghat upper wall/buildings above the far flight's top (reference rows 330..410); boat mask top band.
+
+
+=== L02 loop j: boat cluster measured with depsgraph projection (FR-008) and moved | KF-01 | FAIL ===
+Boat mask diff after loop i: ref 1,394 px, ren 1,336 px, inter 660, FP 676, FN 734, IoU 0.319.
+Row bands (full-res rows): ref rows 372..461, cols 767..977; ren rows 361..450, cols 739..1041.
+First bounding-box probe gave identical rows 334..354 cols 503..656 for every boat (bound_box with a stale
+matrix_world, FR-008); repeated with ob.evaluated_get(dg).matrix_world it gave: hulls rows 408..443 cols 745..1000,
+canopies rows 378..400 cols 799..961, skiffs rows 414..447 cols 774..1014.
+Changes: canopy boxes (3.0 x 1.5 x 0.7 m) z centre WATER_Z+2.45 -> +2.20 (bottom was 8 rows above the hull top,
+rows 397..408 had no boat silhouette); hulls z centre WATER_Z+0.45 -> +0.10 (bottom row 443 vs waterline at 452);
+thwarts follow the hull; boats x 10.5/13.5/16.5 -> 11.8/13.8/15.2 (right edge cols 1041 -> 1000 vs ref 977);
+skiffs x (9.0, 12.5, 18.5, 21.0) -> (11.2, 13.4, 15.6, 17.4) (left edge 739 -> 750 vs ref 767).
+Two steps: boat IoU 0.319 -> 0.494 (canopy -0.25 m, x 11.3/13.8/16.0) -> 0.536 (hull -0.35 m, x 11.8/13.8/15.2).
+Gates: G1 sky 0.820 | water 0.773 | steps 0.661 | stone 0.650 | boat 0.536 | foliage 0.398
+      G3 0.0058 | G5 6/9
+Verdict FAIL. Failure class: F-STD (boats are still boxes with one canopy slab: the hull profile of 7.1.6 is not built;
+the ref silhouette has a continuous canopy-on-hoops mass rows 380..456 and our mass is three separate boxes).
+Next: hull family (7.1.6) as the part replacing the box; boat mask top band rows 380..397 is the canopy roof line.
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
