@@ -75,3 +75,15 @@ What the views show (for the blockout check):
 - Lighting: warm low sun from the south-west, hazy pale-blue sky, green-brown river.
 Implications for the model: the retaining wall is the dominant element between steps and buildings (not a plain palace base); the palace
 row has mixed bay types (rectangular + arched); the temple shikhara is separate from the haveli row; boats line the river edge.
+
+## Turning a photo sphere programmatically (30 Dec 2026): scripts/streetview_turn.py
+Drives the computer-use-linux MCP server over stdio (line JSON-RPC: initialize, notifications/initialized, tools/call
+press_key / drag / screenshot): two modes, `--mode url` replaces the 75y,<h>h,<t>t token in a Maps URL pasted with wl-copy then Ctrl+L,
+Ctrl+V, Enter; `--mode drag --steps N --snap-every K --dx D --x0 X --y0 Y` turns the sphere with pointer drags on the panorama and saves
+a jpeg every K drags (screenshot_file_path must be ABSOLUTE; the call needs window_id of the Firefox window; activate_window first).
+A 900 px drag turned about 30-60 degrees (not linear: the sphere keeps inertia), so use --snap-every 3 for 60-90 degree steps.
+Captures of the Gaurav Joshi sphere (Feb 2019, pano CIHM0ogKEICAgICEp4rrLw, @25.3055326,83.0096973): out/film/streetview/ps1_h260.jpg,
+ps1_h320.jpg, ps1_drag00..05.jpg, ps1_turn00..07.jpg. New facts from this sphere: a big cream sign with a teal border reads Namami Gange
+with the sun-and-wave logo and "Kashi ki pawan Ganga tat par" welcome line on the retaining wall; a long bamboo ladder lies along the
+wall foot; a red floral cloth with gold motifs spread on the paving; a teal litter bin by the steps; steps are slabs of irregular sizes
+with dark damp seams; canopy boats (red, yellow, white-blue) moored in rows, dozens of small boats on the water.
