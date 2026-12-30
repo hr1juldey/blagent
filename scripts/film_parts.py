@@ -146,6 +146,9 @@ def hull(name, L=7.0, W=1.8, H=0.95, n=12, rise=0.45):
         for k in range(7):
             a = math.pi * k / 6
             y = w * math.cos(a); z = -H * 0.55 * (math.sin(a) ** 1.3) + zl * (1 - math.sin(a) * 0.4)
+            # L02m bilge exponent measured on KF-01 boat IoU: 1.3 -> 0.517 (rows 448..456 26 px vs ref 161); 0.7 fuller
+            # bilge -> 0.509/0.515 (rows 439..448 dropped 167 -> 121 and 448..456 stayed 13): the fuller section eats the
+            # hull's upper silhouette at the same z. 1.3 kept.
             sec.append(bm.verts.new((x, y, z)))
         rings.append(sec)
     for a, b in zip(rings, rings[1:]):

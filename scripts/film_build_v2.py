@@ -4,7 +4,9 @@ Layout from frame r-005 (KF-03): a landing with a flight down to the water and f
 on the landing near the river edge with arches on its river face AND on its side faces (two perpendicular faces, the trap the owner named);
 a tall palace left with a corner tower, a long palace right with a tower, a nagara temple further along, boats at the foot of the flight.
 Asset separation: docs/design/FILM_ASSETS_MUNSHI_GHAT.md + FILM_ASSETS_KOLKATA.md; real-place additions of 30 Dec (retaining wall, props, chhatris, jharokha, canopy boats, skiffs; park benches, lantern posts, fence, planters, palms, brick ring, red band, jetty, launches, highrise)."""
-import bpy, math, os
+import bpy, math, os, sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import film_parts as FP
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'out', 'film', 'hitch_film.blend'))
 bpy.ops.wm.read_homefile(use_empty=True)
 WATER_Z = -4.0   # FR-028/L02d: 24 steps x 0.167 rise (slope 0.370 just under the frame-bottom ray 0.372); the grid search over H/N/tread vs the KF-01 masks gave H 4.0, N 24, tread 0.45 as best steps IoU 0.52
@@ -63,6 +65,10 @@ def hull_mesh(name, c, L=7.0, W=1.6, H=0.9, col=(0.5, 0.42, 0.33, 1)):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return mesh_obj(name, c, bm, col=col)
 
+def part(name, coll, mesh, col):
+    """An object from a film_parts mesh datablock (section 7.1 families)."""
+    o = bpy.data.objects.new(name, mesh); coll.objects.link(o); o.color = col; return o
+
 def matcap(scene):
     sh = scene.display.shading; sh.light = 'MATCAP'; sh.color_type = 'RANDOM'; sh.show_cavity = True
 
@@ -107,7 +113,7 @@ M['dome'] = cyl('tower_dome', G, 2.5, 1.6, (0, 0, 0), n=16, r2=0.3, col=sand)
 M['tspire'] = cyl('tower_spire', G, 0.5, 3.0, (0, 0, 0), n=12, r2=0.05, col=ochre)
 M['shikhara'] = cyl('temple_shikhara', G, 2.4, 9.0, (0, 0, 0), n=8, r2=0.7, col=ochre)   # L02/FR-025: 4.8 m wide, top row 172 -> z 10.2 at 52.4 m
 M['amalaka'] = cyl('temple_amalaka', G, 1.1, 0.4, (0, 0, 0), n=16, col=ochre)
-M['hull'] = hull_mesh('boat_hull', G)
+M['hull'] = part('boat_hull', G, FP.hull('boat_hull', L=7.0, W=2.0, H=1.6, n=12, rise=0.45), (0.5, 0.42, 0.33, 1))   # L02m: lofted hull (7.1.6)
 M['thwart'] = box('boat_thwart', G, (0.25, 1.3, 0.06), (0, 0, 0), col=dark)
 M['shed_post'] = box('shed_post', G, (0.08, 0.08, 2.4), (0, 0, 0), col=iron)
 M['shed_roof'] = box('shed_roof', G, (3.0, 2.6, 0.05), (0, 0, 0), col=(0.2, 0.45, 0.5, 1))
@@ -153,7 +159,7 @@ M['chhatri'] = box('roof_chhatri', G, (2.6, 2.6, 0.4), (0, 0, 0), col=sand)
 M['chhatri_dome'] = cyl('roof_chhatri_dome', G, 1.2, 0.9, (0, 0, 0), n=12, r2=0.15, col=sand)
 M['jharokha'] = box('jharokha', G, (1.0, 0.6, 1.6), (0, 0, 0), col=sand)
 M['canopy'] = box('boat_canopy', G, (3.0, 1.5, 0.7), (0, 0, 0), col=(0.7, 0.2, 0.15, 1))
-M['skiff'] = hull_mesh('skiff_hull', G, L=4.0, W=1.2, H=0.55, col=dark)
+M['skiff'] = part('skiff_hull', G, FP.hull('skiff_hull', L=4.0, W=1.3, H=1.0, n=8, rise=0.28), dark)   # L02m
 M['bench'] = box('bench_green', P, (1.6, 0.55, 0.45), (0, 0, 0), col=(0.1, 0.4, 0.2, 1))
 M['bench_w'] = box('bench_white', P, (1.6, 0.55, 0.45), (0, 0, 0), col=(0.88, 0.88, 0.85, 1))
 M['ring'] = box('brick_ring_step', P, (3.0, 1.5, 0.45), (0, 0, 0), col=(0.55, 0.2, 0.12, 1))
@@ -229,8 +235,8 @@ def facade(name, x0, x1, yface, storeys_z, balconies=False):
     m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
 facade('palace_left', -37.2, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
 facade('palace_right', -12.5, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)
-link(mg, 'boat_0', M['hull'], (11.8, -3.0, WATER_Z + 0.10), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
-link(mg, 'boat_1', M['hull'], (13.8, -1.0, WATER_Z + 0.10), (0, 0, math.radians(24)))
+link(mg, 'boat_0', M['hull'], (11.8, -3.0, WATER_Z + 0.55), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
+link(mg, 'boat_1', M['hull'], (13.8, -1.0, WATER_Z + 0.55), (0, 0, math.radians(24)))
 for i, (x, y, rz) in enumerate(((11.8, -3.0, 28), (13.8, -1.0, 24))):
     for k, dx in enumerate((-2.0, 0.0, 2.0)):
         link(mg, f'boat_{i}_thwart_{k}', M['thwart'], (x + dx * math.cos(math.radians(rz)), y + dx * math.sin(math.radians(rz)), WATER_Z + 0.15), (0, 0, math.radians(rz)))
@@ -252,7 +258,7 @@ for k, (jx, jy, jz) in enumerate(((-30, 13.5, 8.0), (-22, 13.5, 8.0), (-14, 13.5
     link(mg, f'jharokha_{k}', M['jharokha'], (jx, jy, jz))
 link(mg, 'boat_canopy_0', M['canopy'], (11.8, -3.0, WATER_Z + 2.20))
 link(mg, 'boat_canopy_1', M['canopy'], (13.8, -1.0, WATER_Z + 2.20))
-link(mg, 'boat_2', M['hull'], (15.2, 0.5, WATER_Z + 0.10), (0, 0, math.radians(20)))
+link(mg, 'boat_2', M['hull'], (15.2, 0.5, WATER_Z + 0.55), (0, 0, math.radians(20)))
 link(mg, 'boat_canopy_2', M['canopy'], (15.2, 0.5, WATER_Z + 2.20), (0, 0, math.radians(20)))
 # L02f: the far flight across the water inlet. Water left boundary (mask) at z -4.0: (0.19,-26.79) col 414 row 630
 # to (9.2,5.09) col 769 row 430 -> waterline line Q0 + u2*t, u2 = (0.269,0.962) heading 74.4; landward w2 = (-0.962,0.269).
@@ -277,7 +283,7 @@ for k in range(20):   # L02i: 8 -> 20 steps: rows 330..430 across the left half 
 for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (-17.79, 18.21), (8.83, 4.53), (11.82, 5.13), (14.80, 3.63))):
     _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)
 for k, (x, y) in enumerate(((11.2, -4.5), (13.4, -5.5), (15.6, -3.0), (17.4, 1.5))):
-    link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.25), (0, 0, math.radians(15 * k)))
+    link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.80), (0, 0, math.radians(15 * k)))
 
 
 # ---- Millennium_Park: the Hooghly on +Y here (both park frames look along the bank with the bridge ahead, river left in KF-05) ----

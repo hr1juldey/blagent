@@ -935,15 +935,15 @@ tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
 **scene Munshi_Ghat** (154 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
-boat_0 | 8 | 8.6..15.0 | -4.9..-1.1 | -3.9..-3.0
+boat_0 | 91 | 8.6..15.0 | -4.8..-1.2 | -4.3..-3.0
 boat_0_thwart_0 | 8 | 9.6..10.4 | -4.6..-3.3 | -3.9..-3.8
 boat_0_thwart_1 | 8 | 11.4..12.2 | -3.6..-2.4 | -3.9..-3.8
 boat_0_thwart_2 | 8 | 13.2..14.0 | -2.7..-1.4 | -3.9..-3.8
-boat_1 | 8 | 10.5..17.1 | -2.7..0.7 | -3.9..-3.0
+boat_1 | 91 | 10.5..17.1 | -2.6..0.6 | -4.3..-3.0
 boat_1_thwart_0 | 8 | 11.6..12.4 | -2.5..-1.2 | -3.9..-3.8
 boat_1_thwart_1 | 8 | 13.4..14.2 | -1.6..-0.4 | -3.9..-3.8
 boat_1_thwart_2 | 8 | 15.2..16.0 | -0.8..0.5 | -3.9..-3.8
-boat_2 | 8 | 11.8..18.6 | -1.0..2.0 | -3.9..-3.0
+boat_2 | 91 | 11.8..18.6 | -0.9..1.9 | -4.3..-3.0
 boat_canopy_0 | 8 | 10.3..13.3 | -3.8..-2.2 | -2.1..-1.4
 boat_canopy_1 | 8 | 12.3..15.3 | -1.8..-0.2 | -2.1..-1.4
 boat_canopy_2 | 8 | 13.5..16.9 | -0.7..1.7 | -2.1..-1.4
@@ -1039,10 +1039,10 @@ shed_post_1 | 8 | -12.7..-12.7 | 5.0..5.0 | 0.0..2.4
 shed_post_2 | 8 | -15.3..-15.3 | 7.0..7.0 | 0.0..2.4
 shed_post_3 | 8 | -12.7..-12.7 | 7.0..7.0 | 0.0..2.4
 shed_roof | 8 | -15.5..-12.5 | 4.7..7.3 | 2.3..2.8
-skiff_0 | 8 | 9.2..13.2 | -4.7..-4.3 | -3.6..-3.0
-skiff_1 | 8 | 11.4..15.4 | -6.2..-4.8 | -3.6..-3.0
-skiff_2 | 8 | 13.8..17.4 | -4.2..-1.8 | -3.6..-3.0
-skiff_3 | 8 | 15.8..19.0 | -0.1..3.1 | -3.6..-3.0
+skiff_0 | 63 | 9.2..13.2 | -5.2..-3.8 | -3.8..-2.9
+skiff_1 | 63 | 11.4..15.4 | -6.3..-4.7 | -3.8..-2.9
+skiff_2 | 63 | 13.8..17.4 | -4.1..-1.9 | -3.8..-2.9
+skiff_3 | 63 | 15.9..18.9 | -0.0..3.0 | -3.8..-2.9
 stall_tarp_0 | 8 | -19.3..-16.7 | 1.0..3.0 | 0.9..1.3
 stall_tarp_1 | 8 | 6.7..9.3 | 4.5..6.5 | 0.9..1.3
 stall_tarp_2 | 8 | 20.7..23.3 | 0.5..2.5 | 0.9..1.3
@@ -2040,6 +2040,29 @@ Final gates: G1 sky 0.824 | water 0.773 | steps 0.661 | stone 0.651 | boat 0.536
 Verdict FAIL. Failure class: F-STD (foliage still needs: 2 of the bank trees instead of 3 at loop j size, and the
 canopy cards on the roofline trees trimmed cols 56..330 against ref 81..319). Next asset: the lofted hull (7.1.6,
 film_parts.hull exists: stations along X, U sections) in place of hull_mesh sheared boxes for the boat class (0.536).
+
+
+=== L02 loop m: part family - lofted hull (7.1.6) replaces the sheared box | KF-01 | FAIL (boat 0.536 -> 0.517) ===
+film_parts.hull (stations along X, U sections, ends narrow and rise) replaced hull_mesh (a sheared cube) in
+film_build_v2: M['hull'] = part('boat_hull', FP.hull(L 7.0, W 2.0, H 1.6, n 12, rise 0.45)), M['skiff'] =
+part('skiff_hull', FP.hull(L 4.0, W 1.3, H 1.0, n 8, rise 0.28)); a film_parts import and a part() helper added.
+The loft's z origin is the gunwale (z 0 at the top, bottom at -0.55 H), not the box centre, so every boat z went
+WATER_Z+0.10 -> +0.55 (loft top at the old box top) and the skiffs +0.25 -> +0.80.
+Measured, in order:
+ 1. same dims as the box (W 1.8, H 0.95) at z +0.10: boat 0.446, water 0.778. Diff: FP 70 FN 741, rows 406..422
+    empty (the loft top sat 0.45 m lower than the box top), hull occupied only rows 431..456.
+ 2. W 2.0, H 1.6, z +0.55: boat 0.517, water 0.774. Diff: inter 763 FP 83 FN 631; rows 414..422 30 px (ref 128),
+    cols 812..940 against ref 840..954 (left by 20 px), rows 448..456 26 px against ref 161 (U section thin at the waterline).
+ 3. bilge exponent 1.3 -> 0.7 (fuller section), boats x +0.6, z +0.80, skiffs z +1.05: boat 0.509; rows 439..448
+    fell 167 -> 121 at the same z (the fuller section took the upper silhouette), rows 448..456 stayed 13.
+ 4. bilge 0.7 back at z +0.55, x +0.2: boat 0.515.
+ 5. exponent 1.3, x 11.8/13.8/15.2, z +0.55 (kept): boat 0.517; foliage reads 0.435 here against 0.439 in loop l
+    (16 spp flat-colour threshold, the canopy cards are the same geometry: sampling noise, recorded not averaged).
+Final gates: G1 sky 0.824 | water 0.774 | steps 0.661 | stone 0.651 | boat 0.517 | foliage 0.435 | G3 0.0058 | G5 6/9.
+Verdict FAIL. Bookkeeping: the box boat scored 0.536, the loft 0.517; the loft is kept because 7.1.6 and L12 forbid the
+box boat (a sheared cube has no hull section); the 0.019 is the missing curved canopy on two hoops and the gap band
+rows 406..422. Failure class: F-STD. Next: canopy on two hoops (7.1.6) for rows 380..422, and the rows 448..456
+waterline band (hull sides fuller at the bottom without raising the top).
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
