@@ -358,3 +358,13 @@ The first placement (-8,-3) put the pavilion right in front of the lens (it span
 Two VLM reads of the new overlay disagreed on which side the mass rises; the 480x270 flat-colour sheet is too coarse for that judgement.
 Decision: stop fitting wide shots by VLM. Compare programmatically instead: segment the reference frame into sky/stone/water by colour at
 the same 480x270, and compare the per-column skyline height profile (first row where stone starts) with the render's taupe mask.
+
+## Numeric skyline check: scripts/film_skyline.py (30 Dec)
+Renders the camera in flat colours at 480x270 (8 samples), classifies sky in both images (reference: bright low-saturation or blue-hue;
+render: light-blue world colour), and prints: sky IoU, sky area fractions, mean |skyline row difference|, and the left/right mean signed
+difference (+ = render skyline lower = render buildings lower than reference). Writes out/film/overlays/<KF>_masks.jpg (red = ref sky only,
+cyan = render sky only, yellow = both).
+First run: KF-07 IoU 0.22 (ref sky 0.29, render 0.19; left -2 px, right -56 px: right side skyline 56 px too high);
+KF-15 IoU 0.12 (left +89, right -125: the two halves pull opposite ways - the skyline slopes the wrong way);
+KF-26 and KF-20: render sky 0.00 (ref 0.05 / 0.11) - either the camera has no sky in view (KF-26: palace fills the pitched-up frame) or
+the night-frame classifier counts lamps/haze as sky (KF-20). Classifier needs a night branch before night shots can be judged by it.
