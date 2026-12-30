@@ -112,3 +112,21 @@ Checked: film_build_v2.py one process OK (cameras printed), film_gn.py OK (ghat 
 film_cost: MASTER 701 faces, Munshi_Ghat 670 mesh faces, Millennium_Park 665 mesh faces (blockout, instances not counted).
 Still to do from the reference: irregular step slabs + damp seams; mostly rectangular bays (an arched variant 1 in 5); ribbed
 rust-brown shikhara; corners towers gated off (not visible in Street View); lantern vs pole lamp split in the park is in.
+
+## Camera check against the reference frames (30 Dec, CPU projection, no render)
+film_check.py now reads GN instances too (bbox corners of every instance from the depsgraph), so facades, flights, ba, er..., balustrade,
+lamps and merlons are measured; the four probes run with no missing names.
+KF-03 (r-005, 50 mm, camera (-40, 0, 1.6), yaw -90, horizon row 0.57, pitch -1.6):
+  element            reference (centre x, y)   blockout (bbox x, y)       verdict
+  pavilion           0.38, 0.45                0.08..0.67 / 0.24..0.69    centre 0.37, 0.46 OK
+  boats              0.88, 0.63                0.82..0.96 / 0.59..0.68    OK (skiff 0.87..0.92 / 0.59..0.63)
+  flight down        0.69, 0.74                0.59..0.78 / 0.52..0.71    ~0.05 high
+  far bank row       0.53                      0.41..0.49                 ~0.06 high
+  temple shikhara    0.70, 0.39                0.47..0.54 / 0.25..0.47    0.20 too far LEFT
+  palace facades     0.12, 0.20 (L) 0.56, 0.30 (R)  (bbox corner clips, not comparable)
+Tried horizon row 0.57 -> 0.53 (pitch -0.7) to drop the bank rows: it moved the pavilion centre 0.46 -> 0.50 away from the
+reference, so it was reverted. Judgement: the camera is close; the mismatches are PLACEMENT facts, not lens facts:
+the temple belongs further along the bank toward the river side (it reads at 0.70 in the frame, our bank is straight so the
+temple at y -0.5 can never land there; move the temple cluster to y about -8..-12 at x 95+ or accept the bend), and the far bank
+object sits too high in the frame (drop it / move it out in -Y). Next: move those two objects, re-run check, then the remaining
+shot cameras through place_cam.
