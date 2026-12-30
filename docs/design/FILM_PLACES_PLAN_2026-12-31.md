@@ -196,3 +196,13 @@ row are blockout guesses): ghat KF-02, 04, 07, 09, 10, 15, 17, 19, 20, 21, 23, 2
 down), 08, 11, 12, 14, 16, 18, 22, 24, 28, 30. KF-13 (straight down at (2, 4, 10.5), 50 mm) is NOT placed: place_cam cannot pitch to
 -90 deg; needs a dedicated top-down camera later. Every guessed camera is marked in the file as a blockout guess; film_check must be
 run against its own reference frame before a shot is called solved. Cameras placed: 31 logged in the build (4 solved + the rest).
+
+## Park KF-05 check: the union-bbox reading breaks on long arrays (30 Dec)
+film_check on Millennium_Park KF-05 (camera (-9.5, -0.6, 1.6), 28 mm, yaw -90, horizon 0.49) after the v3 additions: balustrade
+x -3.75..-0.45 y 1.71..9.72; lamps -0.11..4.30; bench_0 -0.30..0.31 y 1.08..2.37; pavers -0.51..3.27; bridge deck -1.18..0.17 y 0.29..0.32;
+pylon_60 0.19..0.22; column_0 0.76..0.81 y 0.10..0.68; water y 0.52. The balustrade / lamps / lantern-post ranges are meaningless: the
+check unions the bbox corners of every instance, and for an array running past the camera the near corners sit behind the lens and are
+dropped, leaving a lopsided hull (e.g. balustrade reading off-screen left when its run spans the frame). Fix needed in film_check:
+project a few representative points per object (e.g. each instance origin plus its top) instead of the union bbox, or compute the
+on-screen convex hull per instance. Until then read only single-instance objects (bench_0, column_0, pylon_60) and the water line.
+Gridded r-001 and r-003 saved: out/film/refcrop/r-001_grid.jpg, r-003_grid.jpg (not yet read against the park cameras).
