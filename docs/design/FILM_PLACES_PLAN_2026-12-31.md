@@ -486,3 +486,13 @@ prop_oar (7.0 x 0.06 x 0.06 box, pitched -14 deg, yawed 6 deg) at (5.0,-11.9,-1.
 prop_window_l/r/b/t: a 0.4 m thick wall at y 12.6 (x -4..4, z 2..10) with an opening x -1.5..1.5, z 4.5..8.0 - KF-15 window/balcony frame.
 KF-15 camera moved to (-0.4, 16.2, 6.2), 35 mm, yaw 180 (3.6 m behind the wall): rays pass through the opening (centre clear, left-lower
 hits pavilion at 14.3 m, right-lower water at 101 m) - balcony frame + river + pavilion as in r-018.
+
+## Post-fix overlay triage (30 Dec, after the camera + prop pass; sheets 0 and 1 read)
+sheet_0 (KF-02..KF-10): ok KF-03, 04, 05, 07, 08, 10. wrong: KF-02 (reads blue water + one tan square: the camera looks at water, not a step
+tread with the flower), KF-06 (grey planes + two bars, no diagonal railing/puddle: needs a low diagonal view along the fence), KF-09 (no person -
+needs a person silhouette prop).
+sheet_1 (KF-11..KF-19): ok KF-11, 12, 13, 16, 17 (KF-13 and KF-17 now accepted, props/along-shore work reads). wrong: KF-14 (hand prop missing),
+KF-15 (window wall not reading as a frame: the opening fills the lens, the wall jambs are outside the frame -> move back or narrow the opening),
+KF-18 (reads mirrored: tree left / water right -> yaw should be -90 side with water right? verify against the convention), KF-19 (bowl/boat interswapped
+vs ref; bowl should be centre-left on the ledge, boat beyond upper left).
+Not yet re-triaged: sheet_2 (KF-20..KF-29) and sheet_3 (KF-30..KF-34).
