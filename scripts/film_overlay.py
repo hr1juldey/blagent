@@ -6,7 +6,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 BLEND = os.path.join(ROOT, 'out', 'film', 'hitch_film.blend')
 REF = '/home/riju279/.hermes/cache/scratch/concept/img'
 OUT = os.path.join(ROOT, 'out', 'film', 'overlays'); os.makedirs(OUT, exist_ok=True)
-FRAME = {'KF-02': 'r-004', 'KF-04': 'r-006', 'KF-06': 'r-007', 'KF-07': 'r-008', 'KF-08': 'r-011', 'KF-09': 'r-012', 'KF-10': 'r-013',
+FRAME = {'KF-01': 'r-000', 'KF-03': 'r-005', 'KF-05': 'r-001', 'KF-25': 'r-003', 'KF-02': 'r-004', 'KF-04': 'r-006', 'KF-06': 'r-007', 'KF-07': 'r-008', 'KF-08': 'r-011', 'KF-09': 'r-012', 'KF-10': 'r-013',
          'KF-11': 'r-014', 'KF-12': 'r-015', 'KF-13': 'r-016', 'KF-14': 'r-017', 'KF-15': 'r-018', 'KF-16': 'r-019', 'KF-17': 'r-020',
          'KF-18': 'r-021', 'KF-19': 'r-022', 'KF-20': 'r-002', 'KF-21': 'r-024', 'KF-22': 'r-025', 'KF-23': 'r-026', 'KF-24': 'r-027',
          'KF-26': 'r-029', 'KF-27': 'r-030', 'KF-28': 'r-031', 'KF-29': 'r-032', 'KF-30': 'r-033', 'KF-31': 'r-034', 'KF-32': 'r-035',

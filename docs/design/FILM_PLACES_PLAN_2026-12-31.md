@@ -401,3 +401,17 @@ KF-08 (blank wall over stubby columns, no tall colonnade perspective), KF-09 (ov
 wall/arch blocks the wide ghat view). KF-05 read uncertain (labelled 28 mm park shot; reference read as a ghat wide - frame mapping to check).
 Sheets 1..3 (KF-11..KF-34) not yet triaged. These are blockout-level cameras: several "wrong" rows are missing props (flower, diya, person
 silhouette) rather than camera error; separate the two before moving cameras.
+
+## Frame-map bug fixed + triage of all four overlay sheets (30 Dec)
+Bug: FRAME in film_overlay.py / film_skyline.py had no entry for KF-01, KF-03, KF-05, KF-25 (the four solved cameras), so they fell back
+to r-000; that is why KF-05's sheet row looked like a ghat wide. Added KF-01 r-000, KF-03 r-005, KF-05 r-001, KF-25 r-003 and re-rendered the
+four overlays; sheets rebuilt.
+Triage (VLM read of the flat-colour renders; "wrong" = gross framing only):
+ok: KF-03, KF-07, KF-11, KF-14, KF-20, KF-22, KF-32.
+wrong: KF-02 (no step macro), KF-04 (wall, no boat), KF-06 (empty), KF-08 (columns too short), KF-09 (foreground blocks), KF-10 (wall blocks),
+KF-12 (lantern too small/block big), KF-13 (blank wall, no steps), KF-15 (opening too large), KF-16 (foreground pier, bridge lost),
+KF-17 (blank), KF-18 (mirrored: trees/water sides), KF-19 (blank), KF-21 (inside geometry), KF-23 (wall hides boat), KF-24 (blank, no arch),
+KF-26 (foreground wall), KF-27 (opening distorted - conflicts with the numeric check earlier), KF-28 (oversized tree wrong side),
+KF-29 (blank), KF-30 (wrong bank), KF-31 (empty, shrine tiny), KF-33 (wrong side), KF-34 (foreground where ref is near-black).
+Caveats: many are missing props/lighting not camera error (flower, diya, bowl, oar, hand, person); KF-34 is a fade-to-black frame so no
+framing target; the 480x270 VLM read disagrees with the numeric KF-27 check - trust the numbers where both exist.
