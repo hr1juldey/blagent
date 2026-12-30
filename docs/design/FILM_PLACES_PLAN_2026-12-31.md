@@ -130,3 +130,13 @@ the temple belongs further along the bank toward the river side (it reads at 0.7
 temple at y -0.5 can never land there; move the temple cluster to y about -8..-12 at x 95+ or accept the bend), and the far bank
 object sits too high in the frame (drop it / move it out in -Y). Next: move those two objects, re-run check, then the remaining
 shot cameras through place_cam.
+
+## Camera check round 2 (30 Dec): temple moved to fit r-005
+Moved the temple cluster (shikhara, amalaka, finial, four porch pillars, porch roof, flag post, flag, lightning rod) from (62, -0.5)
+to TX, TY = (95, -19.4) in film_build_v2.py: at x 95 the KF-03 angle of 15.6 deg right needs y -19.4. Re-ran build, GN swap, check:
+KF-03 temple_shikhara x 0.67..0.72 (centre 0.695) against the reference 0.70; y 0.29..0.46 against 0.39. Pavilion untouched:
+x 0.08..0.67, y 0.24..0.69 (centre 0.37, 0.46) against 0.38, 0.45. Wide camera now reads the shikhara at x 0.75..0.78 (was 0.60..0.63);
+check r-000 for where the spire sits there before accepting.
+Open from the check: the far bank rows (0.41..0.49) against the reference line 0.53; the horizon of the reference frame sits lower
+(bottom-up row 0.47) than our place_cam row 0.57, but the pitch trial that matched the bank pushed the pavilion off by 0.04. Read r-005
+again for the actual horizon before touching pitch; do not guess.
