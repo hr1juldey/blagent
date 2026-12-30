@@ -157,8 +157,8 @@ psp = ng3.nodes.new('GeometryNodeSetPosition'); link(ng3, pil.outputs['Points'],
 pillars = inst(ng3, psp.outputs['Geometry'], obj_info(ng3, gi3.outputs['Pillar']).outputs['Geometry'])
 def single_at(sock, z, scale=None):
     pt = ng3.nodes.new('GeometryNodePoints'); pt.inputs['Count'].default_value = 1
-    sp = ng3.nodes.new('GeometryNodeSetPosition'); link(ng3, pt.outputs['Points'], sp.inputs['Geometry']); sp.inputs['Position'].default_value = (0, 0, z)
-    return inst(ng3, sp.outputs['Geometry'], obj_info(ng3, sock).outputs['Geometry'])
+    pt.inputs['Position'].default_value = (0, 0, z)   # the Points node's own Position: the Set Position route left the roofs/plinth/spire at z=0 in the pavilion origin (found via raycast + instance dump)
+    return inst(ng3, pt.outputs['Points'], obj_info(ng3, sock).outputs['Geometry'])
 final = ng3.nodes.new('GeometryNodeJoinGeometry')
 for g in (boo.outputs['Mesh'], pillars, single_at(gi3.outputs['Plinth'], 0.5), single_at(gi3.outputs['Roof'], 4.45), single_at(gi3.outputs['Drum'], 5.2),
           single_at(gi3.outputs['Spire'], 7.95), single_at(gi3.outputs['Finial'], 10.6)):

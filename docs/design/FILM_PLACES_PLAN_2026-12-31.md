@@ -305,3 +305,13 @@ KF-07 (50 mm archway framing): both the old (0,8,3.8) and the new inside-the-pav
 surface. The expected view through the pavilion's middle front arch (world x -2, wall y -3.3, opening z 1.0..2.21) is NOT what the
 camera sees, so before any archway shot can be fitted: check the pavilion object transform (rotation would put the local -Y wall on
 another side) and the arch opening height against the camera height (camera 1.8 sits only 0.4 below the 2.21 apex).
+
+## Pavilion roofs/plinth/spire/finial were stacked at the pavilion origin (30 Dec)
+Chasing the blank KF-07 render: raycast from (-2,1.5,z) hit 'pavilion' 0.1 m from the lens; dumping the pavilion's GN instances showed the
+Plinth, Roof, Drum, Spire and Finial all at the pavilion origin (-2,1,0) with only the 4 pillars at their corners. Cause: single_at() put the
+Z into a Set Position node's Position default, which did nothing (points stayed at 0). Fix: put z into the GeometryNodePoints node's own
+Position input. Instance dump after the fix: finial 10.6, spire 7.95, drum 5.2, roof 4.45, plinth 0.5, pillars at the four corners z 2.6.
+Gotcha for future probes: object.matrix_world is stale in background mode until the depsgraph is evaluated - read .location/.rotation_euler
+instead (the camera had NOT moved to the origin; only matrix_world read as zero).
+KF-07 (inside pavilion, (-2,1.5,1.3), 50 mm, yaw 180, horizon 0.50) still not verified against the reference; next: re-render the overlay
+and judge the arch opening against r-008, then walk the rest of the shot list with film_overlay.
