@@ -1770,6 +1770,39 @@ Next: measure the flight from the step-edge lines in the reference (I.4: count t
 M.9 30 Dec 2026 v1.8: L02 loop c foreground waterline scan v1-v4; FR-027 double rotation in
     box()/link(); kept v4: G1 sky 0.794 PASS, water 0.267, steps 0.549, stone 0.542, boat 0.118,
     foliage 0.0, G3 0.0021 PASS, G5 4/9; verdict FAIL.
+FR-028 F-MATH/F-GEO. Step-edge count on the KF-01 reference frame r-000 (protocol I.4): luminance
+  profiles averaged over three column bands inside the steps mask, peaks of |dL/drow| > 2.0 with a
+  6 px non-maximum rule, rows 400..755: cols 80-160 -> 22 edges; cols 250-330 -> 24 edges; cols
+  560-640 -> 26 edges, with spacing 10-15 px in the far rows and 15-30 px near the bottom. The
+  v4 foreground model has 8 steps (8 x 0.45 m run, 8 x 0.30 m rise = 3.6 m run, 2.4 m drop to the
+  water). Twenty-odd visible step edges mean the visible flight drops about 20-24 x 0.30 = 6.0-7.2 m
+  from the top step to the water, not 2.4 m: the camera is a high crane and the ghat steps stand
+  about 6-7 m above the water, so the water surface datum used for the foreground (z -2.4 relative
+  to the terrace top) is wrong by 4-5 m. Load-bearing consequence: Cz (0.58 above the terrace) and
+  the building heights (palace top 21.3 etc.) were solved from the building anchors only; the
+  absolute height of the camera above the water comes from this step count and was never used.
+  Law: the vertical datum of a place must be set by a measured ground truth that is not traded off
+  in the camera fit (a step count or a known-height object touching the ground), before the
+  building heights are accepted from a fit.
+
+
+=== L02 loop c: step-edge measurement (I.4) | KF-01 | verdict unchanged FAIL ===
+Measured on r-000 (luminance step edges, rows 400..755): 22 edges (cols 80-160), 24 (cols 250-330),
+26 (cols 560-640); spacing 10-15 px far, 15-30 px near the bottom. Interpretation: the visible
+flight has about 20-24 steps; at rise 0.30 m the top step is 6.0-7.2 m above the water, not 2.4 m.
+The v4 foreground (8 oblique steps, 2.4 m drop) is therefore the wrong size, and the water datum
+relative to the terrace top is wrong by 4-5 m (FR-028). The camera height above the water and the
+building heights must be re-solved with this constraint: Cz_above_water ~ 7.2 + 0.6 = 7.8 m,
+terrace top ~ 7.2 m above water, palace top = terrace + 21.3 (if the palace base sits at the
+terrace level).
+Next: rebuild the foreground as a ~24-step flight (rise 0.30, tread 0.45 -> 7.2 m drop, 10.8 m run)
+from the terrace edge to the water, set the water z = -7.2 relative to the terrace, re-derive Cz
+from the construction (camera ~0.6 m above the top step) and re-run the fit (the fit will move
+the heights consistently), then gates.
+
+M.10 30 Dec 2026 v1.9: FR-028 added: I.4 step-edge count on r-000 gives 22/24/26 edges -> the
+    visible flight has ~20-24 steps (6.0-7.2 m drop to the water), not 8 (2.4 m); the vertical
+    datum of the foreground and Cz must be re-derived from the count.
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.
