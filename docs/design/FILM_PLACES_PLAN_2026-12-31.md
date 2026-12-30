@@ -417,3 +417,16 @@ Caveats: many are missing props/lighting not camera error (flower, diya, bowl, o
 framing target; the 480x270 VLM read disagrees with the numeric KF-27 check - trust the numbers where both exist.
 Note: the KF-01 and KF-25 shots are the two solved wide cameras (Munshi_Ghat_cam = KF-01, Millennium_Park_cam = KF-25), so their
 overlays are Munshi_Ghat_cam_overlay.jpg and Millennium_Park_cam_overlay.jpg, not KF-01/KF-25 named. 32 KF-* overlays + 2 wide = the 34 shot cameras.
+
+## "Blank wall" shots were cameras inside the pavilion; 5 re-placed (30 Dec)
+Raycast from each flagged camera (centre + 4 half-frame rays): KF-04, KF-13, KF-17, KF-19, KF-29 all hit 'pavilion' at 0.5-6 m - the pavilion
+(x -6.5..2.5, y -3.5..5.5, walls z 1.0-4.2, roof/drum/spire above) now covers the landing centre where those cameras had been placed before it
+was built. KF-13's straight-down camera at (2,4,10.5) was looking at the pavilion's own finial (z 10.6).
+Re-placed: KF-04 boat prow -> (-1.0, -14.0, 0.0), 35 mm, yaw 0 (over the water behind boat_0's canopy; rays now hit boat_0 and the façade).
+KF-17 oar dip -> (5.5, -12.0, -1.5), 50 mm, yaw 69. KF-19 pre-diya -> (8.0, 2.5, -0.7), 50 mm, yaw 180, horizon 1.0 (looking down to the ledge edge).
+KF-29 -> (-14.0, 1.5, 0.3), 35 mm, yaw -90, horizon 0.52 (along the landing, pavilion at 7.5 m ahead). KF-13 -> (6.0, 1.2, -0.5), 50 mm, yaw 180, horizon 0.62.
+Overlay verdicts after the move: KF-04 ok, KF-29 ok; KF-13 still reads as bands (needs a diagonal look along the flight: yaw ~135 from the
+stair head), KF-17 still fills the frame with the hull at 2-4 m (water must be on the left: move out to ~(7,-13,-1.5) yaw ~60, the hull on the
+right third), KF-19 reads almost all water (the ledge is at the very bottom; camera needs to be ~1 m back from the edge or lower).
+Boat layout for these placements: boat_0 x -5.5..1.5 y -11.5..-9.5 z -2..-1.1; boat_1 12.5..19.5; boat_2 26.6..33.4; skiff_0 4..8 y -13.2..-12.8;
+stall_tarp 6.7..9.3 y 4.5..6.5; shed posts -15.3..-12.7 y 5..7; landing y 1..15 top z -1; water z -2.
