@@ -31,7 +31,7 @@ def place_cam(scene, name, loc, lens, horizon_row, yaw_deg, frame, active=False,
     # yaw: 180 looks -Y, 90 looks -X, -90 looks +X, 0 looks +Y
     print(f'CAM {scene} {name}: {lens} mm, horizon row {horizon_row} -> pitch {p:+.1f} deg, yaw {yaw_deg}, at {tuple(round(v, 2) for v in loc)}, frame {frame}')
 
-place_cam('Munshi_Ghat', 'Munshi_Ghat_cam', (-34.0, -18.0, 4.0), 24, 0.56, -64, 'r-000.png', active=True)   # r-000 near-field fit 30 Dec: pavilion tower 0.40,0.13; palace end 0.44; boat 0.69,0.57   # high and far over the water, along the bank   # KF-01 high wide
+place_cam('Munshi_Ghat', 'Munshi_Ghat_cam', (4.37, -41.47, 2.99), 24, 0.450, 0, 'r-000.png', active=True)   # L02: from the KF-01 masks (widths+figure height): palace 55.5 m, horizon row 340 -> pitch +2.43, Cx from palace centre col 181; camera looks along +Y (river east)
 place_cam('Munshi_Ghat', 'KF-03_cam', (-40.0, 0.0, 1.6), 50, 0.57, -90, 'r-005.png')   # the pavilion 34 m ahead, arches distant as in the frame   # along the bank toward the pavilion and the temple, river right                           # KF-03 the landing and the pavilion
 place_cam('Millennium_Park', 'Millennium_Park_cam', (-5.0, -0.8, 1.55), 50, 0.52, 80, 'r-003.png', active=True)   # r-003 zoom: looks -X, river right; pylon at x 0.815 (yaw 80 measured), horizon 0.48   # facing the river (+Y), bridge ahead right   # KF-25 over the shoulder
 place_cam('Millennium_Park', 'KF-05_cam', (-9.5, -1.68, 1.6), 28, 0.54, -69, 'r-001.png')   # r-001 fit 30 Dec: rail top at left edge 0.69, rail VP 0.80, horizon 0.46 -> pitch 1.66 down   # along the rail, river and rail left, lamps right   # at the end of the rail run, looking down it, river left                         # KF-05 along the rail

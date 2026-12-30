@@ -106,8 +106,8 @@ for i, x in enumerate((-24, 24)):
 for o in list(sc.objects):
     if o.name.startswith(('palace_left_bays', 'palace_left_cornice', 'palace_left_merlons', 'palace_right_bays', 'palace_right_cornice', 'palace_right_merlons', 'palace_right_slab', 'palace_right_bar')):
         bpy.data.objects.remove(o, do_unlink=True)
-gn_object(sc, 'facade_left', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Count=13, Pitch=2.0, Storeys=4, **{'Floor Height': 3.8, 'Bars Per Bay': 8}), (-39.0, 13.82, 3.0))
-gn_object(sc, 'facade_right', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Balcony=M['A_balcony_slab'], Count=12, Pitch=2.0, Storeys=4, **{'Floor Height': 3.6, 'Bars Per Bay': 8}), (4.0, 15.82, 2.6))
+gn_object(sc, 'facade_left', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Count=13, Pitch=2.0, Storeys=8, **{'Floor Height': 3.3, 'Bars Per Bay': 8}), (-37.2, 13.82, 3.0))   # L02: top 29.4
+gn_object(sc, 'facade_right', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Balcony=M['A_balcony_slab'], Count=7, Pitch=2.0, Storeys=7, **{'Floor Height': 3.2, 'Bars Per Bay': 8}), (-12.5, 15.82, 3.0))   # L02: central block top 25.4
 
 # ---- GN_Pavilion: the whole chhatri as one group; arches on the river face AND on both side faces (perpendicular) ----------
 ng3, gi3, go3 = new_group('GN_Pavilion', [('Cutter', 'NodeSocketObject', None), ('Pillar', 'NodeSocketObject', None), ('Plinth', 'NodeSocketObject', None),

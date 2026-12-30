@@ -881,9 +881,7 @@ KF13 | KF-13_cam | Munshi_Ghat | 50 | 50 | (8.00, 1.20, -0.30) | 135.0 | -2.8 | 
 
 object | verts | x | y | z
 ---|---|---|---|---
-**scene Millennium_Park** (79 objects)
-A_baluster_obj | 154 | -0.1..0.1 | -0.1..0.1 | -30.0..-29.1
-A_leaves_clump_obj | 40 | -0.7..0.5 | -0.6..0.5 | -30.4..-29.8
+**scene Millennium_Park** (69 objects)
 bench_0 | 8 | -8.3..-6.7 | 0.1..0.6 | 0.0..0.4
 bench_1 | 8 | -5.8..-4.2 | 0.1..0.6 | 0.0..0.4
 bench_2 | 8 | -3.3..-1.7 | 0.1..0.6 | 0.0..0.4
@@ -935,24 +933,24 @@ tree_canopy_2 | 20 | 7.5..12.5 | -8.1..-2.9 | 3.5..7.5
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (108 objects)
+**scene Munshi_Ghat** (106 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -3.4..3.6
 boat_0 | 8 | -5.5..1.5 | -11.5..-9.5 | -2.0..-1.1
 boat_0_thwart_0 | 8 | -4.2..-3.7 | -11.6..-10.3 | -1.9..-1.9
 boat_0_thwart_1 | 8 | -2.3..-1.7 | -11.2..-9.8 | -1.9..-1.9
 boat_0_thwart_2 | 8 | -0.3..0.2 | -10.7..-9.4 | -1.9..-1.9
-boat_1 | 8 | 12.5..19.5 | -10.3..-8.7 | -2.0..-1.1
-boat_1_thwart_0 | 8 | 13.8..14.2 | -9.9..-8.6 | -1.9..-1.9
-boat_1_thwart_1 | 8 | 15.8..16.2 | -10.2..-8.8 | -1.9..-1.9
-boat_1_thwart_2 | 8 | 17.8..18.2 | -10.4..-9.1 | -1.9..-1.9
+boat_1 | 8 | 7.4..14.4 | -13.0..-11.4 | -2.0..-1.1
+boat_1_thwart_0 | 8 | 8.7..9.1 | -12.6..-11.3 | -1.9..-1.9
+boat_1_thwart_1 | 8 | 10.7..11.1 | -12.9..-11.5 | -1.9..-1.9
+boat_1_thwart_2 | 8 | 12.7..13.1 | -13.1..-11.8 | -1.9..-1.9
 boat_2 | 8 | 26.6..33.4 | -9.3..-6.7 | -2.0..-1.1
 boat_canopy_0 | 8 | -3.5..-0.5 | -11.2..-9.8 | -1.2..-0.5
 boat_canopy_1 | 8 | 14.5..17.5 | -10.2..-8.8 | -1.2..-0.5
 boat_canopy_2 | 8 | 28.3..31.7 | -9.2..-6.8 | -1.2..-0.5
-dome_left | 32 | -17.0..-12.0 | 13.0..18.0 | 20.0..21.6
-dome_right | 32 | 25.0..30.0 | 14.5..19.5 | 22.0..23.6
-flag | 8 | 98.5..98.5 | -21.9..-20.9 | 6.1..6.7
-flag_post | 16 | 98.4..98.6 | -21.9..-21.9 | 0.0..7.0
+chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 22.1..22.5
+dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 22.5..23.4
+flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
+flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
 jharokha_0 | 8 | -30.5..-29.5 | 13.2..13.8 | 7.2..8.8
 jharokha_1 | 8 | -22.5..-21.5 | 13.2..13.8 | 7.2..8.8
 jharokha_2 | 8 | -14.5..-13.5 | 13.2..13.8 | 7.2..8.8
@@ -960,11 +958,11 @@ jharokha_3 | 8 | 7.5..8.5 | 15.2..15.8 | 7.2..8.8
 jharokha_4 | 8 | 13.5..14.5 | 15.2..15.8 | 7.2..8.8
 jharokha_5 | 8 | 19.5..20.5 | 15.2..15.8 | 7.2..8.8
 ladder | 8 | -23.0..-17.0 | 12.7..13.1 | 2.0..2.1
-landing | 24 | -30.0..30.0 | 1.0..15.0 | -3.6..-1.2
-lightning_rod | 12 | 98.5..98.5 | -21.9..-21.9 | 7.0..7.9
+landing | 8 | -30.0..30.0 | 1.0..15.0 | -3.6..-1.2
+lightning_rod | 12 | 9.6..9.7 | 8.4..8.4 | 7.0..7.9
 litter_bin | 8 | 30.8..31.2 | 12.1..12.6 | 1.9..2.8
-palace_left | 8 | -39.0..-13.0 | 14.0..26.0 | 0.0..16.0
-palace_right | 8 | 4.0..28.0 | 16.0..28.0 | 0.0..14.0
+palace_left | 8 | -37.2..-11.2 | 14.0..28.0 | 0.0..29.2
+palace_right | 8 | -12.5..0.7 | 16.0..28.0 | 0.0..25.4
 pavilion | 874 | -6.5..2.5 | -3.5..5.5 | 1.0..4.2
 posters | 48 | -36.3..-14.7 | 13.8..13.8 | 1.8..4.2
 prop_bowl | 8 | 7.9..8.1 | 0.9..1.1 | -1.0..-0.9
@@ -997,18 +995,16 @@ skiff_3 | 8 | 38.4..41.6 | -17.6..-14.4 | -2.0..-1.4
 stall_tarp_0 | 8 | -19.3..-16.7 | 1.0..3.0 | 0.9..1.3
 stall_tarp_1 | 8 | 6.7..9.3 | 4.5..6.5 | 0.9..1.3
 stall_tarp_2 | 8 | 20.7..23.3 | 0.5..2.5 | 0.9..1.3
-temple_amalaka | 32 | 93.9..96.1 | -20.5..-18.3 | 9.0..9.4
-temple_finial | 16 | 94.8..95.2 | -19.6..-19.2 | 9.4..10.2
-temple_pillar_0 | 8 | 93.0..93.3 | -23.8..-23.5 | 0.0..2.6
-temple_pillar_1 | 8 | 96.7..97.0 | -23.8..-23.5 | 0.0..2.6
-temple_pillar_2 | 8 | 93.0..93.3 | -22.1..-21.9 | 0.0..2.6
-temple_pillar_3 | 8 | 96.7..97.0 | -22.1..-21.9 | 0.0..2.6
-temple_porch_roof | 8 | 92.5..97.5 | -24.5..-20.5 | 2.6..2.9
-temple_shikhara | 16 | 92.6..97.4 | -21.8..-17.0 | 0.0..9.0
-tower_left | 16 | -17.0..-12.0 | 13.0..18.0 | 0.0..20.0
-tower_right | 16 | 25.0..30.0 | 14.5..19.5 | 1.0..21.0
-tspire_left | 24 | -15.0..-14.0 | 15.0..16.0 | 21.6..24.6
-tspire_right | 24 | 27.0..28.0 | 16.5..17.5 | 23.6..26.6
+temple_amalaka | 32 | 5.1..7.2 | 9.8..12.0 | 16.0..16.5
+temple_finial | 16 | 6.0..6.3 | 10.7..11.1 | 16.6..17.4
+temple_pillar_0 | 8 | 4.2..4.5 | 6.5..6.8 | 0.0..2.6
+temple_pillar_1 | 8 | 7.8..8.1 | 6.5..6.8 | 0.0..2.6
+temple_pillar_2 | 8 | 4.2..4.5 | 8.2..8.4 | 0.0..2.6
+temple_pillar_3 | 8 | 7.8..8.1 | 8.2..8.4 | 0.0..2.6
+temple_porch_roof | 8 | 3.7..8.6 | 5.8..9.8 | 2.6..2.9
+temple_shikhara | 16 | 3.8..8.6 | 8.5..13.3 | 0.0..15.8
+tower_left | 16 | -4.2..0.7 | 13.1..18.0 | 0.0..22.1
+tspire_left | 24 | -3.4..-2.4 | 15.0..16.0 | 23.0..26.0
 wall_notices | 72 | -34.3..-0.0 | 13.3..13.4 | 2.5..4.6
 wall_sign | 8 | -1.5..5.5 | 13.3..13.4 | 3.3..5.3
 water | 4 | -300.0..300.0 | -300.0..300.0 | -2.4..-2.4
@@ -1588,14 +1584,73 @@ Implied world layout of KF-01 from that camera (x range, top z, at the class dis
 Residual test (projector, C=(5.2,-43,4.1) yaw 0 pitch 2.43, 24 mm) vs mask targets: palace_left
   centre 182.5 px vs 181 (ok); tower_left top 373 px vs towers 578; temple top 4047 px vs 693;
   pavilion top 526 vs 560; all building tops 175-370 vs 66-191 rows (the model is 10-13 m too low).
-Verdict: none yet. Loop L02 continues in the next session from this audit:
-  a) rebuild the place layout to the implied numbers (palace_left height 29 m; add the central block
-     x -12.5..0.7 top 25.4; move the tower to x -4.2..0.7 top 26.1 with the chhatri on top at
-     22.1..26.1; move the temple spire to x 3.8..8.5 top 17.4; extend the ghat steps into y<-1
-     down to y about -30 at x 5.8; orient the river to the east (+X) side);
-  b) rerun the KF-01 anchors/targets and film_fit_cam.py;
-  c) Step E probe, Step G gates, verdict.
+Verdict: none yet at step 0. Loop L02 continues from this audit (see the L02 continued record below).
 
+=== LOOP L02 (continued) | KF-01 | 30 Dec 2026 | verdict FAIL ===
+Step a (layout rebuild to the audit numbers) DONE, files:
+  scripts/film_build_v2.py: palace_left box 26 x 14 x 29.2 at (-24.25, 21, 14.6); palace_right (the
+    central block) 13.2 x 12 x 25.4 at (-5.9, 22, 12.7); tower_oct 4.9 x 4.9 x 22.1; tower_left at
+    (-1.75, 15.5, 11.05) with chhatri_left (2.6 wide) at 22.3, dome_left at 22.95, tspire_left at
+    24.5 (crown top 26.0); the old right tower (x 27.5) removed (KF-01 sky reaches row 0 at col
+    1001, no tall mass there); temple_shikhara 4.8 x 4.8 x 15.8 at (6.15, 10.9), amalaka 16.25,
+    finial 17.0 (top 17.4); boat_1 moved to (10.9, -12.2); facade() call lists updated.
+  scripts/film_gn.py: GN facade_left at (-37.2, 13.82, 3.0) Count 13 Storeys 8 Floor Height 3.3
+    (top 29.4); GN facade_right at (-12.5, 15.82, 3.0) Count 7 Storeys 7 Floor Height 3.2 (top 25.4).
+  scripts/film_cameras_v2.py: Munshi_Ghat_cam (KF-01) moved to (4.37, -41.47, 2.99), lens 24,
+    horizon row 0.450 (pitch +2.43), yaw 0.
+  scripts/film_gates.py NEW: G1 class IoU from the flat render vs SAM2 masks (classes rebuilt from
+    the mask descriptor profiles), G3 horizon row, G5 4x3 raycast agreement; writes
+    out/film/fits/<KF>_gates.json.
+  scripts/film_overlay.py: scene view transform set to Standard (AgX shifted the flat palette; see FR-021).
+  rebuilt: film_build_v2 -> film_gn -> film_props (96 ghat objects, 69 park objects, 10 props).
+Step b (fit): anchors 9 (palace_left top corners, central block top corners, chhatri base corners,
+  tower crown top, temple finial top, boat_1 centre) + horizon 340. Guess cost 111.9.
+  film_fit_cam from the guess: cost 37.14, C=(-3.53, -48.58, 0.40), yaw -8.29, pitch 2.49,
+  sv [8.17, 6.56, 2.97, 1.38, 0.34] (5th mode weak), residuals at the solution (px): palace_top_left
+  (20.1,-26.3), palace_top_right (12.2,0.5), central_top_left (15.9,4.7), central_top_right
+  (-10.1,14.9), chhatri_base_left (-8.2,-11.2), chhatri_base_right (-10.1,-9.5), tower_crown (-8.1,-5.0),
+  temple_finial (-15.8,-5.2), boat1 (2.3,46.6), horizon -0.9. Max 46.6 px; NOT converged to 0.5 px.
+  The 46.6 px row residual on the boat anchor is a target defect (the boat mask centroid row is not
+  the hull centre z -1.95); the architecture anchors are 8-26 px = 0.5-1.7 deg. Because the fit is
+  not confident (sv 0.34, boat outlier) the camera was NOT moved from the construction guess for the
+  gates.
+Step c (gates at the guess camera, out/film/fits/KF-01_gates.json):
+  G1 IoU sky 0.534 | water 0.000 | steps 0.260 | stone 0.000 | boat 0.000 | foliage 0.000
+  G3 not computable: the render has 0 water pixels (landing slab hides the water: see FR-023)
+  G5 2/9 (grid table in the json; the foreground rays hit 'bridge_deck' - a Park asset is visible in
+     the Munshi_Ghat scene's collections, see FR-023)
+VERDICT L02: FAIL. G1 fails on every class except sky (0.534 < 0.75), G5 2/9 < 9/12, G3 NA.
+Failure classes: F-TOOL (FR-021, FR-022: the two measurement tools were wrong and were fixed),
+  F-GEO (FR-023: the foreground layout is still the old one).
+FR-021 F-TOOL (found and fixed in L02). A flat-colour overlay rendered with the default AgX view
+  transform does not output the palette colours: the first class-mask pass read 0 water pixels and
+  79928 step pixels on a frame that shows blue water. Fix: view_transform Standard in film_overlay.
+  Law: a colour-threshold measurement needs the render's colour pipeline pinned (Standard) and a
+  palette residual check (min distance to the palette < 1.5 percent) before IoU is trusted.
+FR-022 F-TOOL (found and fixed in L02). film_gates.py first raycast from an evaluated camera matrix
+  that was still the identity: every ray hit 'A_landing' at the origin (G5 1/9). Fix: build the
+  matrix from location and rotation_euler. Law: the FR-008 stale matrix applies to cameras in new
+  probe scripts too; build the matrix explicitly.
+FR-023 F-GEO. After the L02 layout rebuild the KF-01 camera (4.37, -41.47, 2.99) yaw 0 looks at a
+  60 m landing slab (x -30..30, y -3..11, z 0) with the water plane z -2.4 behind it: the render
+  has 0 water pixels, the raycast reads bridge_deck (a Park asset reachable from the ghat scene)
+  where steps are expected, and the steps still descend toward -Y. The reference instead has the
+  steps running along Y, descending east toward the river at x about +7, the ghat surface reaching
+  y about -30 at x 5.8, and the free-standing GN pavilion still at (-2, 1) where the reference has
+  the chhatri on the tower. Law: the foreground (steps, landing, water clip) and the asset
+  visibility per scene are part of the layout and are rebuilt from the masks, not left from the
+  previous model.
+Next action (L02 loop c): rebuild the foreground to the measurement (flights along Y descending +X
+  from the landing strip y 11..14; steps out to y -30; water clipped to x > ghat edge about 7; keep
+  only the ghat asset collection in Munshi_Ghat scenes), decide the pavilion placement against the
+  chhatri-on-tower measurement, then rerun the fit with a ground-contact anchor (figure feet
+  (5.8, -29.9, 0)) and the gates.
+
+M.7 30 Dec 2026 v1.6: L02 continued: layout rebuilt to the audit (palaces, central block, tower +
+    chhatri, temple, boat_1, camera); film_gates.py added; fit cost 37.1 (not converged, sv 0.34);
+    gates at the guess camera G1 sky 0.534 water 0.0 steps 0.26 stone 0.0 boat 0.0 foliage 0.0,
+    G3 NA (0 render water pixels), G5 2/9; verdict FAIL; FR-021, FR-022 (tool faults fixed),
+    FR-023 (foreground layout) added.
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

@@ -47,6 +47,7 @@ for camname in sys.argv[1:]:
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('OVERLAY_SPP', '16')); sc.cycles.use_denoising = False
     sc.render.threads_mode = 'FIXED'; sc.render.threads = 8
     sc.render.resolution_x = 480; sc.render.resolution_y = 270; sc.render.resolution_percentage = 100
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'   # flat colours must come out as the palette (AgX shifted them: water read as steps, L02)
     sc.render.image_settings.file_format = 'PNG'
     rpath = os.path.join(OUT, key + '_render.png')
     sc.render.filepath = rpath
