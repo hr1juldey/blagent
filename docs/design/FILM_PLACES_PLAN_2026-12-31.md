@@ -71,3 +71,10 @@ Cost (evaluated, per scene with a scene depsgraph): Munshi_Ghat 92 objects 6,413
 MASTER 525. Frame check unchanged in composition (KF-03 pavilion 0.27..0.65, temple 0.47..0.54; KF-01 pavilion 0.32..0.36, temple 0.60..0.63).
 Scripts: film_cost.py (cost read), film_check.py now evaluates each scene's depsgraph so arrays count.
 Next: the park against its two frames, then the GN replacement (stairs as a GN flight, facades as GN bays), then detail passes.
+
+## Park checked against its frames (31 Dec, CPU projection, in-front-of-lens only)
+KF-05 (r-001): rail left (x -0.55..0.43), lamps right (0.31..0.49), bridge deck across the left-centre at row 0.30, near pylon at x 0.2 rising
+from row 0.52 to the top, water at row 0.52: the frame's composition. KF-25 (r-003): deck ahead right (x 0.65..2.06, rows 0.02..0.40),
+far pylon at x 0.71. Object names are global in a .blend: the park's water and deck are park_water and park_bridge_deck (the ghat keeps water).
+film_check.py now clips to points in front of the lens, so objects running past the camera no longer flood the numbers.
+Blockout level reached in both scenes; the GN replacement starts next with the ghat stair flight and the facade bays.

@@ -210,8 +210,8 @@ for i, (x, y) in enumerate(((4.0, -5.5), (8.0, -5.5), (4.0, -9.5), (8.0, -9.5)))
 link(mp, 'colonnade_ceiling', M['ceiling'], (6, -7.5, 5.65)); link(mp, 'colonnade_backwall', M['back'], (6, -10.2, 3.1))
 for i, x in enumerate((-10, -2, 10)):
     link(mp, f'tree_trunk_{i}', M['trunk'], (x, -5.5, 1.5)); link(mp, f'tree_canopy_{i}', M['tree'], (x, -5.5, 5.5))
-link(mp, 'water', M['water'], (0, 0, -1.4))
-link(mp, 'bridge_deck', M['deck'], (150, 200, 25))                      # the crossing ahead (+X), spanning the river (+Y)
+link(mp, 'park_water', M['water'], (0, 0, -1.4))
+link(mp, 'park_bridge_deck', M['deck'], (150, 200, 25))                      # the crossing ahead (+X), spanning the river (+Y)
 link(mp, 'pylon_60', M['pylon'], (150, 60, 30)); link(mp, 'pylon_300', M['pylon'], (150, 300, 30))
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
