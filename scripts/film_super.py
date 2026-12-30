@@ -70,12 +70,14 @@ def run(kf):
     dr = ImageDraw.Draw(p2)
     dr.text((14, 12), 'contours: green = both, RED = geometry where reference mask has no class, BLUE = reference mask where geometry is absent', fill=(235, 235, 235))
     # panel 3: the flat render upscaled
-    p3 = Image.open(os.path.join(OUT, key + '_render.png')).convert('RGB').resize((W, H), Image.NEAREST)
+    diagp = os.path.join(ROOT, 'out', 'film', 'diag', key + '_diag.png')
+    p3src = diagp if os.path.exists(diagp) else os.path.join(OUT, key + '_render.png')
+    p3 = Image.open(p3src).convert('RGB').resize((W, H), Image.LANCZOS)
     sheet = Image.new('RGB', (W, H * 3 + 8), (12, 12, 12))
     sheet.paste(p1, (0, 0)); sheet.paste(p2, (0, H + 4)); sheet.paste(p3, (0, 2 * H + 8))
     d2 = ImageDraw.Draw(sheet)
     for i, t in enumerate(('1. reference photo + blockout class contours (contour colour = class)',
-                           '2. match map (see legend)', '3. blockout flat render, same camera, same lens')):
+                           '2. match map (see legend)', '3. blockout diagnostic render: normal colour + bevel edge lines + ambient occlusion (diag_normal_edge)')):
         d2.text((14, i * (H + 4) + 2), t, fill=(255, 255, 120))
     jpg = os.path.join(OUT, kf + '_super.jpg')
     sheet.save(jpg, quality=88)

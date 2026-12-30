@@ -230,6 +230,7 @@ FR-020 F-GEO (+ F-MATH). LOOP L01 Step F: the KF-01 camera fit against the SAM2 
   before anchors are chosen. Do not tune the camera against contradictory geometry.
 
 FR-033 F-SEE (owner correction, 30 Dec 2026): "You are only visually analyzing the reference. You are not recreating it in blockouts and showing it to me... You have to superimpose those things with geometry that will back it." The L02 loops reported mask IoU numbers and VLM reads but never put the blockout geometry over the reference photograph, so the owner could not see where the built mass does not back the photo. Law: every loop report carries the superposition sheet (scripts/film_super.py -> out/film/overlays/<KF>_super.jpg: reference + render class contours, match map red = geometry where the mask has no class, blue = mask where geometry is absent, flat render) delivered in his Firefox.
+==================================================================== FR-034 F-SEE (owner correction, 30 Dec 2026): "the colors dont have edges or normals showing up. As the normals and edges and geometry is not showing up in your own scenes, you cannot figure out what to place where. So, actually, you should be coloring your models using normals and edges ... like ambient occlusion, edge mask ... And then you try to compare your work versus the reference work". All reports before this used the flat class-colour render, in which a slab, a ribbed flight and a textured wall look alike. Law: the diagnostic view (normal RGB + bevel edge lines + AO) is in the file (material diag_normal_edge, view layer DIAG with material override in Munshi_Ghat, Millennium_Park, MASTER; scripts/film_diag.py) and the rebuild order is film_build_v2 -> film_gn -> film_props -> film_diag build; the superposition sheet panel 3 is the DIAG render. Owner also named the missing content: steps, slabs, meso-level detail, the alignment of the buildings beside the ghat; high-frequency detail.
 ==================================================================== SECTION 2. THE STANDARD (measured, not impressionistic)
 ====================================================================
 2.1 The owner's reference blend: /home/riju279/Downloads/blagent_film.blend
@@ -2219,6 +2220,27 @@ out/film/fits/KF-01_gates.json, out/film/hitch_film.blend.
    person stand-in for the figures mask; boat stack (ref rows 370..456 cols 767..980); foliage 0.434.
 Files: scripts/film_build_v2.py, scripts/film_super.py, out/film/overlays/KF-01_super.jpg, KF-01_super.html, out/film/masks/KF-01_prompt.json (restored),
 out/film/masks/KF-01_masks.json/png (restored), out/film/fits/KF-01_gates.json, out/film/hitch_film.blend, out/film/overlays/Munshi_Ghat_*.
+
+=== L02 loop s: DIAG normal+edge+AO view in the file; floating tower crown found and fixed | KF-01 | FAIL (sky 0.851, stone 0.719) ===
+1. New in the file (FR-034): scripts/film_diag.py build adds material diag_normal_edge (ShaderNodeNewGeometry + Bevel radius 0.06
+   -> normal RGB (N*0.5+0.5); dot(face normal, bevel normal) -> MapRange 0.80..0.995 -> black line where the bevel normal differs;
+   ShaderNodeAmbientOcclusion distance 2.5 m mapped 0.30..1.0 multiplied in; Emission) and a view layer DIAG with that material override
+   in Munshi_Ghat, Millennium_Park, MASTER. Render: film_diag.py render <cam> <out.png> [spp] [WxH] (Cycles CPU, 8 threads, 960x540, 8 spp, 3.4 s, emission only).
+   Rebuild order is now build -> gn -> props -> diag build. out/film/diag/Munshi_Ghat_diag.png.
+2. Defect the DIAG render exposed (not visible in flat class colours): a crown of boxes and a small pyramid floating in mid-air right of
+   tower_left. Cause (build code line 212): tower_left at x -1.75, chhatri_left / dome_left / tspire_left at x -2.9 = 1.15 m off the tower axis.
+   Fixed: crown links moved to x -1.75. Gates after: sky 0.853 -> 0.851, stone 0.721 -> 0.719, water 0.811, steps 0.780, boat 0.644, foliage 0.434,
+   G3 0.0058, G5 8/11.
+3. Read of the DIAG view against the photo (KF-01): the palace is one flat slab with a regular grid of shallow rectangular recesses (the bay family)
+   and no arched arcades, no cornices projecting as mass, no balconies; the temple spire is a plain cone with no tiers; the near flight is one uniform
+   ribbed wedge without landings, side walls or tread joints; one tree proxy cluster and a roof patch; the boats merge into one blocky stack;
+   no person; the distant bank absent; sky region shows isolated boxes. Whole-scene evaluation: the blockout has massing only, no meso-level detail (owner: "your blockout has nothing").
+4. Owner ruling at the end of this loop: stop the hand-built massing loops and get placement data from models: "go use segment anything model 3D ... SAM3D ... at least ... some amount of placement data and VGGT type data to understand what is happening."
+   Facts measured after the ruling: SAM 3D Objects (facebook/sam-3d-objects) is gated=manual on HF (hf download -> "Access denied. Model requires approval"),
+   official setup requires a GPU with at least 32 GB VRAM (this box: RTX 3060 12 GB), checkpoints are 6 files (ss_encoder, ss_decoder, ss_generator, slat_encoder, slat_generator, slat_decoder_gs/mesh);
+   VGGT-1B (facebook/VGGT-1B) is open (gated=False), model.safetensors 5.0 GB, not on disk (cache held only refs); clone + download started in ~/Documents/code/vggt-run.
+5. Verdict FAIL (gates unchanged, DIAG view added). Files: scripts/film_diag.py, scripts/film_build_v2.py, scripts/film_super.py, out/film/diag/Munshi_Ghat_diag.png,
+   out/film/overlays/KF-01_super.jpg/.html (panel 3 = DIAG render, delivered in Firefox), out/film/hitch_film.blend, out/film/fits/KF-01_gates.json, doc FR-034.
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place

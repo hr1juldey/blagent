@@ -212,7 +212,7 @@ link(mg, 'pavilion_roof', M['roof'], (PX, PY, 4.45)); link(mg, 'pavilion_drum', 
 link(mg, 'pavilion_spire', M['spire'], (PX, PY, 7.95)); link(mg, 'pavilion_finial', M['fin'], (PX, PY, 10.6))
 link(mg, 'palace_left', M['pal_l'], (-27.375, 21, 10.6))   # L02r: x -37.25..-17.5, z 0..21.2
 link(mg, 'palace_left_r', M['pal_lr'], (-14.375, 21, 9.0))   # L02r: x -17.5..-11.25, z 0..18.0
-link(mg, 'tower_left', M['tower'], (-1.75, 15.5, 7.05)); link(mg, 'chhatri_left', M['chhatri'], (-2.9, 15.5, 14.3)); link(mg, 'dome_left', M['chhatri_dome'], (-2.9, 15.5, 14.95)); link(mg, 'tspire_left', M['tspire'], (-2.9, 15.5, 16.3))   # L02/FR-025: body 0..14.1, chhatri 14.1..14.5, crown top 17.8
+link(mg, 'tower_left', M['tower'], (-1.75, 15.5, 7.05)); link(mg, 'chhatri_left', M['chhatri'], (-1.75, 15.5, 14.3)); link(mg, 'dome_left', M['chhatri_dome'], (-1.75, 15.5, 14.95)); link(mg, 'tspire_left', M['tspire'], (-1.75, 15.5, 16.3))   # L02s: crown was at x -2.9, 1.15 m off the tower axis (-1.75) -> floating crown seen in the DIAG render   # L02/FR-025: body 0..14.1, chhatri 14.1..14.5, crown top 17.8
 link(mg, 'palace_right', M['pal_r'], (-8.75, 22, 8.75))   # L02r: x -12.5..-5.0, z 0..17.5
 link(mg, 'palace_right_b', M['pal_rb'], (-2.15, 22, 7.4))   # L02r: x -5.0..0.7, z 0..14.8
 TX, TY = 6.15, 10.9   # L02 (KF-01 masks): temple spire x 3.8..8.5 (4.8 m wide), top z 17.4 at D 52.4 m from C=(4.37,-41.47,2.99)
