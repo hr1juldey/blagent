@@ -189,3 +189,10 @@ x -1.34), yaw -64 is the mirror. film_check after the build: pavilion x 0.28..0.
 (ref edge 0.45), palace_left runs off the left edge, boat_0 0.64..0.66 by 0.61 (ref 0.64, 0.59), bank_far rows 0.44..0.50 (horizon 0.44),
 flight_down 0.48..0.62, retaining_wall from the left edge to 0.52. Temple shikhara 0.82..0.85 (the disputed r-000 0.51 reading stays
 a residual; the KF-03 fit of the temple stands). Camera written into film_cameras_v2.py through the existing place_cam call.
+
+## Shot cameras placed as blockout (30 Dec)
+film_cameras_v2.py now calls place_cam for 25 more shots from the shot list (positions and lenses from the KF table; yaw and horizon
+row are blockout guesses): ghat KF-02, 04, 07, 09, 10, 15, 17, 19, 20, 21, 23, 26, 27, 29, 31; park KF-06 (horizon row 0.08, steep
+down), 08, 11, 12, 14, 16, 18, 22, 24, 28, 30. KF-13 (straight down at (2, 4, 10.5), 50 mm) is NOT placed: place_cam cannot pitch to
+-90 deg; needs a dedicated top-down camera later. Every guessed camera is marked in the file as a blockout guess; film_check must be
+run against its own reference frame before a shot is called solved. Cameras placed: 31 logged in the build (4 solved + the rest).

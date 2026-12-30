@@ -35,5 +35,28 @@ place_cam('Munshi_Ghat', 'Munshi_Ghat_cam', (-34.0, -18.0, 4.0), 24, 0.56, -64, 
 place_cam('Munshi_Ghat', 'KF-03_cam', (-40.0, 0.0, 1.6), 50, 0.57, -90, 'r-005.png')   # the pavilion 34 m ahead, arches distant as in the frame   # along the bank toward the pavilion and the temple, river right                           # KF-03 the landing and the pavilion
 place_cam('Millennium_Park', 'Millennium_Park_cam', (-5.0, -0.8, 1.55), 50, 0.45, -18, 'r-003.png', active=True)   # facing the river (+Y), bridge ahead right   # KF-25 over the shoulder
 place_cam('Millennium_Park', 'KF-05_cam', (-9.5, -0.6, 1.6), 28, 0.49, -90, 'r-001.png')   # along the rail, river and rail left, lamps right   # at the end of the rail run, looking down it, river left                         # KF-05 along the rail
+
+# ---- blockout shot cameras from the shot list (31 Dec): positions and lenses from the KF table; yaw/horizon are blockout guesses to be
+# fitted against each reference frame with film_check before any shot is called solved. yaw: 180 looks -Y, 90 -X, -90 +X, 0 +Y.
+SHOTS = [
+    ('Munshi_Ghat', 'KF-02_cam', (0.5, 2.0, 0.25), 85, 0.50, 112), ('Munshi_Ghat', 'KF-04_cam', (-2.0, -3.0, 0.4), 35, 0.50, 180),
+    ('Munshi_Ghat', 'KF-07_cam', (0.0, 8.0, 3.8), 50, 0.50, 196), ('Munshi_Ghat', 'KF-09_cam', (0.8, 1.5, 1.5), 50, 0.50, 100),
+    ('Munshi_Ghat', 'KF-10_cam', (-5.0, -2.0, 2.5), 35, 0.50, -90), ('Munshi_Ghat', 'KF-15_cam', (0.0, 10.0, 6.2), 35, 0.50, 0),
+    ('Munshi_Ghat', 'KF-17_cam', (-1.5, -2.5, 0.5), 35, 0.50, 184), ('Munshi_Ghat', 'KF-19_cam', (1.0, 2.0, 0.8), 35, 0.50, 200),
+    ('Munshi_Ghat', 'KF-20_cam', (0.6, 1.2, 0.45), 35, 0.50, 180), ('Munshi_Ghat', 'KF-21_cam', (6.0, -1.0, 2.2), 35, 0.50, 76),
+    ('Munshi_Ghat', 'KF-23_cam', (0.0, -4.0, 0.25), 24, 0.50, -90), ('Munshi_Ghat', 'KF-26_cam', (0.0, -3.5, 0.8), 24, 0.50, 0),
+    ('Munshi_Ghat', 'KF-27_cam', (2.2, 6.0, 3.2), 135, 0.50, 180), ('Munshi_Ghat', 'KF-29_cam', (-4.0, -1.0, 3.5), 35, 0.50, -90),
+    ('Munshi_Ghat', 'KF-31_cam', (2.0, 1.0, 6.0), 35, 0.50, -90),
+    ('Millennium_Park', 'KF-06_cam', (1.2, 3.0, 2.2), 28, 0.08, -90), ('Millennium_Park', 'KF-08_cam', (6.0, 1.0, 0.7), 24, 0.50, 180),
+    ('Millennium_Park', 'KF-11_cam', (3.0, -2.0, 5.0), 28, 0.50, -90), ('Millennium_Park', 'KF-12_cam', (8.0, 4.0, 1.0), 135, 0.50, 167),
+    ('Millennium_Park', 'KF-14_cam', (0.4, 2.2, 1.25), 85, 0.50, 180), ('Millennium_Park', 'KF-16_cam', (0.0, 0.5, 1.4), 135, 0.50, -90),
+    ('Millennium_Park', 'KF-18_cam', (5.0, 0.0, 1.5), 28, 0.50, 90), ('Millennium_Park', 'KF-22_cam', (2.0, 1.0, 0.3), 35, 0.50, -90),
+    ('Millennium_Park', 'KF-24_cam', (6.5, 2.5, 1.8), 85, 0.50, 180), ('Millennium_Park', 'KF-28_cam', (4.0, -3.0, 2.0), 28, 0.50, -90),
+    ('Millennium_Park', 'KF-30_cam', (0.0, 1.0, 1.5), 35, 0.50, -90),
+]
+for sc_name, cname, loc, lens, hrow, yaw in SHOTS:
+    place_cam(sc_name, cname, loc, lens, hrow, yaw, 'r-000.png')
+# KF-13 (straight down 50 mm at (2, 4, 10.5)) is not placed: place_cam cannot pitch to -90 deg; add a dedicated up/down camera when needed.
+
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
 print('CAM saved')
