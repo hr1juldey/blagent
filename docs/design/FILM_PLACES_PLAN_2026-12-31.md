@@ -438,3 +438,12 @@ KF-17 -> (14.0, -13.5, -1.4), 50 mm, yaw 90 (looking -X along the hull from the 
 boat_0 at 14 m, lower-right hits water at 13 m, centre/left clear to the horizon - hull on the right third, open water left, as r-020.
 Raycast sweep of the other flagged ghat/park cameras (KF-02,06,08,09,10,12,15,16,18,21,23,24,26,28,30,31,33): none blocked (nearest hits 3-13 m,
 most rays clear sky/water); those rows are composition or missing-prop issues, not cameras inside geometry.
+
+## Park layout bboxes + three park cameras re-placed (30 Dec)
+Millennium_Park: pavers x -9.8..8.2 y -5..1 z -0.2..0; picket_fence y -4.4 (z 0..0.9); benches y 0.1..0.6, bench_white y 0.6..1.2;
+lanterns at x -9,-3,3,9 y -0.3 z 0..4; colonnade x 3..9 y -10..-5 columns at (4,-5.5),(8,-5.5),(4,-9.5),(8,-9.5) z 0..5.5, ceiling z 5.5..5.8,
+backwall y -10.4..-10 z 0..6.2; trees x -10,-2,10 (canopy z 3.5..7.5, y -8..-3); palms x -8,18,22,26; bridge deck x -157..-143 y -10..330 z 9..11,
+pylons at y 57..63 and 297..303 z 0..60; park_water z -1.4; highrise x 37..47 y -45..-35 z 40; launches x 16..33 y 9..13.
+Re-placed (raycast-confirmed): KF-06 puddle mirror -> (0, -1.5, 0.25), 50 mm, yaw 180 (fence 3 m ahead, pavers below, low over the wet floor).
+KF-08 colonnade tilt -> (6, -1.5, 1.2), 24 mm, yaw 180, horizon 0.15 (up-tilt; column_0 right and column_1 left at 4 m, ceiling at 9 m).
+KF-16 distant bridge -> (-2, -2, 1.5), 135 mm, yaw 67, horizon 0.42 (centre ray on pylon_60 at 158 m, bridge deck 153 m).
