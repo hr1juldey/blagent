@@ -218,6 +218,17 @@ FR-019 F-PROC. A table generator (film_prompt_tables.py) rewrote the master
   file once.)
 
 ====================================================================
+FR-020 F-GEO (+ F-MATH). LOOP L01 Step F: the KF-01 camera fit against the SAM2 mask targets
+  failed to converge (cost 2298.6, max residual 58.5 px from the construction guess; a
+  1848-start grid search landed in the same minimum; singular values [7.1, 5.3, 2.4, 0.8, 0.4]).
+  Per-anchor residuals bend by class (tower_left -190 px, landing front -439 px, pavilion +119 px
+  in row): the blockout place layout (palace/tower/pavilion positions and landing depth) is not
+  consistent with the mask-measured reference geometry at any single camera. The layout was
+  placed by earlier guesses (FR-011 family), never measured with the pinhole model.
+  Law: a camera fit is only as good as the place layout; the layout must be measured from the
+  reference masks (column edges at known rows, horizon-row ground depth, known building sizes)
+  before anchors are chosen. Do not tune the camera against contradictory geometry.
+
 SECTION 2. THE STANDARD (measured, not impressionistic)
 ====================================================================
 2.1 The owner's reference blend: /home/riju279/Downloads/blagent_film.blend
@@ -1544,6 +1555,9 @@ M.2 30 Dec 2026 v1.1: doc fixes only, no loop run. (a) 5.3 horizon-row
     regeneration before this fix wiped appendices E..U (recovered from
     commit 8fc3313). Recorded as FR-019. Doc about 114.4 thousand chars after this entry (about
     28.6k tokens at chars per 4); regeneration run twice, byte-identical.
+M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
+    fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
+    layout not measured from masks). Camera unchanged, Step G not run.
 M.5 30 Dec 2026 v1.4: L01 steps d, e, f done via scripts/film_build_v3.py (parts from the library,
     materials, KIT kits, sun/lamps, 34 per-keyframe scenes); rebuild order extended (v3); the
     probe of the unrefitted KF-01 camera gives 12/16 raycast-class agreement with the four
@@ -1964,11 +1978,39 @@ STEP h (partial): probe of the current KF-01 camera, no fit yet. Camera Munshi_G
   the left palace mass / left steps_landing at all (rays go to sky or water there). G5 is NOT passed
   (needs 9/12 on the 4x3 rule with expected-first-hit names): the camera must go through Step F
   (fit on anchors) before the gate can be judged.
-REMAINING for a verdict: Step B targets json (from the mask table; horizon row candidates: water
-  row_top 340 or far_bank row_top 316), Step C anchors from the v3 geometry (pavilion corners/spring,
-  palace corners, tower tops, boats, lamp head, figure), Step D guess by construction, Step F
-  Gauss-Newton fit with film_fit_cam.py, apply through SHOTS, rebuild (build_v2 -> gn -> props -> v3),
-  probe again, Step G render + class-mask IoU, Step H verdict.
+STEP B (targets): out/film/targets/KF-01.json + KF-01_fit.json written. Horizon row_px 340 (water
+  mask row_top; far_bank top 316 is the weak 399 px mask, not used). Anchor targets taken from the
+  KF-01 mask bboxes: pavilion top (560.5,65); temple_spire top (702.5,172); facade_left right edge
+  (419,165); facade_left centre (181,182); facade_right centre (500,191); towers top (578,66);
+  boats centre (883,426); steps_landing front (475,753). Sigmas 8 to 15 px, horizon 3 px.
+STEP C (anchors, world, read from the v3 blend bboxes): pavilion_finial_top (-2.0,1.0,11.0);
+  temple_spire_top (95,-19.4,10.2); palace_left (-13,14,8) and (-26,14,8); palace_right (16,16,7);
+  tower_left_top (-14.5,15.5,20.0); boat_0 centre (-2,-10.5,-1.95); landing front edge (0,1,0).
+  8 anchors, 5 classes, depths 7 m to 200 m.
+STEP D (guess by construction): pitch +2.43 deg from horizon row 340 at 24 mm; camera on the river
+  side looking +Y (yaw 0, screen right +X so palace_left is left and temple/right palace are right):
+  C = (30, -110, 8).
+STEP F (fit): scripts/film_fit_cam.py out/film/targets/KF-01_fit.json from the guess -> cost 2298.6,
+  C=(-78.37,-3.95,-7.83) yaw -90.88 pitch 1.65, singular values [7.1, 5.3, 2.4, 0.8, 0.4],
+  max residual 58.5 px (not converged to the 0.5 px criterion). A coarse grid over camera
+  position on the river side (r 30..300 m, azimuth -50..50 deg, z 2..32 m, 11*21*8 = 1848 starts)
+  picked cost 7206 at C=(-107,-85,2) yaw -50; local refine from there fell into the same
+  minimum (cost 2298.6). Per-anchor residuals at that minimum (px): pavilion (+40,+119),
+  temple (+35,+139), palace_left right edge (-6,+22), palace_left centre (+171,-48),
+  palace_right (-31,+72), tower_left (-190,-50), boat_0 (-148,-91), landing front (+127,-439),
+  horizon +12. Cost 2298.6 on 17 residuals = rms about 11.6 sigma.
+VERDICT L01: FAIL (Step F did not converge; no camera was changed in the blend; Step G not run).
+  Failure class: F-MATH + F-GEO. The mask-bbox targets and the blockout world geometry disagree:
+  the residual pattern (tower_left -190 px, landing -439 px, pavilion +119 px in row) is a geometry
+  contradiction, not noise: the place layout the v2 build placed from earlier guesses does not
+  reproduce the class positions the SAM2 masks measure. Root cause: the reference's building layout
+  (tower and pavilion relative x positions, landing depth, palace extents) was never measured from
+  the masks with the pinhole model; the fit cannot recover a camera that makes contradictory 3D
+  points land on their measured 2D places. Recorded as FR-020.
+Next action: measure the place layout from the masks before re-running the fit: use the mask
+  column edges (sky/facade/water boundaries at known rows) and the horizon-based ground depth to
+  fix landmark x positions relative to the pavilion; then redo Step C anchors (at least 6 that
+  agree within 2.5 deg at one camera) and rerun Step F. The fit attempt stays recorded here.
 What changed (files): scripts/film_parts.py, out/film/masks/KF-01_prompt.json, KF-01_masks.json,
   KF-01_masks.png, docs/design/MASTER_PROMPT_BLOCKOUT_2026-12-30.md.
 Failure class if FAIL/BLOCKED: none yet; FR-020 will be added if the weak far_bank or the tiny
