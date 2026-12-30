@@ -170,3 +170,14 @@ Searches: (a) pav + temple x only, cz 5..12: best err 0.38; (b) cz 2..16, temple
 palace scale, the pavilion tower-top and the temple at once. Decision for the next pass: solve the wide camera on the NEAR-FIELD
 constraints only (pavilion tower x 0.42 and its top y 0.13, palace right edge 0.45, boats 0.64, 0.59, horizon 0.44 -> pitch), accept the
 far temple residual and note it; the misty far shrines cannot fix a camera.
+
+## Near-field wide-camera fit (30 Dec): also fails; structural conflict found
+Constrained fit (pavilion tower top (-2,1,11) at 0.42, 0.13; palace-right left corner (4,16,10) at x 0.45; nearest boat (-2,-10.5,-1) at
+0.64, 0.59; horizon pitch 2.9 deg down), cz 3..16, cx -120..10, cy -60..30, yaw -130..20: best err 0.20 at C (-48, 0, 3.0), yaw -2:
+pavilion top 0.51, 0.23 (ref 0.42, 0.13), palace right edge 0.31 (ref 0.45), boat 0.67, 0.54 (ref 0.64, 0.59), temple mid 0.61, 0.42.
+Diagnosis: with the pavilion at y 1 and the palace front at y 16, a camera on the straight bank at eye height sees the palace right corner
+17 deg left of the pavilion, never at 0.45 (nearly the pavilion's own azimuth). Either the palace right block stands nearer the river
+than y 16 (facade less set back) or the reference's 'palace right edge' is the block's far (right, +X) end not its left corner (r-000
+the bank recedes to the right, so the 0.45 edge could be the right-hand END of the right palace, i.e. x 28 not x 4). Flag: next pass
+must read r-000 with the block's END corner (x 28, y 16) tested at 0.45 before concluding anything about the camera. No camera or
+placement changed this round.
