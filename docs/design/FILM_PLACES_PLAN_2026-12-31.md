@@ -377,3 +377,10 @@ the facade fills the gap; pull back / move right. KF-20 ref 0.50 0.37 .07 .06 .0
 KF-15: reference sky reads 0 in every band (night frame, no sky in the shot) - the skyline metric does not apply; judge that shot on object
 positions instead. KF-07 (daytime, the one verified by eye): ref 0.56 0 0 0.42 0.67 0.59 0.09 0 vs render 0.28 0.27 0.06 0.08 0.28 0.28 0.25 0.04 -
 the render has sky where the reference has the wall (bands 1-2) and the reference's sky through the arch (bands 4-6) is smaller in the render.
+
+## KF-26 fitted by sky-band sweep (30 Dec): IoU 0.00 -> 0.25
+Ran 14 candidate cameras through the skyline metric (render 4 spp, 480x270, sky band areas vs the reference's 8 bands) in three sweeps.
+Reference bands (night): 0 0 .13 .15 .15 .23 .31 .50. Best: (-9, -7, -0.5), 24 mm, yaw 4, horizon 0.10 -> render 0.04 .04 .04 .04 .04 .09 .35 .31,
+IoU 0.25 (was 0.00 at (-15,-3, -1.4) and stay-at-0.00 at (-10,-6) etc.). Left bands still 0.04 where the reference has 0 (a sliver of sky over
+palace_left's top) and the reference's mid bands .13-.15 are not sky in the model (likely bright wet stone/rain haze classified as sky).
+Kept: (-9.0, -7.0, -0.5), horizon 0.10, yaw 4. Same sweep method applies to KF-20 and the remaining ghat wide shots.
