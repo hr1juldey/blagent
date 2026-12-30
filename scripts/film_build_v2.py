@@ -263,8 +263,13 @@ for k in range(20):   # L02i: 8 -> 20 steps: rows 330..430 across the left half 
 # rows 246..307 -> trees at the bank in front of the buildings, x 12.6..16.4, z 2.4..2.8.
 # L02e fix: the first placement was at y 18 = inside the palace box (y 14..26) -> hidden; now y 12 (in front of the facade),
 # centre = ray(mask pixel) at y 12: cluster A pixels (110,30) (180,25) (250,30) (310,50); cluster B (750,275) (800,265) (850,290)
+# L02k: measured with evaluated depsgraph projection (probe7): tree 4 cols 723..779 rows 254..293, 5 772..832 243..283,
+# 6 821..883 269..308 vs ref foliage band rows 226..302 cols 772..859 and far-right clump rows 302..378 cols 942..1083.
+# 17.5 px per metre at this depth; 18.7 rows per metre.  z scale 0.52 -> 0.85 (ref band 76 rows = 3.4 m tall canopy).
+# L02k foliage trials (all measured, KF-01 G1 foliage): loop j 0.398 | bank trees z 0.85 0.316 | bank z 1.0 2 trees 0.350 |
+# + far-right tree 0.348 | roofline -1.4 up 0.282 | roofline -0.7 0.333 | trees 2,3 lower only 0.373. Best stays loop j, restored:
 for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (-17.79, 18.21), (8.83, 4.53), (11.82, 5.13), (14.80, 3.63))):
-    _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)   # L02g: render foliage 3741 px vs ref 1543 (canopy r 2.6 at 53 m = 44 px radius too big)
+    _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)
 for k, (x, y) in enumerate(((11.2, -4.5), (13.4, -5.5), (15.6, -3.0), (17.4, 1.5))):
     link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.25), (0, 0, math.radians(15 * k)))
 

@@ -1996,6 +1996,31 @@ Verdict FAIL. Failure class: F-STD (boats are still boxes with one canopy slab: 
 the ref silhouette has a continuous canopy-on-hoops mass rows 380..456 and our mass is three separate boxes).
 Next: hull family (7.1.6) as the part replacing the box; boat mask top band rows 380..397 is the canopy roof line.
 
+
+=== L02 loop k: foliage by tree placement (sweep of 6 placements) | KF-01 | FAIL (state restored to loop j) ===
+Foliage diff at loop j: ref 1,543 px, ren 1,560 px, inter 883, FP 677, FN 660, IoU 0.398.
+Ref foliage has three separate clusters: top-left wedge rows 0..62 full-res cols 56..324, deepest rows 60..62 at
+cols 190..290; bank band rows 226..302 cols 772..859 (303 px); far-right clump rows 302..378 cols 942..1083 (65 px).
+Placed trees measured with the evaluated depsgraph (probe7, after the FR-008 trap in loop j): tree k at location z:
+bbox rows -9..46 cols 44..133 (tree 0), 119..203 (-14..41), 194..274 (-9..46), 259..335 (12..67), 723..779 (254..293),
+772..832 (243..283), 821..883 (269..308). The bbox sits 4.0 m BELOW the object location (rows 46 = z 15.5, location
+z 19.46); canopy z scale 0.52 gives 2.46 m tall (55 rows at 40 m), 17.5 px per metre in x, 18.7 rows per metre in z.
+Trials (all: full rebuild build -> gn -> props, overlay 16 spp, gates KF-01):
+ 1. bank trees z scale 0.85, z 5.75, x 11.5/13.6/15.8 (+ far-right tree x 25, z 2.6): foliage 0.316, sky 0.803
+    (measured trees rows 221..284 cols 767..901 = 425 px band against ref 303; sky lost rows 221..226 above the band).
+ 2. same, 2 bank trees only in loop j position scale 0.52 (state of loop j): 0.398.
+ 3. bank trees z 1.00 z 5.35, 2 trees: 0.350, sky 0.809.
+ 4. far-right tree alone added: 0.348.
+ 5. roofline trees z +1.4 (location 20.9..21.1, sx 0.55): 0.282 (the wedge only reaches row 62; the band rows 0..4
+    matches 256 vs 257 but rows 8..24 have 0 against 217+211+177+65: a uniform row of trees cannot make a wedge).
+ 6. roofline all -0.7: 0.333.
+ 7. roofline trees 2 and 3 only lowered (z 18.80, 17.45): 0.373.
+Final: loop j tree block restored byte-for-byte (git show df55a29): G1 sky 0.820 | water 0.773 | steps 0.661 |
+stone 0.650 | boat 0.536 | foliage 0.398; G3 0.0058 | G5 6/9.
+Verdict FAIL. Failure class: F-STD. Seven placement sweeps cannot pass the foliage class: the reference cluster is a
+shape (wedge + clump), not a box envelope; the class needs the leaf-clump family (7.1.5) scattered over a canopy
+ellipsoid, not scaled cylinders. Same conclusion reaches the boat class (loop j): the part family, not the placement.
+
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.
