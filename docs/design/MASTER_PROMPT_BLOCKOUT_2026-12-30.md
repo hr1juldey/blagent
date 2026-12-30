@@ -1646,6 +1646,28 @@ Next action (L02 loop c): rebuild the foreground to the measurement (flights alo
   chhatri-on-tower measurement, then rerun the fit with a ground-contact anchor (figure feet
   (5.8, -29.9, 0)) and the gates.
 
+
+=== L02 loop c inputs (foreground measured from the KF-01 masks, 30 Dec 2026) ===
+Read from the SAM2 descriptor profiles (script print, not a render):
+  steps_landing area 0.220 of frame; water area 0.244 of frame.
+  water/steps boundary per row (cols): row 480: 657 | 510: 616 | 540: 558 | 570: 521 | 600: 469 |
+    630: 414 | 660: 684 | 690: 758 | 720: 942 | 750: 996.
+  Inverted through the camera (C 4.37, -41.47, 2.99; pitch 2.43; f 896) onto z = -2.4:
+    row 630 boundary col 414 -> depth 22.8 m -> world (-2.2, -18.7)
+    row 750 boundary col 996 -> depth 14.7 m -> world ( 9.7, -26.8)
+  Waterline world slope dx/dy = -1.47 (the edge goes from (-2.2, -18.7) to (9.7, -26.8)); water on the
+  larger-x side; the steps are on the smaller-x side. The line is NOT parallel to either world axis,
+  so the ghat flights are oblique to the Y axis, not the axis-aligned flight of the v3 model.
+  The steps mask also has a water band between rows 588..652 at col 500 and 463..660 at col 700
+  (steps foreground below it rows 690..753): the flight descends away from the camera and then the
+  near foreground steps are below the camera, i.e. two levels of the same flight, to be built as two
+  flights with a landing between them.
+Next action for the foreground rebuild (L02 loop c): replace the 60 x 14 landing slab with
+  a) a landing strip along the building line (x -37..+2, y 11..14, z 0) and
+  b) step flights running along the measured waterline direction (-0.83, 0.56) (edge line heading
+     146 deg), descending perpendicular to it toward the water side, out to the measured water edge,
+  then rerun film_overlay + film_gates KF-01.
+
 M.7 30 Dec 2026 v1.6: L02 continued: layout rebuilt to the audit (palaces, central block, tower +
     chhatri, temple, boat_1, camera); film_gates.py added; fit cost 37.1 (not converged, sv 0.34);
     gates at the guess camera G1 sky 0.534 water 0.0 steps 0.26 stone 0.0 boat 0.0 foliage 0.0,
