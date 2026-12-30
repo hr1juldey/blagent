@@ -415,3 +415,5 @@ KF-26 (foreground wall), KF-27 (opening distorted - conflicts with the numeric c
 KF-29 (blank), KF-30 (wrong bank), KF-31 (empty, shrine tiny), KF-33 (wrong side), KF-34 (foreground where ref is near-black).
 Caveats: many are missing props/lighting not camera error (flower, diya, bowl, oar, hand, person); KF-34 is a fade-to-black frame so no
 framing target; the 480x270 VLM read disagrees with the numeric KF-27 check - trust the numbers where both exist.
+Note: the KF-01 and KF-25 shots are the two solved wide cameras (Munshi_Ghat_cam = KF-01, Millennium_Park_cam = KF-25), so their
+overlays are Munshi_Ghat_cam_overlay.jpg and Millennium_Park_cam_overlay.jpg, not KF-01/KF-25 named. 32 KF-* overlays + 2 wide = the 34 shot cameras.
