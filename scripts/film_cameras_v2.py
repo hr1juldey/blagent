@@ -40,14 +40,14 @@ place_cam('Millennium_Park', 'KF-05_cam', (-9.5, -1.68, 1.6), 28, 0.54, -69, 'r-
 # (out/film/refcrop/captions_0.jpg, captions_1.jpg; frame r-NNN -> KF). yaw/horizon are blockout guesses to be fitted per frame.
 # yaw: 180 looks -Y, 90 -X, -90 +X, 0 +Y.
 SHOTS = [
-    ('Munshi_Ghat', 'KF-02_cam', (-1.0, -4.2, 0.0), 85, 0.02, 185, 'r-004.png'), ('Munshi_Ghat', 'KF-04_cam', (-1.0, -14.0, 0.0), 35, 0.50, 0, 'r-006.png'),
-    ('Munshi_Ghat', 'KF-07_cam', (-1.17, 3.3, 2.0), 50, 0.50, 180, 'r-008.png'), ('Munshi_Ghat', 'KF-09_cam', (0.8, 1.5, 1.5), 85, 0.50, 100, 'r-012.png'),
-    ('Munshi_Ghat', 'KF-10_cam', (-5.0, -2.0, 2.5), 35, 0.50, -90, 'r-013.png'), ('Munshi_Ghat', 'KF-15_cam', (0.0, 10.0, 6.2), 35, 0.50, 0, 'r-018.png'),
+    ('Munshi_Ghat', 'KF-02_cam', (0.0, 1.6, -0.55), 85, 0.50, 180, 'r-004.png'), ('Munshi_Ghat', 'KF-04_cam', (-1.0, -14.0, 0.0), 35, 0.50, 0, 'r-006.png'),
+    ('Munshi_Ghat', 'KF-07_cam', (-1.17, 3.3, 2.0), 50, 0.50, 180, 'r-008.png'), ('Munshi_Ghat', 'KF-09_cam', (-8.0, -9.0, 0.2), 85, 0.50, -57, 'r-012.png'),
+    ('Munshi_Ghat', 'KF-10_cam', (-12.0, -6.0, 6.0), 35, 0.65, -57, 'r-013.png'), ('Munshi_Ghat', 'KF-15_cam', (0.0, 10.0, 6.2), 35, 0.50, 0, 'r-018.png'),
     ('Munshi_Ghat', 'KF-17_cam', (14.0, -13.5, -1.4), 50, 0.50, 90, 'r-020.png'), ('Munshi_Ghat', 'KF-19_cam', (8.0, 3.2, -0.7), 50, 0.85, 180, 'r-022.png'),
-    ('Munshi_Ghat', 'KF-20_cam', (6.0, 1.6, -0.6), 85, 0.50, 90, 'r-002.png'), ('Munshi_Ghat', 'KF-21_cam', (6.0, -1.0, 2.2), 35, 0.50, 76, 'r-024.png'),
-    ('Munshi_Ghat', 'KF-23_cam', (0.0, -4.0, 0.25), 50, 0.50, -90, 'r-026.png'), ('Munshi_Ghat', 'KF-26_cam', (-9.0, -7.0, -0.5), 24, 0.10, 4, 'r-029.png'),
+    ('Munshi_Ghat', 'KF-20_cam', (6.0, 1.6, -0.6), 85, 0.50, 90, 'r-002.png'), ('Munshi_Ghat', 'KF-21_cam', (-12.0, 2.0, 0.2), 35, 0.53, -57, 'r-024.png'),
+    ('Munshi_Ghat', 'KF-23_cam', (-3.0, -7.5, -1.6), 50, 0.55, 180, 'r-026.png'), ('Munshi_Ghat', 'KF-26_cam', (-9.0, -7.0, -0.5), 24, 0.10, 4, 'r-029.png'),
     ('Munshi_Ghat', 'KF-27_cam', (-2.0, 4.9, 2.82), 135, 0.50, 180, 'r-030.png'), ('Munshi_Ghat', 'KF-29_cam', (-14.0, 1.5, 0.3), 35, 0.52, -90, 'r-032.png'),
-    ('Munshi_Ghat', 'KF-31_cam', (2.0, 1.0, 6.0), 35, 0.50, -90, 'r-034.png'), ('Munshi_Ghat', 'KF-32_cam', (-3.0, -9.0, 0.6), 85, 0.50, 190, 'r-035.png'),
+    ('Munshi_Ghat', 'KF-31_cam', (-16.0, 6.0, 2.5), 35, 0.68, -57, 'r-034.png'), ('Munshi_Ghat', 'KF-32_cam', (-3.0, -9.0, 0.6), 85, 0.50, 190, 'r-035.png'),
     ('Millennium_Park', 'KF-06_cam', (0.0, -1.5, 0.25), 50, 0.50, 180, 'r-007.png'), ('Millennium_Park', 'KF-08_cam', (6.0, -1.5, 1.2), 24, 0.15, 180, 'r-011.png'),
     ('Millennium_Park', 'KF-11_cam', (3.0, -2.0, 5.0), 24, 0.50, -90, 'r-014.png'), ('Millennium_Park', 'KF-12_cam', (6.0, 1.2, 3.6), 135, 0.49, 117, 'r-015.png'),
     ('Millennium_Park', 'KF-14_cam', (0.4, 2.2, 1.25), 85, 0.50, 180, 'r-017.png'), ('Millennium_Park', 'KF-16_cam', (-2.0, -2.0, 1.5), 135, 0.42, 67, 'r-019.png'),
@@ -59,7 +59,7 @@ SHOTS = [
 for sc_name, cname, loc, lens, hrow, yaw, frame in SHOTS:
     place_cam(sc_name, cname, loc, lens, hrow, yaw, frame)
 # steep shots need the pitch override (the horizon-row range reaches only about 11 deg down at 85 mm)
-place_cam('Munshi_Ghat', 'KF-02_cam', (-1.0, -4.2, 0.1), 85, 0.5, 185, 'r-004.png', pitch=-35.0)     # step macro, 35 deg down onto the treads
+place_cam('Munshi_Ghat', 'KF-02_cam', (0.0, 1.6, -0.55), 85, 0.50, 180, 'r-004.png', pitch=-35.0)   # step macro: low over the landing edge, 35 deg down
 place_cam('Munshi_Ghat', 'KF-13_cam', (8.0, 1.2, -0.3), 50, 0.62, 135, 'r-016.png')   # stair head, looking diagonally down the flight toward the water
 place_cam('Munshi_Ghat', 'KF-32_cam', (-3.0, -9.0, 0.6), 85, 0.5, 190, 'r-035.png', pitch=-20.0)   # water reflection: 20 deg down over the river
 # KF-13 (straight down 50 mm at (2, 4, 10.5)) is not placed: place_cam cannot pitch to -90 deg; add a dedicated up/down camera when needed.

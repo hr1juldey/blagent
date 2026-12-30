@@ -459,3 +459,18 @@ KF-28 (6.0, 0.0, 1.6), 28, horizon 0.50, yaw 80 - lamp line and bridge ahead (15
 KF-30 (-4.0, -5.2, 1.5), 28, horizon 0.50, yaw 90 - from the water side of the fence looking -X: railing on the right of the lens (fence at y -4.4), bridge centred 146 m.
 KF-33 (8.0, -2.5, 1.6), 24, horizon 0.50, yaw 90 - raycast: centre clear, right-lower rays hit lantern_post_2 at 5 m and picket_fence at 5 m (railing + lamp row on the right).
 Note: park_water is an infinite plane at z -1.4, so the land side reads as water too in renders; the park asset pass needs the water clipped to the river side.
+
+## Ghat batch 2 from the refs (30 Dec): KF-02, 09, 10, 21, 23, 31
+Reference facts: KF-02 marigold/puddle macro x 0.38, low, tilted down; KF-09 woman from behind x 0.48, steps+buildings left, river/boats right,
+normal, level; KF-10 wide ghat/temple x 0.33, buildings left, open teal river right, high vantage, tilted down; KF-15 balcony/window framing river
+(normal, level) - no balcony/window asset in the blockout, still open; KF-21 warm-lit steps with umbrellas x 0.44, buildings left, river right,
+normal, slightly down; KF-23 floating diya x 0.62 over water, dark boat behind, low water level, slightly down; KF-31 lone umbrella figure on
+steps x 0.72, steps left, river+boat right, high, tilted down.
+Placed (along-shore views use yaw -57: forward (+0.84,-0.54), screen right (+0.54,-0.84) = river side, left = the ghat):
+KF-09 (-8,-9,0.2), 85, yaw -57, horizon 0.50 (raycast pavilion 9 m left, flight_down 9 m);
+KF-10 (-12,-6,6.0), 35, yaw -57, horizon 0.65 (high, tilted down; pavilion 6-10 m, water right);
+KF-21 (-12,2.0,0.2), 35, yaw -57, horizon 0.53 (landing 7 m, pavilion 6 m);
+KF-23 (-3,-7.5,-1.6), 50, yaw 180, horizon 0.55 (boat_0 at 3 m, water 6 m below);
+KF-31 (-16,6.0,2.5), 35, yaw -57, horizon 0.68 (facade_right 13 m, landing 14 m, water 50 m right);
+KF-02 (0,1.6,-0.55), 85, yaw 180, pitch -35 override (raycast now hits water 3.2 m ahead - the landing surface reads as water here, fine for a wet macro).
+KF-12 unchanged (lantern_2 at 3 m, verified earlier). KF-15 waits on the balcony/window asset.
