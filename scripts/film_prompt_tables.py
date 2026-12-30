@@ -22,6 +22,7 @@ bpy.ops.wm.open_mainfile(filepath=BLEND)
 L = ['', MARK, '', '### A. CAMERA TABLE (state at generation time)', '',
      'KF | camera object | scene | lens caption | lens in blend | pos (x,y,z) | yaw deg | pitch deg | horizon row | frame', '---|---|---|---|---|---|---|---|---|---']
 for s in bpy.data.scenes:
+    if s.name.startswith('KF'): continue          # the 34 per-keyframe scenes repeat the shared place collections; list the 3 base scenes only
     for o in s.objects:
         if o.type != 'CAMERA': continue
         m = re.match(r'KF-?(\d+)', o.name)
