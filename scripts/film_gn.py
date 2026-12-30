@@ -120,7 +120,7 @@ def cube_at(size_xyz, loc):
     t = ng3.nodes.new('GeometryNodeTransform'); link(ng3, c.outputs['Mesh'], t.inputs['Geometry']); t.inputs['Translation'].default_value = loc; return t.outputs['Geometry']
 H, T, WB, WH = 4.3, 0.4, 1.0, 3.2
 walls = ng3.nodes.new('GeometryNodeJoinGeometry')
-for g in (cube_at((2 * H, T, WH), (0, -H, WB + WH / 2)), cube_at((2 * H, T, WH), (0, H, WB + WH / 2)), cube_at((T, 2 * H, WH), (-H, 0, WB + WH / 2)), cube_at((T, 2 * H, WH), (H, 0, WB + WH / 2))):
+for g in (cube_at((2 * H, T, WH), (0, -H, WB + WH / 2)), cube_at((2 * H, T, WH), (0, H, WB + WH / 2)), cube_at((T, 2 * (H - T), WH), (-H, 0, WB + WH / 2)), cube_at((T, 2 * (H - T), WH), (H, 0, WB + WH / 2))):
     link(ng3, g, walls.inputs['Geometry'])
 cut_geo = obj_info(ng3, gi3.outputs['Cutter']).outputs['Geometry']
 def cutter_line(count, start, offset, rot=(0, 0, 0)):
@@ -131,16 +131,16 @@ def cutter_line(count, start, offset, rot=(0, 0, 0)):
     io = ng3.nodes.new('GeometryNodeInstanceOnPoints'); link(ng3, ln.outputs['Mesh'], io.inputs['Points']); link(ng3, cut_geo, io.inputs['Instance']); io.inputs['Rotation'].default_value = rot
     return io.outputs['Instances']
 fstart = m3('MULTIPLY', m3('SUBTRACT', gi3.outputs['Arch Front Count'], v=1.0), m3('MULTIPLY', gi3.outputs['Arch Pitch'], v=-0.5))
-fs = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, fstart, fs.inputs['X']); fs.inputs['Y'].default_value = -H; link(ng3, gi3.outputs['Wall Base'], fs.inputs['Z'])
+fs = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, fstart, fs.inputs['X']); fs.inputs['Y'].default_value = -(H + 0.5); link(ng3, gi3.outputs['Wall Base'], fs.inputs['Z'])   # the cutter extrudes +Y from its origin: start half a metre outside so it cuts through
 foff = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, gi3.outputs['Arch Pitch'], foff.inputs['X'])
 front_c = cutter_line(gi3.outputs['Arch Front Count'], fs.outputs['Vector'], foff.outputs['Vector'])
 side_cs = []
 for sx in (-1, 1):
-    ss = ng3.nodes.new('ShaderNodeCombineXYZ'); ss.inputs['X'].default_value = sx * H
+    ss = ng3.nodes.new('ShaderNodeCombineXYZ'); ss.inputs['X'].default_value = sx * (H + 0.5)   # outside the side wall, extruding inward after the turn
     link(ng3, m3('MULTIPLY', m3('SUBTRACT', gi3.outputs['Arch Side Count'], v=1.0), m3('MULTIPLY', gi3.outputs['Side Pitch'], v=-0.5)), ss.inputs['Y'])
     link(ng3, gi3.outputs['Wall Base'], ss.inputs['Z'])
     so = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, gi3.outputs['Side Pitch'], so.inputs['Y'])
-    side_cs.append(cutter_line(gi3.outputs['Arch Side Count'], ss.outputs['Vector'], so.outputs['Vector'], (0, 0, math.pi / 2)))
+    side_cs.append(cutter_line(gi3.outputs['Arch Side Count'], ss.outputs['Vector'], so.outputs['Vector'], (0, 0, sx * math.pi / 2)))
 cutj = ng3.nodes.new('GeometryNodeJoinGeometry'); link(ng3, front_c, cutj.inputs['Geometry'])
 for c in side_cs: link(ng3, c, cutj.inputs['Geometry'])
 real = ng3.nodes.new('GeometryNodeRealizeInstances'); link(ng3, cutj.outputs['Geometry'], real.inputs['Geometry'])

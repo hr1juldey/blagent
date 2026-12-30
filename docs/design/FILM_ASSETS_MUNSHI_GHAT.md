@@ -55,3 +55,23 @@ Small simple components, iterated after the blockout. One scene at a time. Peopl
 ## Order of build
 A (ground, water), then B (pavilion, both arch faces), then C (palaces), D (temple), E (boats), F (furniture). Blockout of each in
 matcap and random colour against the camera backgrounds (KF-01, KF-03), then placement, then the geometry-nodes replacement.
+
+## Street View evidence, Munshi Ghat (30 Dec 2026, his Firefox, computer-use-linux)
+Method: the owner's Firefox window was already on Google Maps Street View at Munshi Ghat. Rotation was done by dragging the panorama
+(2150,500 to 1350,500 turned about 70 degrees) and by pasting, into the address bar (Ctrl+L, Ctrl+V, Enter, clipboard through wl-copy),
+the place URL with only the 75y,<heading>h,<tilt>t token changed. Each load lands on some capture of the spot: capture and photographer
+differ per heading (Apr 2016 Eric Johnson, Sep 2017 Nishant Rai, Dec 2017 Pradeep Pal, Mar 2017 Dmitrij Siedluk). Evidence screenshots:
+out/film/streetview/sv_035_ne.png, sv_090_e.jpg, sv_189_s.jpg, sv_199_ssw.jpg, sv_226_sw.jpg, sv_261_sw.jpg, sv_270_w.jpg.
+What the views show (for the blockout check):
+- The ghat is a broad flight of stone steps in roughly 3-4 flights broken by landings, rising to a tall plastered retaining wall; the
+  wall carries painted lettering MUNSHI GHAT and Devanagari, pasted notices, and a red recessed doorway at one end.
+- Above the wall is a continuous row of buff/ochre stone-and-plaster havelis, 3-4 storeys, with rectangular window bays, arched
+  openings on some bays, jharokha balconies, cornice bands and flat parapets. One large cream block with rows of rectangular windows
+  stands at the south end; a temple cluster at the north end has one rust-brown ribbed shikhara and 2-3 small pale chhatris.
+- Chhatris on the haveli roofs are small pillared kiosks with domed eaves.
+- The river lies east; 4-10 long wooden boats (red/white, green, dark hulls) are moored along the waterline, more near the south steps.
+- Small vendor stalls with tarps/umbrellas (yellow, orange, magenta, white) sit on the steps; 3-6 small saffron flags on poles near the
+  temple and boats; thin overhead wires near the temple/poles; a multi-arm lamp post on the upper terrace.
+- Lighting: warm low sun from the south-west, hazy pale-blue sky, green-brown river.
+Implications for the model: the retaining wall is the dominant element between steps and buildings (not a plain palace base); the palace
+row has mixed bay types (rectangular + arched); the temple shikhara is separate from the haveli row; boats line the river edge.
