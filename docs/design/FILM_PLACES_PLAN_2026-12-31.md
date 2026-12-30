@@ -342,3 +342,10 @@ opening rises from 1.21 m to about 2.0 m (2.42 wide). KF-07 re-fitted to sit 6.4
 horizon 0.50 (the 6.4 m distance comes from the reference opening height 0.77 of the frame at 50 mm: 0.77 * 2 * D * 0.2025 = 2.0 m).
 Overlay read: main opening x 0.35..0.96, y 0.06..0.87 vs reference 0.40..0.95, y 0.08..0.85; partial left opening 0..0.21 (ref 0..0.08) and
 pier 0.21..0.35 (ref 0.15..0.38). The remaining look difference is the cutter's cusped profile, not placement.
+
+## KF-27 (135 mm archway dripping) placed and checked (30 Dec)
+Reference r-030: cusped arch lip at y 0.32..0.38, opening x 0.14..0.82 continuing to the bottom edge; through it an amber-lit stone and a
+blue night void. Placed KF-27 at (-2.0, 4.9, 2.82), 135 mm, yaw 180, horizon 0.50 (level camera, 8.0 m from the river wall - the deepest
+the pavilion interior allows, back wall at y 5.1; z chosen so the stretched 3.0 m arch lip lands at 0.35).
+Overlay: lip 0.34..0.36 and opening x 0.09..0.90 vs reference 0.32..0.38 / 0.14..0.82. Lip height matches; the opening is ~0.13 wider because
+the 135 mm compression needs more than 8 m of depth - the interior back wall limits it. Recorded as a blockout limitation, not a camera error.
