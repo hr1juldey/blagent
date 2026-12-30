@@ -935,18 +935,18 @@ tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
 **scene Munshi_Ghat** (142 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
-boat_0 | 8 | 8.3..14.7 | -0.9..2.9 | -3.5..-2.7
-boat_0_thwart_0 | 8 | 9.3..10.1 | -0.6..0.7 | -3.5..-3.5
-boat_0_thwart_1 | 8 | 11.1..11.9 | 0.4..1.6 | -3.5..-3.5
-boat_0_thwart_2 | 8 | 12.9..13.7 | 1.3..2.6 | -3.5..-3.5
-boat_1 | 8 | 12.2..18.8 | 2.1..5.5 | -3.5..-2.7
-boat_1_thwart_0 | 8 | 13.3..14.1 | 2.3..3.6 | -3.5..-3.5
-boat_1_thwart_1 | 8 | 15.1..15.9 | 3.2..4.4 | -3.5..-3.5
-boat_1_thwart_2 | 8 | 16.9..17.7 | 4.0..5.3 | -3.5..-3.5
-boat_2 | 8 | 16.1..22.9 | 4.5..7.5 | -3.5..-2.7
-boat_canopy_0 | 8 | 10.0..13.0 | 0.2..1.8 | -2.8..-2.2
-boat_canopy_1 | 8 | 14.0..17.0 | 3.0..4.6 | -2.8..-2.2
-boat_canopy_2 | 8 | 17.8..21.2 | 4.8..7.2 | -2.8..-2.2
+boat_0 | 8 | 7.3..13.7 | -4.9..-1.1 | -3.5..-2.7
+boat_0_thwart_0 | 8 | 8.3..9.1 | -4.6..-3.3 | -3.5..-3.5
+boat_0_thwart_1 | 8 | 10.1..10.9 | -3.6..-2.4 | -3.5..-3.5
+boat_0_thwart_2 | 8 | 11.9..12.7 | -2.7..-1.4 | -3.5..-3.5
+boat_1 | 8 | 10.2..16.8 | -2.7..0.7 | -3.5..-2.7
+boat_1_thwart_0 | 8 | 11.3..12.1 | -2.5..-1.2 | -3.5..-3.5
+boat_1_thwart_1 | 8 | 13.1..13.9 | -1.6..-0.4 | -3.5..-3.5
+boat_1_thwart_2 | 8 | 14.9..15.7 | -0.8..0.5 | -3.5..-3.5
+boat_2 | 8 | 13.1..19.9 | -1.0..2.0 | -3.5..-2.7
+boat_canopy_0 | 8 | 9.0..12.0 | -3.8..-2.2 | -1.5..-0.8
+boat_canopy_1 | 8 | 12.0..15.0 | -1.8..-0.2 | -1.5..-0.8
+boat_canopy_2 | 8 | 14.8..18.2 | -0.7..1.7 | -1.5..-0.8
 chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
 dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
@@ -983,13 +983,13 @@ ghat_step_6.001 | 8 | -103.3..109.9 | -86.2..24.8 | -4.2..-2.8
 ghat_step_7.001 | 8 | -103.5..109.7 | -86.6..24.4 | -4.2..-2.7
 ghat_step_8.001 | 8 | -103.7..109.5 | -87.0..24.0 | -4.2..-2.5
 ghat_step_9.001 | 8 | -103.9..109.3 | -87.4..23.6 | -4.2..-2.3
-ghat_tree_0 | 20 | -32.5..-27.5 | 9.4..14.6 | 17.5..21.5
-ghat_tree_1 | 20 | -28.2..-23.3 | 9.4..14.6 | 17.8..21.8
-ghat_tree_2 | 20 | -23.9..-19.0 | 9.4..14.6 | 17.5..21.5
-ghat_tree_3 | 20 | -20.3..-15.3 | 9.4..14.6 | 16.2..20.2
-ghat_tree_4 | 20 | 6.4..11.3 | 9.4..14.6 | 2.5..6.5
-ghat_tree_5 | 20 | 9.3..14.3 | 9.4..14.6 | 3.1..7.1
-ghat_tree_6 | 20 | 12.3..17.3 | 9.4..14.6 | 1.6..5.6
+ghat_tree_0 | 20 | -31.5..-28.5 | 10.4..13.6 | 18.4..20.5
+ghat_tree_1 | 20 | -27.3..-24.2 | 10.4..13.6 | 18.7..20.8
+ghat_tree_2 | 20 | -23.0..-19.9 | 10.4..13.6 | 18.4..20.5
+ghat_tree_3 | 20 | -19.3..-16.3 | 10.4..13.6 | 17.2..19.2
+ghat_tree_4 | 20 | 7.3..10.4 | 10.4..13.6 | 3.5..5.6
+ghat_tree_5 | 20 | 10.3..13.4 | 10.4..13.6 | 4.1..6.2
+ghat_tree_6 | 20 | 13.3..16.3 | 10.4..13.6 | 2.6..4.7
 jharokha_0 | 8 | -30.5..-29.5 | 13.2..13.8 | 7.2..8.8
 jharokha_1 | 8 | -22.5..-21.5 | 13.2..13.8 | 7.2..8.8
 jharokha_2 | 8 | -14.5..-13.5 | 13.2..13.8 | 7.2..8.8
@@ -1027,10 +1027,10 @@ shed_post_1 | 8 | -12.7..-12.7 | 5.0..5.0 | 0.0..2.4
 shed_post_2 | 8 | -15.3..-15.3 | 7.0..7.0 | 0.0..2.4
 shed_post_3 | 8 | -12.7..-12.7 | 7.0..7.0 | 0.0..2.4
 shed_roof | 8 | -15.5..-12.5 | 4.7..7.3 | 2.3..2.8
-skiff_0 | 8 | 7.0..11.0 | -2.2..-1.8 | -3.6..-3.0
-skiff_1 | 8 | 11.5..15.5 | -0.7..0.7 | -3.6..-3.0
-skiff_2 | 8 | 15.7..19.3 | 0.3..2.7 | -3.6..-3.0
-skiff_3 | 8 | 20.4..23.6 | 2.4..5.6 | -3.6..-3.0
+skiff_0 | 8 | 7.0..11.0 | -4.7..-4.3 | -3.6..-3.0
+skiff_1 | 8 | 10.5..14.5 | -6.2..-4.8 | -3.6..-3.0
+skiff_2 | 8 | 16.7..20.3 | -4.2..-1.8 | -3.6..-3.0
+skiff_3 | 8 | 19.4..22.6 | -0.1..3.1 | -3.6..-3.0
 stall_tarp_0 | 8 | -19.3..-16.7 | 1.0..3.0 | 0.9..1.3
 stall_tarp_1 | 8 | 6.7..9.3 | 4.5..6.5 | 0.9..1.3
 stall_tarp_2 | 8 | 20.7..23.3 | 0.5..2.5 | 0.9..1.3
@@ -1904,6 +1904,29 @@ row 394 above our top edge 430; boats 0.305; foliage 0.377).
 Next: add the upper flight(s) above the far flight's top edge (steps mask rows 394..430 cols 328..671);
 boat cluster from boats mask (ref 1,394 px vs ren 1,072, FP 494 / FN 816: the cluster is offset, not just small).
 
+
+=== L02 loop g: boat cluster + foliage scale from mask bboxes | KF-01 | FAIL ===
+Boat class diff: ref bbox (767,369)-(977,453) centroid (885,421) 1,394 px; render bbox (736,392)-(1041,434) centroid (886,414)
+1,082 px -> the cluster was too wide (305 px vs 210) and half the height (42 px vs 84). Back-projected the mask bbox at z -4:
+bottom row 453 -> y -4.3 x 8.2..16.8; so the hulls moved nearer/tighter: boat_0 (10.5,-3.0), boat_1 (13.5,-1.0),
+boat_2 (16.5,0.5); canopies raised to WATER_Z+2.9 (top -0.4 = 3.6 m above water; 84 px at 37 m = 3.5 m);
+skiffs (9,-4.5) (12.5,-5.5) (18.5,-3.0) (21,1.5).
+Foliage diff: render 3,741 px vs ref 1,543; bands rows 0-84 ren 2343 vs ref 1175, rows 251-336 ren 1122 vs ref 349
+(canopy r 2.6 at 53 m = 44 px radius). All seven canopies scaled (0.62, 0.62, 0.52).
+Gates: G1 sky 0.790 | water 0.598 | steps 0.657 | stone 0.611 | boat 0.319 | foliage 0.394
+      G3 0.0058 | G5 6/9
+Verdict FAIL. Deltas from loop f: boat 0.305 -> 0.319, foliage 0.377 -> 0.394, steps 0.655 -> 0.657,
+stone 0.614 -> 0.611, water 0.598 =.
+Failure class: F-STD (the boat mask's upper rows 369..400 are far moored boats at x 14..37 (z -2.5 plane at y 55),
+not built; foliage cluster A still 2x the reference area; the stone FP 8,308 px is the largest single class error).
+Next: the far boats for the boat mask top band at (14..37, 55) z -2.5; the stone class diff (grid cell row 0 col 3
+= 1,164 px at 480: the facade_left/tower top area: render stone where the reference has sky/foliage).
+
+FR-031 F-STD. Boat cluster and foliage canopies placed from centroid only (loop f) gave boat IoU 0.305 and
+  foliage 0.374: the boat cluster was 305 px wide against the mask 210 and 42 px tall against 84; the canopies
+  were 3,741 px against the mask 1,543. Fix in loop g: bbox corners back-projected to the z -4 plane gave the
+  cluster box (8.2..16.8, y -4.3); canopy scale 0.62. Law: place a clustered prop from the mask bbox corners
+  back-projected at the plane it stands on, not from the centroid; check the rendered area against the mask area.
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

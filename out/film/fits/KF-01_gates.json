@@ -2,12 +2,12 @@
  "kf": "KF-01",
  "cam": "Munshi_Ghat_cam",
  "G1_iou": {
-  "sky": 0.789,
+  "sky": 0.79,
   "water": 0.598,
-  "steps": 0.655,
-  "stone": 0.614,
-  "boat": 0.305,
-  "foliage": 0.377
+  "steps": 0.657,
+  "stone": 0.611,
+  "boat": 0.319,
+  "foliage": 0.394
  },
  "G3_ref_water_top_frac": 0.4497,
  "G3_ren_water_top_frac": 0.4556,

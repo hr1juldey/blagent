@@ -224,9 +224,9 @@ def facade(name, x0, x1, yface, storeys_z, balconies=False):
     m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
 facade('palace_left', -37.2, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
 facade('palace_right', -12.5, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)
-link(mg, 'boat_0', M['hull'], (11.5, 1.0, WATER_Z + 0.45), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
-link(mg, 'boat_1', M['hull'], (15.5, 3.8, WATER_Z + 0.45), (0, 0, math.radians(24)))
-for i, (x, y, rz) in enumerate(((11.5, 1.0, 28), (15.5, 3.8, 24))):
+link(mg, 'boat_0', M['hull'], (10.5, -3.0, WATER_Z + 0.45), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
+link(mg, 'boat_1', M['hull'], (13.5, -1.0, WATER_Z + 0.45), (0, 0, math.radians(24)))
+for i, (x, y, rz) in enumerate(((10.5, -3.0, 28), (13.5, -1.0, 24))):
     for k, dx in enumerate((-2.0, 0.0, 2.0)):
         link(mg, f'boat_{i}_thwart_{k}', M['thwart'], (x + dx * math.cos(math.radians(rz)), y + dx * math.sin(math.radians(rz)), WATER_Z + 0.5), (0, 0, math.radians(rz)))
 link(mg, 'water', M['water'], (0, 0, WATER_Z)); link(mg, 'bank_far', M['bank'], (0, -130, WATER_Z + 2.5))
@@ -245,10 +245,10 @@ for k, (cx, cy, cz) in enumerate(((-34, 20, 16.4), (-20, 20, 16.4), (12, 22, 14.
     link(mg, f'roof_chhatri_{k}', M['chhatri'], (cx, cy, cz)); link(mg, f'roof_chhatri_dome_{k}', M['chhatri_dome'], (cx, cy, cz + 0.65))
 for k, (jx, jy, jz) in enumerate(((-30, 13.5, 8.0), (-22, 13.5, 8.0), (-14, 13.5, 8.0), (8, 15.5, 8.0), (14, 15.5, 8.0), (20, 15.5, 8.0))):
     link(mg, f'jharokha_{k}', M['jharokha'], (jx, jy, jz))
-link(mg, 'boat_canopy_0', M['canopy'], (11.5, 1.0, WATER_Z + 1.5))
-link(mg, 'boat_canopy_1', M['canopy'], (15.5, 3.8, WATER_Z + 1.5))
-link(mg, 'boat_2', M['hull'], (19.5, 6.0, WATER_Z + 0.45), (0, 0, math.radians(20)))
-link(mg, 'boat_canopy_2', M['canopy'], (19.5, 6.0, WATER_Z + 1.5), (0, 0, math.radians(20)))
+link(mg, 'boat_canopy_0', M['canopy'], (10.5, -3.0, WATER_Z + 2.9))
+link(mg, 'boat_canopy_1', M['canopy'], (13.5, -1.0, WATER_Z + 2.9))
+link(mg, 'boat_2', M['hull'], (16.5, 0.5, WATER_Z + 0.45), (0, 0, math.radians(20)))
+link(mg, 'boat_canopy_2', M['canopy'], (16.5, 0.5, WATER_Z + 2.9), (0, 0, math.radians(20)))
 # L02f: the far flight across the water inlet. Water left boundary (mask) at z -4.0: (0.19,-26.79) col 414 row 630
 # to (9.2,5.09) col 769 row 430 -> waterline line Q0 + u2*t, u2 = (0.269,0.962) heading 74.4; landward w2 = (-0.962,0.269).
 # 8 steps chosen so the top edge projects to row ~430 (eq: 0.66+0.1667N = 0.1235*(14.54+0.121N) -> N 7.5).
@@ -264,8 +264,8 @@ for k in range(8):
 # L02e fix: the first placement was at y 18 = inside the palace box (y 14..26) -> hidden; now y 12 (in front of the facade),
 # centre = ray(mask pixel) at y 12: cluster A pixels (110,30) (180,25) (250,30) (310,50); cluster B (750,275) (800,265) (850,290)
 for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (-17.79, 18.21), (8.83, 4.53), (11.82, 5.13), (14.80, 3.63))):
-    link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z))
-for k, (x, y) in enumerate(((9.0, -2.0), (13.5, 0.0), (17.5, 1.5), (22.0, 4.0))):
+    _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)   # L02g: render foliage 3741 px vs ref 1543 (canopy r 2.6 at 53 m = 44 px radius too big)
+for k, (x, y) in enumerate(((9.0, -4.5), (12.5, -5.5), (18.5, -3.0), (21.0, 1.5))):
     link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.25), (0, 0, math.radians(15 * k)))
 
 
