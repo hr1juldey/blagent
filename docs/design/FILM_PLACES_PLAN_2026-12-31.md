@@ -278,3 +278,14 @@ heading is CCW from +X (yaw -90 = +X, 0 = +Y, 90 = -X, 180 = -Y). My quick hand 
 KF-12 (lamp halo 135): camera (6.0, 1.2, 3.6), yaw 117, horizon 0.49 -> film_seen sees lantern_post_2 + lantern_2 (+ trees).
 KF-32 (water reflection 85): camera (-3.0, -9.0, 0.6), pitch -20 (override), yaw 190 -> sees boat_canopy_0 (water plane is skipped by
 the group rule). Rebuilt (37 cameras), GN swap OK.
+
+## GN_Pavilion arch bug found and fixed (30 Dec): a dropped constant in math_node
+film_gn.py's math_node(ng, op, a, b, v) ignored v when a socket was passed as a (the elif was skipped), so
+'translate the socket by v' nodes kept the math node's default second input 0.5. The cutter-line start was
+(count-1)*(pitch*0.5) = +2.9 instead of -2.9: one front arch landed on the wall and the other cutters missed.
+Diagnosis route: replicated the walls and cutters in a throwaway group -> 3 cutters cut 3 arches (402 verts);
+duplicated GN_Pavilion with the output re-hung on interim sockets -> realized cutters 826 verts (7 cutters OK in
+count) and walls 32 verts, yet the boolean had 134 -> contradiction pointed at the cutter POSITIONS. Fix: v goes to
+inputs[1] when a is a socket. Re-run: pavilion walls 370 verts, 189 faces (was 134 / 65). Side cutters still to be
+confirmed on the render/side faces (370 vs 402 for 3 front cutters suggests the side cutters cut little or nothing;
+check the rotated line placement next).
