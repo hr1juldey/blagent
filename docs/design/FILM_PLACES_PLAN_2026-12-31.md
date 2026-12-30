@@ -160,3 +160,13 @@ the temple at x 0.85 whenever the pavilion sits at 0.35, for every cz. No camera
 frame by eye and where several small shrines stand around the shikhara, most likely names a different shrine. Do not move the temple
 or the wide camera on that reading: crop r-000 around x 0.4..0.6 at full resolution, identify which shrine is at 0.51, and only then
 re-solve the wide camera (or accept the KF-03-fitted temple and solve the wide camera camera against the palace and boats alone).
+
+## r-000 read on a 0.1 grid (30 Dec, out/film/refcrop/r-000_grid.jpg, crop r-000_mid.png)
+Gridded read confirms: horizon 0.44; temple tower x 0.50..0.54, top 0.23, mid 0.32; pavilion TOWER TOP (0.42, 0.13); palace mass right edge
+0.45; nearest boats (0.64, 0.59); near waterline 0.80. The 'pavilion 0.42, 0.17' figure earlier was the tower top, not the arch arcade.
+Camera model verified against film_check (same conventions: psi = 0 looks +X, yaw_blender = psi_deg - 90, right = -Y).
+Searches: (a) pav + temple x only, cz 5..12: best err 0.38; (b) cz 2..16, temple top/mid: best C (-30, 0, 2.0), yaw 5, err 0.084, pavilion
+(0.42, 0.42), temple (0.55, 0.40) BUT the palace row then projects off-frame left (x -1.45). So no single straight-bank camera fits the
+palace scale, the pavilion tower-top and the temple at once. Decision for the next pass: solve the wide camera on the NEAR-FIELD
+constraints only (pavilion tower x 0.42 and its top y 0.13, palace right edge 0.45, boats 0.64, 0.59, horizon 0.44 -> pitch), accept the
+far temple residual and note it; the misty far shrines cannot fix a camera.
