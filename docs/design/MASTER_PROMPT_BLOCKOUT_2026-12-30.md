@@ -2084,6 +2084,27 @@ same 7.1.6 family. Remaining: rows 448..459 (hull flare at the waterline: 19 px 
 the waterline row is set by the water plane), rows 408..414 (37 px against 84: canopy eave to gunwale gap), cols
 812..937 against ref 840..954 (boats 0.3 m left). Hoops (two ribs per canopy) not yet built: the shell only.
 
+
+=== L02 loop o: foliage band table, three changes at once | KF-01 | FAIL (0.437 -> 0.374, reverted) ===
+Band table of the loop l clump canopy state (foliage inter 1066 FP 899 FN 477, IoU 0.4365):
+  rows 0..75    ref 1175 cols 81..319   ren 1223 cols 56..330   inter 774
+  rows 226..302 ref  303 cols 772..859  ren  594 cols 730..876  inter 280
+  rows 302..378 ref   65 cols 842..1083 ren   57 cols 823..879  inter 12
+  rows 378..453 ref    0                ren   91 cols 778..968  inter 0   (cards of the bank trees hang below)
+One trial with three changes at once: roofline sx 0.62 -> 0.56 and x +0.7; bank trees 3 -> 2 (drop x 8.83), sx 0.5,
+sz 0.42, z +0.3; add one tree at x 22.5, z 2.6 for the far-right clump. Result foliage 0.374, sky 0.821:
+  rows 0..75    1115 cols 70..338 inter 688  (worse: -86 inter)
+  rows 226..302  357 cols 781..996 inter 201 (worse: -79 inter, but the row count went 594 -> 357, closer to ref 303)
+  rows 302..378  163 cols 949..1010 inter 0  (the added tree projects at 949..1010, the ref clump is at 842..1083 with
+                                              65 px total: no overlap at that column range)
+Reverted to the loop l tree block; gates restored: G1 sky 0.824 | water 0.768 | steps 0.661 | stone 0.651 | boat 0.643 |
+foliage 0.437 | G3 0.0058 | G5 6/9.
+Verdict FAIL. Failure class: F-PROC (three variables moved in one trial: the row-count gain of the bank change cannot be
+separated from the inter loss of the roofline change). Repeat with ONE variable per trial, and only from the band that
+is largest: the roofline band (inter 774 of 1066) and the bank band (inter 280). The far-right clump (65 px cols
+842..1083, rows 302..378) is the same 65 px as the band at 842..940 already covered by the bank trees: check the ref
+mask columns before adding a tree for it (cols 949..1010 gave 0 overlap).
+
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

@@ -279,7 +279,8 @@ for k in range(20):   # L02i: 8 -> 20 steps: rows 330..430 across the left half 
 # 17.5 px per metre at this depth; 18.7 rows per metre.  z scale 0.52 -> 0.85 (ref band 76 rows = 3.4 m tall canopy).
 # L02k foliage trials (all measured, KF-01 G1 foliage): loop j 0.398 | bank trees z 0.85 0.316 | bank z 1.0 2 trees 0.350 |
 # + far-right tree 0.348 | roofline -1.4 up 0.282 | roofline -0.7 0.333 | trees 2,3 lower only 0.373. Best stays loop j, restored:
-# L02l: clump canopy measured 0.439 (inter 1066 FP 888 FN 477); bank tweak (sz 0.36, sx 0.46, raised) 0.409 -> reverted.
+# L02o trial (roofline sx 0.56 x +0.7; bank 2 trees sx 0.5 sz 0.42; + far-right tree x 22.5 z 2.6): foliage 0.374
+# (inter 889 vs 1066; top-left inter 774 -> 688, bank inter 280 -> 201, far tree 163 FP 0 inter) -> reverted to loop l.
 for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (-17.79, 18.21), (8.83, 4.53), (11.82, 5.13), (14.80, 3.63))):
     _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)
 for k, (x, y) in enumerate(((11.2, -4.5), (13.4, -5.5), (15.6, -3.0), (17.4, 1.5))):
