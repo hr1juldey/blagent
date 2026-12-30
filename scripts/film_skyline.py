@@ -42,10 +42,11 @@ def flat_setup():
 def is_render_sky(r, g, b):
     return b > r + 0.03 and max(r, g, b) > 0.6
 
-def is_ref_sky(r, g, b):
+def is_ref_sky(r, g, b, night=False):
     h, s, v = colorsys.rgb_to_hsv(r, g, b); hd = h * 360
+    if night: return (190 <= hd <= 265) and v < 0.45 and s >= 0.15 and b > r   # navy night sky; lamps/haze are warm or bright, excluded
     if v > 0.55 and s < 0.30: return True                       # overcast bright sky, haze
-    if v > 0.25 and (190 <= hd <= 260) and s >= 0.15: return True  # blue sky / night navy
+    if v > 0.25 and (190 <= hd <= 260) and s >= 0.15: return True  # blue sky
     return False
 
 def skyline(mask):
@@ -68,7 +69,9 @@ for camname in sys.argv[1:]:
     ren = Image.open(rp).convert('RGB'); ref = Image.open(os.path.join(REF, FRAME.get(key, 'r-000') + '.png')).convert('RGB').resize((W, H))
     R = ren.load(); F = ref.load()
     m_r = [[is_render_sky(*[c / 255 for c in R[x, y]]) for x in range(W)] for y in range(H)]
-    m_f = [[is_ref_sky(*[c / 255 for c in F[x, y]]) for x in range(W)] for y in range(H)]
+    meanv = sum(max(F[x, y]) for y in range(0, H, 4) for x in range(0, W, 4)) / (255.0 * (H // 4) * (W // 4))
+    night = meanv < 0.30
+    m_f = [[is_ref_sky(*[c / 255 for c in F[x, y]], night=night) for x in range(W)] for y in range(H)]
     inter = sum(m_r[y][x] and m_f[y][x] for y in range(H) for x in range(W))
     union = sum(m_r[y][x] or m_f[y][x] for y in range(H) for x in range(W))
     sr = skyline(m_r); sf = skyline(m_f)
@@ -78,6 +81,10 @@ for camname in sys.argv[1:]:
     right = sum(d for x, d in zip(cols, diffs) if x >= W // 2) / max(1, sum(1 for x in cols if x >= W // 2))
     print('SKY %s iou %.2f refsky %.2f rensky %.2f meanabs %.0fpx left %.0fpx right %.0fpx (ren sky lower than ref if +)' % (
         key, inter / max(1, union), sum(map(sum, m_f)) / (W * H), sum(map(sum, m_r)) / (W * H), sum(abs(d) for d in diffs) / max(1, len(diffs)), left, right))
+    bf = [sum(m_f[y][x] for y in range(H) for x in range(b * W // 8, (b + 1) * W // 8)) / ((H * (W // 8))) for b in range(8)]
+    br = [sum(m_r[y][x] for y in range(H) for x in range(b * W // 8, (b + 1) * W // 8)) / ((H * (W // 8))) for b in range(8)]
+    print('SKYB %s night %d ref %s' % (key, night, ' '.join('%.2f' % v for v in bf)))
+    print('SKYB %s          ren %s' % (key, ' '.join('%.2f' % v for v in br)))
     ov = ref.copy(); P = ov.load()
     for y in range(H):
         for x in range(W):

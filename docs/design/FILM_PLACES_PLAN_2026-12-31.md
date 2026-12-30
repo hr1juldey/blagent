@@ -368,3 +368,12 @@ First run: KF-07 IoU 0.22 (ref sky 0.29, render 0.19; left -2 px, right -56 px: 
 KF-15 IoU 0.12 (left +89, right -125: the two halves pull opposite ways - the skyline slopes the wrong way);
 KF-26 and KF-20: render sky 0.00 (ref 0.05 / 0.11) - either the camera has no sky in view (KF-26: palace fills the pitched-up frame) or
 the night-frame classifier counts lamps/haze as sky (KF-20). Classifier needs a night branch before night shots can be judged by it.
+
+## Skyline check: night branch + 8-band sky profile (30 Dec)
+film_skyline.py now detects night frames (mean V < 0.30) and classifies night sky as blue-hue (190..265 deg), V < 0.45, B > R (lamps and warm
+haze no longer counted), and prints the sky area in 8 column bands. Numbers: KF-26 ref sky per band 0 0 .13 .15 .15 .23 .31 .50 (sky grows
+rightward, upper right) vs render 0 everywhere - the pitched-up 24 mm frame at (-15,-3) is filled by palace_left (x -39..-13, z to 16) and
+the facade fills the gap; pull back / move right. KF-20 ref 0.50 0.37 .07 .06 .01 .01 .03 .03 vs render 0 - same class of error.
+KF-15: reference sky reads 0 in every band (night frame, no sky in the shot) - the skyline metric does not apply; judge that shot on object
+positions instead. KF-07 (daytime, the one verified by eye): ref 0.56 0 0 0.42 0.67 0.59 0.09 0 vs render 0.28 0.27 0.06 0.08 0.28 0.28 0.25 0.04 -
+the render has sky where the reference has the wall (bands 1-2) and the reference's sky through the arch (bands 4-6) is smaller in the render.
