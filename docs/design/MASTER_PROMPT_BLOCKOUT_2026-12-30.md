@@ -933,7 +933,7 @@ tree_canopy_2 | 20 | 7.5..12.5 | -8.1..-2.9 | 3.5..7.5
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (142 objects)
+**scene Munshi_Ghat** (154 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
 boat_0 | 8 | 7.3..13.7 | -4.9..-1.1 | -3.5..-2.7
 boat_0_thwart_0 | 8 | 8.3..9.1 | -4.6..-3.3 | -3.5..-3.5
@@ -953,12 +953,24 @@ flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
 flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
 ghat_fstep_0.001 | 8 | -32.6..32.5 | -142.4..88.9 | -4.2..-3.8
 ghat_fstep_1.001 | 8 | -33.0..32.1 | -142.2..89.0 | -4.2..-3.7
+ghat_fstep_10.001 | 8 | -36.9..28.2 | -141.1..90.1 | -4.2..-2.2
+ghat_fstep_11.001 | 8 | -37.3..27.7 | -141.0..90.2 | -4.2..-2.0
+ghat_fstep_12.001 | 8 | -37.8..27.3 | -140.9..90.4 | -4.2..-1.8
+ghat_fstep_13.001 | 8 | -38.2..26.9 | -140.8..90.5 | -4.2..-1.7
+ghat_fstep_14.001 | 8 | -38.6..26.4 | -140.7..90.6 | -4.2..-1.5
+ghat_fstep_15.001 | 8 | -39.1..26.0 | -140.5..90.7 | -4.2..-1.3
+ghat_fstep_16.001 | 8 | -39.5..25.6 | -140.4..90.8 | -4.2..-1.2
+ghat_fstep_17.001 | 8 | -39.9..25.1 | -140.3..91.0 | -4.2..-1.0
+ghat_fstep_18.001 | 8 | -40.4..24.7 | -140.2..91.1 | -4.2..-0.8
+ghat_fstep_19.001 | 8 | -40.8..24.3 | -140.1..91.2 | -4.2..-0.7
 ghat_fstep_2.001 | 8 | -33.4..31.6 | -142.1..89.1 | -4.2..-3.5
 ghat_fstep_3.001 | 8 | -33.9..31.2 | -142.0..89.3 | -4.2..-3.3
 ghat_fstep_4.001 | 8 | -34.3..30.8 | -141.9..89.4 | -4.2..-3.2
 ghat_fstep_5.001 | 8 | -34.7..30.3 | -141.8..89.5 | -4.2..-3.0
 ghat_fstep_6.001 | 8 | -35.2..29.9 | -141.6..89.6 | -4.2..-2.8
 ghat_fstep_7.001 | 8 | -35.6..29.5 | -141.5..89.7 | -4.2..-2.7
+ghat_fstep_8.001 | 8 | -36.0..29.0 | -141.4..89.9 | -4.2..-2.5
+ghat_fstep_9.001 | 8 | -36.5..28.6 | -141.3..90.0 | -4.2..-2.3
 ghat_step_0.001 | 8 | -102.1..111.2 | -83.8..27.2 | -4.2..-3.8
 ghat_step_1.001 | 8 | -102.3..111.0 | -84.2..26.8 | -4.2..-3.7
 ghat_step_10.001 | 8 | -104.1..109.1 | -87.8..23.2 | -4.2..-2.2
@@ -1015,7 +1027,7 @@ prop_window_r | 8 | 1.5..4.0 | 12.4..12.8 | 2.0..10.0
 prop_window_t | 8 | -1.5..1.5 | 12.4..12.8 | 8.0..10.0
 red_cloth | 8 | -10.1..-7.9 | 3.3..4.7 | 0.0..0.0
 retaining_pier.001 | 8 | 5.5..9.7 | 17.4..19.0 | -4.0..-0.4
-retaining_wall | 8 | -36.0..10.0 | 13.4..14.0 | 1.9..5.2
+retaining_wall | 8 | -36.0..10.0 | 13.4..14.0 | -0.2..5.1
 roof_chhatri_0 | 8 | -35.3..-32.7 | 18.7..21.3 | 16.2..16.6
 roof_chhatri_1 | 8 | -21.3..-18.7 | 18.7..21.3 | 16.2..16.6
 roof_chhatri_2 | 8 | 10.7..13.3 | 20.7..23.3 | 14.2..14.6
@@ -1948,6 +1960,24 @@ FR-032 F-STD. The retaining wall box (72 m, x -36..36) projected over cols 672..
   the reference masks end at col 763: stone false-positive 8,308 px (IoU 0.611). Shortened to 46 m (x -36..10),
   centre -13: stone 0.664, sky 0.816. Law: a long wall or facade box is checked for its projected column
   range against the union of the reference masks before the class IoU is read.
+
+=== L02 loop i: water false-positive -> far flight 20 steps, wall down to ground | KF-01 | FAIL ===
+Water diff (ren 41,467 px vs ref 31,652, FP 9,815): 7x10 cell table -> rows 324..432 cols 0..672 = 6,719 px water
+where the reference has the far ghat's upper steps and wall; probe (100,380) (300,380) (500,380) (200,420)
+(400,420) all hit water at 100-123 m (points x -62..-16, y +62) = the water plane seen beyond the buildings.
+Also rows 432..540 cols 0..537 = 4,692 px (probes (100,480) (300,480) (100,520) hit water 27-35 m at
+(-14.8,-11.8)..(-10.5,-18.4)): the far flight stopped at its 8th step (top row 430) and the retaining wall box
+floated (z 1.95..5.15) so water showed beneath it.
+Fix: far flight 8 -> 20 steps (top z -0.67, projected row ~410); retaining wall height 3.2 -> 5.35 m, z centre
+3.55 -> 2.475 (bottom at z -0.2 = ground).
+Gates: G1 sky 0.820 | water 0.764 | steps 0.665 | stone 0.649 | boat 0.319 | foliage 0.395
+      G3 0.0058 | G5 6/9
+Verdict FAIL. Deltas from loop h: water 0.598 -> 0.764 (first class above 0.75 besides sky),
+steps 0.656 -> 0.665, sky 0.816 -> 0.820, stone 0.664 -> 0.649 (wall extension adds stone rows 330..378),
+boat, foliage unchanged.
+Failure class: F-STD (far ghat above row 410 still missing; boats 0.319; foliage 0.395).
+Next: the far ghat upper wall/buildings above the far flight's top (reference rows 330..410); boat mask top band.
+
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.
