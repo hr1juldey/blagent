@@ -474,3 +474,15 @@ KF-23 (-3,-7.5,-1.6), 50, yaw 180, horizon 0.55 (boat_0 at 3 m, water 6 m below)
 KF-31 (-16,6.0,2.5), 35, yaw -57, horizon 0.68 (facade_right 13 m, landing 14 m, water 50 m right);
 KF-02 (0,1.6,-0.55), 85, yaw 180, pitch -35 override (raycast now hits water 3.2 m ahead - the landing surface reads as water here, fine for a wet macro).
 KF-12 unchanged (lantern_2 at 3 m, verified earlier). KF-15 waits on the balcony/window asset.
+
+## Blockout props the references need: scripts/film_props.py (30 Dec)
+Adds simple boxes to Munshi_Ghat (run after film_build + film_gn; it replaces its own objects by name):
+prop_diya_foot/bowl/flame at (3.5, 1.6, -0.97/-0.90/-0.80) - KF-20 (camera moved to (6,1.6,-0.85) so the diya sits 0.15 m below the axis at 2.5 m;
+raycast: centre ray hits prop_diya_flame at 2.5 m, lower rays hit bowl/foot);
+prop_bowl at (8.0, 1.0, -0.95) - KF-19 (centre ray hits it at 2.1 m);
+prop_marigold at (0.0, -1.04, -2.33) - KF-02 (water plane near the landing edge measures z -2.4, not -2; rays from the -35 deg camera hit water
+at (0,-1.04,-2.4) so the flower box sits just above that; centre ray now hits prop_marigold);
+prop_oar (7.0 x 0.06 x 0.06 box, pitched -14 deg, yawed 6 deg) at (5.0,-11.9,-1.45) - KF-17 (thin, so the 5-ray probe misses it; judged by the overlay);
+prop_window_l/r/b/t: a 0.4 m thick wall at y 12.6 (x -4..4, z 2..10) with an opening x -1.5..1.5, z 4.5..8.0 - KF-15 window/balcony frame.
+KF-15 camera moved to (-0.4, 16.2, 6.2), 35 mm, yaw 180 (3.6 m behind the wall): rays pass through the opening (centre clear, left-lower
+hits pavilion at 14.3 m, right-lower water at 101 m) - balcony frame + river + pavilion as in r-018.
