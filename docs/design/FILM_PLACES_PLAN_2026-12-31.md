@@ -430,3 +430,11 @@ stair head), KF-17 still fills the frame with the hull at 2-4 m (water must be o
 right third), KF-19 reads almost all water (the ledge is at the very bottom; camera needs to be ~1 m back from the edge or lower).
 Boat layout for these placements: boat_0 x -5.5..1.5 y -11.5..-9.5 z -2..-1.1; boat_1 12.5..19.5; boat_2 26.6..33.4; skiff_0 4..8 y -13.2..-12.8;
 stall_tarp 6.7..9.3 y 4.5..6.5; shed posts -15.3..-12.7 y 5..7; landing y 1..15 top z -1; water z -2.
+
+## KF-13, KF-17, KF-19 second pass (30 Dec)
+KF-13 -> (8.0, 1.2, -0.3), 50 mm, yaw 135 (diagonal down the flight), horizon 0.62: overlay reads ok (ground mass, water wedge lower right).
+KF-19 -> (8.0, 3.2, -0.7), 50 mm, yaw 180, horizon 0.85: overlay reads ok (bottom ledge strip, water, boat bar beyond).
+KF-17 -> (14.0, -13.5, -1.4), 50 mm, yaw 90 (looking -X along the hull from the river side; right = +Y = the boat). Raycast: right ray hits
+boat_0 at 14 m, lower-right hits water at 13 m, centre/left clear to the horizon - hull on the right third, open water left, as r-020.
+Raycast sweep of the other flagged ghat/park cameras (KF-02,06,08,09,10,12,15,16,18,21,23,24,26,28,30,31,33): none blocked (nearest hits 3-13 m,
+most rays clear sky/water); those rows are composition or missing-prop issues, not cameras inside geometry.
