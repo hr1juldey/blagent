@@ -53,3 +53,11 @@ Cameras after the check (the frames rule over the brief's coordinates):
 The pavilion has arches on its river face (-Y) and on both side faces (+-X): the perpendicular pair the owner warned about.
 Next: nudge the pavilion and the temple to the frame, then the palace facades (window bays, cornices, balconies) as arrayed units, then the
 geometry-nodes replacement asset by asset; park after the ghat is faithful.
+
+## Facades (31 Dec): arrayed units, never one object per window
+MASTER units window_bay (1.4 x 0.35 x 2.0), cornice_band, balcony_slab, balcony_bar, parapet_merlon. facade() in film_build_v2.py places
+them on each palace's river face: 4 storeys of bays (2 m pitch), a cornice under each floor, merlons on the parapet; the right palace gets
+balcony slabs and bars. Pavilion moved to (-2, 1) and the temple to the river edge (62, -0.5): in KF-03 the temple now sits right of the
+pavilion (x 0.47..0.54 against the pavilion 0.27..0.65); in KF-01 temple 0.60..0.63, pavilion 0.31..0.36, palaces left.
+MASTER 40 assets. Next: the pavilion closer to the frame (plinth 9 m reads 0.38 wide, the frame has about 0.3), scalloped arches as
+multifoil cuts, the temple porch and flag post, boats' shear, then the park after the ghat reads right in both cameras.

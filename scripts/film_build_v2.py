@@ -86,6 +86,11 @@ M['ceiling'] = box('colonnade_ceiling', P, (6.0, 5.0, 0.3), (0, 0, 0), col=(0.86
 M['back'] = box('colonnade_backwall', P, (6.0, 0.4, 6.2), (0, 0, 0), col=(0.8, 0.8, 0.77, 1))
 M['tree'] = cyl('tree_canopy', P, 2.6, 4.0, (0, 0, 0), n=10, r2=1.2, col=(0.22, 0.34, 0.2, 1))
 M['trunk'] = cyl('tree_trunk', P, 0.18, 3.0, (0, 0, 0), n=8, col=(0.3, 0.22, 0.15, 1))
+M['bay'] = box('window_bay', G, (1.4, 0.35, 2.0), (0, 0, 0), col=dark)
+M['cornice'] = box('cornice_band', G, (1.0, 0.5, 0.3), (0, 0, 0), col=sand)
+M['slab'] = box('balcony_slab', G, (1.0, 1.4, 0.25), (0, 0, 0), col=sand)
+M['merlon'] = box('parapet_merlon', G, (0.5, 0.3, 0.5), (0, 0, 0), col=sand)
+M['bar'] = box('balcony_bar', G, (0.06, 0.06, 0.9), (0, 0, 0), col=iron)
 bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, 0)); M['water'] = _finish(bpy.context.object, 'water_plane', W, (0.35, 0.45, 0.5, 1))
 for c in (G, P, W, S):
     for o in c.objects: o.name = 'A_' + o.name      # assets carry the A_ prefix, so the scene links keep clean names
@@ -99,7 +104,7 @@ link(mg, 'landing', M['landing'], (0, 4, -1.2))
 array(link(mg, 'flight_down', M['step_dn'], (0, -3.25, -0.15)), 8, (0, -0.5, -0.3))
 for i, x in enumerate((-24, 24)):
     array(link(mg, f'flight_up_{i}', M['step_up'], (x, 11.25, 0.15)), 6, (0, 0.5, 0.3))
-PX, PY = -6.0, 1.0                      # the pavilion: arches on the river face and on both side faces (perpendicular)
+PX, PY = -2.0, 1.0                      # the pavilion: arches on the river face and on both side faces (perpendicular)
 link(mg, 'pavilion_plinth', M['plinth'], (PX, PY, 0.5))
 for i, (dx, dy) in enumerate(((-3.8, -3.8), (3.8, -3.8), (-3.8, 3.8), (3.8, 3.8))):
     link(mg, f'pavilion_pillar_{i}', M['pillar'], (PX + dx, PY + dy, 2.6))
@@ -118,7 +123,18 @@ link(mg, 'palace_left', M['pal_l'], (-26, 20, 8))
 link(mg, 'tower_left', M['tower'], (-14.5, 15.5, 10)); link(mg, 'dome_left', M['dome'], (-14.5, 15.5, 20.8)); link(mg, 'tspire_left', M['tspire'], (-14.5, 15.5, 23.1))
 link(mg, 'palace_right', M['pal_r'], (16, 22, 7))
 link(mg, 'tower_right', M['tower'], (27.5, 17, 11)); link(mg, 'dome_right', M['dome'], (27.5, 17, 22.8)); link(mg, 'tspire_right', M['tspire'], (27.5, 17, 25.1))
-link(mg, 'temple_shikhara', M['shikhara'], (40, 9, 4.5)); link(mg, 'temple_amalaka', M['amalaka'], (40, 9, 9.2)); link(mg, 'temple_finial', M['fin'], (40, 9, 9.8))
+link(mg, 'temple_shikhara', M['shikhara'], (62, -0.5, 4.5)); link(mg, 'temple_amalaka', M['amalaka'], (62, -0.5, 9.2)); link(mg, 'temple_finial', M['fin'], (62, -0.5, 9.8))
+def facade(name, x0, x1, yface, storeys_z, balconies=False):
+    n = int((x1 - x0) / 2.0)
+    for k, z in enumerate(storeys_z):
+        w = link(mg, f'{name}_bays_{k}', M['bay'], (x0 + 1.0, yface - 0.18, z)); array(w, n, (2.0, 0, 0))
+        c = link(mg, f'{name}_cornice_{k}', M['cornice'], (x0 + 0.5, yface - 0.25, z - 1.3)); array(c, int((x1 - x0) / 1.0), (1.0, 0, 0))
+        if balconies:
+            sl = link(mg, f'{name}_slab_{k}', M['slab'], (x0 + 0.5, yface - 0.7, z - 1.0)); array(sl, int((x1 - x0) / 1.0), (1.0, 0, 0))
+            br = link(mg, f'{name}_bar_{k}', M['bar'], (x0 + 0.5, yface - 1.35, z - 0.4)); array(br, int((x1 - x0) / 0.25), (0.25, 0, 0))
+    m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
+facade('palace_left', -39.0, -13.0, 14.0, (3.0, 7.0, 11.0, 14.5))
+facade('palace_right', 4.0, 28.0, 16.0, (2.6, 6.2, 9.8, 13.0), balconies=True)
 link(mg, 'boat_0', M['hull'], (-2, -10.5, WATER_Z + 0.45), (0, 0, math.radians(12)))
 link(mg, 'boat_1', M['hull'], (16, -9.5, WATER_Z + 0.45), (0, 0, math.radians(-8)))
 link(mg, 'water', M['water'], (0, 0, WATER_Z)); link(mg, 'bank_far', M['bank'], (0, -130, WATER_Z + 2.5))
