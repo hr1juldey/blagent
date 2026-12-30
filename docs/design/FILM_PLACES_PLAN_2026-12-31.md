@@ -261,3 +261,12 @@ r-031 KF-28 28; r-032 KF-29 35; r-033 KF-30 28; r-034 KF-31 35; r-035 KF-32 85 (
 r-037 KF-34 24 (park, Fade to Black); r-038..045 are character close-ups (no caption). So the film has 34 KF shots, not 31.
 film_cameras_v2.py SHOTS rewritten with the captions' lenses and the matching frame per camera; added KF-32 (ghat), KF-33, KF-34 (park).
 Lens corrections: KF-06 28->50, KF-09 50->85, KF-11 28->24, KF-17 35->50, KF-19 35->50, KF-20 35->85, KF-23 24->50, KF-30 35->28.
+
+## Shot-camera framing check: scripts/film_seen.py + place_cam pitch override (30 Dec)
+New script film_seen.py: for every *_cam lists the scene objects with at least one point-group inside the frame (same per-group rule as
+film_check). First run: the blockout cameras frame sensible things (wide cam 63 objects; KF-03 50; park KF-05 28) but several pointed at
+too little: KF-02 (step macro) framed only the pavilion, KF-32 only the far bank, KF-12 no lamp, KF-14 no rail (the rail groups straddle
+the lens and are skipped, so KF-14's reading is a known false negative).
+Fix: place_cam gained an optional pitch override (deg, same sign as pitch_deg: NEGATIVE = down) because the horizon-row range reaches only
+about 11 deg down at 85 mm. KF-02 re-placed at (-1.0, -4.2, 0.1), 85 mm, yaw 185, pitch -35 (frames flight_down, the step macro);
+KF-13 at (2.0, 4.0, 10.5), 50 mm, yaw -90, pitch -89 (straight down; frames landing, water, pavilion). film_seen confirms both.

@@ -17,14 +17,14 @@ def frame_bg(cd, frame):
     for b in list(cd.background_images): cd.background_images.remove(b)
     bg = cd.background_images.new(); bg.image = bpy.data.images.load(IMG + frame); bg.display_depth = 'FRONT'; bg.alpha = 0.5
 
-def place_cam(scene, name, loc, lens, horizon_row, yaw_deg, frame, active=False):
+def place_cam(scene, name, loc, lens, horizon_row, yaw_deg, frame, active=False, pitch=None):
     sc = bpy.data.scenes[scene]
     cd = bpy.data.cameras.get(name) or bpy.data.cameras.new(name)
     cd.lens = lens; cd.sensor_width = 36; cd.sensor_fit = 'HORIZONTAL'
     co = bpy.data.objects.get(name)
     if co is None:
         co = bpy.data.objects.new(name, cd); sc.collection.objects.link(co)
-    p = pitch_deg(lens, horizon_row)
+    p = pitch_deg(lens, horizon_row) if pitch is None else pitch   # pitch override (deg, - = down, same sign as pitch_deg) for macro / top-down shots beyond the horizon-row range
     co.location = loc; co.rotation_euler = (math.radians(90 + p), 0, math.radians(yaw_deg))
     frame_bg(cd, frame)
     if active: sc.camera = co
@@ -40,7 +40,7 @@ place_cam('Millennium_Park', 'KF-05_cam', (-9.5, -1.68, 1.6), 28, 0.54, -69, 'r-
 # (out/film/refcrop/captions_0.jpg, captions_1.jpg; frame r-NNN -> KF). yaw/horizon are blockout guesses to be fitted per frame.
 # yaw: 180 looks -Y, 90 -X, -90 +X, 0 +Y.
 SHOTS = [
-    ('Munshi_Ghat', 'KF-02_cam', (0.5, 2.0, 0.25), 85, 0.50, 112, 'r-004.png'), ('Munshi_Ghat', 'KF-04_cam', (-2.0, -3.0, 0.4), 35, 0.50, 180, 'r-006.png'),
+    ('Munshi_Ghat', 'KF-02_cam', (-1.0, -4.2, 0.0), 85, 0.02, 185, 'r-004.png'), ('Munshi_Ghat', 'KF-04_cam', (-2.0, -3.0, 0.4), 35, 0.50, 180, 'r-006.png'),
     ('Munshi_Ghat', 'KF-07_cam', (0.0, 8.0, 3.8), 50, 0.50, 196, 'r-008.png'), ('Munshi_Ghat', 'KF-09_cam', (0.8, 1.5, 1.5), 85, 0.50, 100, 'r-012.png'),
     ('Munshi_Ghat', 'KF-10_cam', (-5.0, -2.0, 2.5), 35, 0.50, -90, 'r-013.png'), ('Munshi_Ghat', 'KF-15_cam', (0.0, 10.0, 6.2), 35, 0.50, 0, 'r-018.png'),
     ('Munshi_Ghat', 'KF-17_cam', (-1.5, -2.5, 0.5), 50, 0.50, 184, 'r-020.png'), ('Munshi_Ghat', 'KF-19_cam', (1.0, 2.0, 0.8), 50, 0.50, 200, 'r-022.png'),
@@ -58,6 +58,9 @@ SHOTS = [
 ]
 for sc_name, cname, loc, lens, hrow, yaw, frame in SHOTS:
     place_cam(sc_name, cname, loc, lens, hrow, yaw, frame)
+# steep shots need the pitch override (the horizon-row range reaches only about 11 deg down at 85 mm)
+place_cam('Munshi_Ghat', 'KF-02_cam', (-1.0, -4.2, 0.1), 85, 0.5, 185, 'r-004.png', pitch=-35.0)     # step macro, 35 deg down onto the treads
+place_cam('Munshi_Ghat', 'KF-13_cam', (2.0, 4.0, 10.5), 50, 0.5, -90, 'r-016.png', pitch=-89.0)      # straight down the flight
 # KF-13 (straight down 50 mm at (2, 4, 10.5)) is not placed: place_cam cannot pitch to -90 deg; add a dedicated up/down camera when needed.
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
