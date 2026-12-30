@@ -48,7 +48,7 @@ probe('Millennium_Park', 'Millennium_Park_cam', ['balustrade', 'lamps', 'bench_0
                                                  'pylon_60', 'pylon_300', 'column_0', 'park_water'])
 
 probe('Munshi_Ghat', 'KF-02_cam', ['flight_down', 'landing', 'water', 'pavilion'])
-probe('Munshi_Ghat', 'KF-12_cam', ['lantern_post_2', 'lantern_2', 'park_bridge_deck', 'pylon_60'])
+probe('Millennium_Park', 'KF-12_cam', ['lantern_post_2', 'lantern_2', 'park_bridge_deck', 'pylon_60'])
 probe('Munshi_Ghat', 'KF-13_cam', ['landing', 'flight_down', 'water', 'pavilion', 'flight_mid', 'flight_top'])
 probe('Munshi_Ghat', 'KF-32_cam', ['boat_canopy_0', 'boat_0', 'skiff_0', 'bank_far', 'water'])
 probe('Munshi_Ghat', 'KF-07_cam', ['flight_down', 'pavilion', 'bank_far', 'water', 'boat_0'])
