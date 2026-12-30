@@ -315,3 +315,13 @@ Gotcha for future probes: object.matrix_world is stale in background mode until 
 instead (the camera had NOT moved to the origin; only matrix_world read as zero).
 KF-07 (inside pavilion, (-2,1.5,1.3), 50 mm, yaw 180, horizon 0.50) still not verified against the reference; next: re-render the overlay
 and judge the arch opening against r-008, then walk the rest of the shot list with film_overlay.
+
+## KF-07 placed to match the reference arch framing; overlay renders still hard to read (30 Dec)
+Reference r-008: partial arch at the left edge, a pier at x 0.15..0.38, the main arch opening x 0.40..0.95 (centre 0.68), centre y 0.48.
+Numeric predictions from the pavilion (arch centres local x -2.9, 0, 2.9; half-width 1.21; wall y -3.1; camera FOV 50 mm at 4.6 m gives
+half-width 1.66 m): camera x -2.6, y 1.5, z 1.3, yaw 180, horizon 0.52 puts the main opening at x 0.32..1.04, the partial arch at
+0..0.17 and the pier at 0.17..0.32 - matching the reference layout. Verified by world_to_camera_view on the wall corners.
+film_overlay.py now takes OVERLAY_SPP (default 48). Even at 48 samples the plain default-material Cycles render is a noisy grey mass;
+the VLM reads the arch openings as "jagged skyline over a pale slab" (x 0.45 and 0.97) - provisionally consistent but not a reliable
+judge. Next: give blockout objects flat emission colours (wall dark, ground mid, water blue, sky light) so overlays read cleanly, or
+judge alignments numerically from the projections rather than by VLM.

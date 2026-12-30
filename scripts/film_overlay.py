@@ -18,7 +18,7 @@ for camname in sys.argv[1:]:
     if co is None: print('OVERLAY missing', camname); continue
     sc = next(s for s in bpy.data.scenes if camname in s.objects)
     sc.camera = co
-    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 12; sc.cycles.use_denoising = False
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = int(os.environ.get('OVERLAY_SPP', '48')); sc.cycles.use_denoising = False
     sc.render.threads_mode = 'FIXED'; sc.render.threads = 8
     sc.render.resolution_x = 480; sc.render.resolution_y = 270; sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = 'PNG'
