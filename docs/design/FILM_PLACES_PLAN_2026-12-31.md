@@ -349,3 +349,12 @@ blue night void. Placed KF-27 at (-2.0, 4.9, 2.82), 135 mm, yaw 180, horizon 0.5
 the pavilion interior allows, back wall at y 5.1; z chosen so the stretched 3.0 m arch lip lands at 0.35).
 Overlay: lip 0.34..0.36 and opening x 0.09..0.90 vs reference 0.32..0.38 / 0.14..0.82. Lip height matches; the opening is ~0.13 wider because
 the 135 mm compression needs more than 8 m of depth - the interior back wall limits it. Recorded as a blockout limitation, not a camera error.
+
+## KF-26 moved to the landing edge; overlay reads by VLM are not reliable (30 Dec)
+Layout from the blend: landing y 1..15 (top z -1), retaining wall y 13..14 (z 2..5), palace_left x -39..-13 y 14..26 z 0..16, tower_left
+x -17..-12 z 0..20, palace_right x 4..28 y 16..28 z 0..14, tower_right x 25..30 z 1..21, pavilion x -6..2 y -4..6 z 1..4, water z -2.
+KF-26 is now (-15, -3, -1.4), 24 mm, yaw 16, horizon 0.0 (= pitch up 22.9 deg, the full half-angle of 24 mm, matching the look-up).
+The first placement (-8,-3) put the pavilion right in front of the lens (it spans x -6.5..2.5) and the VLM read its wall as "palace mass".
+Two VLM reads of the new overlay disagreed on which side the mass rises; the 480x270 flat-colour sheet is too coarse for that judgement.
+Decision: stop fitting wide shots by VLM. Compare programmatically instead: segment the reference frame into sky/stone/water by colour at
+the same 480x270, and compare the per-column skyline height profile (first row where stone starts) with the render's taupe mask.
