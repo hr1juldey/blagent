@@ -1007,7 +1007,7 @@ wire_pole_1 | 16 | -12.1..-11.9 | 13.2..13.4 | 0.0..8.0
 
 ### C. MASK CLASS CHECK-LIST PER SHOT ([x] = class mask in out/film/masks/<KF>_masks.json)
 
-KF01 (24, r-000): sky[x], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
+KF01 (24, r-000): sky[x], far_bank[x], water[x], steps_landing[x], retaining_wall[x], facade_left[x], facade_right[x], towers[x], pavilion[x], temple_spire[x], boats[x], foliage[x], lamps[x], figures[x], near_occluder[ ]
 KF02 (85, r-004): sky[ ], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
 KF03 (50, r-005): sky[ ], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
 KF04 (35, r-006): sky[ ], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
@@ -1542,6 +1542,9 @@ M.2 30 Dec 2026 v1.1: doc fixes only, no loop run. (a) 5.3 horizon-row
     regeneration before this fix wiped appendices E..U (recovered from
     commit 8fc3313). Recorded as FR-019. Doc about 114.4 thousand chars after this entry (about
     28.6k tokens at chars per 4); regeneration run twice, byte-identical.
+M.4 30 Dec 2026 v1.3: first loop started (L01, KF-01): SAM2 mask table completed for 14 classes
+    (facade_left re-prompted once), film_parts.py parts library (25 builders) and 11 materials
+    smoke-tested, LOOP RECORDS section appended. Steps c..h of L1 not started.
 M.3 30 Dec 2026 v1.2: appendix V added (owner order: record all previous
     failures, photo, SAM and text files in the prompt). Every number in V
     measured from disk; no loop run.
@@ -1866,3 +1869,55 @@ V.6 HOW TO REFRESH THIS RECORD (measured commands; run from the repo)
 4) renders: ls out/film/overlays | wc -l; du -sb out/film/overlays
 5) blend: stat -c "%s %n" out/film/hitch_film.blend*
 6) failure commits: git log --oneline --since=2026-12-29 -- out/film
+
+====================================================================
+LOOP RECORDS (section 9.3 template; newest at the bottom)
+====================================================================
+
+LOOP L01 | KF-01 | 30 Dec 2026 | verdict: IN PROGRESS (not yet a PASS/FAIL; loop continues)
+Frame: r-000 | lens (caption): 24 mm | scene: Munshi_Ghat (camera Munshi_Ghat_cam)
+PRE-FLIGHT (8.0): P1 branch materials-lab, working tree busy (this loop's files);
+  P2 no Blender bridge port listening (ss empty) - GUI launch deferred to the showing step;
+  P3 bpy 5.3.1 ok in blagent/.venv, torch+sam2 ok in sketch-assets/.venv;
+  P4 rebuild run: film_build_v2 -> film_gn -> film_props all exit 0; ghat objects 98, park 69,
+     GN groups ['GN_Facade','GN_Flight','GN_Pavilion','GN_Run'], props added (prop_diya_foot..);
+  P5 GPU 766 MiB used, 35 percent util (other user) -> SAM2 run on CPU per L13;
+  P6 masks dir had KF-01 sky only.
+STEP A (SAM2, CPU, 7 s per run, 2 runs): out/film/masks/KF-01_prompt.json now 14 classes, points
+  chosen from the 10 percent grid image out/film/refcrop/r-000_grid.jpg (vision read) and a
+  crop read of the left block. KF-01_masks.json written. Mask table (area %, bbox px, frac, score):
+  sky            22.11%  [272,0,1343,320]    x 0.20..1.00 y 0.00..0.42  score 0.992
+  water          23.20%  [412,340,1343,753]  x 0.31..1.00 y 0.45..1.00  score 0.985
+  steps_landing  17.74%  [0,394,949,753]     x 0.00..0.71 y 0.52..1.00  score 0.861
+  facade_left    10.20%  [..]                score 0.814  (first prompt returned 8 px, score 0.31:
+     rejected per 6.3, re-prompted with 3 interior points (50,225),(158,235),(310,240) and
+     negatives on foliage/sky/steps -> accepted)
+  facade_right    3.67%  [400,60,612,311]    x 0.30..0.46 y 0.08..0.41  score 0.859
+  foliage         1.15%  [80,0,861,307]      x 0.06..0.64 y 0.00..0.41  score 0.888
+  boats           0.78%  [767,370,980,456]   x 0.57..0.73 y 0.49..0.60  score 0.774
+  towers          0.73%  [540,66,616,305]    x 0.40..0.46 y 0.09..0.40  score 0.809
+  temple_spire    0.58%  [662,172,743,325]   x 0.49..0.55 y 0.23..0.43  score 0.860
+  retaining_wall  0.52%  [681,376,763,447]   x 0.51..0.57 y 0.50..0.59  score 0.907
+  figures         0.52%  [750,523,813,649]   x 0.56..0.60 y 0.69..0.86  score 0.938
+  pavilion        0.09%  [542,65,579,125]    x 0.40..0.43 y 0.09..0.17  score 0.764
+  lamps           0.02%  [738,222,758,270]   x 0.55..0.56 y 0.29..0.36  score 0.855
+  far_bank        0.04%  [1063,316,1085,338] x 0.79..0.81 y 0.42..0.45  score 0.678  WEAK: 399 px,
+     the far bank is a faint mist band in this frame; box prompt or declared out of scope for L1
+     to be decided at Step B with the size number.
+  Classes absent in this frame: near_occluder (open wide view, no arch/window frame).
+STEP B..H: not started yet.
+STEP a (parts, L.0a): scripts/film_parts.py rewritten with 25 builders; smoke test output:
+  25 families, 2855 verts, 2531 faces. Per part (verts/faces): baluster 176/162, pillar 220/202,
+  capital 96/82, lamp_post 126/114, lamp_head 144/130, lamp_globe 70/58, pot 112/98, bowl 126/110,
+  diya 162/146, finial 161/161, dome 240/218, spire_ring 80/62, spire 180/162, rail 30/22,
+  oar 24/18, wire 30/26, step 24/26, landing 24/26, wall 24/26, cusped arch cutter 86/45,
+  leaves clump 40/10, hull boat 91/74, hull skiff 77/62, figure 287/293, palm fronds 225/198.
+STEP b (materials, L.0b): 11 node materials created: stone_wet, stone_dry, step_top, plaster_pale,
+  wood, metal_dark, brass, leaf, cloth, brick, lamp_glow (noise colour, bump, wet roughness).
+STEPS c..h: not started (kits, scenes, ghat master with parts, sun+lamps, anchors, fit, gates).
+What changed (files): scripts/film_parts.py, out/film/masks/KF-01_prompt.json, KF-01_masks.json,
+  KF-01_masks.png, docs/design/MASTER_PROMPT_BLOCKOUT_2026-12-30.md.
+Failure class if FAIL/BLOCKED: none yet; FR-020 will be added if the weak far_bank or the tiny
+  pavilion (0.09%) blocks Step B.
+Next action: L.0c kits KIT_array + KIT_scatter + merge; then L.0d per-KF scenes; then L.0e ghat
+  master built from the parts (replace box assets), sun and lamps, anchors, targets, fit, gates.
