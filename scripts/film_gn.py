@@ -2,7 +2,7 @@
 GN_Flight: a step unit instanced along a line (count, run, rise), with a landing slab every N steps.
 GN_Facade: window bays on a grid (count x storeys), a cornice band per storey, optional balcony slab and bars.
 Instances are left as instances (cheap). Runs in one bpy process against out/film/hitch_film.blend."""
-import bpy, os
+import bpy, os, math
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'out', 'film', 'hitch_film.blend'))
 bpy.ops.wm.open_mainfile(filepath=OUT)
 
@@ -107,5 +107,94 @@ for o in list(sc.objects):
         bpy.data.objects.remove(o, do_unlink=True)
 gn_object(sc, 'facade_left', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Count=13, Pitch=2.0, Storeys=4, **{'Floor Height': 3.8, 'Bars Per Bay': 8}), (-39.0, 13.82, 3.0))
 gn_object(sc, 'facade_right', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Balcony=M['A_balcony_slab'], Count=12, Pitch=2.0, Storeys=4, **{'Floor Height': 3.6, 'Bars Per Bay': 8}), (4.0, 15.82, 2.6))
+
+# ---- GN_Pavilion: the whole chhatri as one group; arches on the river face AND on both side faces (perpendicular) ----------
+ng3, gi3, go3 = new_group('GN_Pavilion', [('Cutter', 'NodeSocketObject', None), ('Pillar', 'NodeSocketObject', None), ('Plinth', 'NodeSocketObject', None),
+                                          ('Roof', 'NodeSocketObject', None), ('Drum', 'NodeSocketObject', None), ('Spire', 'NodeSocketObject', None), ('Finial', 'NodeSocketObject', None),
+                                          ('Arch Front Count', 'NodeSocketInt', 3), ('Arch Side Count', 'NodeSocketInt', 2), ('Arch Pitch', 'NodeSocketFloat', 2.9),
+                                          ('Side Pitch', 'NodeSocketFloat', 2.2), ('Half', 'NodeSocketFloat', 4.3), ('Wall Base', 'NodeSocketFloat', 1.0),
+                                          ('Wall Height', 'NodeSocketFloat', 3.2), ('Wall Thick', 'NodeSocketFloat', 0.4)])
+def m3(op, a=None, b=None, v=None): return math_node(ng3, op, a, b, v)
+def cube_at(size_xyz, loc):
+    c = ng3.nodes.new('GeometryNodeMeshCube'); c.inputs['Size'].default_value = size_xyz
+    t = ng3.nodes.new('GeometryNodeTransform'); link(ng3, c.outputs['Mesh'], t.inputs['Geometry']); t.inputs['Translation'].default_value = loc; return t.outputs['Geometry']
+H, T, WB, WH = 4.3, 0.4, 1.0, 3.2
+walls = ng3.nodes.new('GeometryNodeJoinGeometry')
+for g in (cube_at((2 * H, T, WH), (0, -H, WB + WH / 2)), cube_at((2 * H, T, WH), (0, H, WB + WH / 2)), cube_at((T, 2 * H, WH), (-H, 0, WB + WH / 2)), cube_at((T, 2 * H, WH), (H, 0, WB + WH / 2))):
+    link(ng3, g, walls.inputs['Geometry'])
+cut_geo = obj_info(ng3, gi3.outputs['Cutter']).outputs['Geometry']
+def cutter_line(count, start, offset, rot=(0, 0, 0)):
+    ln = ng3.nodes.new('GeometryNodeMeshLine'); link(ng3, count, ln.inputs['Count'])
+    for nm, val in (('Start Location', start), ('Offset', offset)):
+        if hasattr(val, 'links'): link(ng3, val, ln.inputs[nm])
+        else: ln.inputs[nm].default_value = val
+    io = ng3.nodes.new('GeometryNodeInstanceOnPoints'); link(ng3, ln.outputs['Mesh'], io.inputs['Points']); link(ng3, cut_geo, io.inputs['Instance']); io.inputs['Rotation'].default_value = rot
+    return io.outputs['Instances']
+fstart = m3('MULTIPLY', m3('SUBTRACT', gi3.outputs['Arch Front Count'], v=1.0), m3('MULTIPLY', gi3.outputs['Arch Pitch'], v=-0.5))
+fs = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, fstart, fs.inputs['X']); fs.inputs['Y'].default_value = -H; link(ng3, gi3.outputs['Wall Base'], fs.inputs['Z'])
+foff = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, gi3.outputs['Arch Pitch'], foff.inputs['X'])
+front_c = cutter_line(gi3.outputs['Arch Front Count'], fs.outputs['Vector'], foff.outputs['Vector'])
+side_cs = []
+for sx in (-1, 1):
+    ss = ng3.nodes.new('ShaderNodeCombineXYZ'); ss.inputs['X'].default_value = sx * H
+    link(ng3, m3('MULTIPLY', m3('SUBTRACT', gi3.outputs['Arch Side Count'], v=1.0), m3('MULTIPLY', gi3.outputs['Side Pitch'], v=-0.5)), ss.inputs['Y'])
+    link(ng3, gi3.outputs['Wall Base'], ss.inputs['Z'])
+    so = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, gi3.outputs['Side Pitch'], so.inputs['Y'])
+    side_cs.append(cutter_line(gi3.outputs['Arch Side Count'], ss.outputs['Vector'], so.outputs['Vector'], (0, 0, math.pi / 2)))
+cutj = ng3.nodes.new('GeometryNodeJoinGeometry'); link(ng3, front_c, cutj.inputs['Geometry'])
+for c in side_cs: link(ng3, c, cutj.inputs['Geometry'])
+real = ng3.nodes.new('GeometryNodeRealizeInstances'); link(ng3, cutj.outputs['Geometry'], real.inputs['Geometry'])
+boo = ng3.nodes.new('GeometryNodeMeshBoolean'); boo.operation = 'DIFFERENCE'; boo.solver = 'EXACT'
+link(ng3, walls.outputs['Geometry'], boo.inputs['Mesh 1']); link(ng3, real.outputs['Geometry'], boo.inputs['Mesh 2'])
+# pillars, plinth, roof, drum, spire, finial
+pil = ng3.nodes.new('GeometryNodePoints'); pil.inputs['Count'].default_value = 4
+pidx = ng3.nodes.new('GeometryNodeInputIndex')
+px = m3('MULTIPLY', m3('SUBTRACT', m3('MULTIPLY', m3('MODULO', pidx.outputs['Index'], v=2.0), v=2.0), v=1.0), m3('SUBTRACT', gi3.outputs['Half'], v=0.5))
+py = m3('MULTIPLY', m3('SUBTRACT', m3('MULTIPLY', m3('FLOOR', m3('DIVIDE', pidx.outputs['Index'], v=2.0)), v=2.0), v=1.0), m3('SUBTRACT', gi3.outputs['Half'], v=0.5))
+ppos = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, px, ppos.inputs['X']); link(ng3, py, ppos.inputs['Y']); link(ng3, m3('ADD', gi3.outputs['Wall Base'], m3('MULTIPLY', gi3.outputs['Wall Height'], v=0.5)), ppos.inputs['Z'])
+psp = ng3.nodes.new('GeometryNodeSetPosition'); link(ng3, pil.outputs['Points'], psp.inputs['Geometry']); link(ng3, ppos.outputs['Vector'], psp.inputs['Position'])
+pillars = inst(ng3, psp.outputs['Geometry'], obj_info(ng3, gi3.outputs['Pillar']).outputs['Geometry'])
+def single_at(sock, z, scale=None):
+    pt = ng3.nodes.new('GeometryNodePoints'); pt.inputs['Count'].default_value = 1
+    sp = ng3.nodes.new('GeometryNodeSetPosition'); link(ng3, pt.outputs['Points'], sp.inputs['Geometry']); sp.inputs['Position'].default_value = (0, 0, z)
+    return inst(ng3, sp.outputs['Geometry'], obj_info(ng3, sock).outputs['Geometry'])
+final = ng3.nodes.new('GeometryNodeJoinGeometry')
+for g in (boo.outputs['Mesh'], pillars, single_at(gi3.outputs['Plinth'], 0.5), single_at(gi3.outputs['Roof'], 4.45), single_at(gi3.outputs['Drum'], 5.2),
+          single_at(gi3.outputs['Spire'], 7.95), single_at(gi3.outputs['Finial'], 10.6)):
+    link(ng3, g, final.inputs['Geometry'])
+link(ng3, final.outputs['Geometry'], go3.inputs['Geometry'])
+
+# ---- GN_Run: one unit instanced along a line, two optional layers (rail + piers, post + head, merlons) -------------------
+ng4, gi4, go4 = new_group('GN_Run', [('Unit A', 'NodeSocketObject', None), ('Unit B', 'NodeSocketObject', None), ('Count', 'NodeSocketInt', 10), ('Pitch', 'NodeSocketFloat', 1.5),
+                                     ('Z A', 'NodeSocketFloat', 0.5), ('Z B', 'NodeSocketFloat', 0.5), ('B Offset', 'NodeSocketFloat', 0.0), ('Along Y', 'NodeSocketFloat', 0.0)])
+def m4(op, a=None, b=None, v=None): return math_node(ng4, op, a, b, v)
+la = ng4.nodes.new('GeometryNodeMeshLine'); link(ng4, gi4.outputs['Count'], la.inputs['Count'])
+oa = ng4.nodes.new('ShaderNodeCombineXYZ'); link(ng4, m4('MULTIPLY', gi4.outputs['Pitch'], m4('SUBTRACT', v=1.0, a=gi4.outputs['Along Y'])), oa.inputs['X']); link(ng4, m4('MULTIPLY', gi4.outputs['Pitch'], gi4.outputs['Along Y']), oa.inputs['Y'])
+link(ng4, oa.outputs['Vector'], la.inputs['Offset'])
+instA = inst(ng4, la.outputs['Mesh'], obj_info(ng4, gi4.outputs['Unit A']).outputs['Geometry'])
+lb = ng4.nodes.new('GeometryNodeMeshLine'); link(ng4, gi4.outputs['Count'], lb.inputs['Count']); link(ng4, oa.outputs['Vector'], lb.inputs['Offset'])
+sb = ng4.nodes.new('ShaderNodeCombineXYZ'); link(ng4, m4('MULTIPLY', gi4.outputs['B Offset'], m4('SUBTRACT', v=1.0, a=gi4.outputs['Along Y'])), sb.inputs['X']); link(ng4, m4('MULTIPLY', gi4.outputs['B Offset'], gi4.outputs['Along Y']), sb.inputs['Y'])
+spb = ng4.nodes.new('GeometryNodeSetPosition'); link(ng4, lb.outputs['Mesh'], spb.inputs['Geometry']); link(ng4, sb.outputs['Vector'], spb.inputs['Offset'])
+instB = inst(ng4, spb.outputs['Geometry'], obj_info(ng4, gi4.outputs['Unit B']).outputs['Geometry'])
+jr = ng4.nodes.new('GeometryNodeJoinGeometry'); link(ng4, instA, jr.inputs['Geometry']); link(ng4, instB, jr.inputs['Geometry']); link(ng4, jr.outputs['Geometry'], go4.inputs['Geometry'])
+
+import math as _m
+# swap the pavilion
+for o in list(sc.objects):
+    if o.name.startswith(('pavilion_', 'cut_front_', 'cut_side_')):
+        bpy.data.objects.remove(o, do_unlink=True)
+gn_object(sc, 'pavilion', ng3, dict(Cutter=M['A_arch_cut_front'], Pillar=M['A_pavilion_pillar'], Plinth=M['A_pavilion_plinth'], Roof=M['A_pavilion_roof'], Drum=M['A_pavilion_drum'],
+                                    Spire=M['A_pavilion_spire'], Finial=M['A_finial'], **{'Arch Front Count': 3, 'Arch Side Count': 2}), (-2.0, 1.0, 0.0))
+# parapet merlons
+gn_object(sc, 'merlons_left', ng4, dict(**{'Unit A': M['A_parapet_merlon'], 'Unit B': M['A_parapet_merlon'], 'Count': 26, 'Pitch': 1.0, 'Z A': 16.9, 'Z B': 16.9, 'B Offset': 0.0}), (-39.0, 13.8, 0.0))
+gn_object(sc, 'merlons_right', ng4, dict(**{'Unit A': M['A_parapet_merlon'], 'Unit B': M['A_parapet_merlon'], 'Count': 24, 'Pitch': 1.0, 'Z A': 14.9, 'Z B': 14.9, 'B Offset': 0.0}), (4.0, 15.8, 0.0))
+# park: balustrade and lamps
+mp = bpy.data.scenes['Millennium_Park']
+for nm in ('rail', 'rail_pier', 'lamp_post', 'lamp_head'):
+    o = mp.objects.get(nm)
+    if o: bpy.data.objects.remove(o, do_unlink=True)
+gn_object(mp, 'balustrade', ng4, dict(**{'Unit A': M['A_rail_unit'], 'Unit B': M['A_rail_pier'], 'Count': 12, 'Pitch': 1.5, 'Z A': 0.52, 'Z B': 0.62, 'B Offset': 0.75}), (-9.0, 1.0, 0.0))
+gn_object(mp, 'lamps', ng4, dict(**{'Unit A': M['A_lamp_post'], 'Unit B': M['A_lamp_head'], 'Count': 4, 'Pitch': 6.0, 'Z A': 2.25, 'Z B': 4.75, 'B Offset': 0.0}), (-8.0, -0.3, 0.0))
+
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
-print('GN swapped; ghat objects', len(sc.objects), 'groups', [g.name for g in bpy.data.node_groups if g.name.startswith('GN_')])
+print('GN swapped; ghat objects', len(sc.objects), 'park objects', len(mp.objects), 'groups', [g.name for g in bpy.data.node_groups if g.name.startswith('GN_')])

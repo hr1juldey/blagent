@@ -88,3 +88,15 @@ Swapped in the ghat: flight_down (8 steps, y -3.2..-6.8, z -0.2..-2.3), flight_u
 instance faces (was 6,413 realized). Instance counts read with the scene depsgraph inside temp_override (the iterator dies outside it).
 Not yet in GN: the balcony bars, the pavilion (booleans), merlons, temple, boats, furniture. Next: GN_Arch (the scalloped cutter and the
 pavilion as one group), GN_Balustrade for the park, then detail and weathering.
+
+## GN replacement, step 2 (31 Dec): GN_Pavilion and GN_Run (scripts/film_gn.py)
+GN_Pavilion (Cutter, Pillar, Plinth, Roof, Drum, Spire, Finial objects; Arch Front Count 3, Arch Side Count 2, pitches, Half, Wall Base,
+Wall Height, Wall Thick): four walls as cubes joined, cutters instanced on three lines (the river face straight, both side faces rotated
+90 degrees: the perpendicular pair), realized, Mesh Boolean DIFFERENCE EXACT, joined with 9 instances (4 pillars, plinth, roof, drum,
+spire, finial). GN_Run (Unit A, Unit B, Count, Pitch, Z A, Z B, B Offset, Along Y): two instanced lines, used for the parapet merlons
+(26 and 24 per palace) and the park's balustrade (12 rail units and 13 piers) and lamps (4 posts and heads).
+The ghat is 52 objects, the park 22; groups GN_Flight, GN_Facade, GN_Pavilion, GN_Run. KF-03 pavilion x 0.27..0.64, y 0.24..0.47.
+OPEN CHECK: the GN pavilion's walls carry 156 verts for 7 openings (about 18 an opening), where the modifier version kept about 120 an
+opening for the same scalloped cutter: the GN boolean is simplifying the lobes. Verify the solver socket on GeometryNodeMeshBoolean in
+this Blender, or cut the walls with the modifier path and instance the result, before trusting the pavilion's arches.
+Next: that check, then GN_Temple (shikhara rings, porch), GN_Boat, the furniture, then detail and weathering.
