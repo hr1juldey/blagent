@@ -206,6 +206,18 @@ FR-018 F-STD. The first parametric helper module was written only at the end
   part families of section 7.
 
 ====================================================================
+FR-019 F-PROC. A table generator (film_prompt_tables.py) rewrote the master
+  prompt from the GENERATED-TABLES marker to end of file; regenerating it
+  to update Appendix C wiped appendices E..U (about 40 KB of the prompt).
+  Recovered from commit 8fc3313 and the generator limited to a block
+  between a start and an end marker comment.
+  Law: any generator that rewrites a shared document replaces only a
+  marked block with an end marker; verify the file size before and after.
+  (This entry names the markers in words on purpose: a literal marker
+  string in prose was itself matched by the generator and corrupted the
+  file once.)
+
+====================================================================
 SECTION 2. THE STANDARD (measured, not impressionistic)
 ====================================================================
 2.1 The owner's reference blend: /home/riju279/Downloads/blagent_film.blend
@@ -331,7 +343,7 @@ L3. Screen conventions (Blender, camera rotation (90+pitch, 0, yaw)):
     A camera looking -X (yaw 90) has screen right = +Y.
 L4. pitch_deg(lens,horizon_row) = atan((0.5-row)*756/(lens/36*1344)). For
     steeper shots use the pitch override, in degrees, negative = down.
-L5. wavelength: never use matrix_world without evaluated_get(dg) in
+L5. Stale transforms: never use matrix_world without evaluated_get(dg) in
     background Blender; read .location/.rotation_euler for transforms.
 L6. Geometry-node helper calls that take (socket, constant) put the
     constant on inputs[1]; after every change, dump the instance list
@@ -388,9 +400,9 @@ SECTION 5. THE MATHEMATICS OF THE CAMERA (this is the base)
 5.3 The horizon row equation (the single most used relation).
   With the camera level (pitch 0) the horizon sits at row 0.5 of the frame,
   always, whatever the lens. With pitch p (rad, up positive) the horizon
-  sits at row:  row_h = 0.5 - (756/f_px) * tan(p) * ... in the exact
-  Blender form: row_h = 0.5 - tan(p) * f_px / 756.
-  Inverted: tan(p) = (0.5 - row_h) * 756 / f_px.
+  sits at row:  row_h = 0.5 - tan(p) * f_px / 756   (exact; f_px = lens * 37.3333).
+  A superseded draft line read row_h = 0.5 - (756/f_px) * tan(p) (inverted);
+  it is removed. Inverted: tan(p) = (0.5 - row_h) * 756 / f_px.
   So, measuring the horizon row of the reference frame (top of the water
   mask at the far edge) gives pitch directly:
       pitch_deg = degrees(atan((0.5 - row_h) * 756 / (lens * 37.3333))).
@@ -564,7 +576,7 @@ SECTION 6. SEEING FIRST: THE SEGMENTATION PIPELINE (SAM2, 3D PRIORS)
     materials) gives class colours by object name; the class mask of the
     render is built by colour threshold of those classes (wall taupe,
     water blue, foliage green, boats brown, sky light blue from the world).
-    IoU is computed per class on class masks of the same shape 480x270 vit
+    IoU is computed per class on class masks of the same shape 480x270 vs
     the 480x270 reference mask (masks downsampled by majority).
 6.8 What "seeing" means in words (the owner's charge). Looking means:
     (1) the mask table exists; (2) the agent states, from the mask numbers,
@@ -814,6 +826,7 @@ SECTION 10. APPENDICES (generated tables; regenerate after any change)
 LOOP LOG (append only; newest at the bottom)
 ====================================================================
 
+
 <!-- GENERATED-TABLES -->
 
 ### A. CAMERA TABLE (state at generation time)
@@ -992,9 +1005,9 @@ wire_2 | 12 | -26.0..-26.0 | 13.4..13.4 | -8.2..21.8
 wire_pole_0 | 16 | -40.1..-39.9 | 13.2..13.4 | 0.0..8.0
 wire_pole_1 | 16 | -12.1..-11.9 | 13.2..13.4 | 0.0..8.0
 
-### C. MASK CLASS CHECK-LIST PER SHOT (state read from out/film/masks; none done under this prompt)
+### C. MASK CLASS CHECK-LIST PER SHOT ([x] = class mask in out/film/masks/<KF>_masks.json)
 
-KF01 (24, r-000): sky[ ], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
+KF01 (24, r-000): sky[x], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
 KF02 (85, r-004): sky[ ], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
 KF03 (50, r-005): sky[ ], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
 KF04 (35, r-006): sky[ ], far_bank[ ], water[ ], steps_landing[ ], retaining_wall[ ], facade_left[ ], facade_right[ ], towers[ ], pavilion[ ], temple_spire[ ], boats[ ], foliage[ ], lamps[ ], figures[ ], near_occluder[ ]
@@ -1040,7 +1053,7 @@ KF34 (24, r-037): sky[ ], water[ ], promenade_paving[ ], balustrade_railing[ ], 
 - Reference blend measurements (bar): 23459 objects, 5979 meshes, 103 materials, 211 lights (177 point + 34 sun), 3918 GN modifiers
   (KIT_array, KIT_scatter), 17704 instances, 15915016 verts, 8423570 tris, 34 cameras KF01..KF33, one scene per keyframe.
 - Our rejected file: 254 objects, 218 meshes, 0 materials, 2 lights, 10 GN modifiers, 285 instances, ~3.9k evaluated verts.
-
+<!-- END-GENERATED-TABLES -->
 ### E. PER-SHOT FACT SHEETS (caption title, place, lens, frame, what the frame reads, what must exist, anchor candidates, known defects)
 
 Marks: [ok]=read ok by triage before this prompt; [w]=flagged; [new]=never read. None of these is a gate. Each sheet is the input of its loop.
@@ -1519,6 +1532,16 @@ M.1 30 Dec 2026 v1.0: written after the owner's verdict (FR-001, FR-002).
     on KF-01 sky (section H). Solver and projector verified (F.2, F.3).
     Next edit (v1.1) must be a LOOP LOG entry, an FR entry, or a corrected
     number with the measurement that corrects it. Nothing is deleted.
+M.2 30 Dec 2026 v1.1: doc fixes only, no loop run. (a) 5.3 horizon-row
+    formula: removed the inverted draft expression; the exact form
+    row_h = 0.5 - tan(p) * f_px / 756 stands alone. (b) L5 typo
+    "wavelength" -> "Stale transforms". (c) 6.7 typo "vit" -> "vs".
+    (d) Appendix C now reads out/film/masks/*.json: KF01 sky[x] (the one
+    class masked so far), the rest blank. (e) film_prompt_tables.py now
+    replaces only the block between its start and end marker comments; a
+    regeneration before this fix wiped appendices E..U (recovered from
+    commit 8fc3313). Recorded as FR-019. Doc about 114.4 thousand chars after this entry (about
+    28.6k tokens at chars per 4); regeneration run twice, byte-identical.
 
 ### N. THE TRAPS CATALOGUE (Blender / GN / bpy facts measured on this box)
 N.1 Stale transforms: object.matrix_world is stale in background sessions

@@ -6,6 +6,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 BLEND = os.path.join(ROOT, 'out', 'film', 'hitch_film.blend')
 DOC = os.path.join(ROOT, 'docs', 'design', 'MASTER_PROMPT_BLOCKOUT_2026-12-30.md')
 MARK = '<!-- GENERATED-TABLES -->'
+MASKS = os.path.join(ROOT, 'out', 'film', 'masks')
 GHAT = ['sky', 'far_bank', 'water', 'steps_landing', 'retaining_wall', 'facade_left', 'facade_right', 'towers', 'pavilion',
         'temple_spire', 'boats', 'foliage', 'lamps', 'figures', 'near_occluder']
 PARK = ['sky', 'water', 'promenade_paving', 'balustrade_railing', 'lamps', 'bench', 'trees', 'palms', 'colonnade_columns',
@@ -50,10 +51,18 @@ for s in bpy.data.scenes:
             if not vs: continue
             L.append('%s | %d | %.1f..%.1f | %.1f..%.1f | %.1f..%.1f' % (o.name, len(vs), min(v.x for v in vs), max(v.x for v in vs),
                                                                           min(v.y for v in vs), max(v.y for v in vs), min(v.z for v in vs), max(v.z for v in vs)))
-L += ['', '### C. MASK CLASS CHECK-LIST PER SHOT (state read from out/film/masks; none done under this prompt)', '']
+L += ['', '### C. MASK CLASS CHECK-LIST PER SHOT ([x] = class mask in out/film/masks/<KF>_masks.json)', '']
+import glob as _glob
+def _done(k):
+    p = MASKS + '/KF-%02d_masks.json' % k
+    try:
+        return set(json.load(open(p)).get('classes', {}).keys())
+    except Exception:
+        return set()
 for k in range(1, 35):
     classes = PARK if k in (5, 6, 8, 11, 12, 14, 16, 18, 22, 24, 25, 28, 30, 33, 34) else GHAT
-    L.append('KF%02d (%s, %s): %s' % (k, CAP[k], FRAME[k], ', '.join('%s[ ]' % c for c in classes)))
+    have = _done(k)
+    L.append('KF%02d (%s, %s): %s' % (k, CAP[k], FRAME[k], ', '.join('%s[%s]' % (c, 'x' if c in have else ' ') for c in classes)))
 L += ['', '### D. REFERENCE MEASUREMENTS ON FILE (numbers from the work logs; APPEND ONLY)', '']
 L += ['- Frame size 1344x756; sensor 36 mm horizontal; f_px = lens * 37.3333.',
       '- Half field horizontal by lens: 24 deg 36.87 | 28 32.74 | 35 27.22 | 50 19.80 | 85 12.06 | 135 7.63.',
@@ -65,9 +74,13 @@ L += ['- Frame size 1344x756; sensor 36 mm horizontal; f_px = lens * 37.3333.',
       '  (KIT_array, KIT_scatter), 17704 instances, 15915016 verts, 8423570 tris, 34 cameras KF01..KF33, one scene per keyframe.',
       '- Our rejected file: 254 objects, 218 meshes, 0 materials, 2 lights, 10 GN modifiers, 285 instances, ~3.9k evaluated verts.']
 body = '\n'.join(L) + '\n'
+END = '<!-- END-GENERATED-TABLES -->'
 s = open(DOC).read()
-if MARK in s:
-    s = s.split(MARK)[0] + body.lstrip('\n')
+if MARK in s and END in s:                        # replace ONLY the generated block; hand-written appendices survive
+    head, rest = s.split(MARK, 1); _gen, tail = rest.split(END, 1)
+    s = head.rstrip('\n') + '\n\n' + body + END + tail   # body itself starts with the MARK line
+elif MARK in s:
+    s = s.split(MARK)[0] + body
 else:
     s = s + body
 open(DOC, 'w').write(s)
