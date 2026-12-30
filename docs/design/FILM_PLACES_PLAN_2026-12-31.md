@@ -335,3 +335,10 @@ openings y 0.20..0.76 with green/blue visible through them. Reference: partial 0
 Remaining mismatch is in the ARCH ASSET, not the camera: the cutter opening is 2.42 wide by only 1.13 clear high (z 1.08..2.21)
 against a reference arch much taller than wide. Next: make the arch cutter taller (e.g. 2.0 m clear) before re-fitting the archway shots
 (KF-07, KF-27).
+
+## Tall arch: Arch Stretch input on GN_Pavilion; KF-07 fitted (30 Dec)
+GN_Pavilion gained 'Arch Stretch' (default 1.65) - a Transform scaling the cutter in Z about its origin before instancing, so the clear
+opening rises from 1.21 m to about 2.0 m (2.42 wide). KF-07 re-fitted to sit 6.4 m back from the wall: (-1.17, 3.3, 2.0), 50 mm, yaw 180,
+horizon 0.50 (the 6.4 m distance comes from the reference opening height 0.77 of the frame at 50 mm: 0.77 * 2 * D * 0.2025 = 2.0 m).
+Overlay read: main opening x 0.35..0.96, y 0.06..0.87 vs reference 0.40..0.95, y 0.08..0.85; partial left opening 0..0.21 (ref 0..0.08) and
+pier 0.21..0.35 (ref 0.15..0.38). The remaining look difference is the cutter's cusped profile, not placement.

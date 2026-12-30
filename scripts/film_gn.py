@@ -113,7 +113,7 @@ gn_object(sc, 'facade_right', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_corn
 ng3, gi3, go3 = new_group('GN_Pavilion', [('Cutter', 'NodeSocketObject', None), ('Pillar', 'NodeSocketObject', None), ('Plinth', 'NodeSocketObject', None),
                                           ('Roof', 'NodeSocketObject', None), ('Drum', 'NodeSocketObject', None), ('Spire', 'NodeSocketObject', None), ('Finial', 'NodeSocketObject', None),
                                           ('Arch Front Count', 'NodeSocketInt', 3), ('Arch Side Count', 'NodeSocketInt', 2), ('Arch Pitch', 'NodeSocketFloat', 2.9),
-                                          ('Side Pitch', 'NodeSocketFloat', 2.9), ('Half', 'NodeSocketFloat', 4.3), ('Wall Base', 'NodeSocketFloat', 1.0),
+                                          ('Side Pitch', 'NodeSocketFloat', 2.9), ('Arch Stretch', 'NodeSocketFloat', 1.65), ('Half', 'NodeSocketFloat', 4.3), ('Wall Base', 'NodeSocketFloat', 1.0),
                                           ('Wall Height', 'NodeSocketFloat', 3.2), ('Wall Thick', 'NodeSocketFloat', 0.4)])
 def m3(op, a=None, b=None, v=None): return math_node(ng3, op, a, b, v)
 def cube_at(size_xyz, loc):
@@ -124,6 +124,10 @@ walls = ng3.nodes.new('GeometryNodeJoinGeometry')
 for g in (cube_at((2 * H, T, WH), (0, -H, WB + WH / 2)), cube_at((2 * H, T, WH), (0, H, WB + WH / 2)), cube_at((T, 2 * (H - T), WH), (-H, 0, WB + WH / 2)), cube_at((T, 2 * (H - T), WH), (H, 0, WB + WH / 2))):
     link(ng3, g, walls.inputs['Geometry'])
 cut_geo = obj_info(ng3, gi3.outputs['Cutter']).outputs['Geometry']
+ctr = ng3.nodes.new('GeometryNodeTransform'); link(ng3, cut_geo, ctr.inputs['Geometry'])
+nsz = ng3.nodes.new('ShaderNodeCombineXYZ'); link(ng3, gi3.outputs['Arch Stretch'], nsz.inputs['Z']); nsz.inputs['X'].default_value = 1.0; nsz.inputs['Y'].default_value = 1.0
+link(ng3, nsz.outputs['Vector'], ctr.inputs['Scale'])
+cut_geo = ctr.outputs['Geometry']   # tall arch: the raw cutter gave only 1.21 m clear height (2.42 wide)
 def cutter_line(count, start, offset, rot=(0, 0, 0)):
     ln = ng3.nodes.new('GeometryNodeMeshLine'); link(ng3, count, ln.inputs['Count'])
     for nm, val in (('Start Location', start), ('Offset', offset)):
