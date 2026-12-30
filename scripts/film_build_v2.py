@@ -106,8 +106,10 @@ M['roof'] = box('pavilion_roof', G, (10, 10, 0.5), (0, 0, 0), col=sand)
 M['drum'] = cyl('pavilion_drum', G, 1.8, 1.0, (0, 0, 0), n=16, col=sand)
 M['spire'] = cyl('pavilion_spire', G, 1.5, 4.5, (0, 0, 0), n=16, r2=0.15, col=sand)
 M['fin'] = cyl('finial', G, 0.18, 0.8, (0, 0, 0), n=8, r2=0.02, col=ochre)
-M['pal_l'] = box('palace_left', G, (26, 14, 21.3), (0, 0, 0), col=sand)   # L02/FR-025: pitch -2.43 (horizon above centre = camera down); top row 0 -> z 21.3 at 55.5 m from Cz 0.58
-M['pal_r'] = box('palace_right', G, (13.2, 12, 18.3), (0, 0, 0), col=sand)  # L02/FR-025: central block x -12.5..0.7, top row 60 -> z 18.3
+M['pal_l'] = box('palace_left', G, (19.75, 14, 21.2), (0, 0, 0), col=sand)   # L02r: ref sky bottom -> z at y 14: x -20 -> 21.2, x -17 -> 18.2, x -11 -> 17.5: left mass 21.2, right mass 18.0
+M['pal_lr'] = box('palace_left_r', G, (6.25, 14, 18.0), (0, 0, 0), col=sand)   # L02r: x -17.5..-11.25
+M['pal_r'] = box('palace_right', G, (7.5, 12, 17.5), (0, 0, 0), col=sand)  # L02r: ref sky bottom: x -8 -> 17.5, x -5 -> 15.5, x -2 -> 14.3, x 1 -> 13.8
+M['pal_rb'] = box('palace_right_b', G, (5.7, 12, 14.8), (0, 0, 0), col=sand)  # L02r: x -5..0.7
 M['tower'] = cyl('tower_oct', G, 2.45, 14.1, (0, 0, 0), n=8, col=sand)   # L02/FR-025: central tower x -4.2..0.7, body top 14.1, crown to 17.8
 M['dome'] = cyl('tower_dome', G, 2.5, 1.6, (0, 0, 0), n=16, r2=0.3, col=sand)
 M['tspire'] = cyl('tower_spire', G, 0.5, 3.0, (0, 0, 0), n=12, r2=0.05, col=ochre)
@@ -208,9 +210,11 @@ for i, sx in enumerate((-1, 1)):
         b = sw.modifiers.new(f'arch{k}', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = c; b.solver = 'EXACT'
 link(mg, 'pavilion_roof', M['roof'], (PX, PY, 4.45)); link(mg, 'pavilion_drum', M['drum'], (PX, PY, 5.2))
 link(mg, 'pavilion_spire', M['spire'], (PX, PY, 7.95)); link(mg, 'pavilion_finial', M['fin'], (PX, PY, 10.6))
-link(mg, 'palace_left', M['pal_l'], (-24.25, 21, 10.65))   # L02: x -37.25..-11.25, z 0..21.3
+link(mg, 'palace_left', M['pal_l'], (-27.375, 21, 10.6))   # L02r: x -37.25..-17.5, z 0..21.2
+link(mg, 'palace_left_r', M['pal_lr'], (-14.375, 21, 9.0))   # L02r: x -17.5..-11.25, z 0..18.0
 link(mg, 'tower_left', M['tower'], (-1.75, 15.5, 7.05)); link(mg, 'chhatri_left', M['chhatri'], (-2.9, 15.5, 14.3)); link(mg, 'dome_left', M['chhatri_dome'], (-2.9, 15.5, 14.95)); link(mg, 'tspire_left', M['tspire'], (-2.9, 15.5, 16.3))   # L02/FR-025: body 0..14.1, chhatri 14.1..14.5, crown top 17.8
-link(mg, 'palace_right', M['pal_r'], (-5.9, 22, 9.15))   # L02: central block x -12.5..0.7, z 0..18.3
+link(mg, 'palace_right', M['pal_r'], (-8.75, 22, 8.75))   # L02r: x -12.5..-5.0, z 0..17.5
+link(mg, 'palace_right_b', M['pal_rb'], (-2.15, 22, 7.4))   # L02r: x -5.0..0.7, z 0..14.8
 TX, TY = 6.15, 10.9   # L02 (KF-01 masks): temple spire x 3.8..8.5 (4.8 m wide), top z 17.4 at D 52.4 m from C=(4.37,-41.47,2.99)
 link(mg, 'temple_shikhara', M['shikhara'], (TX, TY, 4.5)); link(mg, 'temple_amalaka', M['amalaka'], (TX, TY, 9.2)); link(mg, 'temple_finial', M['fin'], (TX, TY, 9.8))
 for i, (dx, dy) in enumerate(((-1.8, -3.2), (1.8, -3.2), (-1.8, -1.6), (1.8, -1.6))):
@@ -234,8 +238,10 @@ def facade(name, x0, x1, yface, storeys_z, balconies=False):
             sl = link(mg, f'{name}_slab_{k}', M['slab'], (x0 + 0.5, yface - 0.7, z - 1.0)); array(sl, int((x1 - x0) / 1.0), (1.0, 0, 0))
             br = link(mg, f'{name}_bar_{k}', M['bar'], (x0 + 0.5, yface - 1.35, z - 0.4)); array(br, int((x1 - x0) / 0.25), (0.25, 0, 0))
     m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
-facade('palace_left', -37.2, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
-facade('palace_right', -12.5, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)
+facade('palace_left', -37.2, -17.5, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
+facade('palace_left_r', -17.5, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0))   # L02r: right mass roof 18.0 -> merlons 16.9 (top 17.15 vs ref 18.2..17.5)
+facade('palace_right', -12.5, -5.0, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)   # L02r: merlons 16.9 vs ref 17.5
+facade('palace_right_b', -5.0, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0), balconies=True)   # L02r: merlons 13.9 vs ref 14.3..13.8
 link(mg, 'boat_0', M['hull'], (11.8, -3.0, WATER_Z + 0.90), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
 link(mg, 'boat_1', M['hull'], (13.8, -1.0, WATER_Z + 0.90), (0, 0, math.radians(24)))
 for i, (x, y, rz) in enumerate(((11.8, -3.0, 28), (13.8, -1.0, 24))):
