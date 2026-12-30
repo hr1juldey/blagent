@@ -496,3 +496,20 @@ KF-15 (window wall not reading as a frame: the opening fills the lens, the wall 
 KF-18 (reads mirrored: tree left / water right -> yaw should be -90 side with water right? verify against the convention), KF-19 (bowl/boat interswapped
 vs ref; bowl should be centre-left on the ledge, boat beyond upper left).
 Not yet re-triaged: sheet_2 (KF-20..KF-29) and sheet_3 (KF-30..KF-34).
+
+## Honest comparison against /home/riju279/Downloads/blagent_film.blend (owner's note, 30 Dec)
+Owner: the reference blend's blockout is "not even good enough" and ours is far below it. Measured both with blend_study / bpy:
+REFERENCE blend: 23459 objects, 5979 meshes, 103 materials (procedural nodes: noise/voronoi/map-range + bump, wet roughness), 211 lights
+(177 point + 34 sun, one sun per shot), 3918 GN modifiers (2 kits: KIT_array - instances between points A and B with random scale/rotation -
+and KIT_scatter), 17704 shared-mesh instances, 15.9 M verts / 8.4 M tris, 34 cameras (KF01..KF33), one scene PER KEYFRAME (36 scenes).
+Parts are parametric meshes with the parameters baked into the name ('arch', w, h, ...; families: tube 1042, lathe 704, box 152, arch 98,
+leaves 53, boat 12).
+OUR blend (hitch_film.blend): 254 objects, 218 meshes, 0 materials, 2 lights, 10 GN modifiers, 285 instances, 3914 evaluated verts,
+3 scenes (MASTER, Munshi_Ghat, Millennium_Park), box-only assets, flat colours only in the overlay renders.
+Gap: x4000 verts, no materials, no lights, no part families, no per-shot scenes. The blockout has to be rebuilt at that level:
+1) parametric part families (lathe/tube/slab/arch/leaves) with baked names - started in scripts/film_parts.py (smoke test OK:
+baluster 168 v, rail 36 v, slab 24 v, leaf clump 24 v; stone_material with noise colour/bump/wetness);
+2) procedural materials per family (stone, wet stone, plaster, wood, metal);
+3) lights per shot (sun + point lamps), one scene per keyframe like the reference;
+4) KIT_array / KIT_scatter for steps, balusters, lamp rows, leaf clumps;
+5) cameras re-solved in the rebuilt scenes.
