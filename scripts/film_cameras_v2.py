@@ -36,26 +36,28 @@ place_cam('Munshi_Ghat', 'KF-03_cam', (-40.0, 0.0, 1.6), 50, 0.57, -90, 'r-005.p
 place_cam('Millennium_Park', 'Millennium_Park_cam', (-5.0, -0.8, 1.55), 50, 0.52, 80, 'r-003.png', active=True)   # r-003 zoom: looks -X, river right; pylon at x 0.815 (yaw 80 measured), horizon 0.48   # facing the river (+Y), bridge ahead right   # KF-25 over the shoulder
 place_cam('Millennium_Park', 'KF-05_cam', (-9.5, -1.68, 1.6), 28, 0.54, -69, 'r-001.png')   # r-001 fit 30 Dec: rail top at left edge 0.69, rail VP 0.80, horizon 0.46 -> pitch 1.66 down   # along the rail, river and rail left, lamps right   # at the end of the rail run, looking down it, river left                         # KF-05 along the rail
 
-# ---- blockout shot cameras from the shot list (31 Dec): positions and lenses from the KF table; yaw/horizon are blockout guesses to be
-# fitted against each reference frame with film_check before any shot is called solved. yaw: 180 looks -Y, 90 -X, -90 +X, 0 +Y.
+# ---- blockout shot cameras from the shot list (31 Dec): positions as placed, LENSES and reference FRAMES from the frame captions
+# (out/film/refcrop/captions_0.jpg, captions_1.jpg; frame r-NNN -> KF). yaw/horizon are blockout guesses to be fitted per frame.
+# yaw: 180 looks -Y, 90 -X, -90 +X, 0 +Y.
 SHOTS = [
-    ('Munshi_Ghat', 'KF-02_cam', (0.5, 2.0, 0.25), 85, 0.50, 112), ('Munshi_Ghat', 'KF-04_cam', (-2.0, -3.0, 0.4), 35, 0.50, 180),
-    ('Munshi_Ghat', 'KF-07_cam', (0.0, 8.0, 3.8), 50, 0.50, 196), ('Munshi_Ghat', 'KF-09_cam', (0.8, 1.5, 1.5), 50, 0.50, 100),
-    ('Munshi_Ghat', 'KF-10_cam', (-5.0, -2.0, 2.5), 35, 0.50, -90), ('Munshi_Ghat', 'KF-15_cam', (0.0, 10.0, 6.2), 35, 0.50, 0),
-    ('Munshi_Ghat', 'KF-17_cam', (-1.5, -2.5, 0.5), 35, 0.50, 184), ('Munshi_Ghat', 'KF-19_cam', (1.0, 2.0, 0.8), 35, 0.50, 200),
-    ('Munshi_Ghat', 'KF-20_cam', (0.6, 1.2, 0.45), 35, 0.50, 180), ('Munshi_Ghat', 'KF-21_cam', (6.0, -1.0, 2.2), 35, 0.50, 76),
-    ('Munshi_Ghat', 'KF-23_cam', (0.0, -4.0, 0.25), 24, 0.50, -90), ('Munshi_Ghat', 'KF-26_cam', (0.0, -3.5, 0.8), 24, 0.50, 0),
-    ('Munshi_Ghat', 'KF-27_cam', (2.2, 6.0, 3.2), 135, 0.50, 180), ('Munshi_Ghat', 'KF-29_cam', (-4.0, -1.0, 3.5), 35, 0.50, -90),
-    ('Munshi_Ghat', 'KF-31_cam', (2.0, 1.0, 6.0), 35, 0.50, -90),
-    ('Millennium_Park', 'KF-06_cam', (1.2, 3.0, 2.2), 28, 0.08, -90), ('Millennium_Park', 'KF-08_cam', (6.0, 1.0, 0.7), 24, 0.50, 180),
-    ('Millennium_Park', 'KF-11_cam', (3.0, -2.0, 5.0), 28, 0.50, -90), ('Millennium_Park', 'KF-12_cam', (8.0, 4.0, 1.0), 135, 0.50, 167),
-    ('Millennium_Park', 'KF-14_cam', (0.4, 2.2, 1.25), 85, 0.50, 180), ('Millennium_Park', 'KF-16_cam', (0.0, 0.5, 1.4), 135, 0.50, 90),
-    ('Millennium_Park', 'KF-18_cam', (5.0, 0.0, 1.5), 28, 0.50, 90), ('Millennium_Park', 'KF-22_cam', (2.0, 1.0, 0.3), 35, 0.50, -90),
-    ('Millennium_Park', 'KF-24_cam', (6.5, 2.5, 1.8), 85, 0.50, 180), ('Millennium_Park', 'KF-28_cam', (4.0, -3.0, 2.0), 28, 0.50, 90),
-    ('Millennium_Park', 'KF-30_cam', (0.0, 1.0, 1.5), 35, 0.50, -90),
+    ('Munshi_Ghat', 'KF-02_cam', (0.5, 2.0, 0.25), 85, 0.50, 112, 'r-004.png'), ('Munshi_Ghat', 'KF-04_cam', (-2.0, -3.0, 0.4), 35, 0.50, 180, 'r-006.png'),
+    ('Munshi_Ghat', 'KF-07_cam', (0.0, 8.0, 3.8), 50, 0.50, 196, 'r-008.png'), ('Munshi_Ghat', 'KF-09_cam', (0.8, 1.5, 1.5), 85, 0.50, 100, 'r-012.png'),
+    ('Munshi_Ghat', 'KF-10_cam', (-5.0, -2.0, 2.5), 35, 0.50, -90, 'r-013.png'), ('Munshi_Ghat', 'KF-15_cam', (0.0, 10.0, 6.2), 35, 0.50, 0, 'r-018.png'),
+    ('Munshi_Ghat', 'KF-17_cam', (-1.5, -2.5, 0.5), 50, 0.50, 184, 'r-020.png'), ('Munshi_Ghat', 'KF-19_cam', (1.0, 2.0, 0.8), 50, 0.50, 200, 'r-022.png'),
+    ('Munshi_Ghat', 'KF-20_cam', (0.6, 1.2, 0.45), 85, 0.50, 180, 'r-002.png'), ('Munshi_Ghat', 'KF-21_cam', (6.0, -1.0, 2.2), 35, 0.50, 76, 'r-024.png'),
+    ('Munshi_Ghat', 'KF-23_cam', (0.0, -4.0, 0.25), 50, 0.50, -90, 'r-026.png'), ('Munshi_Ghat', 'KF-26_cam', (0.0, -3.5, 0.8), 24, 0.50, 0, 'r-029.png'),
+    ('Munshi_Ghat', 'KF-27_cam', (2.2, 6.0, 3.2), 135, 0.50, 180, 'r-030.png'), ('Munshi_Ghat', 'KF-29_cam', (-4.0, -1.0, 3.5), 35, 0.50, -90, 'r-032.png'),
+    ('Munshi_Ghat', 'KF-31_cam', (2.0, 1.0, 6.0), 35, 0.50, -90, 'r-034.png'), ('Munshi_Ghat', 'KF-32_cam', (0.0, -6.0, 0.5), 85, 0.50, 180, 'r-035.png'),
+    ('Millennium_Park', 'KF-06_cam', (1.2, 3.0, 2.2), 50, 0.30, -90, 'r-007.png'), ('Millennium_Park', 'KF-08_cam', (6.0, 1.0, 0.7), 24, 0.50, 180, 'r-011.png'),
+    ('Millennium_Park', 'KF-11_cam', (3.0, -2.0, 5.0), 24, 0.50, -90, 'r-014.png'), ('Millennium_Park', 'KF-12_cam', (8.0, 4.0, 1.0), 135, 0.50, 167, 'r-015.png'),
+    ('Millennium_Park', 'KF-14_cam', (0.4, 2.2, 1.25), 85, 0.50, 180, 'r-017.png'), ('Millennium_Park', 'KF-16_cam', (0.0, 0.5, 1.4), 135, 0.50, 90, 'r-019.png'),
+    ('Millennium_Park', 'KF-18_cam', (5.0, 0.0, 1.5), 28, 0.50, 90, 'r-021.png'), ('Millennium_Park', 'KF-22_cam', (2.0, 1.0, 0.3), 35, 0.50, -90, 'r-025.png'),
+    ('Millennium_Park', 'KF-24_cam', (6.5, 2.5, 1.8), 85, 0.50, 180, 'r-027.png'), ('Millennium_Park', 'KF-28_cam', (4.0, -3.0, 2.0), 28, 0.50, 90, 'r-031.png'),
+    ('Millennium_Park', 'KF-30_cam', (0.0, 1.0, 1.5), 28, 0.50, 90, 'r-033.png'), ('Millennium_Park', 'KF-33_cam', (0.0, 1.0, 1.5), 24, 0.50, 90, 'r-036.png'),
+    ('Millennium_Park', 'KF-34_cam', (0.0, 1.0, 1.5), 24, 0.50, 90, 'r-037.png'),
 ]
-for sc_name, cname, loc, lens, hrow, yaw in SHOTS:
-    place_cam(sc_name, cname, loc, lens, hrow, yaw, 'r-000.png')
+for sc_name, cname, loc, lens, hrow, yaw, frame in SHOTS:
+    place_cam(sc_name, cname, loc, lens, hrow, yaw, frame)
 # KF-13 (straight down 50 mm at (2, 4, 10.5)) is not placed: place_cam cannot pitch to -90 deg; add a dedicated up/down camera when needed.
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

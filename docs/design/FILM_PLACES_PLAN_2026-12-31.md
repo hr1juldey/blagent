@@ -250,3 +250,14 @@ Note: KF-05 (r-001) looks +X while KF-25 (r-003) looks -X: the two park frames f
 Deck length 340 centred (-150, 160), z 10 (was 310 at y 175, z 13): film_check KF-25 now reads park_bridge_deck x 0.16..2.67
 y 0.31..0.39 (reference: spans from 0.18 to past the right edge, deck line at 0.40) and pylon_60 x 0.79..0.84 (reference 0.81).
 Park KF-25 solved; KF-05 solved earlier. Next: the shot-list cameras for the other frames.
+
+## Frame captions read in two contact sheets -> KF map, lenses, frames (30 Dec)
+out/film/refcrop/captions_0.jpg / captions_1.jpg (bottom strip of every frame r-000..r-045): r-000 KF-01 24 ghat; r-001 KF-05 28 park;
+r-002 KF-20 85 ghat; r-003 KF-25 50 park; r-004 KF-02 85; r-005 KF-03 50; r-006 KF-04 35; r-007 KF-06 50 park; r-008 KF-07 50;
+r-009 KF-01 dup; r-010 KF-05 dup; r-011 KF-08 24 PRINSEP GHAT colonnade tilt; r-012 KF-09 85; r-013 KF-10 35; r-014 KF-11 24;
+r-015 KF-12 135; r-016 KF-13 50; r-017 KF-14 85; r-018 KF-15 35; r-019 KF-16 135; r-020 KF-17 50; r-021 KF-18 28; r-022 KF-19 50;
+r-023 KF-20 85; r-024 KF-21 35; r-025 KF-22 35; r-026 KF-23 50; r-027 KF-24 85; r-028 KF-25 50; r-029 KF-26 24; r-030 KF-27 135;
+r-031 KF-28 28; r-032 KF-29 35; r-033 KF-30 28; r-034 KF-31 35; r-035 KF-32 85 (ghat, Water Reflection); r-036 KF-33 24 (park, Horizon Hold);
+r-037 KF-34 24 (park, Fade to Black); r-038..045 are character close-ups (no caption). So the film has 34 KF shots, not 31.
+film_cameras_v2.py SHOTS rewritten with the captions' lenses and the matching frame per camera; added KF-32 (ghat), KF-33, KF-34 (park).
+Lens corrections: KF-06 28->50, KF-09 50->85, KF-11 28->24, KF-17 35->50, KF-19 35->50, KF-20 35->85, KF-23 24->50, KF-30 35->28.
