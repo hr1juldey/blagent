@@ -37,7 +37,7 @@ for s in bpy.data.scenes:
             k, o.name, s.name, CAP.get(k, '?'), o.data.lens, o.location.x, o.location.y, o.location.z, yaw, pitch, row, FRAME.get(k, '?')))
 L += ['', '### B. SCENE INVENTORY (name, vertices, world bbox x/y/z ranges)', '', 'object | verts | x | y | z', '---|---|---|---|---']
 for s in bpy.data.scenes:
-    if s.name == 'MASTER': continue
+    if s.name == 'MASTER' or s.name.startswith('KF'): continue   # inventory lists the two place scenes only (the 34 per-KF scenes repeat them)
     L.append('**scene %s** (%d objects)' % (s.name, len(s.objects)))
     with bpy.context.temp_override(scene=s):
         dg = bpy.context.evaluated_depsgraph_get()
