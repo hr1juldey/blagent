@@ -844,38 +844,38 @@ LOOP LOG (append only; newest at the bottom)
 
 KF | camera object | scene | lens caption | lens in blend | pos (x,y,z) | yaw deg | pitch deg | horizon row | frame
 ---|---|---|---|---|---|---|---|---|---
-KF05 | KF-05_cam | Millennium_Park | 28 | 28 | (-9.50, -1.68, 1.60) | 291.0 | -1.7 | 0.540 | r-001
+KF05 | KF-05_cam | Millennium_Park | 28 | 28 | (-9.50, -1.68, 1.60) | 291.0 | 1.7 | 0.460 | r-001
 KF06 | KF-06_cam | Millennium_Park | 50 | 50 | (0.00, -1.50, 0.25) | 180.0 | 0.0 | 0.500 | r-007
-KF08 | KF-08_cam | Millennium_Park | 24 | 24 | (6.00, -1.50, 1.20) | 180.0 | 16.5 | 0.150 | r-011
+KF08 | KF-08_cam | Millennium_Park | 24 | 24 | (6.00, -1.50, 1.20) | 180.0 | -16.5 | 0.850 | r-011
 KF11 | KF-11_cam | Millennium_Park | 24 | 24 | (3.00, -2.00, 5.00) | 270.0 | 0.0 | 0.500 | r-014
-KF12 | KF-12_cam | Millennium_Park | 135 | 135 | (6.00, 1.20, 3.60) | 117.0 | 0.1 | 0.490 | r-015
+KF12 | KF-12_cam | Millennium_Park | 135 | 135 | (6.00, 1.20, 3.60) | 117.0 | -0.1 | 0.510 | r-015
 KF14 | KF-14_cam | Millennium_Park | 85 | 85 | (0.40, 2.20, 1.25) | 180.0 | 0.0 | 0.500 | r-017
-KF16 | KF-16_cam | Millennium_Park | 135 | 135 | (-2.00, -2.00, 1.50) | 67.0 | 0.7 | 0.420 | r-019
-KF18 | KF-18_cam | Millennium_Park | 28 | 28 | (2.00, 1.60, 1.50) | 90.0 | -0.8 | 0.520 | r-021
+KF16 | KF-16_cam | Millennium_Park | 135 | 135 | (-2.00, -2.00, 1.50) | 67.0 | -0.7 | 0.580 | r-019
+KF18 | KF-18_cam | Millennium_Park | 28 | 28 | (2.00, 1.60, 1.50) | 90.0 | 0.8 | 0.480 | r-021
 KF22 | KF-22_cam | Millennium_Park | 35 | 35 | (2.00, 1.00, 0.30) | 270.0 | 0.0 | 0.500 | r-025
 KF24 | KF-24_cam | Millennium_Park | 85 | 85 | (6.50, 2.50, 1.80) | 180.0 | 0.0 | 0.500 | r-027
 KF28 | KF-28_cam | Millennium_Park | 28 | 28 | (6.00, 0.00, 1.60) | 80.0 | 0.0 | 0.500 | r-031
 KF30 | KF-30_cam | Millennium_Park | 28 | 28 | (-4.00, -5.20, 1.50) | 90.0 | 0.0 | 0.500 | r-033
 KF33 | KF-33_cam | Millennium_Park | 24 | 24 | (8.00, -2.50, 1.60) | 90.0 | 0.0 | 0.500 | r-036
 KF34 | KF-34_cam | Millennium_Park | 24 | 24 | (0.00, 1.00, 1.50) | 90.0 | 0.0 | 0.500 | r-037
-KF03 | KF-03_cam | Munshi_Ghat | 50 | 50 | (-40.00, 0.00, 1.60) | 270.0 | -1.6 | 0.570 | r-005
+KF03 | KF-03_cam | Munshi_Ghat | 50 | 50 | (-40.00, 0.00, 1.60) | 270.0 | 1.6 | 0.430 | r-005
 KF02 | KF-02_cam | Munshi_Ghat | 85 | 85 | (0.00, 1.60, -0.55) | 180.0 | -35.0 | 3.439 | r-004
 KF04 | KF-04_cam | Munshi_Ghat | 35 | 35 | (-1.00, -14.00, 0.00) | 0.0 | 0.0 | 0.500 | r-006
 KF07 | KF-07_cam | Munshi_Ghat | 50 | 50 | (-1.17, 3.30, 2.00) | 180.0 | 0.0 | 0.500 | r-008
 KF09 | KF-09_cam | Munshi_Ghat | 85 | 85 | (-8.00, -9.00, 0.20) | 303.0 | 0.0 | 0.500 | r-012
-KF10 | KF-10_cam | Munshi_Ghat | 35 | 35 | (-12.00, -6.00, 6.00) | 303.0 | -5.0 | 0.650 | r-013
+KF10 | KF-10_cam | Munshi_Ghat | 35 | 35 | (-12.00, -6.00, 6.00) | 303.0 | 5.0 | 0.350 | r-013
 KF15 | KF-15_cam | Munshi_Ghat | 35 | 35 | (-0.40, 16.20, 6.20) | 180.0 | 0.0 | 0.500 | r-018
 KF17 | KF-17_cam | Munshi_Ghat | 50 | 50 | (14.00, -13.50, -1.40) | 90.0 | 0.0 | 0.500 | r-020
-KF19 | KF-19_cam | Munshi_Ghat | 50 | 50 | (8.00, 3.20, -0.70) | 180.0 | -8.1 | 0.850 | r-022
+KF19 | KF-19_cam | Munshi_Ghat | 50 | 50 | (8.00, 3.20, -0.70) | 180.0 | 8.1 | 0.150 | r-022
 KF20 | KF-20_cam | Munshi_Ghat | 85 | 85 | (6.00, 1.60, -0.85) | 90.0 | 0.0 | 0.500 | r-002
-KF21 | KF-21_cam | Munshi_Ghat | 35 | 35 | (-12.00, 2.00, 0.20) | 303.0 | -1.0 | 0.530 | r-024
-KF23 | KF-23_cam | Munshi_Ghat | 50 | 50 | (-3.00, -7.50, -1.60) | 180.0 | -1.2 | 0.550 | r-026
-KF26 | KF-26_cam | Munshi_Ghat | 24 | 24 | (-9.00, -7.00, -0.50) | 4.0 | 18.6 | 0.100 | r-029
+KF21 | KF-21_cam | Munshi_Ghat | 35 | 35 | (-12.00, 2.00, 0.20) | 303.0 | 1.0 | 0.470 | r-024
+KF23 | KF-23_cam | Munshi_Ghat | 50 | 50 | (-3.00, -7.50, -1.60) | 180.0 | 1.2 | 0.450 | r-026
+KF26 | KF-26_cam | Munshi_Ghat | 24 | 24 | (-9.00, -7.00, -0.50) | 4.0 | -18.6 | 0.900 | r-029
 KF27 | KF-27_cam | Munshi_Ghat | 135 | 135 | (-2.00, 4.90, 2.82) | 180.0 | 0.0 | 0.500 | r-030
-KF29 | KF-29_cam | Munshi_Ghat | 35 | 35 | (-14.00, 1.50, 0.30) | 270.0 | -0.7 | 0.520 | r-032
-KF31 | KF-31_cam | Munshi_Ghat | 35 | 35 | (-16.00, 6.00, 2.50) | 303.0 | -5.9 | 0.680 | r-034
+KF29 | KF-29_cam | Munshi_Ghat | 35 | 35 | (-14.00, 1.50, 0.30) | 270.0 | 0.7 | 0.480 | r-032
+KF31 | KF-31_cam | Munshi_Ghat | 35 | 35 | (-16.00, 6.00, 2.50) | 303.0 | 5.9 | 0.320 | r-034
 KF32 | KF-32_cam | Munshi_Ghat | 85 | 85 | (-3.00, -9.00, 0.60) | 190.0 | -20.0 | 2.028 | r-035
-KF13 | KF-13_cam | Munshi_Ghat | 50 | 50 | (8.00, 1.20, -0.30) | 135.0 | -2.8 | 0.620 | r-016
+KF13 | KF-13_cam | Munshi_Ghat | 50 | 50 | (8.00, 1.20, -0.30) | 135.0 | 2.8 | 0.380 | r-016
 
 ### B. SCENE INVENTORY (name, vertices, world bbox x/y/z ranges)
 
@@ -920,7 +920,7 @@ palm_trunk_1 | 16 | 17.9..18.1 | -6.6..-6.4 | 0.0..5.0
 palm_trunk_2 | 16 | 21.9..22.1 | -8.6..-8.4 | 0.0..5.0
 palm_trunk_3 | 16 | 25.9..26.1 | -6.6..-6.4 | 0.0..5.0
 park_bridge_deck | 8 | -157.0..-143.0 | -10.0..330.0 | 9.0..11.0
-park_water | 4 | -300.0..300.0 | -300.0..300.0 | -1.4..-1.4
+park_water | 4 | -1000.0..1000.0 | -1000.0..1000.0 | -1.4..-1.4
 pavers | 96 | -9.8..8.2 | -5.0..1.0 | -0.2..0.0
 picket_fence | 104 | -9.7..9.7 | -4.4..-4.4 | 0.0..0.9
 planter_wall | 48 | -9.8..6.8 | -5.4..-5.0 | 0.0..0.5
@@ -933,7 +933,7 @@ tree_canopy_2 | 20 | 7.5..12.5 | -8.1..-2.9 | 3.5..7.5
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (106 objects)
+**scene Munshi_Ghat** (110 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -3.4..3.6
 boat_0 | 8 | -5.5..1.5 | -11.5..-9.5 | -2.0..-1.1
 boat_0_thwart_0 | 8 | -4.2..-3.7 | -11.6..-10.3 | -1.9..-1.9
@@ -947,10 +947,18 @@ boat_2 | 8 | 26.6..33.4 | -9.3..-6.7 | -2.0..-1.1
 boat_canopy_0 | 8 | -3.5..-0.5 | -11.2..-9.8 | -1.2..-0.5
 boat_canopy_1 | 8 | 14.5..17.5 | -10.2..-8.8 | -1.2..-0.5
 boat_canopy_2 | 8 | 28.3..31.7 | -9.2..-6.8 | -1.2..-0.5
-chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 22.1..22.5
-dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 22.5..23.4
+chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
+dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
 flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
+ghat_step_0.001 | 8 | -63.2..66.5 | -133.8..68.6 | -2.6..-2.1
+ghat_step_1.001 | 8 | -63.4..66.3 | -134.2..68.2 | -2.6..-1.8
+ghat_step_2.001 | 8 | -63.7..66.1 | -134.6..67.8 | -2.6..-1.5
+ghat_step_3.001 | 8 | -63.9..65.9 | -135.0..67.4 | -2.6..-1.2
+ghat_step_4.001 | 8 | -64.1..65.6 | -135.4..67.0 | -2.6..-0.9
+ghat_step_5.001 | 8 | -64.3..65.4 | -135.8..66.6 | -2.6..-0.6
+ghat_step_6.001 | 8 | -64.5..65.2 | -136.2..66.2 | -2.6..-0.3
+ghat_step_7.001 | 8 | -64.7..65.0 | -136.6..65.8 | -2.6..0.0
 jharokha_0 | 8 | -30.5..-29.5 | 13.2..13.8 | 7.2..8.8
 jharokha_1 | 8 | -22.5..-21.5 | 13.2..13.8 | 7.2..8.8
 jharokha_2 | 8 | -14.5..-13.5 | 13.2..13.8 | 7.2..8.8
@@ -958,12 +966,11 @@ jharokha_3 | 8 | 7.5..8.5 | 15.2..15.8 | 7.2..8.8
 jharokha_4 | 8 | 13.5..14.5 | 15.2..15.8 | 7.2..8.8
 jharokha_5 | 8 | 19.5..20.5 | 15.2..15.8 | 7.2..8.8
 ladder | 8 | -23.0..-17.0 | 12.7..13.1 | 2.0..2.1
-landing | 8 | -30.0..30.0 | 1.0..15.0 | -3.6..-1.2
+landing_terrace.001 | 8 | -110.9..77.4 | -186.2..53.7 | -3.0..0.0
 lightning_rod | 12 | 9.6..9.7 | 8.4..8.4 | 7.0..7.9
 litter_bin | 8 | 30.8..31.2 | 12.1..12.6 | 1.9..2.8
-palace_left | 8 | -37.2..-11.2 | 14.0..28.0 | 0.0..29.2
-palace_right | 8 | -12.5..0.7 | 16.0..28.0 | 0.0..25.4
-pavilion | 874 | -6.5..2.5 | -3.5..5.5 | 1.0..4.2
+palace_left | 8 | -37.2..-11.2 | 14.0..28.0 | 0.0..21.3
+palace_right | 8 | -12.5..0.7 | 16.0..28.0 | 0.0..18.3
 posters | 48 | -36.3..-14.7 | 13.8..13.8 | 1.8..4.2
 prop_bowl | 8 | 7.9..8.1 | 0.9..1.1 | -1.0..-0.9
 prop_diya_bowl | 8 | 3.4..3.6 | 1.5..1.7 | -0.9..-0.9
@@ -995,19 +1002,19 @@ skiff_3 | 8 | 38.4..41.6 | -17.6..-14.4 | -2.0..-1.4
 stall_tarp_0 | 8 | -19.3..-16.7 | 1.0..3.0 | 0.9..1.3
 stall_tarp_1 | 8 | 6.7..9.3 | 4.5..6.5 | 0.9..1.3
 stall_tarp_2 | 8 | 20.7..23.3 | 0.5..2.5 | 0.9..1.3
-temple_amalaka | 32 | 5.1..7.2 | 9.8..12.0 | 16.0..16.5
-temple_finial | 16 | 6.0..6.3 | 10.7..11.1 | 16.6..17.4
+temple_amalaka | 32 | 5.1..7.2 | 9.8..12.0 | 9.0..9.4
+temple_finial | 16 | 6.0..6.3 | 10.7..11.1 | 9.4..10.2
 temple_pillar_0 | 8 | 4.2..4.5 | 6.5..6.8 | 0.0..2.6
 temple_pillar_1 | 8 | 7.8..8.1 | 6.5..6.8 | 0.0..2.6
 temple_pillar_2 | 8 | 4.2..4.5 | 8.2..8.4 | 0.0..2.6
 temple_pillar_3 | 8 | 7.8..8.1 | 8.2..8.4 | 0.0..2.6
 temple_porch_roof | 8 | 3.7..8.6 | 5.8..9.8 | 2.6..2.9
-temple_shikhara | 16 | 3.8..8.6 | 8.5..13.3 | 0.0..15.8
-tower_left | 16 | -4.2..0.7 | 13.1..18.0 | 0.0..22.1
-tspire_left | 24 | -3.4..-2.4 | 15.0..16.0 | 23.0..26.0
+temple_shikhara | 16 | 3.8..8.6 | 8.5..13.3 | 0.0..9.0
+tower_left | 16 | -4.2..0.7 | 13.1..18.0 | 0.0..14.1
+tspire_left | 24 | -3.4..-2.4 | 15.0..16.0 | 14.8..17.8
 wall_notices | 72 | -34.3..-0.0 | 13.3..13.4 | 2.5..4.6
 wall_sign | 8 | -1.5..5.5 | 13.3..13.4 | 3.3..5.3
-water | 4 | -300.0..300.0 | -300.0..300.0 | -2.4..-2.4
+water | 4 | -1000.0..1000.0 | -1000.0..1000.0 | -2.4..-2.4
 wire_0 | 12 | -26.0..-26.0 | 13.4..13.4 | -8.6..21.4
 wire_1 | 12 | -26.0..-26.0 | 13.4..13.4 | -8.4..21.6
 wire_2 | 12 | -26.0..-26.0 | 13.4..13.4 | -8.2..21.8
@@ -1673,6 +1680,59 @@ M.7 30 Dec 2026 v1.6: L02 continued: layout rebuilt to the audit (palaces, centr
     gates at the guess camera G1 sky 0.534 water 0.0 steps 0.26 stone 0.0 boat 0.0 foliage 0.0,
     G3 NA (0 render water pixels), G5 2/9; verdict FAIL; FR-021, FR-022 (tool faults fixed),
     FR-023 (foreground layout) added.
+FR-025 F-MATH (major). The horizon-row relation has the wrong sign in the whole pipeline.
+  Measured in Blender: camera rotation_euler.x = radians(90 + p) with p = +2.42 puts the horizon at
+  row 416 (0.550), and a horizon at row 340 (0.450, above centre) is a camera pitched DOWN 2.42 deg.
+  The law in section 5.3 (row_h = 0.5 - tan(p) f/H) and both scripts (place_cam pitch_deg, and
+  film_fit_cam.horizon_row) encoded row_h = 0.5 - tan(p) f/H, so every camera placed from a
+  horizon row was mirrored in pitch: the L02 camera set for horizon 0.45 rendered its horizon at
+  0.550 (G3 measured 0.121 diff before the fix). Fixed in both scripts: pitch_deg = atan((row-0.5)H/f),
+  horizon row = 0.5 H + tan(p) f_px. Consequence on the layout: elevations from the masks change by
+  4.86 deg (elev = ang(row) - 2.43 instead of +2.43); the L02 heights (palace top 29.2, tower 26.1,
+  temple 17.4) were 4-5 m too tall and the camera height (2.99 above the figure's step) wrong; with
+  Cz 0.58 above the terrace (2.98 m above the water: the boat-row and figure-row drops agree) the
+  corrected heights are palace top 21.3, central block 18.3, tower body 14.1 + crown to 17.8,
+  temple finial 10.2, retaining wall top about -1.6 (base below water). All 34 cameras placed via
+  place_cam horizon rows are invalidated and must be re-derived with the corrected sign (recorded as
+  an invalidation of the earlier "fitted" cameras of 30 Dec; no PASS existed for any of them).
+FR-026 F-GEO. After the FR-025 correction the foreground was rebuilt as an oblique terrace (240 x 70
+  rotated -28.7 deg) + 8 oblique steps along the waterline (1.75,-32.4)-(6.68,-35.1) and the water
+  plane enlarged to 2000 m. Gates KF-01: G1 sky 0.794 (PASS) water 0.206 steps 0.484 stone 0.576
+  boat 0.137 foliage 0.000; G3 0.0021 (PASS); G5 4/9. The water mask is cut by the terrace: the
+  grid rays at row 630 cols 504/840/1176 expect water (reference) but hit the terrace / steps; the
+  terrace rectangle still covers the water side in the bottom-right; the oblique steps also do not
+  line up with the waterline (rays hit landing_terrace where ghat_step_k is expected). Law: a
+  rectangular terrace cannot be trimmed by rotation alone; the land polygon must be built to the
+  measured waterline (and the step run 8 x 0.45 m = 3.6 m does not reach the measured 8-9 m waterline
+  distance: re-measure the waterline from the corrected camera, then the step count).
+
+
+=== LOOP L02 (loop c, after the FR-025 pitch fix) | KF-01 | verdict FAIL ===
+What changed: pitch sign fixed in film_cameras_v2.pitch_deg and film_fit_cam.horizon_row (FR-025);
+  film_gates.py: raycast now uses the SCENE's depsgraph (not MASTER's) and the palette is matched
+  in sRGB (emission colours are linear); film_overlay view transform Standard; water plane 600 -> 2000 m
+  (it ended at row 431); foreground rebuilt oblique (terrace 240 x 70 rotated -28.7 deg, 8 oblique
+  steps, waterline P0 (1.75,-32.4) direction (0.877,-0.480)); heights corrected for the pitch sign
+  (palace_left 21.3, central block 18.3, tower body 14.1 crown to 17.8, temple finial 10.2);
+  free-standing GN pavilion removed (the chhatri is on the tower); GN flights removed.
+Camera: guess (4.37,-41.47,0.58) yaw 0 pitch -2.43 horizon 0.4497; fit 9 anchors + horizon:
+  guess cost 3.66; converged to cost 2.39 at C=(4.40,-41.33,0.66) yaw 0.26 pitch -2.44
+  sv [8.44, 7.12, 3.36, 1.68, 0.44]; residuals px: palace_top_left -7.3, palace_top_right -0.2,
+  central_top_left +8.7, central_top_right +5.6, chhatri_base_left -2.8, chhatri_base_right 0.0,
+  tower_crown -0.9, temple_finial +4.0, boat1 (-7.2,-6.0), horizon -0.1. Max 8.7 px = 0.56 deg.
+  Applied to the camera (4.40,-41.33,0.66) yaw 0.26 horizon 0.4495.
+Gates (out/film/fits/KF-01_gates.json): G1 sky 0.794 | water 0.206 | steps 0.484 | stone 0.576 |
+  boat 0.137 | foliage 0.000; G3 abs diff 0.0021 (PASS); G5 4/9 (table in the json).
+VERDICT: FAIL (water, steps, stone, boat, foliage below 0.75; G5 4/9 < 9/12).
+Failure class: F-GEO (FR-026): the terrace rectangle still covers water in the bottom right and the
+  oblique steps do not line up with the waterline; water/steps boundary wrong.
+Next: trim the land polygon to the measured waterline (no rectangle), re-measure the waterline from
+  the corrected camera (step run 3.6 m vs measured 8-9 m distance), then rerun gates.
+
+M.8 30 Dec 2026 v1.7: L02 loop c after FR-025 (pitch sign fixed in both scripts; all place_cam
+    cameras invalidated and to be re-derived); oblique terrace + steps; water plane 2000 m; fit
+    cost 2.39 (max residual 8.7 px); gates sky 0.794 PASS, G3 0.0021 PASS, water 0.206, steps 0.484,
+    stone 0.576, boat 0.137, foliage 0.0, G5 4/9; verdict FAIL; FR-025, FR-026 added.
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

@@ -2,38 +2,38 @@
  "kf": "KF-01",
  "cam": "Munshi_Ghat_cam",
  "G1_iou": {
-  "sky": 0.534,
-  "water": 0.0,
-  "steps": 0.26,
-  "stone": 0.0,
-  "boat": 0.0,
+  "sky": 0.794,
+  "water": 0.206,
+  "steps": 0.484,
+  "stone": 0.576,
+  "boat": 0.137,
   "foliage": 0.0
  },
  "G3_ref_water_top_frac": 0.4497,
- "G3_ren_water_top_frac": null,
- "G3_abs_diff": null,
- "G5_agree": "2/9",
+ "G3_ren_water_top_frac": 0.4519,
+ "G3_abs_diff": 0.0021,
+ "G5_agree": "4/9",
  "G5_grid": [
   [
    168,
    126,
    "stone",
-   null,
-   null
+   "stone",
+   "facade_left"
   ],
   [
    504,
    126,
    "stone",
    "stone",
-   "A_palace_left"
+   "facade_right"
   ],
   [
    840,
    126,
    "sky",
-   "stone",
-   "A_palace_left"
+   null,
+   null
   ],
   [
    1176,
@@ -46,36 +46,36 @@
    1176,
    378,
    "water",
-   null,
-   null
+   "water",
+   "water"
   ],
   [
    168,
    630,
    "steps",
-   "stone",
-   "bridge_deck"
+   "steps",
+   "landing_terrace.001"
   ],
   [
    504,
    630,
    "water",
-   "stone",
-   "bridge_deck"
+   "steps",
+   "landing_terrace.001"
   ],
   [
    840,
    630,
    "water",
-   "stone",
-   "bridge_deck"
+   "steps",
+   "landing_terrace.001"
   ],
   [
    1176,
    630,
    "water",
-   "water",
-   "A_water_plane"
+   "steps",
+   "landing_terrace.001"
   ]
  ]
 }

@@ -16,8 +16,10 @@ CAM = {'KF-01': 'Munshi_Ghat_cam', 'KF-25': 'Millennium_Park_cam'}   # the solve
 W, H = 1344, 756
 RW, RH = 480, 270
 # five flat colours of film_overlay.py -> groups used by both sides
-PAL = {'sky': (0.72, 0.78, 0.86), 'water': (0.10, 0.30, 0.65), 'foliage': (0.12, 0.25, 0.12), 'boat': (0.22, 0.14, 0.08),
-       'stone': (0.42, 0.34, 0.26), 'steps': (0.50, 0.50, 0.50), 'other': (0.40, 0.40, 0.40)}
+def _srgb(c):
+    return tuple((1.055 * (v ** (1 / 2.4)) - 0.055) if v > 0.0031308 else v * 12.92 for v in c)   # emission colours are linear; the PNG is sRGB
+PAL = {k: _srgb(v) for k, v in {'sky': (0.72, 0.78, 0.86), 'water': (0.10, 0.30, 0.65), 'foliage': (0.12, 0.25, 0.12), 'boat': (0.22, 0.14, 0.08),
+       'stone': (0.42, 0.34, 0.26), 'steps': (0.50, 0.50, 0.50), 'other': (0.40, 0.40, 0.40)}.items()}
 GROUPS = {'sky': ['sky'], 'water': ['water'], 'steps': ['steps_landing'],
           'stone': ['facade_left', 'facade_right', 'towers', 'pavilion', 'temple_spire', 'retaining_wall', 'lamps'],
           'boat': ['boats'], 'foliage': ['foliage', 'far_bank']}
@@ -78,7 +80,8 @@ def gate(kf):
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     sc = next(s for s in bpy.data.scenes if camname in s.objects)
     co = sc.objects[camname]; sc.camera = co
-    dg = bpy.context.evaluated_depsgraph_get()
+    with bpy.context.temp_override(scene=sc, view_layer=sc.view_layers[0]):
+        dg = bpy.context.evaluated_depsgraph_get()   # must be THIS scene's depsgraph: the context one was MASTER (assets at A_ positions; L02)
     from mathutils import Matrix
     M = Matrix.Translation(co.location) @ co.rotation_euler.to_matrix().to_4x4()   # matrix_world is stale in background (FR-008)
     lens = co.data.lens; fpx = lens / 36.0 * W

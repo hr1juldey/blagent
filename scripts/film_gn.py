@@ -99,15 +99,13 @@ def gn_object(scene, name, group, settings, loc, rot=(0, 0, 0)):
     ids = {s.name: s.identifier for s in group.interface.items_tree if getattr(s, 'item_type', '') == 'SOCKET' and s.in_out == 'INPUT'}
     for k, v in settings.items(): md.properties.inputs[ids[k]]['value'] = v
     return o
-gn_object(sc, 'flight_down', ng, dict(Step=M['A_step_flight_unit'], Count=8, **{'Run': -0.5, 'Rise': -0.3, 'Landing Every': 0}), (0, -3.25, -0.15))
-for i, x in enumerate((-24, 24)):
-    gn_object(sc, f'flight_up_{i}', ng, dict(Step=M['A_step_rise_unit'], Count=6, **{'Run': 0.5, 'Rise': 0.3, 'Landing Every': 0}), (x, 11.25, 0.15))
+# L02 loop c: the axis-aligned flights are gone (the measured waterline is oblique; flights built in film_build_v2)
 # remove the old facade arrays and place two GN facades
 for o in list(sc.objects):
     if o.name.startswith(('palace_left_bays', 'palace_left_cornice', 'palace_left_merlons', 'palace_right_bays', 'palace_right_cornice', 'palace_right_merlons', 'palace_right_slab', 'palace_right_bar')):
         bpy.data.objects.remove(o, do_unlink=True)
-gn_object(sc, 'facade_left', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Count=13, Pitch=2.0, Storeys=8, **{'Floor Height': 3.3, 'Bars Per Bay': 8}), (-37.2, 13.82, 3.0))   # L02: top 29.4
-gn_object(sc, 'facade_right', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Balcony=M['A_balcony_slab'], Count=7, Pitch=2.0, Storeys=7, **{'Floor Height': 3.2, 'Bars Per Bay': 8}), (-12.5, 15.82, 3.0))   # L02: central block top 25.4
+gn_object(sc, 'facade_left', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Count=13, Pitch=2.0, Storeys=6, **{'Floor Height': 3.0, 'Bars Per Bay': 8}), (-37.2, 13.82, 3.0))   # L02/FR-025: top 21.0
+gn_object(sc, 'facade_right', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_cornice_band'], Balcony=M['A_balcony_slab'], Count=7, Pitch=2.0, Storeys=5, **{'Floor Height': 3.0, 'Bars Per Bay': 8}), (-12.5, 15.82, 3.0))   # L02/FR-025: central block top 18.0
 
 # ---- GN_Pavilion: the whole chhatri as one group; arches on the river face AND on both side faces (perpendicular) ----------
 ng3, gi3, go3 = new_group('GN_Pavilion', [('Cutter', 'NodeSocketObject', None), ('Pillar', 'NodeSocketObject', None), ('Plinth', 'NodeSocketObject', None),
@@ -188,8 +186,7 @@ import math as _m
 for o in list(sc.objects):
     if o.name.startswith(('pavilion_', 'cut_front_', 'cut_side_')):
         bpy.data.objects.remove(o, do_unlink=True)
-gn_object(sc, 'pavilion', ng3, dict(Cutter=M['A_arch_cut_front'], Pillar=M['A_pavilion_pillar'], Plinth=M['A_pavilion_plinth'], Roof=M['A_pavilion_roof'], Drum=M['A_pavilion_drum'],
-                                    Spire=M['A_pavilion_spire'], Finial=M['A_finial'], **{'Arch Front Count': 3, 'Arch Side Count': 2}), (-2.0, 1.0, 0.0))
+# L02: free-standing pavilion removed: the KF-01 masks put the chhatri on the tower top (x -4.1..-1.7, z 22.1..26.1); the old KF-07/15/27 anchors on the free pavilion are invalidated
 # parapet merlons
 gn_object(sc, 'merlons_left', ng4, dict(**{'Unit A': M['A_parapet_merlon'], 'Unit B': M['A_parapet_merlon'], 'Count': 26, 'Pitch': 1.0, 'Z A': 16.9, 'Z B': 16.9, 'B Offset': 0.0}), (-39.0, 13.8, 0.0))
 gn_object(sc, 'merlons_right', ng4, dict(**{'Unit A': M['A_parapet_merlon'], 'Unit B': M['A_parapet_merlon'], 'Count': 24, 'Pitch': 1.0, 'Z A': 14.9, 'Z B': 14.9, 'B Offset': 0.0}), (4.0, 15.8, 0.0))

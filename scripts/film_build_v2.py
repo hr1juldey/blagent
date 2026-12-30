@@ -100,12 +100,12 @@ M['roof'] = box('pavilion_roof', G, (10, 10, 0.5), (0, 0, 0), col=sand)
 M['drum'] = cyl('pavilion_drum', G, 1.8, 1.0, (0, 0, 0), n=16, col=sand)
 M['spire'] = cyl('pavilion_spire', G, 1.5, 4.5, (0, 0, 0), n=16, r2=0.15, col=sand)
 M['fin'] = cyl('finial', G, 0.18, 0.8, (0, 0, 0), n=8, r2=0.02, col=ochre)
-M['pal_l'] = box('palace_left', G, (26, 14, 29.2), (0, 0, 0), col=sand)   # L02: KF-01 mask width 419 px -> 55.5 m; top row 0 -> top z 29.2
-M['pal_r'] = box('palace_right', G, (13.2, 12, 25.4), (0, 0, 0), col=sand)  # L02: the central block x -12.5..0.7, top 25.4
-M['tower'] = cyl('tower_oct', G, 2.45, 22.1, (0, 0, 0), n=8, col=sand)   # L02: central tower x -4.2..0.7, body top 22.1, crown to 26.1
+M['pal_l'] = box('palace_left', G, (26, 14, 21.3), (0, 0, 0), col=sand)   # L02/FR-025: pitch -2.43 (horizon above centre = camera down); top row 0 -> z 21.3 at 55.5 m from Cz 0.58
+M['pal_r'] = box('palace_right', G, (13.2, 12, 18.3), (0, 0, 0), col=sand)  # L02/FR-025: central block x -12.5..0.7, top row 60 -> z 18.3
+M['tower'] = cyl('tower_oct', G, 2.45, 14.1, (0, 0, 0), n=8, col=sand)   # L02/FR-025: central tower x -4.2..0.7, body top 14.1, crown to 17.8
 M['dome'] = cyl('tower_dome', G, 2.5, 1.6, (0, 0, 0), n=16, r2=0.3, col=sand)
 M['tspire'] = cyl('tower_spire', G, 0.5, 3.0, (0, 0, 0), n=12, r2=0.05, col=ochre)
-M['shikhara'] = cyl('temple_shikhara', G, 2.4, 15.8, (0, 0, 0), n=8, r2=0.7, col=ochre)   # L02: 4.8 m wide, top 17.4 at 52.4 m
+M['shikhara'] = cyl('temple_shikhara', G, 2.4, 9.0, (0, 0, 0), n=8, r2=0.7, col=ochre)   # L02/FR-025: 4.8 m wide, top row 172 -> z 10.2 at 52.4 m
 M['amalaka'] = cyl('temple_amalaka', G, 1.1, 0.4, (0, 0, 0), n=16, col=ochre)
 M['hull'] = hull_mesh('boat_hull', G)
 M['thwart'] = box('boat_thwart', G, (0.25, 1.3, 0.06), (0, 0, 0), col=dark)
@@ -163,7 +163,7 @@ M['jetty'] = box('jetty_pontoon', P, (8, 3, 0.6), (0, 0, 0), col=(0.5, 0.55, 0.6
 M['launch'] = box('launch', P, (8, 2.4, 1.2), (0, 0, 0), col=(0.85, 0.9, 0.95, 1))
 M['launch_roof'] = box('launch_roof', P, (6, 2.0, 0.15), (0, 0, 0), col=(0.3, 0.5, 0.75, 1))
 M['highrise'] = box('highrise', P, (10, 10, 40), (0, 0, 0), col=(0.6, 0.62, 0.65, 1))
-bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, 0)); M['water'] = _finish(bpy.context.object, 'water_plane', W, (0.35, 0.45, 0.5, 1))
+bpy.ops.mesh.primitive_plane_add(size=2000, location=(0, 0, 0)); M['water'] = _finish(bpy.context.object, 'water_plane', W, (0.35, 0.45, 0.5, 1))   # L02: 600 m ended at row 431 from the KF-01 camera; 2000 reaches the horizon (row 340)
 for c in (G, P, W, S):
     for o in c.objects: o.name = 'A_' + o.name      # assets carry the A_ prefix, so the scene links keep clean names
 M['deck'] = box('bridge_deck', P, (14, 340, 2), (0, 0, 0), col=(0.6, 0.62, 0.66, 1))   # 340 long, y -10..330: spans left to x 0.18 in r-003
@@ -172,10 +172,15 @@ matcap(master)
 
 # ---- Munshi_Ghat: placement of the linked assets --------------------------------------------------------
 mg = new_scene('Munshi_Ghat', 24)
-link(mg, 'landing', M['landing'], (0, 4, -1.2))
-array(link(mg, 'flight_down', M['step_dn'], (0, -3.25, -0.15)), 8, (0, -0.5, -0.3))
-for i, x in enumerate((-24, 24)):
-    array(link(mg, f'flight_up_{i}', M['step_up'], (x, 11.25, 0.15)), 6, (0, 0.5, 0.3))
+# L02 loop c: foreground from the KF-01 masks: oblique waterline (world (-2.2,-18.7) -> (9.7,-26.8) at z -2.4,
+# dx/dy -1.47). u = unit along the waterline (-0.83, 0.56), w = unit land->water (0.56, 0.83).
+U = (0.877, -0.480); Wd = (0.480, 0.877); P0 = (1.75, -32.4); TH = math.atan2(U[1], U[0])   # FR-025 corrected: rows 630/750 on z -2.4 -> (1.75,-32.4)-(6.68,-35.1)
+M['terrace'] = box('landing_terrace', G, (240, 70, 3.0), (0, 0, 0), rot=(0, 0, TH), col=sand)
+link(mg, 'landing_terrace', M['terrace'], (P0[0] - Wd[0] * 38.6, P0[1] - Wd[1] * 38.6, -1.5), (0, 0, TH))
+for k in range(8):
+    top = -2.4 + 0.30 * (k + 1); h = top + 2.6
+    nm = f'ghat_step_{k}'; M[nm] = box(nm, G, (240, 0.45, h), (0, 0, 0), rot=(0, 0, TH), col=sand)
+    link(mg, nm, M[nm], (P0[0] - Wd[0] * (k + 0.5) * 0.45, P0[1] - Wd[1] * (k + 0.5) * 0.45, (top - 2.6) / 2), (0, 0, TH))
 PX, PY = -2.0, 1.0                      # the pavilion: arches on the river face and on both side faces (perpendicular)
 link(mg, 'pavilion_plinth', M['plinth'], (PX, PY, 0.5))
 for i, (dx, dy) in enumerate(((-3.8, -3.8), (3.8, -3.8), (-3.8, 3.8), (3.8, 3.8))):
@@ -191,11 +196,11 @@ for i, sx in enumerate((-1, 1)):
         b = sw.modifiers.new(f'arch{k}', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = c; b.solver = 'EXACT'
 link(mg, 'pavilion_roof', M['roof'], (PX, PY, 4.45)); link(mg, 'pavilion_drum', M['drum'], (PX, PY, 5.2))
 link(mg, 'pavilion_spire', M['spire'], (PX, PY, 7.95)); link(mg, 'pavilion_finial', M['fin'], (PX, PY, 10.6))
-link(mg, 'palace_left', M['pal_l'], (-24.25, 21, 14.6))   # L02: x -37.25..-11.25, z 0..29.2
-link(mg, 'tower_left', M['tower'], (-1.75, 15.5, 11.05)); link(mg, 'chhatri_left', M['chhatri'], (-2.9, 15.5, 22.3)); link(mg, 'dome_left', M['chhatri_dome'], (-2.9, 15.5, 22.95)); link(mg, 'tspire_left', M['tspire'], (-2.9, 15.5, 24.5))   # L02: central gate tower x -4.2..0.7, chhatri 2.4 m wide z 22.1..26.1
-link(mg, 'palace_right', M['pal_r'], (-5.9, 22, 12.7))   # L02: central block x -12.5..0.7, z 0..25.4
+link(mg, 'palace_left', M['pal_l'], (-24.25, 21, 10.65))   # L02: x -37.25..-11.25, z 0..21.3
+link(mg, 'tower_left', M['tower'], (-1.75, 15.5, 7.05)); link(mg, 'chhatri_left', M['chhatri'], (-2.9, 15.5, 14.3)); link(mg, 'dome_left', M['chhatri_dome'], (-2.9, 15.5, 14.95)); link(mg, 'tspire_left', M['tspire'], (-2.9, 15.5, 16.3))   # L02/FR-025: body 0..14.1, chhatri 14.1..14.5, crown top 17.8
+link(mg, 'palace_right', M['pal_r'], (-5.9, 22, 9.15))   # L02: central block x -12.5..0.7, z 0..18.3
 TX, TY = 6.15, 10.9   # L02 (KF-01 masks): temple spire x 3.8..8.5 (4.8 m wide), top z 17.4 at D 52.4 m from C=(4.37,-41.47,2.99)
-link(mg, 'temple_shikhara', M['shikhara'], (TX, TY, 7.9)); link(mg, 'temple_amalaka', M['amalaka'], (TX, TY, 16.25)); link(mg, 'temple_finial', M['fin'], (TX, TY, 17.0))
+link(mg, 'temple_shikhara', M['shikhara'], (TX, TY, 4.5)); link(mg, 'temple_amalaka', M['amalaka'], (TX, TY, 9.2)); link(mg, 'temple_finial', M['fin'], (TX, TY, 9.8))
 for i, (dx, dy) in enumerate(((-1.8, -3.2), (1.8, -3.2), (-1.8, -1.6), (1.8, -1.6))):
     link(mg, f'temple_pillar_{i}', M['tpillar'], (TX + dx, TY + dy - 1.0, 1.3))
 link(mg, 'temple_porch_roof', M['troof'], (TX, TY - 3.1, 2.75))
@@ -217,8 +222,8 @@ def facade(name, x0, x1, yface, storeys_z, balconies=False):
             sl = link(mg, f'{name}_slab_{k}', M['slab'], (x0 + 0.5, yface - 0.7, z - 1.0)); array(sl, int((x1 - x0) / 1.0), (1.0, 0, 0))
             br = link(mg, f'{name}_bar_{k}', M['bar'], (x0 + 0.5, yface - 1.35, z - 0.4)); array(br, int((x1 - x0) / 0.25), (0.25, 0, 0))
     m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
-facade('palace_left', -37.2, -11.3, 14.0, (3.0, 7.5, 12.0, 16.5, 21.0, 25.5))
-facade('palace_right', -12.5, 0.7, 16.0, (3.0, 7.0, 11.0, 15.0, 19.0, 23.0), balconies=True)
+facade('palace_left', -37.2, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
+facade('palace_right', -12.5, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)
 link(mg, 'boat_0', M['hull'], (-2, -10.5, WATER_Z + 0.45), (0, 0, math.radians(12)))
 link(mg, 'boat_1', M['hull'], (10.9, -12.2, WATER_Z + 0.45), (0, 0, math.radians(-8)))   # L02: boats mask x 7.5..14.4 at D 29.3 m -> world x about 11 at y -12.2
 for i, (x, y, rz) in enumerate(((-2, -10.5, 12), (10.9, -12.2, -8))):

@@ -35,7 +35,7 @@ def project(P, C, yaw, pitch, lens):
 
 def horizon_row(yaw, pitch, lens):
     fpx = lens / 36.0 * W
-    return 0.5 * H - math.tan(math.radians(pitch)) * fpx
+    return 0.5 * H + math.tan(math.radians(pitch)) * fpx   # FR-025: measured in Blender (pitch +2.42 -> horizon row 416, i.e. 0.5 + tan p)
 
 def residuals(x, shot):
     C = x[:3]; yaw = x[3]; pitch = x[4]; lens = shot['lens']
