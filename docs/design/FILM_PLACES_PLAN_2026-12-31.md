@@ -295,3 +295,13 @@ Cutter mesh bbox: x -1.21..1.21 (2.42 wide), y 0..1 (extrudes +Y), z -0.60..1.21
 cutters sat at y = +-1.1 and overlapped by 0.22 m in the middle; the EXACT boolean dropped them (pavilion 370 verts, 189 faces,
 4 faces facing +-Y). Side Pitch 2.9 -> arches at y = +-1.45, 0.48 gap: pavilion 874 verts, 445 faces, 82 faces facing +-Y and 67 facing
 +-X (arches on the river face and both perpendicular side faces). Re-run film_gn.py only.
+
+## Overlay render pipeline + first fit attempts (30 Dec): scripts/film_overlay.py
+film_overlay.py renders the chosen *_cam camera in its scene (Cycles CPU, 8 threads, 480x270, 12 samples) and writes a side-by-side
+sheet against the caption's reference frame to out/film/overlays/<KF>_overlay.jpg.
+KF-26 (24 mm palace look up): render shows geometry - a tall mass left, a rounded tower-like form, terraces and a sky band - usable
+for fitting.
+KF-07 (50 mm archway framing): both the old (0,8,3.8) and the new inside-the-pavilion (-2,1.5,1.8) positions render a blank grey
+surface. The expected view through the pavilion's middle front arch (world x -2, wall y -3.3, opening z 1.0..2.21) is NOT what the
+camera sees, so before any archway shot can be fitted: check the pavilion object transform (rotation would put the local -Y wall on
+another side) and the arch opening height against the camera height (camera 1.8 sits only 0.4 below the 2.21 apex).
