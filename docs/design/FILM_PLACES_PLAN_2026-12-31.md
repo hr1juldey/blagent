@@ -181,3 +181,11 @@ than y 16 (facade less set back) or the reference's 'palace right edge' is the b
 the bank recedes to the right, so the 0.45 edge could be the right-hand END of the right palace, i.e. x 28 not x 4). Flag: next pass
 must read r-000 with the block's END corner (x 28, y 16) tested at 0.45 before concluding anything about the camera. No camera or
 placement changed this round.
+
+## Wide camera solved on the near field (30 Dec): (-34, -18, 4), 24 mm, horizon row 0.56, yaw -64
+Fit with the palace END corner at 0.45 (not the near corner): C (-34, -18, 4), psi -26 deg (computed heading), error 0.059. Convention
+found: place_cam yaw = -90 - psi (psi turned toward +Y is the left); the first run with yaw -116 flipped the view (pavilion at
+x -1.34), yaw -64 is the mirror. film_check after the build: pavilion x 0.28..0.56 (tower at 0.40; ref 0.42), palace_right 0.19..0.47
+(ref edge 0.45), palace_left runs off the left edge, boat_0 0.64..0.66 by 0.61 (ref 0.64, 0.59), bank_far rows 0.44..0.50 (horizon 0.44),
+flight_down 0.48..0.62, retaining_wall from the left edge to 0.52. Temple shikhara 0.82..0.85 (the disputed r-000 0.51 reading stays
+a residual; the KF-03 fit of the temple stands). Camera written into film_cameras_v2.py through the existing place_cam call.
