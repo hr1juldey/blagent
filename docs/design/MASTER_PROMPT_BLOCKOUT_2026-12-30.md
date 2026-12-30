@@ -1555,6 +1555,47 @@ M.2 30 Dec 2026 v1.1: doc fixes only, no loop run. (a) 5.3 horizon-row
     regeneration before this fix wiped appendices E..U (recovered from
     commit 8fc3313). Recorded as FR-019. Doc about 114.4 thousand chars after this entry (about
     28.6k tokens at chars per 4); regeneration run twice, byte-identical.
+
+=== LOOP L02 | KF-01 | 30 Dec 2026 | IN PROGRESS (layout audit done, no verdict yet) ===
+Purpose: the next action named by L01/FR-020: measure the place layout from the KF-01 masks before
+any camera fit. Tool: out/film/targets/KF-01_layout_audit.json (script numbers, lens 24, f 896 px,
+horizon row 340 -> pitch +2.43 deg).
+Step 0 (done) - distance from mask width and a known real size (D = W * f / px):
+  facade_left 419 px, 26 m  -> 55.5 m;  towers 76 px, 5 m -> 58.2 m;  temple_spire 81 px, 4.8 m
+  -> 52.4 m;  boats 213 px, 7 m -> 29.3 m;  figure 126 px, 1.65 m -> 11.6 m.
+  The buildings cluster at 52-58 m: one line of buildings about 55 m from the camera.
+Camera derived from those numbers (two independent checks agree):
+  Cx from facade_left centroid column 181 (building centre x -26): Cx = +4.37
+  Cy = 14 - 55.5 = -41.47
+  Cz: figure feet row 649 -> elevation -14.4 deg -> Cz = 11.6 * tan(14.4) = 2.99 above the step the
+  figure stands on. Check: same camera puts the figure head (row 523) at z 1.61 m vs 1.65 m actual
+  (2.4 percent).
+  Candidate camera: C = (4.37, -41.47, 2.99), yaw 0, pitch +2.43.
+Implied world layout of KF-01 from that camera (x range, top z, at the class distance):
+  facade_left  x -37.2..-11.3  top z 29.2   (our palace_left: x -39..-13, z 0..16 -> x right, height 13 m too low)
+  facade_right x -12.5..+0.7   top z 25.4   (central block, MISSING in our model; our palace_right sits at x 4..28)
+  towers       x  -4.2..+0.7   top z 26.1   (central gate tower; our towers are at x -17..-12 and 25..30)
+  pavilion     x  -4.1..-1.7   z 22.1..26.1 (mask bbox lies inside the towers bbox: the chhatri sits on
+                                             the tower top; our pavilion stands free at y -3.5..5.5)
+  temple_spire x   3.8..+8.5   top z 17.4   (our temple_shikhara is at x 92.6..97.4: 90 m off, projects at 4047 px)
+  retaining_wall x 4.9..10.0   z 1.1..5.5
+  boats        x   7.5..14.4   (our boat_1 12.5..19.5: near)
+  figure       (5.8, -29.9) z 0..1.6: the ghat surface extends to y about -30 at x 5.8, i.e. the
+               steps run far into what our model calls water; our landing ends at y 1.
+  water mask covers the right of the frame (cols 412..1343) and the steps the left (cols 0..949):
+  the camera looks NORTH along the ghat, river on the east (+X) side, steps descending eastward.
+  Our v3 layout has the steps descending toward -Y with the pavilion standing in the water.
+Residual test (projector, C=(5.2,-43,4.1) yaw 0 pitch 2.43, 24 mm) vs mask targets: palace_left
+  centre 182.5 px vs 181 (ok); tower_left top 373 px vs towers 578; temple top 4047 px vs 693;
+  pavilion top 526 vs 560; all building tops 175-370 vs 66-191 rows (the model is 10-13 m too low).
+Verdict: none yet. Loop L02 continues in the next session from this audit:
+  a) rebuild the place layout to the implied numbers (palace_left height 29 m; add the central block
+     x -12.5..0.7 top 25.4; move the tower to x -4.2..0.7 top 26.1 with the chhatri on top at
+     22.1..26.1; move the temple spire to x 3.8..8.5 top 17.4; extend the ghat steps into y<-1
+     down to y about -30 at x 5.8; orient the river to the east (+X) side);
+  b) rerun the KF-01 anchors/targets and film_fit_cam.py;
+  c) Step E probe, Step G gates, verdict.
+
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

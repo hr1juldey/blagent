@@ -1,0 +1,133 @@
+{
+ "lens": 24.0,
+ "image": [
+  1344,
+  756
+ ],
+ "guess": {
+  "C": [
+   30.0,
+   -110.0,
+   8.0
+  ],
+  "yaw": 0.0,
+  "pitch": 2.43
+ },
+ "anchors": [
+  {
+   "name": "pavilion_finial_top",
+   "world": [
+    -2.0,
+    1.0,
+    11.0
+   ],
+   "target_px": [
+    560.5,
+    65
+   ],
+   "sigma": 8.0
+  },
+  {
+   "name": "temple_spire_top",
+   "world": [
+    95.0,
+    -19.4,
+    10.2
+   ],
+   "target_px": [
+    702.5,
+    172
+   ],
+   "sigma": 8.0
+  },
+  {
+   "name": "palace_left_right_edge_mid",
+   "world": [
+    -13.0,
+    14.0,
+    8.0
+   ],
+   "target_px": [
+    419,
+    165
+   ],
+   "sigma": 12.0
+  },
+  {
+   "name": "palace_left_centre_mid",
+   "world": [
+    -26.0,
+    14.0,
+    8.0
+   ],
+   "target_px": [
+    181,
+    182
+   ],
+   "sigma": 12.0
+  },
+  {
+   "name": "palace_right_centre_mid",
+   "world": [
+    16.0,
+    16.0,
+    7.0
+   ],
+   "target_px": [
+    500,
+    191
+   ],
+   "sigma": 12.0
+  },
+  {
+   "name": "tower_left_top",
+   "world": [
+    -14.5,
+    15.5,
+    20.0
+   ],
+   "target_px": [
+    578,
+    66
+   ],
+   "sigma": 10.0
+  },
+  {
+   "name": "boat0_centre",
+   "world": [
+    -2.0,
+    -10.5,
+    -1.95
+   ],
+   "target_px": [
+    883,
+    426
+   ],
+   "sigma": 15.0
+  },
+  {
+   "name": "landing_front_edge",
+   "world": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "target_px": [
+    475,
+    753
+   ],
+   "sigma": 15.0
+  }
+ ],
+ "horizon": {
+  "row_px": 340.0,
+  "sigma": 3.0
+ },
+ "bounds": {
+  "pitch": [
+   -45,
+   45
+  ],
+  "z_min": 0.5
+ }
+}
