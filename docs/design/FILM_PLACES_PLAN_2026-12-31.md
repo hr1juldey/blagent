@@ -151,3 +151,12 @@ position, so the wide camera must be much further back (over 150 m) than the pal
 read from a misty crane still by eye and may be off, and the wide camera position itself (-45, -40, 12) was guessed. Trial reverted
 (no camera change committed). Next proper move: overlay the projected blockout on r-000 and r-005 at 50 percent (the camera
 backgrounds are already set), or read the frames at higher zoom, before moving anything else.
+
+## r-000 two-point camera solve fails (30 Dec): the 0.51 'temple' reading must be re-checked
+Grid search (24 mm, frame 1344x756, horizon top-down 0.44 -> pitch 2.9 deg down, cz 5..12) over camera (cx, cy) and yaw, fitting
+pavilion (-2, 1) x 0.42 and temple (95, -19.4) x 0.51 with y 0.29 and pavilion y 0.17: best error 0.38 of the frame; the best fit puts
+the temple at x 0.85 whenever the pavilion sits at 0.35, for every cz. No camera on the straight bank can show the temple (moved to
+(95,-19.4) for KF-03) at 0.51 while the pavilion sits at 0.42. Consequence: the r-000 (0.51, 0.29) reading, taken off a misty crane
+frame by eye and where several small shrines stand around the shikhara, most likely names a different shrine. Do not move the temple
+or the wide camera on that reading: crop r-000 around x 0.4..0.6 at full resolution, identify which shrine is at 0.51, and only then
+re-solve the wide camera (or accept the KF-03-fitted temple and solve the wide camera camera against the palace and boats alone).
