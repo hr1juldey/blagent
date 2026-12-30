@@ -392,3 +392,12 @@ blockout-to-asset pass: small pedestal lamp + flame). Camera placed low at the l
 85 mm, yaw 90 (forward -X, screen right +Y = landing/buildings, river on the left), horizon 0.50. film_seen: shed posts, red cloth, stall
 tarp, facade_left, pavilion, merlons_left - the market side is in the 85 mm field; the river sits at the left edge as in the reference.
 Skyline metric not applicable to this close-up.
+
+## All 40 camera overlays rendered + 4 review sheets (30 Dec)
+Ran film_overlay.py over every *_cam camera (40 renders) and stacked reference|render pairs into out/film/overlays/sheet_0..3.jpg
+(9 rows each, yellow KF label). Triage of sheet_0 (KF-02..KF-10) by eye: ok KF-03, KF-07 (the verified ones); wrong:
+KF-02 (blank sky + plane, no step/flower macro), KF-04 (uniform beige wall, no boat), KF-06 (empty pale surface, no railing/puddle),
+KF-08 (blank wall over stubby columns, no tall colonnade perspective), KF-09 (oversized foreground blocks, no subject), KF-10 (oversized
+wall/arch blocks the wide ghat view). KF-05 read uncertain (labelled 28 mm park shot; reference read as a ghat wide - frame mapping to check).
+Sheets 1..3 (KF-11..KF-34) not yet triaged. These are blockout-level cameras: several "wrong" rows are missing props (flower, diya, person
+silhouette) rather than camera error; separate the two before moving cameras.
