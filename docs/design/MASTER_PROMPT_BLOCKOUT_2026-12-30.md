@@ -933,32 +933,48 @@ tree_canopy_2 | 20 | 7.5..12.5 | -8.1..-2.9 | 3.5..7.5
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (110 objects)
-bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -3.4..3.6
-boat_0 | 8 | -5.5..1.5 | -11.5..-9.5 | -2.0..-1.1
-boat_0_thwart_0 | 8 | -4.2..-3.7 | -11.6..-10.3 | -1.9..-1.9
-boat_0_thwart_1 | 8 | -2.3..-1.7 | -11.2..-9.8 | -1.9..-1.9
-boat_0_thwart_2 | 8 | -0.3..0.2 | -10.7..-9.4 | -1.9..-1.9
-boat_1 | 8 | 7.4..14.4 | -13.0..-11.4 | -2.0..-1.1
-boat_1_thwart_0 | 8 | 8.7..9.1 | -12.6..-11.3 | -1.9..-1.9
-boat_1_thwart_1 | 8 | 10.7..11.1 | -12.9..-11.5 | -1.9..-1.9
-boat_1_thwart_2 | 8 | 12.7..13.1 | -13.1..-11.8 | -1.9..-1.9
-boat_2 | 8 | 26.6..33.4 | -9.3..-6.7 | -2.0..-1.1
-boat_canopy_0 | 8 | -3.5..-0.5 | -11.2..-9.8 | -1.2..-0.5
-boat_canopy_1 | 8 | 14.5..17.5 | -10.2..-8.8 | -1.2..-0.5
-boat_canopy_2 | 8 | 28.3..31.7 | -9.2..-6.8 | -1.2..-0.5
+**scene Munshi_Ghat** (126 objects)
+bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
+boat_0 | 8 | 8.3..14.7 | -0.9..2.9 | -3.5..-2.7
+boat_0_thwart_0 | 8 | 9.3..10.1 | -0.6..0.7 | -3.5..-3.5
+boat_0_thwart_1 | 8 | 11.1..11.9 | 0.4..1.6 | -3.5..-3.5
+boat_0_thwart_2 | 8 | 12.9..13.7 | 1.3..2.6 | -3.5..-3.5
+boat_1 | 8 | 12.2..18.8 | 2.1..5.5 | -3.5..-2.7
+boat_1_thwart_0 | 8 | 13.3..14.1 | 2.3..3.6 | -3.5..-3.5
+boat_1_thwart_1 | 8 | 15.1..15.9 | 3.2..4.4 | -3.5..-3.5
+boat_1_thwart_2 | 8 | 16.9..17.7 | 4.0..5.3 | -3.5..-3.5
+boat_2 | 8 | 16.1..22.9 | 4.5..7.5 | -3.5..-2.7
+boat_canopy_0 | 8 | 10.0..13.0 | 0.2..1.8 | -2.8..-2.2
+boat_canopy_1 | 8 | 14.0..17.0 | 3.0..4.6 | -2.8..-2.2
+boat_canopy_2 | 8 | 17.8..21.2 | 4.8..7.2 | -2.8..-2.2
 chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
 dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
 flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
-ghat_step_0.001 | 8 | -83.9..84.9 | -114.2..57.1 | -2.6..-2.1
-ghat_step_1.001 | 8 | -84.2..84.6 | -114.5..56.7 | -2.6..-1.8
-ghat_step_2.001 | 8 | -84.5..84.3 | -114.8..56.4 | -2.6..-1.5
-ghat_step_3.001 | 8 | -84.9..84.0 | -115.1..56.1 | -2.6..-1.2
-ghat_step_4.001 | 8 | -85.2..83.6 | -115.4..55.8 | -2.6..-0.9
-ghat_step_5.001 | 8 | -85.5..83.3 | -115.7..55.5 | -2.6..-0.6
-ghat_step_6.001 | 8 | -85.8..83.0 | -116.1..55.2 | -2.6..-0.3
-ghat_step_7.001 | 8 | -86.1..82.7 | -116.4..54.8 | -2.6..0.0
+ghat_step_0.001 | 8 | -102.1..111.2 | -83.8..27.2 | -4.2..-3.8
+ghat_step_1.001 | 8 | -102.3..111.0 | -84.2..26.8 | -4.2..-3.7
+ghat_step_10.001 | 8 | -104.1..109.1 | -87.8..23.2 | -4.2..-2.2
+ghat_step_11.001 | 8 | -104.3..108.9 | -88.2..22.8 | -4.2..-2.0
+ghat_step_12.001 | 8 | -104.5..108.7 | -88.6..22.4 | -4.2..-1.8
+ghat_step_13.001 | 8 | -104.7..108.5 | -89.0..22.0 | -4.2..-1.7
+ghat_step_14.001 | 8 | -105.0..108.3 | -89.4..21.6 | -4.2..-1.5
+ghat_step_15.001 | 8 | -105.2..108.1 | -89.8..21.2 | -4.2..-1.3
+ghat_step_16.001 | 8 | -105.4..107.8 | -90.2..20.8 | -4.2..-1.2
+ghat_step_17.001 | 8 | -105.6..107.6 | -90.6..20.4 | -4.2..-1.0
+ghat_step_18.001 | 8 | -105.8..107.4 | -91.0..20.0 | -4.2..-0.8
+ghat_step_19.001 | 8 | -106.0..107.2 | -91.4..19.6 | -4.2..-0.7
+ghat_step_2.001 | 8 | -102.5..110.7 | -84.6..26.4 | -4.2..-3.5
+ghat_step_20.001 | 8 | -106.2..107.0 | -91.8..19.2 | -4.2..-0.5
+ghat_step_21.001 | 8 | -106.4..106.8 | -92.2..18.8 | -4.2..-0.3
+ghat_step_22.001 | 8 | -106.6..106.6 | -92.6..18.4 | -4.2..-0.2
+ghat_step_23.001 | 8 | -106.8..106.4 | -93.0..18.0 | -4.2..0.0
+ghat_step_3.001 | 8 | -102.7..110.5 | -85.0..26.0 | -4.2..-3.3
+ghat_step_4.001 | 8 | -102.9..110.3 | -85.4..25.6 | -4.2..-3.2
+ghat_step_5.001 | 8 | -103.1..110.1 | -85.8..25.2 | -4.2..-3.0
+ghat_step_6.001 | 8 | -103.3..109.9 | -86.2..24.8 | -4.2..-2.8
+ghat_step_7.001 | 8 | -103.5..109.7 | -86.6..24.4 | -4.2..-2.7
+ghat_step_8.001 | 8 | -103.7..109.5 | -87.0..24.0 | -4.2..-2.5
+ghat_step_9.001 | 8 | -103.9..109.3 | -87.4..23.6 | -4.2..-2.3
 jharokha_0 | 8 | -30.5..-29.5 | 13.2..13.8 | 7.2..8.8
 jharokha_1 | 8 | -22.5..-21.5 | 13.2..13.8 | 7.2..8.8
 jharokha_2 | 8 | -14.5..-13.5 | 13.2..13.8 | 7.2..8.8
@@ -966,7 +982,7 @@ jharokha_3 | 8 | 7.5..8.5 | 15.2..15.8 | 7.2..8.8
 jharokha_4 | 8 | 13.5..14.5 | 15.2..15.8 | 7.2..8.8
 jharokha_5 | 8 | 19.5..20.5 | 15.2..15.8 | 7.2..8.8
 ladder | 8 | -23.0..-17.0 | 12.7..13.1 | 2.0..2.1
-landing_terrace.001 | 8 | -136.0..82.4 | -165.5..54.5 | -3.0..0.0
+landing_terrace.001 | 8 | -139.1..106.2 | -155.1..17.6 | -3.0..0.0
 lightning_rod | 12 | 9.6..9.7 | 8.4..8.4 | 7.0..7.9
 litter_bin | 8 | 30.8..31.2 | 12.1..12.6 | 1.9..2.8
 palace_left | 8 | -37.2..-11.2 | 14.0..28.0 | 0.0..21.3
@@ -995,10 +1011,10 @@ shed_post_1 | 8 | -12.7..-12.7 | 5.0..5.0 | 0.0..2.4
 shed_post_2 | 8 | -15.3..-15.3 | 7.0..7.0 | 0.0..2.4
 shed_post_3 | 8 | -12.7..-12.7 | 7.0..7.0 | 0.0..2.4
 shed_roof | 8 | -15.5..-12.5 | 4.7..7.3 | 2.3..2.8
-skiff_0 | 8 | 4.0..8.0 | -13.2..-12.8 | -2.0..-1.4
-skiff_1 | 8 | 22.0..26.0 | -12.7..-11.3 | -2.0..-1.4
-skiff_2 | 8 | -9.8..-6.2 | -16.2..-13.8 | -2.0..-1.4
-skiff_3 | 8 | 38.4..41.6 | -17.6..-14.4 | -2.0..-1.4
+skiff_0 | 8 | 7.0..11.0 | -2.2..-1.8 | -3.6..-3.0
+skiff_1 | 8 | 11.5..15.5 | -0.7..0.7 | -3.6..-3.0
+skiff_2 | 8 | 15.7..19.3 | 0.3..2.7 | -3.6..-3.0
+skiff_3 | 8 | 20.4..23.6 | 2.4..5.6 | -3.6..-3.0
 stall_tarp_0 | 8 | -19.3..-16.7 | 1.0..3.0 | 0.9..1.3
 stall_tarp_1 | 8 | 6.7..9.3 | 4.5..6.5 | 0.9..1.3
 stall_tarp_2 | 8 | 20.7..23.3 | 0.5..2.5 | 0.9..1.3
@@ -1014,7 +1030,7 @@ tower_left | 16 | -4.2..0.7 | 13.1..18.0 | 0.0..14.1
 tspire_left | 24 | -3.4..-2.4 | 15.0..16.0 | 14.8..17.8
 wall_notices | 72 | -34.3..-0.0 | 13.3..13.4 | 2.5..4.6
 wall_sign | 8 | -1.5..5.5 | 13.3..13.4 | 3.3..5.3
-water | 4 | -1000.0..1000.0 | -1000.0..1000.0 | -2.4..-2.4
+water | 4 | -1000.0..1000.0 | -1000.0..1000.0 | -4.0..-4.0
 wire_0 | 12 | -26.0..-26.0 | 13.4..13.4 | -8.6..21.4
 wire_1 | 12 | -26.0..-26.0 | 13.4..13.4 | -8.4..21.6
 wire_2 | 12 | -26.0..-26.0 | 13.4..13.4 | -8.2..21.8
@@ -1803,6 +1819,38 @@ the heights consistently), then gates.
 M.10 30 Dec 2026 v1.9: FR-028 added: I.4 step-edge count on r-000 gives 22/24/26 edges -> the
     visible flight has ~20-24 steps (6.0-7.2 m drop to the water), not 8 (2.4 m); the vertical
     datum of the foreground and Cz must be re-derived from the count.
+FR-029 F-TOOL. film_gates.obj_group and film_overlay.color_for tested the stone list ('ghat' among its
+  substrings) before the steps list ('step'), so ghat_step_* objects were classified stone: the KF-01
+  gate reported steps IoU 0.000 while the rendered staircase covered the lower-left quadrant. The
+  classifier, not the geometry, was wrong. Fixed by moving the steps test above the stone test in
+  both files. Law: class rules are ordered most-specific first; a zero IoU on a class whose geometry
+  exists in the render means read the classifier before touching the build.
+
+=== L02 loop d: foreground from the measured mask boundary (I.2/I.4 + grid search) | KF-01 | FAIL ===
+Camera in the blend (read, not assumed): Munshi_Ghat_cam loc (4.4,-41.33,0.66), rot_euler (87.56,0,0.26)
+deg, lens 24 -> pitch -2.44, yaw 0.26 in the Blender rotation sense (the fit file's yaw 180 is the same
+camera in the film_fit_cam basis; the two conventions differ by 180 - FR-003 again).
+Waterline measured from the SAM2 water/steps boundary (165 boundary pixels, cols 694..949, rows 660..726):
+least-squares line on the plane z = -H for H 3..7 gives direction (0.888,-0.461) heading 152.6 deg and
+rms perpendicular 0.30-0.63 m; the waterline position depends on H (P0 = (4.66,-28.11) at H 4.0).
+Grid search over H 2..6, N 16..36, tread 0.30..0.50 of an analytic staircase model against the reference
+steps+water masks (film_gates ref_class_mask, every 3rd px): best plateau H 4.0 (all N/tread within
+0.002 of each other) -> steps 0.514, water 0.574. Chosen: H 4.0, N 24, tread 0.45, rise 0.1667.
+Build: WATER_Z -4.0; ghat_step_0..23 landward of the waterline; terrace landward of s 10.8; boat cluster
+relocated to the boats mask bbox at z -4 (11.5,1.0) (15.5,3.8) (19.5,6.0); skiffs at (9,-2)..(22,4).
+Gates: G1 sky 0.788 | water 0.528 | steps 0.509 | stone 0.597 | boat 0.306 | foliage 0.000
+      G3 0.0058 | G5 6/9 (grid: steps at (168,630) hits ghat_step_23; water at (504,630) hits
+      ghat_step_20; water (840,630) ok; water (1176,630) ok)
+Verdict FAIL (G1: water, steps, stone, boat, foliage below 0.75). Best real-gate read of the foundation
+shot so far; previous step was steps 0.000 water 0.330.
+Failure class: F-STD (missing foliage on the ghat; boat cluster too small vs the boats mask; stone class
+short) and F-TOOL FR-029 (the classifier bug that had hidden the steps class).
+Next: trees/foliage behind the retaining wall (left of frame), the boat cluster sized to the boats mask
+bbox (767..980 x 370..456), the retaining wall body at (7.58,18.24) from pixel (724,410); re-run gates.
+
+M.11 30 Dec 2026 v1.10: FR-029 added (classifier order: ghat matched before step); L02 loop d
+    recorded (waterline from the mask boundary, H 4.0 N 24 tread 0.45, gates water 0.528 steps 0.509
+    stone 0.597 sky 0.788 boat 0.306 foliage 0.000, G3 0.0058, G5 6/9; FAIL).
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

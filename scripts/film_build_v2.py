@@ -7,7 +7,7 @@ Asset separation: docs/design/FILM_ASSETS_MUNSHI_GHAT.md + FILM_ASSETS_KOLKATA.m
 import bpy, math, os
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'out', 'film', 'hitch_film.blend'))
 bpy.ops.wm.read_homefile(use_empty=True)
-WATER_Z = -2.4
+WATER_Z = -4.0   # FR-028/L02d: 24 steps x 0.167 rise (slope 0.370 just under the frame-bottom ray 0.372); the grid search over H/N/tread vs the KF-01 masks gave H 4.0, N 24, tread 0.45 as best steps IoU 0.52
 
 def coll(name, parent):
     c = bpy.data.collections.new(name); parent.children.link(c); return c
@@ -174,13 +174,13 @@ matcap(master)
 mg = new_scene('Munshi_Ghat', 24)
 # L02 loop c: foreground from the KF-01 masks: oblique waterline (world (-2.2,-18.7) -> (9.7,-26.8) at z -2.4,
 # dx/dy -1.47). u = unit along the waterline (-0.83, 0.56), w = unit land->water (0.56, 0.83).
-U = (0.702, -0.712); Wd = (0.712, 0.702); P0 = (0.68, -28.4); TH = math.atan2(U[1], U[0])   # L02 loop c: waterline through the mask boundary pixels on z -2.4: (414,630)->(0.68,-28.4), bottom edge col 941->(6.6,-34.4); camera 6.4 m landward
+U = (0.888, -0.461); Wd = (0.461, 0.888); P0 = (4.66, -28.11); TH = math.atan2(U[1], U[0])   # L02d: waterline = LSQ line of the 165 mask boundary pixels (cols 694-949) at z -4.0 heading 27.8 deg; P0 = ray(694,660) hit; camera 0.73 m landward of the flight top on the terrace
 M['terrace'] = box('landing_terrace', G, (240, 70, 3.0), (0, 0, 0), rot=(0, 0, TH), col=sand)
-link(mg, 'landing_terrace', M['terrace'], (P0[0] - Wd[0] * 38.6, P0[1] - Wd[1] * 38.6, -1.5))   # rot already baked in the mesh data: transform_apply applied rotation (it defaults True) and link rot was added again -> double rotation
-for k in range(8):
-    top = -2.4 + 0.30 * (k + 1); h = top + 2.6
+link(mg, 'landing_terrace', M['terrace'], (P0[0] - Wd[0] * 45.8, P0[1] - Wd[1] * 45.8, -1.5))   # rot baked in the mesh data (FR-027); terrace from w -10.8 landward
+for k in range(24):   # L02d: 24 steps, rise 0.167 (=4.0/24), tread 0.45, from water z -4.0 up to the terrace at z 0
+    top = WATER_Z + 0.1667 * (k + 1); base = WATER_Z - 0.2; h = top - base
     nm = f'ghat_step_{k}'; M[nm] = box(nm, G, (240, 0.45, h), (0, 0, 0), rot=(0, 0, TH), col=sand)
-    link(mg, nm, M[nm], (P0[0] - Wd[0] * (k + 0.5) * 0.45, P0[1] - Wd[1] * (k + 0.5) * 0.45, (top - 2.6) / 2))
+    link(mg, nm, M[nm], (P0[0] - Wd[0] * (k + 0.5) * 0.45, P0[1] - Wd[1] * (k + 0.5) * 0.45, (top + base) / 2))
 PX, PY = -2.0, 1.0                      # the pavilion: arches on the river face and on both side faces (perpendicular)
 link(mg, 'pavilion_plinth', M['plinth'], (PX, PY, 0.5))
 for i, (dx, dy) in enumerate(((-3.8, -3.8), (3.8, -3.8), (-3.8, 3.8), (3.8, 3.8))):
@@ -224,9 +224,9 @@ def facade(name, x0, x1, yface, storeys_z, balconies=False):
     m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
 facade('palace_left', -37.2, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
 facade('palace_right', -12.5, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)
-link(mg, 'boat_0', M['hull'], (-2, -10.5, WATER_Z + 0.45), (0, 0, math.radians(12)))
-link(mg, 'boat_1', M['hull'], (10.9, -12.2, WATER_Z + 0.45), (0, 0, math.radians(-8)))   # L02: boats mask x 7.5..14.4 at D 29.3 m -> world x about 11 at y -12.2
-for i, (x, y, rz) in enumerate(((-2, -10.5, 12), (10.9, -12.2, -8))):
+link(mg, 'boat_0', M['hull'], (11.5, 1.0, WATER_Z + 0.45), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
+link(mg, 'boat_1', M['hull'], (15.5, 3.8, WATER_Z + 0.45), (0, 0, math.radians(24)))
+for i, (x, y, rz) in enumerate(((11.5, 1.0, 28), (15.5, 3.8, 24))):
     for k, dx in enumerate((-2.0, 0.0, 2.0)):
         link(mg, f'boat_{i}_thwart_{k}', M['thwart'], (x + dx * math.cos(math.radians(rz)), y + dx * math.sin(math.radians(rz)), WATER_Z + 0.5), (0, 0, math.radians(rz)))
 link(mg, 'water', M['water'], (0, 0, WATER_Z)); link(mg, 'bank_far', M['bank'], (0, -130, WATER_Z + 2.5))
@@ -243,11 +243,11 @@ for k, (cx, cy, cz) in enumerate(((-34, 20, 16.4), (-20, 20, 16.4), (12, 22, 14.
     link(mg, f'roof_chhatri_{k}', M['chhatri'], (cx, cy, cz)); link(mg, f'roof_chhatri_dome_{k}', M['chhatri_dome'], (cx, cy, cz + 0.65))
 for k, (jx, jy, jz) in enumerate(((-30, 13.5, 8.0), (-22, 13.5, 8.0), (-14, 13.5, 8.0), (8, 15.5, 8.0), (14, 15.5, 8.0), (20, 15.5, 8.0))):
     link(mg, f'jharokha_{k}', M['jharokha'], (jx, jy, jz))
-link(mg, 'boat_canopy_0', M['canopy'], (-2, -10.5, WATER_Z + 1.5))
-link(mg, 'boat_canopy_1', M['canopy'], (16, -9.5, WATER_Z + 1.5))
-link(mg, 'boat_2', M['hull'], (30, -8.0, WATER_Z + 0.45), (0, 0, math.radians(18)))
-link(mg, 'boat_canopy_2', M['canopy'], (30, -8.0, WATER_Z + 1.5), (0, 0, math.radians(18)))
-for k, (x, y) in enumerate(((6, -13), (24, -12), (-8, -15), (40, -16))):
+link(mg, 'boat_canopy_0', M['canopy'], (11.5, 1.0, WATER_Z + 1.5))
+link(mg, 'boat_canopy_1', M['canopy'], (15.5, 3.8, WATER_Z + 1.5))
+link(mg, 'boat_2', M['hull'], (19.5, 6.0, WATER_Z + 0.45), (0, 0, math.radians(20)))
+link(mg, 'boat_canopy_2', M['canopy'], (19.5, 6.0, WATER_Z + 1.5), (0, 0, math.radians(20)))
+for k, (x, y) in enumerate(((9.0, -2.0), (13.5, 0.0), (17.5, 1.5), (22.0, 4.0))):
     link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.25), (0, 0, math.radians(15 * k)))
 
 

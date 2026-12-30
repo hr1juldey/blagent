@@ -18,8 +18,8 @@ def color_for(nm):
     if 'water' in n: return (0.10, 0.30, 0.65)
     if n.startswith('bank_far') or 'tree' in n or 'palm' in n: return (0.12, 0.25, 0.12)
     if n.startswith(('boat', 'skiff', 'piers', 'canopy')) or 'canopy' in n: return (0.22, 0.14, 0.08)
-    if any(k in n for k in ('pavilion', 'palace', 'facade', 'tower', 'temple', 'retaining', 'wall', 'ghat', 'parapet', 'merlon', 'plinth', 'roof', 'spire', 'finial', 'drum', 'pylon', 'bridge', 'column', 'lantern', 'lamp')): return (0.42, 0.34, 0.26)
     if any(k in n for k in ('flight', 'landing', 'step', 'pavers', 'park', 'bench', 'balustrade', 'rail')): return (0.50, 0.50, 0.50)
+    if any(k in n for k in ('pavilion', 'palace', 'facade', 'tower', 'temple', 'retaining', 'wall', 'ghat', 'parapet', 'merlon', 'plinth', 'roof', 'spire', 'finial', 'drum', 'pylon', 'bridge', 'column', 'lantern', 'lamp')): return (0.42, 0.34, 0.26)
     if n.startswith('a_'): return (0.42, 0.34, 0.26)
     return (0.40, 0.40, 0.40)
 

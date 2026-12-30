@@ -28,8 +28,8 @@ def obj_group(nm):
     if 'water' in n: return 'water'
     if n.startswith('bank_far') or 'tree' in n or 'palm' in n: return 'foliage'
     if n.startswith(('boat', 'skiff', 'piers', 'canopy')) or 'canopy' in n: return 'boat'
-    if any(k in n for k in ('pavilion', 'palace', 'facade', 'tower', 'temple', 'retaining', 'wall', 'ghat', 'parapet', 'merlon', 'plinth', 'roof', 'spire', 'finial', 'drum', 'pylon', 'bridge', 'column', 'lantern', 'lamp')): return 'stone'
     if any(k in n for k in ('flight', 'landing', 'step', 'pavers', 'park', 'bench', 'balustrade', 'rail')): return 'steps'
+    if any(k in n for k in ('pavilion', 'palace', 'facade', 'tower', 'temple', 'retaining', 'wall', 'ghat', 'parapet', 'merlon', 'plinth', 'roof', 'spire', 'finial', 'drum', 'pylon', 'bridge', 'column', 'lantern', 'lamp')): return 'stone'
     if n.startswith('a_'): return 'stone'
     return 'other'
 def ref_class_mask(descr):
