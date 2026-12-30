@@ -67,6 +67,27 @@ def leaf_card(name, w=0.25, h=0.4, n=6, seed=1):
         bm.faces.new(v)
     return _mesh_from_bm(name, bm)
 
+def canopy(name='leaf_canopy', R=2.6, H=4.0, top_r=1.2, clumps=44, cards=7, csize=1.25, seed=3):
+    """Clump canopy (7.1.5): leaf cards scattered on a truncated-cone envelope, base z -H/2, top z +H/2.
+    Used where a single cone gave a solid silhouette; the reference foliage is a ragged cluster of clumps."""
+    import random as _r
+    r = _r.Random(seed); bm = bmesh.new()
+    for _ in range(clumps):
+        z = r.uniform(0.0, 1.0) * H - H / 2                        # up the envelope
+        f = (z + H / 2) / H
+        rad = (R + (top_r - R) * f) * (0.25 + 0.75 * math.sqrt(r.random()))
+        a = r.uniform(0, 2 * math.pi)
+        c = Vector((rad * math.cos(a), rad * math.sin(a), z))
+        for _ in range(cards):
+            w = csize * r.uniform(0.55, 1.2); h = csize * r.uniform(0.6, 1.4)
+            nrm = Vector((r.uniform(-0.7, 0.7), r.uniform(-0.7, 0.7), r.uniform(0.25, 1.0))).normalized()
+            side = nrm.cross(Vector((0, 0, 1)) if abs(nrm.z) < 0.9 else Vector((1, 0, 0))).normalized()
+            up = side.cross(nrm).normalized()
+            cc = c + Vector((r.uniform(-0.4, 0.4), r.uniform(-0.4, 0.4), r.uniform(-0.35, 0.35)))
+            v = [bm.verts.new(cc + side * sx * w / 2 + up * sy * h / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            bm.faces.new(v)
+    return _mesh_from_bm(name, bm)
+
 # ---------------------------------------------------------------- lathe profiles (true dims, m)
 PROFILES = {}
 PROFILES['baluster'] = [(0.075, 0.0), (0.085, 0.03), (0.06, 0.09), (0.075, 0.20), (0.085, 0.33),

@@ -927,9 +927,9 @@ planter_wall | 48 | -9.8..6.8 | -5.4..-5.0 | 0.0..0.5
 pylon_300 | 12 | -152.6..-147.4 | 297.0..303.0 | 0.0..60.0
 pylon_60 | 12 | -152.6..-147.4 | 57.0..63.0 | 0.0..60.0
 red_brick_band | 96 | -9.8..8.2 | -1.1..-0.5 | 0.0..0.0
-tree_canopy_0 | 20 | -12.5..-7.5 | -8.1..-2.9 | 3.5..7.5
-tree_canopy_1 | 20 | -4.5..0.5 | -8.1..-2.9 | 3.5..7.5
-tree_canopy_2 | 20 | 7.5..12.5 | -8.1..-2.9 | 3.5..7.5
+tree_canopy_0 | 1232 | -12.9..-6.5 | -8.8..-2.4 | 2.9..8.1
+tree_canopy_1 | 1232 | -4.9..1.5 | -8.8..-2.4 | 2.9..8.1
+tree_canopy_2 | 1232 | 7.1..13.5 | -8.8..-2.4 | 2.9..8.1
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
@@ -995,13 +995,13 @@ ghat_step_6.001 | 8 | -103.3..109.9 | -86.2..24.8 | -4.2..-2.8
 ghat_step_7.001 | 8 | -103.5..109.7 | -86.6..24.4 | -4.2..-2.7
 ghat_step_8.001 | 8 | -103.7..109.5 | -87.0..24.0 | -4.2..-2.5
 ghat_step_9.001 | 8 | -103.9..109.3 | -87.4..23.6 | -4.2..-2.3
-ghat_tree_0 | 20 | -31.5..-28.5 | 10.4..13.6 | 18.4..20.5
-ghat_tree_1 | 20 | -27.3..-24.2 | 10.4..13.6 | 18.7..20.8
-ghat_tree_2 | 20 | -23.0..-19.9 | 10.4..13.6 | 18.4..20.5
-ghat_tree_3 | 20 | -19.3..-16.3 | 10.4..13.6 | 17.2..19.2
-ghat_tree_4 | 20 | 7.3..10.4 | 10.4..13.6 | 3.5..5.6
-ghat_tree_5 | 20 | 10.3..13.4 | 10.4..13.6 | 4.1..6.2
-ghat_tree_6 | 20 | 13.3..16.3 | 10.4..13.6 | 2.6..4.7
+ghat_tree_0 | 1232 | -31.8..-27.8 | 10.0..13.9 | 18.1..20.8
+ghat_tree_1 | 1232 | -27.5..-23.6 | 10.0..13.9 | 18.4..21.1
+ghat_tree_2 | 1232 | -23.2..-19.3 | 10.0..13.9 | 18.1..20.8
+ghat_tree_3 | 1232 | -19.6..-15.6 | 10.0..13.9 | 16.9..19.6
+ghat_tree_4 | 1232 | 7.1..11.0 | 10.0..13.9 | 3.2..5.9
+ghat_tree_5 | 1232 | 10.1..14.0 | 10.0..13.9 | 3.8..6.5
+ghat_tree_6 | 1232 | 13.0..17.0 | 10.0..13.9 | 2.3..5.0
 jharokha_0 | 8 | -30.5..-29.5 | 13.2..13.8 | 7.2..8.8
 jharokha_1 | 8 | -22.5..-21.5 | 13.2..13.8 | 7.2..8.8
 jharokha_2 | 8 | -14.5..-13.5 | 13.2..13.8 | 7.2..8.8
@@ -2020,6 +2020,26 @@ stone 0.650 | boat 0.536 | foliage 0.398; G3 0.0058 | G5 6/9.
 Verdict FAIL. Failure class: F-STD. Seven placement sweeps cannot pass the foliage class: the reference cluster is a
 shape (wedge + clump), not a box envelope; the class needs the leaf-clump family (7.1.5) scattered over a canopy
 ellipsoid, not scaled cylinders. Same conclusion reaches the boat class (loop j): the part family, not the placement.
+
+
+=== L02 loop l: part family - clump canopy (7.1.5) replaces the cone | KF-01 | FAIL (foliage 0.398 -> 0.439) ===
+Why: loop k proved seven tree placements cannot pass foliage (best 0.398, the rest 0.282..0.373): the reference
+foliage is a cluster shape, not a box envelope. So the part family, not the placement.
+Added: scripts/film_parts.py canopy(name, R=2.6, H=4.0, top_r=1.2, clumps=44, cards=7, csize=1.25, seed=3): leaf
+cards (quads, no textures) scattered on a truncated-cone envelope, base z -H/2, top z +H/2; same envelope numbers
+as the old cone so every placement keeps its measured position. Smoke: 1,232 verts, 308 faces per canopy.
+M['tree'] in scripts/film_build_v2.py is now that mesh (object name tree_canopy, 15 ghat trees + park trees share it);
+the 20-vertex cone is gone.
+Measured: foliage inter 1066 FP 888 FN 477 (was inter 883 FP 677 FN 660): the clump silhouette fills the ref
+cluster interiors much better (inter +183) at the cost of more ragged FP (677 -> 888).
+Band check after the change: rows 0..75 ref 1175 ren 1223 cols 56..330 vs 81..319; rows 226..302 ref 303 ren 594
+cols 730..876 vs 772..859 (the three bank trees are now too big); rows 302..378 ref 65 ren 57; rows 378..453 ren 80
+FP (cards hang below the bank band).
+Trial: bank trees z scale 0.52 -> 0.36, x 0.62 -> 0.46, z raised 0.3 -> foliage 0.409, sky 0.816 (both worse) -> reverted.
+Final gates: G1 sky 0.824 | water 0.773 | steps 0.661 | stone 0.651 | boat 0.536 | foliage 0.439 | G3 0.0058 | G5 6/9.
+Verdict FAIL. Failure class: F-STD (foliage still needs: 2 of the bank trees instead of 3 at loop j size, and the
+canopy cards on the roofline trees trimmed cols 56..330 against ref 81..319). Next asset: the lofted hull (7.1.6,
+film_parts.hull exists: stations along X, U sections) in place of hull_mesh sheared boxes for the boat class (0.536).
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place

@@ -129,7 +129,12 @@ M['head'] = cyl('lamp_head', P, 0.28, 0.5, (0, 0, 0), n=8, r2=0.05, col=(0.95, 0
 M['column'] = cyl('colonnade_column', P, 0.4, 5.5, (0, 0, 0), n=16, col=(0.86, 0.86, 0.83, 1))
 M['ceiling'] = box('colonnade_ceiling', P, (6.0, 5.0, 0.3), (0, 0, 0), col=(0.86, 0.86, 0.83, 1))
 M['back'] = box('colonnade_backwall', P, (6.0, 0.4, 6.2), (0, 0, 0), col=(0.8, 0.8, 0.77, 1))
-M['tree'] = cyl('tree_canopy', P, 2.6, 4.0, (0, 0, 0), n=10, r2=1.2, col=(0.22, 0.34, 0.2, 1))
+# L02l: foliage part family (7.1.5) replaces the solid cone: clump canopy, same envelope (R 2.6, H 4.0, top 1.2), 44 clumps x 7 cards
+import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import film_parts as _FP
+_mt = _FP.canopy('tree_canopy', R=2.6, H=4.0, top_r=1.2, clumps=44, cards=7, csize=1.25, seed=3)
+_o = bpy.data.objects.new('tree_canopy', _mt); P.objects.link(_o); _o.color = (0.22, 0.34, 0.2, 1)
+M['tree'] = _o
 M['trunk'] = cyl('tree_trunk', P, 0.18, 3.0, (0, 0, 0), n=8, col=(0.3, 0.22, 0.15, 1))
 M['bay'] = box('window_bay', G, (1.4, 0.35, 2.0), (0, 0, 0), col=dark)
 M['cornice'] = box('cornice_band', G, (1.0, 0.5, 0.3), (0, 0, 0), col=sand)
@@ -268,6 +273,7 @@ for k in range(20):   # L02i: 8 -> 20 steps: rows 330..430 across the left half 
 # 17.5 px per metre at this depth; 18.7 rows per metre.  z scale 0.52 -> 0.85 (ref band 76 rows = 3.4 m tall canopy).
 # L02k foliage trials (all measured, KF-01 G1 foliage): loop j 0.398 | bank trees z 0.85 0.316 | bank z 1.0 2 trees 0.350 |
 # + far-right tree 0.348 | roofline -1.4 up 0.282 | roofline -0.7 0.333 | trees 2,3 lower only 0.373. Best stays loop j, restored:
+# L02l: clump canopy measured 0.439 (inter 1066 FP 888 FN 477); bank tweak (sz 0.36, sx 0.46, raised) 0.409 -> reverted.
 for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (-17.79, 18.21), (8.83, 4.53), (11.82, 5.13), (14.80, 3.63))):
     _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)
 for k, (x, y) in enumerate(((11.2, -4.5), (13.4, -5.5), (15.6, -3.0), (17.4, 1.5))):
