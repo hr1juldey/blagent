@@ -38,3 +38,18 @@ KF-22 (2,1,0.3); KF-24 (6.5,2.5,1.8) colonnade edge 85 mm; KF-25 (0.5,0.8,1.55) 
 - Read from r-000 for the ghat layout: the palace runs ALONG the bank on the left, two storeys of arches (tall scalloped arches below, a small-arch
   arcade above with a balcony parapet), a corner tower with a spire; boats moored along the foot of the flight; a temple spire on the far bank.
 - Still to read: the frame with the two arches where one is perpendicular to the other (KF-03, KF-07 or KF-26) before the facade is rebuilt.
+
+## Blockout v2 and the frame check (31 Dec, CPU projection only, no render)
+Builder scripts/film_build_v2.py (one bpy process, then execs scripts/film_cameras_v2.py in the same process); check scripts/film_check.py
+projects each object's box into the frame as image fractions. Asset separation: docs/design/FILM_ASSETS_MUNSHI_GHAT.md.
+Assets carry the A_ prefix in MASTER (35 objects); scenes link the meshes: Munshi_Ghat 40 objects, Millennium_Park 23.
+Cameras after the check (the frames rule over the brief's coordinates):
+- Munshi_Ghat KF-01 (-45,-40,12) yaw -60, 24 mm: pavilion 0.28..0.33 wide at rows 0.57..0.67, palaces left (x -0.45..0.13), temple 0.48..0.52,
+  boats 0.42..0.47 at rows 0.82..0.89, river right: the reference composition.
+- Munshi_Ghat KF-03 (-40,0,1.6) yaw -90, 50 mm: pavilion 0.24..0.66 (reference ~0.25..0.55: still a little close), spire top above the frame;
+  the temple reads left of centre, it must move toward the river edge (+X, y about 0) to sit right of the pavilion as in the frame.
+- Millennium_Park: the Hooghly is on +Y in this scene (both park frames look along the bank with the bridge ahead). KF-05 (-9.5,-0.6,1.6)
+  yaw -90, 28 mm: rail and river left, lamps right. KF-25 (-5,-0.8,1.55) yaw -18, 50 mm: facing the river, bridge at x 150 crossing +Y.
+The pavilion has arches on its river face (-Y) and on both side faces (+-X): the perpendicular pair the owner warned about.
+Next: nudge the pavilion and the temple to the frame, then the palace facades (window bays, cornices, balconies) as arrayed units, then the
+geometry-nodes replacement asset by asset; park after the ghat is faithful.

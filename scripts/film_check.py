@@ -1,0 +1,21 @@
+"""CPU-only check of the blockout against the camera frames: where each key object lands in the frame (x, y as image fractions)."""
+import bpy, os, sys
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Vector
+OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'out', 'film', 'hitch_film.blend'))
+bpy.ops.wm.open_mainfile(filepath=OUT)
+def probe(scene, cam, names):
+    sc = bpy.data.scenes[scene]; co = bpy.data.objects[cam]
+    from mathutils import Matrix
+    for o in list(sc.objects): o.matrix_world = Matrix.LocRotScale(o.location, o.rotation_euler, o.scale)   # non-active scenes are not evaluated in a fresh bpy process
+    print('FRAME', scene, cam)
+    for n in names:
+        o = sc.objects.get(n)
+        if o is None: print('  missing', n); continue
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        xs = [world_to_camera_view(sc, co, p).x for p in pts]; ys = [1 - world_to_camera_view(sc, co, p).y for p in pts]
+        print(f'  {n:22s} x {min(xs):.2f}..{max(xs):.2f}  y {min(ys):.2f}..{max(ys):.2f}')
+probe('Munshi_Ghat', 'KF-03_cam', ['pavilion_plinth', 'pavilion_front', 'pavilion_side_0', 'pavilion_spire', 'palace_left', 'tower_left', 'palace_right', 'tower_right', 'temple_shikhara', 'boat_0', 'boat_1', 'flight_down', 'landing', 'bank_far', 'water'])
+probe('Munshi_Ghat', 'Munshi_Ghat_cam', ['pavilion_spire', 'palace_left', 'tower_left', 'palace_right', 'tower_right', 'temple_shikhara', 'boat_0', 'flight_down', 'bank_far', 'water'])
+probe('Millennium_Park', 'KF-05_cam', ['rail', 'lamp_post', 'pavers', 'bridge_deck', 'pylon_70', 'tree_canopy_0', 'column_0'])
+probe('Millennium_Park', 'Millennium_Park_cam', ['rail', 'lamp_post', 'pavers', 'bridge_deck', 'pylon_70', 'column_0'])
