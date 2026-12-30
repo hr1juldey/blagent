@@ -3,7 +3,7 @@ Scene frame: bank along X, river toward -Y, palaces toward +Y. Landing top z = 0
 Layout from frame r-005 (KF-03): a landing with a flight down to the water and flights rising to the palaces; an open pavilion (chhatri)
 on the landing near the river edge with arches on its river face AND on its side faces (two perpendicular faces, the trap the owner named);
 a tall palace left with a corner tower, a long palace right with a tower, a nagara temple further along, boats at the foot of the flight.
-Asset separation: docs/design/FILM_ASSETS_MUNSHI_GHAT.md."""
+Asset separation: docs/design/FILM_ASSETS_MUNSHI_GHAT.md + FILM_ASSETS_KOLKATA.md; real-place additions of 30 Dec (retaining wall, props, chhatris, jharokha, canopy boats, skiffs; park benches, lantern posts, fence, planters, palms, brick ring, red band, jetty, launches, highrise)."""
 import bpy, math, os
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'out', 'film', 'hitch_film.blend'))
 bpy.ops.wm.read_homefile(use_empty=True)
@@ -136,6 +136,33 @@ M['cornice'] = box('cornice_band', G, (1.0, 0.5, 0.3), (0, 0, 0), col=sand)
 M['slab'] = box('balcony_slab', G, (1.0, 1.4, 0.25), (0, 0, 0), col=sand)
 M['merlon'] = box('parapet_merlon', G, (0.5, 0.3, 0.5), (0, 0, 0), col=sand)
 M['bar'] = box('balcony_bar', G, (0.06, 0.06, 0.9), (0, 0, 0), col=iron)
+# --- real-place additions (Street View sweep 30 Dec): retaining wall, wall dressing, props, chhatris, jharokha, canopy boats, skiffs; park furniture
+M['ret_wall'] = box('retaining_wall', G, (72, 0.6, 3.2), (0, 0, 0), col=(0.62, 0.55, 0.42, 1))
+M['sign'] = box('wall_sign', G, (7.0, 0.12, 2.0), (0, 0, 0), col=(0.9, 0.88, 0.8, 1))
+M['notice'] = box('wall_notice', G, (0.7, 0.05, 0.9), (0, 0, 0), col=(0.85, 0.8, 0.6, 1))
+M['ladder'] = box('ladder', G, (6.0, 0.42, 0.1), (0, 0, 0), col=(0.6, 0.5, 0.3, 1))
+M['bin'] = box('litter_bin', G, (0.5, 0.5, 0.8), (0, 0, 0), col=(0.1, 0.55, 0.5, 1))
+M['cloth'] = box('red_cloth', G, (2.2, 1.4, 0.04), (0, 0, 0), col=(0.6, 0.1, 0.1, 1))
+M['stall'] = box('stall_tarp', G, (2.6, 2.0, 0.12), (0, 0, 0), col=(0.9, 0.75, 0.2, 1))
+M['chhatri'] = box('roof_chhatri', G, (2.6, 2.6, 0.4), (0, 0, 0), col=sand)
+M['chhatri_dome'] = cyl('roof_chhatri_dome', G, 1.2, 0.9, (0, 0, 0), n=12, r2=0.15, col=sand)
+M['jharokha'] = box('jharokha', G, (1.0, 0.6, 1.6), (0, 0, 0), col=sand)
+M['canopy'] = box('boat_canopy', G, (3.0, 1.5, 0.7), (0, 0, 0), col=(0.7, 0.2, 0.15, 1))
+M['skiff'] = hull_mesh('skiff_hull', G, L=4.0, W=1.2, H=0.55, col=dark)
+M['bench'] = box('bench_green', P, (1.6, 0.55, 0.45), (0, 0, 0), col=(0.1, 0.4, 0.2, 1))
+M['bench_w'] = box('bench_white', P, (1.6, 0.55, 0.45), (0, 0, 0), col=(0.88, 0.88, 0.85, 1))
+M['ring'] = box('brick_ring_step', P, (3.0, 1.5, 0.45), (0, 0, 0), col=(0.55, 0.2, 0.12, 1))
+M['lpost'] = cyl('lantern_post', P, 0.06, 3.5, (0, 0, 0), n=8, col=iron)
+M['lantern'] = box('lantern', P, (0.35, 0.35, 0.5), (0, 0, 0), col=(0.95, 0.85, 0.6, 1))
+M['palm_t'] = cyl('palm_trunk', P, 0.14, 5.0, (0, 0, 0), n=8, col=dark)
+M['palm_c'] = cyl('palm_crown', P, 1.8, 0.8, (0, 0, 0), n=8, r2=1.2, col=(0.2, 0.35, 0.15, 1))
+M['fence'] = box('picket_fence', P, (1.4, 0.06, 0.9), (0, 0, 0), col=(0.9, 0.9, 0.88, 1))
+M['planter'] = box('planter_wall', P, (1.5, 0.45, 0.5), (0, 0, 0), col=(0.6, 0.28, 0.16, 1))
+M['redband'] = box('red_brick_band', P, (1.5, 0.6, 0.02), (0, 0, 0), col=(0.6, 0.22, 0.12, 1))
+M['jetty'] = box('jetty_pontoon', P, (8, 3, 0.6), (0, 0, 0), col=(0.5, 0.55, 0.6, 1))
+M['launch'] = box('launch', P, (8, 2.4, 1.2), (0, 0, 0), col=(0.85, 0.9, 0.95, 1))
+M['launch_roof'] = box('launch_roof', P, (6, 2.0, 0.15), (0, 0, 0), col=(0.3, 0.5, 0.75, 1))
+M['highrise'] = box('highrise', P, (10, 10, 40), (0, 0, 0), col=(0.6, 0.62, 0.65, 1))
 bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, 0)); M['water'] = _finish(bpy.context.object, 'water_plane', W, (0.35, 0.45, 0.5, 1))
 for c in (G, P, W, S):
     for o in c.objects: o.name = 'A_' + o.name      # assets carry the A_ prefix, so the scene links keep clean names
@@ -197,6 +224,26 @@ for i, (x, y, rz) in enumerate(((-2, -10.5, 12), (16, -9.5, -8))):
     for k, dx in enumerate((-2.0, 0.0, 2.0)):
         link(mg, f'boat_{i}_thwart_{k}', M['thwart'], (x + dx * math.cos(math.radians(rz)), y + dx * math.sin(math.radians(rz)), WATER_Z + 0.5), (0, 0, math.radians(rz)))
 link(mg, 'water', M['water'], (0, 0, WATER_Z)); link(mg, 'bank_far', M['bank'], (0, -130, WATER_Z + 2.5))
+# --- real-place placement: the retaining wall between steps and palaces, its dressing, props, chhatris, jharokha, boats
+link(mg, 'retaining_wall', M['ret_wall'], (0, 13.7, 3.55))
+link(mg, 'wall_sign', M['sign'], (2, 13.36, 4.3))
+no = link(mg, 'wall_notices', M['notice'], (-34, 13.36, 3.0)); array(no, 9, (4.2, 0, 0.15))
+link(mg, 'ladder', M['ladder'], (-20, 12.9, 2.05))
+link(mg, 'litter_bin', M['bin'], (31, 12.4, 2.35))
+link(mg, 'red_cloth', M['cloth'], (-9, 4.0, 0.03))
+for k, (sx, sy, sz) in enumerate(((-18, 2.0, 1.1), (8, 5.5, 1.1), (22, 1.5, 1.1))):
+    link(mg, f'stall_tarp_{k}', M['stall'], (sx, sy, sz), (math.radians(6), 0, 0))
+for k, (cx, cy, cz) in enumerate(((-34, 20, 16.4), (-20, 20, 16.4), (12, 22, 14.4))):
+    link(mg, f'roof_chhatri_{k}', M['chhatri'], (cx, cy, cz)); link(mg, f'roof_chhatri_dome_{k}', M['chhatri_dome'], (cx, cy, cz + 0.65))
+for k, (jx, jy, jz) in enumerate(((-30, 13.5, 8.0), (-22, 13.5, 8.0), (-14, 13.5, 8.0), (8, 15.5, 8.0), (14, 15.5, 8.0), (20, 15.5, 8.0))):
+    link(mg, f'jharokha_{k}', M['jharokha'], (jx, jy, jz))
+link(mg, 'boat_canopy_0', M['canopy'], (-2, -10.5, WATER_Z + 1.5))
+link(mg, 'boat_canopy_1', M['canopy'], (16, -9.5, WATER_Z + 1.5))
+link(mg, 'boat_2', M['hull'], (30, -8.0, WATER_Z + 0.45), (0, 0, math.radians(18)))
+link(mg, 'boat_canopy_2', M['canopy'], (30, -8.0, WATER_Z + 1.5), (0, 0, math.radians(18)))
+for k, (x, y) in enumerate(((6, -13), (24, -12), (-8, -15), (40, -16))):
+    link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.25), (0, 0, math.radians(15 * k)))
+
 
 # ---- Millennium_Park: the Hooghly on +Y here (both park frames look along the bank with the bridge ahead, river left in KF-05) ----
 mp = new_scene('Millennium_Park', 28)
@@ -213,6 +260,25 @@ for i, x in enumerate((-10, -2, 10)):
 link(mp, 'park_water', M['water'], (0, 0, -1.4))
 link(mp, 'park_bridge_deck', M['deck'], (150, 200, 25))                      # the crossing ahead (+X), spanning the river (+Y)
 link(mp, 'pylon_60', M['pylon'], (150, 60, 30)); link(mp, 'pylon_300', M['pylon'], (150, 300, 30))
+# --- real-place park furniture (Street View 30 Dec): benches, lantern posts, fence, planters, palm, brick ring, red band, jetty, launches, highrise
+for k, x in enumerate((-7.5, -5.0, -2.5, 2.5)):
+    b = link(mp, f'bench_{k}', M['bench'], (x, 0.35, 0.225), (0, 0, math.pi)); b.scale = (1, 1, 1)          # green slat benches facing the river (+Y)
+for k, x in enumerate((-6.0, -3.5)):
+    link(mp, f'bench_white_{k}', M['bench_w'], (x, 0.9, 0.225))
+for k, x in enumerate((-9, -3, 3, 9)):
+    link(mp, f'lantern_post_{k}', M['lpost'], (x, -0.3, 1.75)); link(mp, f'lantern_{k}', M['lantern'], (x, -0.3, 3.75))
+fe = link(mp, 'picket_fence', M['fence'], (-9, -4.4, 0.45)); array(fe, 13, (1.5, 0, 0))
+pl = link(mp, 'planter_wall', M['planter'], (-9, -5.2, 0.25)); array(pl, 6, (3.0, 0, 0))
+for k, (x, y) in enumerate(((-8, -6.5), (18, -6.5), (22, -8.5), (26, -6.5))):
+    link(mp, f'palm_trunk_{k}', M['palm_t'], (x, y, 2.5)); link(mp, f'palm_crown_{k}', M['palm_c'], (x, y, 5.2))
+for k, z in enumerate((0.225, 0.675, 1.125)):
+    link(mp, f'brick_ring_{k}', M['ring'], (14, -9.5, z))
+rb = link(mp, 'red_brick_band', M['redband'], (-9, -0.8, 0.012)); array(rb, 12, (1.5, 0, 0))
+link(mp, 'jetty_pontoon', M['jetty'], (24, 9.0, -0.9))
+link(mp, 'launch_0', M['launch'], (20, 11.5, -0.3)); link(mp, 'launch_roof_0', M['launch_roof'], (20, 11.5, 0.45))
+link(mp, 'launch_1', M['launch'], (29, 11.0, -0.3), (0, 0, math.radians(6))); link(mp, 'launch_roof_1', M['launch_roof'], (29, 11.0, 0.45))
+link(mp, 'highrise', M['highrise'], (42, -40, 20))
+
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT)
 print('FILM v2 saved', OUT, 'objects per scene', {s.name: len(s.objects) for s in bpy.data.scenes})

@@ -41,3 +41,19 @@ The brief's park list (balustrade, wet paver strip, one colonnade bay, one brass
 white, the pavers are grey with a red-brick band, the lamp can be the lantern post or the slim pole, the colonnade is the Prinsep
 Ghat one. Extra background assets worth having as low-poly instances: green slat bench, lantern lamp post, fan palm + broadleaf
 tree, white picket fence, red-brick circular step seating, jetty/pontoon with launches, bridge silhouette, high-rise block.
+
+## Bhuvan 2D 2.0 (ISRO/NRSC) measurement session, 30 Dec 2026
+Portal: https://bhuvan-app1.nrsc.gov.in/bhuvan2d2.0/ (his Firefox window). URL parameters do not work on this site: type the place in
+the on-page search (it had "Princep Ghat, Kolkata District"). The UI is reachable through the accessibility tree (Draw Tool, Draw a
+polyline, Measure Area Tool, links "Draw a polyline" etc.; section text "Click to start drawing line."), but the MAP is a canvas:
+clicks are by coordinate and the distance labels only exist in the picture.
+How to measure (owner's method, works): click Draw Tool -> "Draw a polyline", click the first point, then click (or hover) the second
+point: a label with the distance appears at the last vertex ("Click last point to finish line."). The label shows the CUMULATIVE length
+of what is drawn so far, one leg = one distance. Take a screenshot and read the label; also read the scale bar (bottom left).
+Reading taken (zoom with the 50 m scale bar; 1000-px preview of the 2188-px window: 50 m ~ 39 px, ~ 1.28 m per preview px):
+- Hooghly river from the Prinsep Ghat east bank to the Howrah side: first leg 370 preview px -> about 470 m; second leg (upstream
+  along the west side) 361 px -> about 460 m; the tool printed 834 m for the two-leg polyline (2 legs = 653 px at 1.28 = 836 m,
+  consistent). So the river is about 470 m wide at Prinsep Ghat.
+Not yet measured (session left at Kolkata after the search field change to Munshi Ghat was rejected by the site): the Munshi Ghat
+river width, the ghat frontage length, the palace footprint, the park promenade width and the bridge distance. Do them in one later
+session and log the numbers here; do not trust pixel arithmetic beyond a sanity check, trust the printed label.

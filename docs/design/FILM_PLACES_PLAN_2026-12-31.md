@@ -100,3 +100,15 @@ OPEN CHECK: the GN pavilion's walls carry 156 verts for 7 openings (about 18 an 
 opening for the same scalloped cutter: the GN boolean is simplifying the lobes. Verify the solver socket on GeometryNodeMeshBoolean in
 this Blender, or cut the walls with the modifier path and instance the result, before trusting the pavilion's arches.
 Next: that check, then GN_Temple (shikhara rings, porch), GN_Boat, the furniture, then detail and weathering.
+
+## Build v3 (30 Dec): real-place additions from the Street View sweeps (scripts/film_build_v2.py)
+New MASTER assets (A_ prefix, Ghat family unless noted): retaining_wall (72 x 0.6 x 3.2, placed at y 13.7 with its base on the top
+terrace z 1.95 so it screens the palace ground floor), wall_sign (cream, 7 x 2), wall_notice (arrayed 9), ladder, litter_bin,
+red_cloth, stall_tarp (3 on the landing), roof_chhatri + roof_chhatri_dome (3 on the palace roofs), jharokha (6 on the facades),
+boat_canopy (3), skiff_hull (4 on the water). Park family: bench_green (4 facing the river), bench_white (2), lantern_post +
+lantern (4), picket_fence (13 arrayed), planter_wall (6), palm_trunk + palm_crown (4), brick_ring_step (3 tiers), red_brick_band
+(12 arrayed), jetty_pontoon, launch + launch_roof (2), highrise (park).
+Checked: film_build_v2.py one process OK (cameras printed), film_gn.py OK (ghat 81 objects, park 56, MASTER 77; four GN groups),
+film_cost: MASTER 701 faces, Munshi_Ghat 670 mesh faces, Millennium_Park 665 mesh faces (blockout, instances not counted).
+Still to do from the reference: irregular step slabs + damp seams; mostly rectangular bays (an arched variant 1 in 5); ribbed
+rust-brown shikhara; corners towers gated off (not visible in Street View); lantern vs pole lamp split in the park is in.
