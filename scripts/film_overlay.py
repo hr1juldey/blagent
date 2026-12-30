@@ -15,6 +15,7 @@ bpy.ops.wm.open_mainfile(filepath=BLEND)
 
 def color_for(nm):
     n = nm.lower()
+    if 'figure' in n: return (0.45, 0.08, 0.45)
     if 'water' in n: return (0.10, 0.30, 0.65)
     if n.startswith('bank_far') or 'tree' in n or 'palm' in n: return (0.12, 0.25, 0.12)
     if n.startswith(('boat', 'skiff', 'piers', 'canopy')) or 'canopy' in n: return (0.22, 0.14, 0.08)

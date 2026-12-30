@@ -19,12 +19,13 @@ RW, RH = 480, 270
 def _srgb(c):
     return tuple((1.055 * (v ** (1 / 2.4)) - 0.055) if v > 0.0031308 else v * 12.92 for v in c)   # emission colours are linear; the PNG is sRGB
 PAL = {k: _srgb(v) for k, v in {'sky': (0.72, 0.78, 0.86), 'water': (0.10, 0.30, 0.65), 'foliage': (0.12, 0.25, 0.12), 'boat': (0.22, 0.14, 0.08),
-       'stone': (0.42, 0.34, 0.26), 'steps': (0.50, 0.50, 0.50), 'other': (0.40, 0.40, 0.40)}.items()}
+       'stone': (0.42, 0.34, 0.26), 'steps': (0.50, 0.50, 0.50), 'figures': (0.45, 0.08, 0.45), 'other': (0.40, 0.40, 0.40)}.items()}
 GROUPS = {'sky': ['sky'], 'water': ['water'], 'steps': ['steps_landing'],
           'stone': ['facade_left', 'facade_right', 'towers', 'pavilion', 'temple_spire', 'retaining_wall', 'lamps'],
-          'boat': ['boats'], 'foliage': ['foliage', 'far_bank']}
+          'boat': ['boats'], 'foliage': ['foliage', 'far_bank'], 'figures': ['figures']}
 def obj_group(nm):
     n = nm.lower()
+    if 'figure' in n: return 'figures'
     if 'water' in n: return 'water'
     if n.startswith('bank_far') or 'tree' in n or 'palm' in n: return 'foliage'
     if n.startswith(('boat', 'skiff', 'piers', 'canopy')) or 'canopy' in n: return 'boat'

@@ -294,6 +294,10 @@ for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (
     _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)
 for k, (x, y) in enumerate(((11.2, -4.5), (13.4, -5.5), (15.6, -3.0), (17.4, 1.5))):
     link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.80), (0, 0, math.radians(15 * k)))
+# L02u (owner: start the blockout): the standing figure of KF-01. ref figures mask bbox [750,523,813,649] (126 px tall);
+# ray(781,649) at z -3.1665 (top of step 4) -> world (5.70,-30.34), 11.1 m from the lens; a 1.65 m figure projects rows 517..649, col 781.
+M['figure'] = part('figure_standin', G, FP.figure('figure_standin', 1.65), (0.35, 0.30, 0.28, 1))
+_fg = link(mg, 'figure_0', M['figure'], (5.70, -30.34, -3.1665)); _fg.scale = (1.15, 1.15, 0.95)   # L02u: ref mask 63 px wide x 126 tall; figure 1.65 m at 11.1 m = 133 px tall -> z scale 0.95 (head row 517 -> 523), xy 1.15 (shoulder cols 750..812)
 
 
 # ---- Millennium_Park: the Hooghly on +Y here (both park frames look along the bank with the bridge ahead, river left in KF-05) ----

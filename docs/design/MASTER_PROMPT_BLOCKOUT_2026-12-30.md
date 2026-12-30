@@ -935,7 +935,7 @@ tree_canopy_2 | 1232 | 7.1..13.5 | -8.8..-2.4 | 2.9..8.1
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (194 objects)
+**scene Munshi_Ghat** (195 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
 boat_0 | 91 | 8.6..15.0 | -4.8..-1.2 | -4.1..-2.6
 boat_0_thwart_0 | 8 | 9.6..10.4 | -4.6..-3.3 | -3.9..-3.8
@@ -949,8 +949,9 @@ boat_2 | 91 | 11.8..18.6 | -0.9..1.9 | -4.1..-2.6
 boat_canopy_0 | 99 | 10.3..13.3 | -3.8..-2.2 | -2.3..-1.2
 boat_canopy_1 | 99 | 12.3..15.3 | -1.8..-0.2 | -2.3..-1.2
 boat_canopy_2 | 99 | 13.5..16.9 | -0.7..1.7 | -2.3..-1.2
-chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
-dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
+chhatri_left | 8 | -3.0..-0.5 | 14.2..16.8 | 14.1..14.5
+dome_left | 24 | -3.0..-0.5 | 14.3..16.7 | 14.5..15.4
+figure_0 | 287 | 5.3..6.1 | -30.6..-30.1 | -3.2..-1.6
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
 flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
 ghat_fstep_0.001 | 8 | -32.5..10.4 | -142.3..10.0 | -4.2..-3.8
@@ -1097,7 +1098,7 @@ temple_pillar_3 | 8 | 7.8..8.1 | 8.2..8.4 | 0.0..2.6
 temple_porch_roof | 8 | 3.7..8.6 | 5.8..9.8 | 2.6..2.9
 temple_shikhara | 16 | 3.8..8.6 | 8.5..13.3 | 0.0..9.0
 tower_left | 16 | -4.2..0.7 | 13.1..18.0 | 0.0..14.1
-tspire_left | 24 | -3.4..-2.4 | 15.0..16.0 | 14.8..17.8
+tspire_left | 24 | -2.2..-1.2 | 15.0..16.0 | 14.8..17.8
 wall_notices | 72 | -34.3..-0.0 | 13.3..13.4 | 2.5..4.6
 wall_sign | 8 | -1.5..5.5 | 13.3..13.4 | 3.3..5.3
 water | 4 | -1000.0..1000.0 | -1000.0..1000.0 | -4.0..-4.0
@@ -2258,6 +2259,25 @@ Owner: "go use segment anything model 3D ... at least ... some amount of placeme
 Files: ~/Documents/code/vggt-run/{run_vggt.py, out/ghat4.npz, out/ghat4.json, out/ghat4_f0.ply}.
 **Loop t, owner order: "then kill sam3d".** SAM 3D Objects line dropped: nothing had been downloaded (only a 12 KB refs stub in the HF cache, removed); no process to kill;
 the access request stays in Meta's queue (the HF page exposes no cancel for a pending gated request from this session). VGGT-1B data (out/ghat4.npz, ghat4_f0.ply) stays as placement data.
+
+=== L02 loop u (owner: "start the blockout then") | KF-01 | FAIL (figures class added: 0.553 -> 0.579; water 0.811 -> 0.820) ===
+1. Gate correction: film_gates.GROUPS had no 'figures' class although 2.3 G1 lists it (KF-01 figures mask area 0.0052, bbox [750,523,813,649]). Added
+   'figures' to GROUPS, PAL (linear 0.45,0.08,0.45), obj_group ('figure' -> figures) and the same colour in film_overlay.color_for.
+2. Geometry: the figure stand-in (film_parts.figure, 1.65 m) existed since L02 but had never been placed in any scene. Placed at KF-01's measured figure:
+   ray(781,649) at z -3.1665 (top of step k=4: -4+0.1667*5) -> world (5.70,-30.34), 11.1 m from the lens; 1.65 m there = 133 px; ref mask is 63 x 126 px ->
+   object scale xy 1.15, z 0.95 (head row 517 -> 523, shoulder cols 750..812).
+   G1 after: figures 0.553 -> 0.579 (inter 455, FP 122, FN 246 at 480 scale; ref 701 px, ren 577 px), water 0.811 -> 0.820 (the figure now covers water pixels),
+   sky 0.851, steps 0.780, stone 0.719, boat 0.644, foliage 0.434, G3 0.0058, G5 8/11.
+3. DIAG view (rebuilt, rendered, delivered in the superposition page, visit 3): the figure reads as a standing mannequin at the top of the flight, feet on the
+   tread (no shadow in the diagnostic); remaining DIAG findings: floating roof/disc/boxes above the horizon, boat cluster hovering with no support (water plane is emission -
+   no contact), tower pieces detached, roofline foliage clipping the building, grooves on the lower landing not resolving as risers.
+4. Still not gate classes: lamps (prompt list; ref lamps 0.0002 bbox [738,222,758,270]) — our lamp objects are inside the stone colour.
+5. Verdict FAIL: sky .851, water .820, steps .780 pass; stone .721, boat .644, foliage .434, figures .579 below 0.75; G5 8/11.
+   Next: KF-01 foreground meso detail on the measured surfaces: foreground landing slabs (jointed 1.5..2.5 m), flight side walls/parapet at the right end (col 868),
+   palace bays as arched openings with pilasters and projecting cornice (bays now shallow rectangular recesses), then boats on the water level that makes the mask rows fit
+   (ref near-hull band rows 432..456 needs hull centre z -1.5 at ~29 m = water at z -2.4, not the -4.0 the flight is built to).
+Files: scripts/film_gates.py, scripts/film_overlay.py, scripts/film_build_v2.py, out/film/overlays/KF-01_super.{jpg,html}, out/film/diag/Munshi_Ghat_diag.png,
+out/film/fits/KF-01_gates.json, out/film/hitch_film.blend, out/film/overlays/Munshi_Ghat_{overlay.jpg,render.png}.
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
