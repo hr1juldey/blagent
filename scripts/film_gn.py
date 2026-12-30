@@ -25,6 +25,7 @@ def math_node(ng, op, a=None, b=None, v=None):
     elif v is not None: n.inputs[0].default_value = v
     if b is not None:
         link(ng, b, n.inputs[1]) if hasattr(b, 'links') else setattr(n.inputs[1], 'default_value', b)
+    elif a is not None and v is not None: n.inputs[1].default_value = v      # socket op constant: the constant goes to the second input (was silently dropped, defaults 0.5 left in)
     return n.outputs[0]
 
 # ---- GN_Flight -------------------------------------------------------------------------------------------
