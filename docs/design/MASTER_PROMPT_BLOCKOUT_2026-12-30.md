@@ -1542,6 +1542,9 @@ M.2 30 Dec 2026 v1.1: doc fixes only, no loop run. (a) 5.3 horizon-row
     regeneration before this fix wiped appendices E..U (recovered from
     commit 8fc3313). Recorded as FR-019. Doc about 114.4 thousand chars after this entry (about
     28.6k tokens at chars per 4); regeneration run twice, byte-identical.
+M.3 30 Dec 2026 v1.2: appendix V added (owner order: record all previous
+    failures, photo, SAM and text files in the prompt). Every number in V
+    measured from disk; no loop run.
 
 ### N. THE TRAPS CATALOGUE (Blender / GN / bpy facts measured on this box)
 N.1 Stale transforms: object.matrix_world is stale in background sessions
@@ -1742,3 +1745,124 @@ U.5 VGGT-1B camera prior is optional for the first pass; the one-frame
     pinhole fit is the primary method.
 U.6 The 1 M face ceiling for the ghat scene stands (owner rule of 29 Dec)
     unless the owner raises it for the film blockout.
+
+### V. RECORD OF PREVIOUS FAILURES AND ALL ARTIFACT FILES (photo, SAM, text)
+(measured from disk 30 Dec 2026 after v1.1; every number here is a file
+measurement, re-run the commands of V.6 to refresh)
+
+V.1 FAILURE EVIDENCE INDEX (FR-001..FR-019 -> the files/commits that hold
+the evidence; commit ids are in the blagent repo, branch materials-lab)
+FR-001 F-STD rejected blockout: out/film/hitch_film.blend (171,801 bytes,
+  30 Dec 17:36 rebuild) and out/film/hitch_film.blend1 (172,535 bytes,
+  Blender backup of the previous save). Measured gap commit fdb991b.
+  State numbers kept in section 1 and appendix D.
+FR-002 F-SEE VLM verdicts on flat-colour side-by-sides: out/film/overlays/
+  sheet_0.jpg .. sheet_3.jpg (4 review sheets, all 34 multi-angle shots +
+  2 place cams), sheet_fix1.jpg, sheet_fix2.jpg (the pre/post-fix triage
+  sheets), 32 per-KF overlay pairs KF-02..KF-34. Commit 70ead27 (triage
+  recorded). A VLM read of these is triage only, never a gate.
+FR-003 F-MATH yaw convention: commit c19fa62 (convention documented);
+  KF-26 wrong-facing evidence: overlays/sweep_0.png .. sweep_5.png and
+  schedule KF-26_render.png (the pavilion wall 0.5 m from the lens).
+FR-004 F-MATH horizon row sign/range: scripts/film_cameras_v2.py (place_cam
+  pitch override), scripts/film_fit_cam.py (horizon_row()).
+FR-005 F-GEO math_node dropped constant: commit 140e03d.
+FR-006 F-GEO side arch cutters overlapped (EXACT boolean dropped them):
+  commits 54da10b (pitch 2.2 -> 2.9) and a92b8ea (diagnosis note).
+FR-007 F-GEO single_at Set Position no-op: commit 04cae65.
+FR-008 F-TOOL stale matrix_world: no file; the rule is L5 / N.1, code in
+  scripts/film_check.py and film_fit_cam.py.
+FR-009 F-GEO five cameras inside the pavilion footprint: commit b91efd0
+  (KF-04/13/17/19/29 re-placed by raycast).
+FR-010 F-PROC FRAME map missing KF-01/03/05/25: commit b4f946d; the fixed
+  map is in scripts/film_overlay.py and film_skyline.py.
+FR-011 F-PROC props by arithmetic not raycast: commit dad88e2
+  (film_props.py diya, bowl, marigold, oar, window wall; KF-20 z fixed).
+FR-012 F-STD letterbox arch cutter: commit b02b3ef (Arch Stretch 1.65 ->
+  about 2.0 m clear at 2.42 m wide).
+FR-013 F-SEE skyline metric only: commits 9a5d35e (film_skyline.py),
+  17ea14c (night branch, 8-band profile), a0d36b7 (KF-26 IoU 0.00->0.25).
+  Evidence: overlays/KF-07_masks.jpg, KF-15_masks.jpg, KF-20_masks.jpg,
+  KF-26_masks.jpg and KF-07/15/20/26_skyrender.png, sweep_0..5.png.
+FR-014 F-MATH bbox read as surface height: no file; rule L8.
+FR-015 F-STD materials only in the overlay script: the flat-colour
+  renders are the proof (34 overlays + 2 place cams in out/film/overlays/);
+  the shipped file at that moment held 0 materials.
+FR-016 F-PROC rebuild order: the three scripts scripts/film_build_v2.py ->
+  scripts/film_gn.py -> scripts/film_props.py (order is the fix).
+FR-017 F-SEE VLM whole-sheet read (7 ok / 24 wrong then 11 of 17 ok):
+  commit 70ead27, overlays/sheet_0..3.jpg, sheet_fix1/2.jpg.
+FR-018 F-STD parts written late: scripts/film_parts.py (smoke test:
+  baluster 168 verts, rail 36, slab 24, leaf clump 24).
+FR-019 F-PROC table generator rewrote the doc: commits 8fc3313 (lost
+  appendices restored) and 5bce154 (v1.1 marker-block fix);
+  scripts/film_prompt_tables.py.
+
+V.2 PHOTO FILES (the reference photographs and their crops)
+- ~/.hermes/cache/scratch/concept/img/r-000.png .. r-045.png: 46 frames,
+  1344x756 each, 58 MB directory. r-038..r-045 character close-ups
+  (no caption). Frame->KF map in section 3.2.
+- ~/.hermes/cache/scratch/concept/p-01.png .. p-39.png: 39 concept pages;
+  sheet_a.png, sheet_b.png (contact sheets of the concept pages);
+  concept.txt (138,410 bytes, the text layer of the concept pdf).
+- out/film/refcrop/ (9 files): captions_0.jpg (frames r-000..r-022),
+  captions_1.jpg (r-023..r-045); r-000_grid.jpg, r-001_grid.jpg,
+  r-003_grid.jpg (10 percent pixel grid overlays used to choose prompt
+  points); r-000_mid.png, r-003_bridge_zoom.jpg (detail crops);
+  refs_ghat2.jpg, refs_park2.jpg (reference contact sheets).
+- out/film/streetview/ (91 files): kol/ 67 files (Street View panoramas
+  and direction sheets for the ghat: kp1_h000/h090/h180/h270 at tilts
+  060/090/112, mpA..mpD directions, ps1_* and sv_* compass shots,
+  kp1_sheet.jpg, panorama sheets); top level 23 files: pan_h000.jpg,
+  ps1_drag00..05.jpg, ps1_h260.jpg, ps1_h320.jpg, ps1_turn00..07.jpg,
+  sv_035_ne.png, sv_090_e.jpg, sv_189_s.jpg, sv_199_ssw.jpg,
+  sv_226_sw.jpg, sv_261_sw.jpg, sv_270_w.jpg.
+
+V.3 SAM FILES (the 2D segmentation outputs; section 6)
+- out/film/masks/KF-01_prompt.json (80 bytes: {"classes": {"sky":
+  [[672,60,1],[900,40,1],[400,50,1],[672,400,0]]}}).
+- out/film/masks/KF-01_masks.json (11,952 bytes: descriptor table, sky
+  area 0.2218 of frame, bbox [270,0,1343,320], centroid (955.0,134.0),
+  row_top 0, col_min 270, col_max 1343, score 0.990).
+- out/film/masks/KF-01_masks.png (1,532,103 bytes: overlay png).
+- Older colour-heuristic sky masks (NOT SAM2; kept as history):
+  out/film/overlays/KF-07_masks.jpg, KF-15_masks.jpg, KF-20_masks.jpg,
+  KF-26_masks.jpg; KF-07/15/20/26_skyrender.png.
+- Tool: scripts/film_sam2.py; venv and checkpoint in section 3.5.
+- 33 shots (all except KF-01 sky) have NO SAM mask yet: that is the
+  starting state of the loops (appendix C).
+
+V.4 TEXT FILES
+- This prompt: docs/design/MASTER_PROMPT_BLOCKOUT_2026-12-30.md (v1.2
+  with this appendix; the size is printed by V.6 command 1).
+- docs/design/FILM_PLACES_PLAN_2026-12-31.md (54,679 bytes).
+- docs/design/FILM_ASSETS_MUNSHI_GHAT.md (10,335 bytes), FILM_ASSETS_
+  KOLKATA.md (5,975 bytes).
+- Scripts (16): film_build.py, film_build_v2.py, film_cameras.py,
+  film_cameras_v2.py, film_check.py, film_cost.py, film_fit_cam.py,
+  film_gn.py, film_overlay.py, film_parts.py, film_prompt_factsheets.py,
+  film_prompt_tables.py, film_props.py, film_sam2.py, film_seen.py,
+  film_skyline.py (all under scripts/).
+- Commits: the failure evidence is also in the git history of branch
+  materials-lab; git log --oneline -- out/film scripts/film* docs/design
+  lists every loop attempt (30 Dec entries above).
+
+V.5 RENDER FILES (blockout renders and overlays; the evidence of every
+failed or working camera state)
+- out/film/overlays/: 90 files, 8,247,582 bytes: 34 KF_<name>_overlay.jpg
+  + 34 KF_<name>_render.png (32 KF cameras + Munshi_Ghat_cam +
+  Millennium_Park_cam); sheet_0.jpg..sheet_3.jpg (4 review sheets);
+  sheet_fix1.jpg, sheet_fix2.jpg; sweep_0.png..sweep_5.png; 4 masks.jpg
+  and 3 skyrender.png (see V.3).
+- out/film/hitch_film.blend (171,801 bytes), hitch_film.blend1 (172,535
+  bytes).
+
+V.6 HOW TO REFRESH THIS RECORD (measured commands; run from the repo)
+1) doc size: wc -c docs/design/MASTER_PROMPT_BLOCKOUT_2026-12-30.md
+2) photo counts: ls ~/.hermes/cache/scratch/concept/img/r-*.png | wc -l
+   ls ~/.hermes/cache/scratch/concept/p-*.png | wc -l
+   find out/film/streetview -type f | wc -l; ls out/film/refcrop | wc -l
+3) SAM files: ls -la out/film/masks
+4) renders: ls out/film/overlays | wc -l; du -sb out/film/overlays
+5) blend: stat -c "%s %n" out/film/hitch_film.blend*
+6) failure commits: git log --oneline --since=2026-12-29 -- out/film
