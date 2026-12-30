@@ -224,3 +224,14 @@ New KF-05 camera (-9.5, -1.68, 1.6), 28 mm, horizon row 0.54 (pitch 1.66 down), 
 0.80). Checked analytically: rail top at x -8..7.5 lands x -0.3..0.69 with the far end at y 0.49 (near the horizon 0.46), lamp heads at
 x 0.67..0.75. film_check on the GN balustrade still reads 2/25 groups (its per-instance bbox corners are skipped when any corner is behind,
 and the run starts behind the lens) so it cannot confirm the rail line yet; trust the analytic numbers for now.
+
+## r-003 read (KF-25, 50 mm): before re-fitting, decide the look direction
+Grid read of r-003: horizon/far bank y 0.48; the cable-stayed bridge deck spans x 0.18..1.00 at y 0.40 (its pylons right of centre);
+the ornate balustrade rail runs from (0.97, 0.86) near the right edge up-left to (0.39, 0.60) where the person/trees hide it; the wet
+promenade with a row of old-fashioned lamp posts recedes on the LEFT (lamp at 0.17, 0.13); dark water fills the lower-RIGHT half.
+Conflict to resolve before setting the camera: in our scene the river and the balustrade (y 1.0) are on +Y and the bridge is at x=150
+along +Y. Looking +X puts the river/rail on the LEFT (yaw -90 family); r-003 shows the rail near the RIGHT edge and receding left with
+water on the right -> that is the view looking -X (yaw +90 family), in which case our bridge at x=150 would be BEHIND the camera. Either
+the park bridge/pylon placement must move (-X side), or the r-003 'bridge spans 0.18..1.00' reading is the far part of a bridge we
+stand under (the reference is called 'OTS River Overlook'). Decide from the frame (zoom the bridge region) before moving KF-25.
+No camera change made this round.
