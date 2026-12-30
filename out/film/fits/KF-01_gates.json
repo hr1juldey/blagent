@@ -3,11 +3,11 @@
  "cam": "Munshi_Ghat_cam",
  "G1_iou": {
   "sky": 0.789,
-  "water": 0.533,
-  "steps": 0.51,
-  "stone": 0.617,
-  "boat": 0.306,
-  "foliage": 0.374
+  "water": 0.598,
+  "steps": 0.655,
+  "stone": 0.614,
+  "boat": 0.305,
+  "foliage": 0.377
  },
  "G3_ref_water_top_frac": 0.4497,
  "G3_ren_water_top_frac": 0.4556,

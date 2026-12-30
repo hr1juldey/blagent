@@ -933,7 +933,7 @@ tree_canopy_2 | 20 | 7.5..12.5 | -8.1..-2.9 | 3.5..7.5
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (134 objects)
+**scene Munshi_Ghat** (142 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
 boat_0 | 8 | 8.3..14.7 | -0.9..2.9 | -3.5..-2.7
 boat_0_thwart_0 | 8 | 9.3..10.1 | -0.6..0.7 | -3.5..-3.5
@@ -951,6 +951,14 @@ chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
 dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
 flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
+ghat_fstep_0.001 | 8 | -32.6..32.5 | -142.4..88.9 | -4.2..-3.8
+ghat_fstep_1.001 | 8 | -33.0..32.1 | -142.2..89.0 | -4.2..-3.7
+ghat_fstep_2.001 | 8 | -33.4..31.6 | -142.1..89.1 | -4.2..-3.5
+ghat_fstep_3.001 | 8 | -33.9..31.2 | -142.0..89.3 | -4.2..-3.3
+ghat_fstep_4.001 | 8 | -34.3..30.8 | -141.9..89.4 | -4.2..-3.2
+ghat_fstep_5.001 | 8 | -34.7..30.3 | -141.8..89.5 | -4.2..-3.0
+ghat_fstep_6.001 | 8 | -35.2..29.9 | -141.6..89.6 | -4.2..-2.8
+ghat_fstep_7.001 | 8 | -35.6..29.5 | -141.5..89.7 | -4.2..-2.7
 ghat_step_0.001 | 8 | -102.1..111.2 | -83.8..27.2 | -4.2..-3.8
 ghat_step_1.001 | 8 | -102.3..111.0 | -84.2..26.8 | -4.2..-3.7
 ghat_step_10.001 | 8 | -104.1..109.1 | -87.8..23.2 | -4.2..-2.2
@@ -1878,6 +1886,24 @@ FR-030 F-GEO. Tree canopies for the KF-01 foliage class were first placed at y =
   projecting to the right pixels 120..272 / 20..36). Moved to y = 12.0 (in front of the facade) by backward
   ray intersection from the mask pixels: foliage 0.374. Law: a placed object is projected before its class
   IoU is judged - an object inside another body adds nothing to the render mask.
+
+=== L02 loop f: the far flight across the inlet | KF-01 | FAIL ===
+Per-class diff at 480x270 showed the water false-positive 20,132 px (render water 47,713 vs ref 31,652) in a band
+at 480-rows 154..185, cols 40..200, where the reference has steps. Measured the water mask's LEFT boundary per row
+(water is to the right of it): col 769 row 430, 680/470, 616/510, 546/550, 492/590, 414/630 -> on the water plane z -4.0
+these are (9.2,5.1) -> (0.19,-26.8): a second waterline (the inlet's far edge) heading 74.4 deg (u2 0.269,0.962),
+meeting the near waterline (heading 152.6 deg) near (0.2,-27): the ghat forms a corner/bay, the camera at the apex.
+Built the far flight: 8 steps (rise 0.1667, tread 0.45) ascending from that waterline toward -x (w2 -0.962,0.269);
+N = 8 from the top-edge row equation 0.66+0.1667N = 0.1235*(14.54+0.121N) -> N 7.5. Objects ghat_fstep_0..7.
+Gates: G1 sky 0.789 | water 0.598 | steps 0.655 | stone 0.614 | boat 0.305 | foliage 0.377
+      G3 0.0058 | G5 6/9 (unchanged)
+Verdict FAIL (steps 0.655, stone 0.614, water 0.598, foliage 0.377, boat 0.305 below 0.75).
+Delta from loop e: water 0.533 -> 0.598, steps 0.510 -> 0.655; stone 0.617 -> 0.614 (far flight covers a few stone px).
+Failure class: F-STD (the far flight has 8 steps against the reference's upper flights: steps mask top still at
+row 394 above our top edge 430; boats 0.305; foliage 0.377).
+Next: add the upper flight(s) above the far flight's top edge (steps mask rows 394..430 cols 328..671);
+boat cluster from boats mask (ref 1,394 px vs ren 1,072, FP 494 / FN 816: the cluster is offset, not just small).
+
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

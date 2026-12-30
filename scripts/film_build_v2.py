@@ -249,6 +249,15 @@ link(mg, 'boat_canopy_0', M['canopy'], (11.5, 1.0, WATER_Z + 1.5))
 link(mg, 'boat_canopy_1', M['canopy'], (15.5, 3.8, WATER_Z + 1.5))
 link(mg, 'boat_2', M['hull'], (19.5, 6.0, WATER_Z + 0.45), (0, 0, math.radians(20)))
 link(mg, 'boat_canopy_2', M['canopy'], (19.5, 6.0, WATER_Z + 1.5), (0, 0, math.radians(20)))
+# L02f: the far flight across the water inlet. Water left boundary (mask) at z -4.0: (0.19,-26.79) col 414 row 630
+# to (9.2,5.09) col 769 row 430 -> waterline line Q0 + u2*t, u2 = (0.269,0.962) heading 74.4; landward w2 = (-0.962,0.269).
+# 8 steps chosen so the top edge projects to row ~430 (eq: 0.66+0.1667N = 0.1235*(14.54+0.121N) -> N 7.5).
+Q0 = (0.19, -26.79); U2 = (0.269, 0.962); TH2 = math.atan2(U2[1], U2[0])
+for k in range(8):
+    top = WATER_Z + 0.1667 * (k + 1); base = WATER_Z - 0.2; h = top - base
+    nm = f'ghat_fstep_{k}'; M[nm] = box(nm, G, (240, 0.45, h), (0, 0, 0), rot=(0, 0, TH2), col=sand)
+    link(mg, nm, M[nm], (Q0[0] - U2[1] * (k + 0.5) * 0.45, Q0[1] + U2[0] * (k + 0.5) * 0.45, (top + base) / 2))
+
 # L02e: foliage from the KF-01 foliage mask (bbox cols 80..861 rows 0..307): cluster A cols 60..320 rows 0..64
 # -> roofline trees at y 18, x -32..-22, z 20.5..21.5 (top z 24.5 = mask top z 23.6); cluster B cols 720..860
 # rows 246..307 -> trees at the bank in front of the buildings, x 12.6..16.4, z 2.4..2.8.
