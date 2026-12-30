@@ -166,7 +166,7 @@ M['highrise'] = box('highrise', P, (10, 10, 40), (0, 0, 0), col=(0.6, 0.62, 0.65
 bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, 0)); M['water'] = _finish(bpy.context.object, 'water_plane', W, (0.35, 0.45, 0.5, 1))
 for c in (G, P, W, S):
     for o in c.objects: o.name = 'A_' + o.name      # assets carry the A_ prefix, so the scene links keep clean names
-M['deck'] = box('bridge_deck', P, (14, 260, 2), (0, 0, 0), col=(0.6, 0.62, 0.66, 1))
+M['deck'] = box('bridge_deck', P, (14, 310, 2), (0, 0, 0), col=(0.6, 0.62, 0.66, 1))   # 310 long so the deck spans left across r-003
 M['pylon'] = cyl('bridge_pylon', P, 3.0, 60, (0, 0, 0), n=6, col=(0.6, 0.62, 0.66, 1))
 matcap(master)
 
@@ -259,8 +259,8 @@ link(mp, 'colonnade_ceiling', M['ceiling'], (6, -7.5, 5.65)); link(mp, 'colonnad
 for i, x in enumerate((-10, -2, 10)):
     link(mp, f'tree_trunk_{i}', M['trunk'], (x, -5.5, 1.5)); link(mp, f'tree_canopy_{i}', M['tree'], (x, -5.5, 5.5))
 link(mp, 'park_water', M['water'], (0, 0, -1.4))
-link(mp, 'park_bridge_deck', M['deck'], (150, 200, 25))                      # the crossing ahead (+X), spanning the river (+Y)
-link(mp, 'pylon_60', M['pylon'], (150, 60, 30)); link(mp, 'pylon_300', M['pylon'], (150, 300, 30))
+link(mp, 'park_bridge_deck', M['deck'], (-150, 175, 13))                     # r-003 zoom 30 Dec: the bridge is seen looking -X (river right); deck at 13 m to sit at y 0.40
+link(mp, 'pylon_60', M['pylon'], (-150, 60, 30)); link(mp, 'pylon_300', M['pylon'], (-150, 300, 30))
 # --- real-place park furniture (Street View 30 Dec): benches, lantern posts, fence, planters, palm, brick ring, red band, jetty, launches, highrise
 for k, x in enumerate((-7.5, -5.0, -2.5, 2.5)):
     b = link(mp, f'bench_{k}', M['bench'], (x, 0.35, 0.225), (0, 0, math.pi)); b.scale = (1, 1, 1)          # green slat benches facing the river (+Y)

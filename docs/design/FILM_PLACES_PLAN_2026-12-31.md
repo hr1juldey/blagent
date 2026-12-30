@@ -235,3 +235,13 @@ water on the right -> that is the view looking -X (yaw +90 family), in which cas
 the park bridge/pylon placement must move (-X side), or the r-003 'bridge spans 0.18..1.00' reading is the far part of a bridge we
 stand under (the reference is called 'OTS River Overlook'). Decide from the frame (zoom the bridge region) before moving KF-25.
 No camera change made this round.
+
+## Park KF-25 re-fit and the bridge moved to -X (30 Dec)
+r-003 bridge zoom: the bridge deck and pylons lie BEHIND the balustrade and lamps; the camera looks along the river toward the bridge
+with the promenade receding left; pylon at x about 0.81, apex above 0.28, waterline y 0.46. With the river +Y, 'rail right, water
+right, look along the river' means looking -X. Changes: park bridge deck moved from (150, 200, 25) to (-150, 175, 13) and lengthened
+310 (was 260) so it spans left; pylons from (150, 60/300) to (-150, 60/300); KF-25 camera yaw -18 -> 80 (measured: pylon x 0.815),
+horizon row 0.45 -> 0.52 (pitch -0.5); shot guesses KF-16 and KF-28 yaw -90 -> 90 (same direction flip).
+film_check after build: pylon_60 x 0.79..0.84 (ref 0.81); deck x 0.45..2.67 y 0.26..0.36 (ref 0.18..1.00 y 0.40) -> length/offset still
+short on the left; deck height reads 0.26..0.36 (ref 0.40) so drop the deck a little more (13 -> about 10) next.
+Note: KF-05 (r-001) looks +X while KF-25 (r-003) looks -X: the two park frames face opposite ways along the promenade.
