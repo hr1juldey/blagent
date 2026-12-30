@@ -2242,6 +2242,21 @@ out/film/masks/KF-01_masks.json/png (restored), out/film/fits/KF-01_gates.json, 
 5. Verdict FAIL (gates unchanged, DIAG view added). Files: scripts/film_diag.py, scripts/film_build_v2.py, scripts/film_super.py, out/film/diag/Munshi_Ghat_diag.png,
    out/film/overlays/KF-01_super.jpg/.html (panel 3 = DIAG render, delivered in Firefox), out/film/hitch_film.blend, out/film/fits/KF-01_gates.json, doc FR-034.
 
+=== L02 loop t (owner ruling: stop hand massing, get placement data from models) | VGGT-1B run on 4 ghat frames ===
+Owner: "go use segment anything model 3D ... at least ... some amount of placement data and VGGT type data to understand what is happening."
+1. SAM 3D Objects: gate form submitted by owner from account riju279; HF answers "awaiting a review from the repo authors" (manual Meta approval pending).
+   Checkpoint sizes when approved: ss_generator 6.7 GB, slat_generator 4.9 GB, slat_decoder_mesh 0.36, slat_decoder_gs 0.17, slat_encoder 0.17, ss_encoder 0.12, ss_decoder 0.15 (~12.6 GB);
+   official setup requires >= 32 GB VRAM (this box 12 GB).
+2. VGGT-1B (open, facebook/VGGT-1B, model.safetensors 5.03 GB) installed in ~/Documents/code/vggt-run (.venv: torch 2.3.1+cu121, cuda ok, RTX 3060);
+   script run_vggt.py (bf16, 518-px preprocessing): frames r-000 (KF-01), r-005 (KF-03), r-013 (KF-10), r-032 (KF-29) -> out/ghat4.npz + out/ghat4_f0.ply.
+   VGGT result (frame 0 = world): estimated focal -> lens: KF-01 24.9 mm (caption 24), KF-03 28.0 (caption 50), KF-10 21.2 (caption 35), KF-29 22.5 (caption 35);
+   relative rotation vs frame 0: 12.3, 10.2, 4.7 deg; camera centres within 0.1 (depth median 0.36..0.59); yaw +-11 deg, pitch 2.7..4.6 deg.
+   Contradiction with our camera table, where the same four cameras are 57..90 deg apart and at different points of the ghat.
+3. Reading: the reference frames are AI-generated stills (nanobanana; ~/.hermes/cache/scratch/concept/concept.txt: "AI generated nano banana generated references"),
+   so cross-frame 3D consistency cannot be assumed; VGGT sees the four as near-identical viewpoints of one layout. Per-shot reconstruction (each frame its own world) is the measured path;
+   SAM 3D Objects per masked object is the next tool once access is approved.
+Files: ~/Documents/code/vggt-run/{run_vggt.py, out/ghat4.npz, out/ghat4.json, out/ghat4_f0.ply}.
+
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.
