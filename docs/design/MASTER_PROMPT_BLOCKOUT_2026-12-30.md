@@ -2256,6 +2256,8 @@ Owner: "go use segment anything model 3D ... at least ... some amount of placeme
    so cross-frame 3D consistency cannot be assumed; VGGT sees the four as near-identical viewpoints of one layout. Per-shot reconstruction (each frame its own world) is the measured path;
    SAM 3D Objects per masked object is the next tool once access is approved.
 Files: ~/Documents/code/vggt-run/{run_vggt.py, out/ghat4.npz, out/ghat4.json, out/ghat4_f0.ply}.
+**Loop t, owner order: "then kill sam3d".** SAM 3D Objects line dropped: nothing had been downloaded (only a 12 KB refs stub in the HF cache, removed); no process to kill;
+the access request stays in Meta's queue (the HF page exposes no cancel for a pending gated request from this session). VGGT-1B data (out/ghat4.npz, ghat4_f0.ply) stays as placement data.
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
