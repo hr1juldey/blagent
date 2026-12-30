@@ -87,3 +87,29 @@ ps1_h320.jpg, ps1_drag00..05.jpg, ps1_turn00..07.jpg. New facts from this sphere
 with the sun-and-wave logo and "Kashi ki pawan Ganga tat par" welcome line on the retaining wall; a long bamboo ladder lies along the
 wall foot; a red floral cloth with gold motifs spread on the paving; a teal litter bin by the steps; steps are slabs of irregular sizes
 with dark damp seams; canopy boats (red, yellow, white-blue) moored in rows, dozens of small boats on the water.
+
+## Reference vs real: what the Street View sweep changes in the asset list (30 Dec 2026)
+Written so a context loss does not cost another sweep. "Reference" = the brief frames (r-000, r-005) and the asset list above.
+1. ADD retaining_wall (section A/B): the real ghat has a tall plastered retaining wall between the steps and the palaces, about
+   4 to 5 m high, running the whole front; plaster patches, painted MUNSHI GHAT letters + Devanagari, pasted notices, one red
+   recessed doorway, the big cream Namami Gange sign (teal border, sun-and-wave logo, orange welcome line). The palaces stand
+   back behind it on the upper terrace, not directly on the steps.
+2. STEPS: real = 3 to 4 broad flights broken by landings, slabs of irregular sizes, dark damp seams, patchwork repairs. Keep the
+   flight units but make slabs irregular, add damp seams and repair patches, more landings.
+3. PALACES: real = 3 to 4 storeys, buff/ochre stone and plaster; bays mostly RECTANGULAR with only some arched; jharokha
+   projecting balconies; cornice bands; flat parapets with merlons; a large plain cream block with rows of rectangular windows
+   closes the south end. The 8-gon corner towers with domes and spires in the list are NOT visible in the views: demote to a
+   light tower or drop unless the brief frames clearly show them.
+4. ROOF CHHATRIS: 2 to 3 small pillared kiosks with domed eaves sit on the haveli roofs (the landing pavilion stays per brief).
+5. TEMPLE: real = a separate cluster at the north end with ONE rust-brown ribbed (latina) shikhara and 2 to 3 small pale chhatris
+   beside it. Make the shikhara ribbed and rust brown, not a smooth 8-gon.
+6. BOATS: real = 4 to 10 long wooden boats moored along the waterline (red/white, green, dark hulls), a canopy-boat fleet (red,
+   yellow, white-blue canopies), dozens of small skiffs out on the water. Raise the count, several canopies, add distant skiffs
+   as low-poly instances.
+7. STALLS: tarps/umbrellas on the steps in yellow, orange, magenta, white (replaces one plastic shed + one umbrella); a blue
+   tarp canopy at the lower steps. Flower shop stays per brief.
+8. FLAGS and WIRES: 3 to 6 small saffron triangular flags on poles near the temple and boats; thin overhead wires near the temple
+   and poles; ONE multi-arm lamp post on the upper terrace; posters on the retaining wall.
+9. NEW PROPS seen: a long bamboo ladder along the wall foot, a teal litter bin by the steps, a red floral cloth with gold motifs
+   spread on the paving, a green chair/stool by the wall.
+10. LIGHT: warm low sun from the south-west, hazy pale-blue sky, green-brown river.
