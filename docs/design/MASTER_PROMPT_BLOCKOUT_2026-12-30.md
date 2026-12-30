@@ -2105,6 +2105,25 @@ is largest: the roofline band (inter 774 of 1066) and the bank band (inter 280).
 842..1083, rows 302..378) is the same 65 px as the band at 842..940 already covered by the bank trees: check the ref
 mask columns before adding a tree for it (cols 949..1010 gave 0 overlap).
 
+
+=== L02 loop p: foliage one-variable trials around the loop l optimum | KF-01 | FAIL (all worse, reverted) ===
+Reference area vs render area of the foliage class (480x270 mask px): ref 1543, ren 1965 (inter 1066 FP 899 FN 477).
+Per cluster: top-left rows 0..75 ref 1175 ren 1223 (area matches); bank rows 226..302 ref 303 ren 594 (2x too much);
+far clump rows 302..378 ref 65 ren 57.
+Single-variable trials from the loop l state (0.437):
+ 1. roofline trees x-scale 0.62 -> 0.56 (4 trees only): foliage 0.421.
+ 2. canopy cards per clump 7 -> 11 (film_build_v2 canopy call): foliage 0.421. Mask area ren 2085 (FP 1010), band
+    rows 0..75 1303 vs 1223 -> the class is already 27 percent over area, so density up adds FP.
+ 3. canopy cards per clump 7 -> 4: foliage 0.419 (density down adds FN).
+Each reverted; state restored (cards 7, clumps 44, csize 1.25, loop l tree transforms).
+Final gates: G1 sky 0.824 | water 0.768 | steps 0.661 | stone 0.651 | boat 0.643 | foliage 0.437 | G3 0.0058 | G5 6/9.
+Verdict FAIL. Failure class: F-STD. Recorded conclusion: the clump canopy is at a local optimum for density (cards 4,
+7, 11: 0.419, 0.437, 0.421) and for uniform scaling (sx 0.56: 0.421); the remaining error is SHAPE, not density: the
+ref top-left cluster is a wedge (bottom edge row 17 at col 90, row 62 at col 250) while a row of four identical cones
+gives a flat bottom edge; the bank cluster is 2x the ref area. Next: a dome canopy (radius max at mid height, not the
+cone's base) or KIT_scatter clumps over ellipsoid envelopes per cluster (the reference blend's own method: 53 leaves
+objects + KIT_scatter), with the cluster areas pinned to ref 1175 / 303 / 65 px.
+
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

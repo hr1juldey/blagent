@@ -281,6 +281,7 @@ for k in range(20):   # L02i: 8 -> 20 steps: rows 330..430 across the left half 
 # + far-right tree 0.348 | roofline -1.4 up 0.282 | roofline -0.7 0.333 | trees 2,3 lower only 0.373. Best stays loop j, restored:
 # L02o trial (roofline sx 0.56 x +0.7; bank 2 trees sx 0.5 sz 0.42; + far-right tree x 22.5 z 2.6): foliage 0.374
 # (inter 889 vs 1066; top-left inter 774 -> 688, bank inter 280 -> 201, far tree 163 FP 0 inter) -> reverted to loop l.
+# L02p: sx 0.62 -> 0.56 on the roofline trees only measured foliage 0.421 (worse than 0.437) -> reverted; next: cards 7 -> 11.
 for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (-17.79, 18.21), (8.83, 4.53), (11.82, 5.13), (14.80, 3.63))):
     _t = link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z)); _t.scale = (0.62, 0.62, 0.52)
 for k, (x, y) in enumerate(((11.2, -4.5), (13.4, -5.5), (15.6, -3.0), (17.4, 1.5))):
