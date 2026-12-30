@@ -325,3 +325,13 @@ film_overlay.py now takes OVERLAY_SPP (default 48). Even at 48 samples the plain
 the VLM reads the arch openings as "jagged skyline over a pale slab" (x 0.45 and 0.97) - provisionally consistent but not a reliable
 judge. Next: give blockout objects flat emission colours (wall dark, ground mid, water blue, sky light) so overlays read cleanly, or
 judge alignments numerically from the projections rather than by VLM.
+
+## Flat-colour overlays; KF-07 now matches the reference layout (30 Dec)
+film_overlay.py now assigns flat emission materials per object category (water blue, far bank/trees green, boats brown, masonry taupe,
+steps/park grey) and a light-blue world; default 16 samples. The render finally reads clearly (no noise).
+Screen x = 0.5 - dx / (2 * half_width_at_wall), dx = world_x - cam_x (a camera looking -Y has screen right = -X), half width 1.66 m at 4.6 m.
+KF-07 final: (-1.4, 1.5, 1.6), 50 mm, yaw 180, horizon 0.50. Render: partial opening at x 0..0.12, pier 0.12..0.27, main opening 0.27..0.95,
+openings y 0.20..0.76 with green/blue visible through them. Reference: partial 0..0.08, pier 0.15..0.38, main 0.40..0.95, y 0.08..0.85.
+Remaining mismatch is in the ARCH ASSET, not the camera: the cutter opening is 2.42 wide by only 1.13 clear high (z 1.08..2.21)
+against a reference arch much taller than wide. Next: make the arch cutter taller (e.g. 2.0 m clear) before re-fitting the archway shots
+(KF-07, KF-27).
