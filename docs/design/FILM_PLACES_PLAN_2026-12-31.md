@@ -245,3 +245,8 @@ horizon row 0.45 -> 0.52 (pitch -0.5); shot guesses KF-16 and KF-28 yaw -90 -> 9
 film_check after build: pylon_60 x 0.79..0.84 (ref 0.81); deck x 0.45..2.67 y 0.26..0.36 (ref 0.18..1.00 y 0.40) -> length/offset still
 short on the left; deck height reads 0.26..0.36 (ref 0.40) so drop the deck a little more (13 -> about 10) next.
 Note: KF-05 (r-001) looks +X while KF-25 (r-003) looks -X: the two park frames face opposite ways along the promenade.
+
+## Park bridge deck tuned (30 Dec): spans the left, sits lower
+Deck length 340 centred (-150, 160), z 10 (was 310 at y 175, z 13): film_check KF-25 now reads park_bridge_deck x 0.16..2.67
+y 0.31..0.39 (reference: spans from 0.18 to past the right edge, deck line at 0.40) and pylon_60 x 0.79..0.84 (reference 0.81).
+Park KF-25 solved; KF-05 solved earlier. Next: the shot-list cameras for the other frames.
