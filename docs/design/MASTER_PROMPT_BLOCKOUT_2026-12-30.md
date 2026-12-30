@@ -951,14 +951,14 @@ chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
 dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
 flag_post | 16 | 9.6..9.7 | 8.3..8.4 | 0.0..7.0
-ghat_step_0.001 | 8 | -63.2..66.5 | -133.8..68.6 | -2.6..-2.1
-ghat_step_1.001 | 8 | -63.4..66.3 | -134.2..68.2 | -2.6..-1.8
-ghat_step_2.001 | 8 | -63.7..66.1 | -134.6..67.8 | -2.6..-1.5
-ghat_step_3.001 | 8 | -63.9..65.9 | -135.0..67.4 | -2.6..-1.2
-ghat_step_4.001 | 8 | -64.1..65.6 | -135.4..67.0 | -2.6..-0.9
-ghat_step_5.001 | 8 | -64.3..65.4 | -135.8..66.6 | -2.6..-0.6
-ghat_step_6.001 | 8 | -64.5..65.2 | -136.2..66.2 | -2.6..-0.3
-ghat_step_7.001 | 8 | -64.7..65.0 | -136.6..65.8 | -2.6..0.0
+ghat_step_0.001 | 8 | -83.9..84.9 | -114.2..57.1 | -2.6..-2.1
+ghat_step_1.001 | 8 | -84.2..84.6 | -114.5..56.7 | -2.6..-1.8
+ghat_step_2.001 | 8 | -84.5..84.3 | -114.8..56.4 | -2.6..-1.5
+ghat_step_3.001 | 8 | -84.9..84.0 | -115.1..56.1 | -2.6..-1.2
+ghat_step_4.001 | 8 | -85.2..83.6 | -115.4..55.8 | -2.6..-0.9
+ghat_step_5.001 | 8 | -85.5..83.3 | -115.7..55.5 | -2.6..-0.6
+ghat_step_6.001 | 8 | -85.8..83.0 | -116.1..55.2 | -2.6..-0.3
+ghat_step_7.001 | 8 | -86.1..82.7 | -116.4..54.8 | -2.6..0.0
 jharokha_0 | 8 | -30.5..-29.5 | 13.2..13.8 | 7.2..8.8
 jharokha_1 | 8 | -22.5..-21.5 | 13.2..13.8 | 7.2..8.8
 jharokha_2 | 8 | -14.5..-13.5 | 13.2..13.8 | 7.2..8.8
@@ -966,7 +966,7 @@ jharokha_3 | 8 | 7.5..8.5 | 15.2..15.8 | 7.2..8.8
 jharokha_4 | 8 | 13.5..14.5 | 15.2..15.8 | 7.2..8.8
 jharokha_5 | 8 | 19.5..20.5 | 15.2..15.8 | 7.2..8.8
 ladder | 8 | -23.0..-17.0 | 12.7..13.1 | 2.0..2.1
-landing_terrace.001 | 8 | -110.9..77.4 | -186.2..53.7 | -3.0..0.0
+landing_terrace.001 | 8 | -136.0..82.4 | -165.5..54.5 | -3.0..0.0
 lightning_rod | 12 | 9.6..9.7 | 8.4..8.4 | 7.0..7.9
 litter_bin | 8 | 30.8..31.2 | 12.1..12.6 | 1.9..2.8
 palace_left | 8 | -37.2..-11.2 | 14.0..28.0 | 0.0..21.3
@@ -1733,6 +1733,43 @@ M.8 30 Dec 2026 v1.7: L02 loop c after FR-025 (pitch sign fixed in both scripts;
     cameras invalidated and to be re-derived); oblique terrace + steps; water plane 2000 m; fit
     cost 2.39 (max residual 8.7 px); gates sky 0.794 PASS, G3 0.0021 PASS, water 0.206, steps 0.484,
     stone 0.576, boat 0.137, foliage 0.0, G5 4/9; verdict FAIL; FR-025, FR-026 added.
+FR-027 F-TOOL. film_build_v2.box() calls bpy.ops.object.transform_apply(scale=True) but
+  transform_apply defaults location, rotation, scale all True: the rotation placed in the mesh data
+  and link(scene, name, src, loc, rot) added rotation a second time (double rotation). Found in the
+  L02 oblique terrace: mesh bbox 233 x 200 for a 240 x 70 box (rotated 37 deg in the data) with the
+  object also rotated -37.2 deg. Removed the link rotation for the terrace and the ghat steps.
+  Law: an asset built with box(..., rot=R) already carries R in its mesh data; link it with rot 0.
+  Symptom fixed: the terrace projected the wrong quadrilateral (water 0.119-0.206, the rays hit
+  landing_terrace where water was expected).
+
+
+=== L02 loop c, continued (foreground waterline scan) | KF-01 | verdict FAIL ===
+Foreground variants tried at the fitted camera (4.40,-41.33,0.66) yaw 0.26 pitch -2.44, gates in
+out/film/fits/KF-01_gates.json; the terrace and 8 oblique steps were re-placed each time:
+  v1 waterline P0 (1.75,-32.4) dir (0.877,-0.480) [before FR-027]: G1 sky 0.794 water 0.206
+     steps 0.484 stone 0.576 boat 0.137 foliage 0.0, G3 0.0021, G5 4/9
+  v2 P0 (4.0,-39.0) dir (0.797,-0.605): water 0.119 steps 0.450 (1.5 m from camera: steps hidden)
+  v3 P0 (2.9,-35.7): water 0.481 steps 0.000
+  v4 P0 (0.68,-28.4) dir (0.702,-0.712) with the double rotation fixed (FR-027):
+     G1 sky 0.794 water 0.267 steps 0.549 stone 0.542 boat 0.118 foliage 0.000, G3 0.0021, G5 4/9
+     grid: rows 126: stone/stone/sky/sky ok except the two right skys hit none (sky computed from
+     the world, ray_cast returns no object - expected); row 378 col 1176 water ok; row 630 all four
+     cols hit landing_terrace (expected steps/water) - the flat terrace in front of the camera
+     covers the bottom of the frame.
+VERDICT: FAIL (water 0.267, steps 0.549, stone 0.542, boat 0.118, foliage 0.000 all < 0.75; G5 4/9).
+Kept state: v4 (best water+steps sum of the four; sky and G3 PASS).
+Failure class F-GEO: with the camera 0.58 m above a flat terrace, the bottom frame rows see the
+  terrace floor at 1.4 m and the 3.6 m (8 x 0.45) flight falls below the frame; the reference shows
+  the staircase from the bottom up, so the flight depth / the camera height above the flight is
+  still wrong (the audit's Cz 0.58 and the figure at water level, or a longer flight, must be
+  reconciled).
+Next: measure the flight from the step-edge lines in the reference (I.4: count the visible step
+  edges along a vertical through the steps mask) to get the run and the camera height above the top
+  step; then re-place the flight and the camera z.
+
+M.9 30 Dec 2026 v1.8: L02 loop c foreground waterline scan v1-v4; FR-027 double rotation in
+    box()/link(); kept v4: G1 sky 0.794 PASS, water 0.267, steps 0.549, stone 0.542, boat 0.118,
+    foliage 0.0, G3 0.0021 PASS, G5 4/9; verdict FAIL.
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

@@ -174,13 +174,13 @@ matcap(master)
 mg = new_scene('Munshi_Ghat', 24)
 # L02 loop c: foreground from the KF-01 masks: oblique waterline (world (-2.2,-18.7) -> (9.7,-26.8) at z -2.4,
 # dx/dy -1.47). u = unit along the waterline (-0.83, 0.56), w = unit land->water (0.56, 0.83).
-U = (0.877, -0.480); Wd = (0.480, 0.877); P0 = (1.75, -32.4); TH = math.atan2(U[1], U[0])   # FR-025 corrected: rows 630/750 on z -2.4 -> (1.75,-32.4)-(6.68,-35.1)
+U = (0.702, -0.712); Wd = (0.712, 0.702); P0 = (0.68, -28.4); TH = math.atan2(U[1], U[0])   # L02 loop c: waterline through the mask boundary pixels on z -2.4: (414,630)->(0.68,-28.4), bottom edge col 941->(6.6,-34.4); camera 6.4 m landward
 M['terrace'] = box('landing_terrace', G, (240, 70, 3.0), (0, 0, 0), rot=(0, 0, TH), col=sand)
-link(mg, 'landing_terrace', M['terrace'], (P0[0] - Wd[0] * 38.6, P0[1] - Wd[1] * 38.6, -1.5), (0, 0, TH))
+link(mg, 'landing_terrace', M['terrace'], (P0[0] - Wd[0] * 38.6, P0[1] - Wd[1] * 38.6, -1.5))   # rot already baked in the mesh data: transform_apply applied rotation (it defaults True) and link rot was added again -> double rotation
 for k in range(8):
     top = -2.4 + 0.30 * (k + 1); h = top + 2.6
     nm = f'ghat_step_{k}'; M[nm] = box(nm, G, (240, 0.45, h), (0, 0, 0), rot=(0, 0, TH), col=sand)
-    link(mg, nm, M[nm], (P0[0] - Wd[0] * (k + 0.5) * 0.45, P0[1] - Wd[1] * (k + 0.5) * 0.45, (top - 2.6) / 2), (0, 0, TH))
+    link(mg, nm, M[nm], (P0[0] - Wd[0] * (k + 0.5) * 0.45, P0[1] - Wd[1] * (k + 0.5) * 0.45, (top - 2.6) / 2))
 PX, PY = -2.0, 1.0                      # the pavilion: arches on the river face and on both side faces (perpendicular)
 link(mg, 'pavilion_plinth', M['plinth'], (PX, PY, 0.5))
 for i, (dx, dy) in enumerate(((-3.8, -3.8), (3.8, -3.8), (-3.8, 3.8), (3.8, 3.8))):
