@@ -67,6 +67,25 @@ def leaf_card(name, w=0.25, h=0.4, n=6, seed=1):
         bm.faces.new(v)
     return _mesh_from_bm(name, bm)
 
+def boat_canopy(name='boat_canopy', L=3.0, W=1.5, H=0.7, nx=8, na=10):
+    """Curved boat canopy (7.1.6): a vault shell, arc section (super-ellipse 0.8) extruded along X.
+    Base (eave line) at z 0, crown at z H, length L along X, span W across Y."""
+    import bmesh as _bm
+    bm = _bm.new(); rings = []
+    for i in range(nx + 1):
+        x = -L / 2 + L * i / nx
+        sec = []
+        for k in range(na + 1):
+            a = math.pi * k / na
+            y = W / 2 * math.cos(a); z = H * (math.sin(a) ** 0.8)
+            sec.append(bm.verts.new((x, y, z)))
+        rings.append(sec)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(na):
+            bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+    _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _mesh_from_bm(name, bm)
+
 def canopy(name='leaf_canopy', R=2.6, H=4.0, top_r=1.2, clumps=44, cards=7, csize=1.25, seed=3):
     """Clump canopy (7.1.5): leaf cards scattered on a truncated-cone envelope, base z -H/2, top z +H/2.
     Used where a single cone gave a solid silhouette; the reference foliage is a ragged cluster of clumps."""
@@ -145,7 +164,7 @@ def hull(name, L=7.0, W=1.8, H=0.95, n=12, rise=0.45):
         sec = []
         for k in range(7):
             a = math.pi * k / 6
-            y = w * math.cos(a); z = -H * 0.55 * (math.sin(a) ** 1.3) + zl * (1 - math.sin(a) * 0.4)
+            y = w * math.cos(a); z = -H * 0.55 * (math.sin(a) ** 0.75) + zl * (1 - math.sin(a) * 0.4)
             # L02m bilge exponent measured on KF-01 boat IoU: 1.3 -> 0.517 (rows 448..456 26 px vs ref 161); 0.7 fuller
             # bilge -> 0.509/0.515 (rows 439..448 dropped 167 -> 121 and 448..456 stayed 13): the fuller section eats the
             # hull's upper silhouette at the same z. 1.3 kept.

@@ -935,18 +935,18 @@ tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
 **scene Munshi_Ghat** (154 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
-boat_0 | 91 | 8.6..15.0 | -4.8..-1.2 | -4.3..-3.0
+boat_0 | 91 | 8.6..15.0 | -4.8..-1.2 | -4.1..-2.6
 boat_0_thwart_0 | 8 | 9.6..10.4 | -4.6..-3.3 | -3.9..-3.8
 boat_0_thwart_1 | 8 | 11.4..12.2 | -3.6..-2.4 | -3.9..-3.8
 boat_0_thwart_2 | 8 | 13.2..14.0 | -2.7..-1.4 | -3.9..-3.8
-boat_1 | 91 | 10.5..17.1 | -2.6..0.6 | -4.3..-3.0
+boat_1 | 91 | 10.5..17.1 | -2.6..0.6 | -4.1..-2.6
 boat_1_thwart_0 | 8 | 11.6..12.4 | -2.5..-1.2 | -3.9..-3.8
 boat_1_thwart_1 | 8 | 13.4..14.2 | -1.6..-0.4 | -3.9..-3.8
 boat_1_thwart_2 | 8 | 15.2..16.0 | -0.8..0.5 | -3.9..-3.8
-boat_2 | 91 | 11.8..18.6 | -0.9..1.9 | -4.3..-3.0
-boat_canopy_0 | 8 | 10.3..13.3 | -3.8..-2.2 | -2.1..-1.4
-boat_canopy_1 | 8 | 12.3..15.3 | -1.8..-0.2 | -2.1..-1.4
-boat_canopy_2 | 8 | 13.5..16.9 | -0.7..1.7 | -2.1..-1.4
+boat_2 | 91 | 11.8..18.6 | -0.9..1.9 | -4.1..-2.6
+boat_canopy_0 | 99 | 10.3..13.3 | -3.8..-2.2 | -2.3..-1.2
+boat_canopy_1 | 99 | 12.3..15.3 | -1.8..-0.2 | -2.3..-1.2
+boat_canopy_2 | 99 | 13.5..16.9 | -0.7..1.7 | -2.3..-1.2
 chhatri_left | 8 | -4.2..-1.6 | 14.2..16.8 | 14.1..14.5
 dome_left | 24 | -4.1..-1.7 | 14.3..16.7 | 14.5..15.4
 flag | 8 | 9.6..9.7 | 8.4..9.3 | 6.1..6.7
@@ -2063,6 +2063,26 @@ Verdict FAIL. Bookkeeping: the box boat scored 0.536, the loft 0.517; the loft i
 box boat (a sheared cube has no hull section); the 0.019 is the missing curved canopy on two hoops and the gap band
 rows 406..422. Failure class: F-STD. Next: canopy on two hoops (7.1.6) for rows 380..422, and the rows 448..456
 waterline band (hull sides fuller at the bottom without raising the top).
+
+
+=== L02 loop n: part family - curved boat canopy (7.1.6) + hull section | KF-01 | FAIL (boat 0.517 -> 0.643) ===
+Added film_parts.boat_canopy(name, L 3.0, W 1.5, H, nx 8, na 10): a vault shell, super-elliptic arc section
+(sin^0.8) extruded along X, eave line at z 0, crown at z H. M['canopy'] is now that shell (object name boat_canopy)
+in place of the 3.0 x 1.5 x 0.7 box; the box bottom (WATER_Z+1.85) became the eave base.
+Measured, in order (each: build -> gn -> props, overlay 16 spp, gates KF-01):
+ 1. vault H 0.7, base 1.85, hull as loop m (H 1.6, z +0.55): boat 0.506 (was 0.517). Top profile arched: crown row
+    386 against the box's flat 380, eave row 403, band rows 380..386 only 47 px (ref 69), rows 408..420 empty (2..36 px).
+ 2. vault H 0.9 (crown 2.75 above water), hull H 1.4, hull z +0.75: boat 0.571 (inter 856, FP 106, FN 538).
+    Rows 403..420 still short (25, 2, 36 px) and rows 448..453 zero (ref 117): hull too shallow below.
+ 3. vault H 1.1 base 1.65 (crown unchanged 2.75, eave 408), hull H 1.9, hull z +0.90 (gunwale row 413, bottom
+    z -4.15 under the water plane -4.0): boat 0.641 (inter 986, FP 145, FN 408). Rows 448..453 19 px (ref 117),
+    453..459 0 (ref 44): the U section is a deep V at the waterline.
+ 4. hull bilge exponent 1.3 -> 0.75 (fuller section, film_parts.hull): boat 0.643, water 0.768. Kept.
+Final gates: G1 sky 0.824 | water 0.768 | steps 0.661 | stone 0.651 | boat 0.643 | foliage 0.437 | G3 0.0058 | G5 6/9.
+Verdict FAIL. Failure class: F-STD. Boat is now above the box boat (0.536) and above the loop m loft (0.517) on the
+same 7.1.6 family. Remaining: rows 448..459 (hull flare at the waterline: 19 px against 117; need a fuller bilge or
+the waterline row is set by the water plane), rows 408..414 (37 px against 84: canopy eave to gunwale gap), cols
+812..937 against ref 840..954 (boats 0.3 m left). Hoops (two ribs per canopy) not yet built: the shell only.
 
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place

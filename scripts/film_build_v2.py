@@ -113,7 +113,7 @@ M['dome'] = cyl('tower_dome', G, 2.5, 1.6, (0, 0, 0), n=16, r2=0.3, col=sand)
 M['tspire'] = cyl('tower_spire', G, 0.5, 3.0, (0, 0, 0), n=12, r2=0.05, col=ochre)
 M['shikhara'] = cyl('temple_shikhara', G, 2.4, 9.0, (0, 0, 0), n=8, r2=0.7, col=ochre)   # L02/FR-025: 4.8 m wide, top row 172 -> z 10.2 at 52.4 m
 M['amalaka'] = cyl('temple_amalaka', G, 1.1, 0.4, (0, 0, 0), n=16, col=ochre)
-M['hull'] = part('boat_hull', G, FP.hull('boat_hull', L=7.0, W=2.0, H=1.6, n=12, rise=0.45), (0.5, 0.42, 0.33, 1))   # L02m: lofted hull (7.1.6)
+M['hull'] = part('boat_hull', G, FP.hull('boat_hull', L=7.0, W=2.0, H=1.9, n=12, rise=0.45), (0.5, 0.42, 0.33, 1))   # L02m: lofted hull (7.1.6)
 M['thwart'] = box('boat_thwart', G, (0.25, 1.3, 0.06), (0, 0, 0), col=dark)
 M['shed_post'] = box('shed_post', G, (0.08, 0.08, 2.4), (0, 0, 0), col=iron)
 M['shed_roof'] = box('shed_roof', G, (3.0, 2.6, 0.05), (0, 0, 0), col=(0.2, 0.45, 0.5, 1))
@@ -158,7 +158,7 @@ M['stall'] = box('stall_tarp', G, (2.6, 2.0, 0.12), (0, 0, 0), col=(0.9, 0.75, 0
 M['chhatri'] = box('roof_chhatri', G, (2.6, 2.6, 0.4), (0, 0, 0), col=sand)
 M['chhatri_dome'] = cyl('roof_chhatri_dome', G, 1.2, 0.9, (0, 0, 0), n=12, r2=0.15, col=sand)
 M['jharokha'] = box('jharokha', G, (1.0, 0.6, 1.6), (0, 0, 0), col=sand)
-M['canopy'] = box('boat_canopy', G, (3.0, 1.5, 0.7), (0, 0, 0), col=(0.7, 0.2, 0.15, 1))
+M['canopy'] = part('boat_canopy', G, FP.boat_canopy('boat_canopy', L=3.0, W=1.5, H=1.1, nx=8, na=10), (0.7, 0.2, 0.15, 1))   # L02n: vault shell replaces the box
 M['skiff'] = part('skiff_hull', G, FP.hull('skiff_hull', L=4.0, W=1.3, H=1.0, n=8, rise=0.28), dark)   # L02m
 M['bench'] = box('bench_green', P, (1.6, 0.55, 0.45), (0, 0, 0), col=(0.1, 0.4, 0.2, 1))
 M['bench_w'] = box('bench_white', P, (1.6, 0.55, 0.45), (0, 0, 0), col=(0.88, 0.88, 0.85, 1))
@@ -235,8 +235,8 @@ def facade(name, x0, x1, yface, storeys_z, balconies=False):
     m = link(mg, f'{name}_merlons', M['merlon'], (x0 + 0.25, yface - 0.2, storeys_z[-1] + 1.9)); array(m, int((x1 - x0) / 1.0), (1.0, 0, 0))
 facade('palace_left', -37.2, -11.3, 14.0, (3.0, 6.0, 9.0, 12.0, 15.0, 18.0))
 facade('palace_right', -12.5, 0.7, 16.0, (3.0, 6.0, 9.0, 12.0, 15.0), balconies=True)
-link(mg, 'boat_0', M['hull'], (11.8, -3.0, WATER_Z + 0.55), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
-link(mg, 'boat_1', M['hull'], (13.8, -1.0, WATER_Z + 0.55), (0, 0, math.radians(24)))
+link(mg, 'boat_0', M['hull'], (11.8, -3.0, WATER_Z + 0.90), (0, 0, math.radians(28)))   # L02d: boats pixel cluster (883,426) -> world (-7,7) at z -4.0
+link(mg, 'boat_1', M['hull'], (13.8, -1.0, WATER_Z + 0.90), (0, 0, math.radians(24)))
 for i, (x, y, rz) in enumerate(((11.8, -3.0, 28), (13.8, -1.0, 24))):
     for k, dx in enumerate((-2.0, 0.0, 2.0)):
         link(mg, f'boat_{i}_thwart_{k}', M['thwart'], (x + dx * math.cos(math.radians(rz)), y + dx * math.sin(math.radians(rz)), WATER_Z + 0.15), (0, 0, math.radians(rz)))
@@ -256,10 +256,10 @@ for k, (cx, cy, cz) in enumerate(((-34, 20, 16.4), (-20, 20, 16.4), (12, 22, 14.
     link(mg, f'roof_chhatri_{k}', M['chhatri'], (cx, cy, cz)); link(mg, f'roof_chhatri_dome_{k}', M['chhatri_dome'], (cx, cy, cz + 0.65))
 for k, (jx, jy, jz) in enumerate(((-30, 13.5, 8.0), (-22, 13.5, 8.0), (-14, 13.5, 8.0), (8, 15.5, 8.0), (14, 15.5, 8.0), (20, 15.5, 8.0))):
     link(mg, f'jharokha_{k}', M['jharokha'], (jx, jy, jz))
-link(mg, 'boat_canopy_0', M['canopy'], (11.8, -3.0, WATER_Z + 2.20))
-link(mg, 'boat_canopy_1', M['canopy'], (13.8, -1.0, WATER_Z + 2.20))
-link(mg, 'boat_2', M['hull'], (15.2, 0.5, WATER_Z + 0.55), (0, 0, math.radians(20)))
-link(mg, 'boat_canopy_2', M['canopy'], (15.2, 0.5, WATER_Z + 2.20), (0, 0, math.radians(20)))
+link(mg, 'boat_canopy_0', M['canopy'], (11.8, -3.0, WATER_Z + 1.65))
+link(mg, 'boat_canopy_1', M['canopy'], (13.8, -1.0, WATER_Z + 1.65))
+link(mg, 'boat_2', M['hull'], (15.2, 0.5, WATER_Z + 0.90), (0, 0, math.radians(20)))
+link(mg, 'boat_canopy_2', M['canopy'], (15.2, 0.5, WATER_Z + 1.65), (0, 0, math.radians(20)))
 # L02f: the far flight across the water inlet. Water left boundary (mask) at z -4.0: (0.19,-26.79) col 414 row 630
 # to (9.2,5.09) col 769 row 430 -> waterline line Q0 + u2*t, u2 = (0.269,0.962) heading 74.4; landward w2 = (-0.962,0.269).
 # 8 steps chosen so the top edge projects to row ~430 (eq: 0.66+0.1667N = 0.1235*(14.54+0.121N) -> N 7.5).
