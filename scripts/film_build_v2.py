@@ -232,6 +232,8 @@ for i, (x, y, rz) in enumerate(((11.5, 1.0, 28), (15.5, 3.8, 24))):
 link(mg, 'water', M['water'], (0, 0, WATER_Z)); link(mg, 'bank_far', M['bank'], (0, -130, WATER_Z + 2.5))
 # --- real-place placement: the retaining wall between steps and palaces, its dressing, props, chhatris, jharokha, boats
 link(mg, 'retaining_wall', M['ret_wall'], (0, 13.7, 3.55))
+M['ret_pier'] = box('retaining_pier', G, (4.2, 1.6, 3.6), (0, 0, 0), col=(0.62, 0.55, 0.42, 1))   # L02e: pier at pixel (724,410) -> (7.58, 18.24) z -4.0..-0.4
+link(mg, 'retaining_pier', M['ret_pier'], (7.58, 18.24, -2.2))
 link(mg, 'wall_sign', M['sign'], (2, 13.36, 4.3))
 no = link(mg, 'wall_notices', M['notice'], (-34, 13.36, 3.0)); array(no, 9, (4.2, 0, 0.15))
 link(mg, 'ladder', M['ladder'], (-20, 12.9, 2.05))
@@ -247,6 +249,13 @@ link(mg, 'boat_canopy_0', M['canopy'], (11.5, 1.0, WATER_Z + 1.5))
 link(mg, 'boat_canopy_1', M['canopy'], (15.5, 3.8, WATER_Z + 1.5))
 link(mg, 'boat_2', M['hull'], (19.5, 6.0, WATER_Z + 0.45), (0, 0, math.radians(20)))
 link(mg, 'boat_canopy_2', M['canopy'], (19.5, 6.0, WATER_Z + 1.5), (0, 0, math.radians(20)))
+# L02e: foliage from the KF-01 foliage mask (bbox cols 80..861 rows 0..307): cluster A cols 60..320 rows 0..64
+# -> roofline trees at y 18, x -32..-22, z 20.5..21.5 (top z 24.5 = mask top z 23.6); cluster B cols 720..860
+# rows 246..307 -> trees at the bank in front of the buildings, x 12.6..16.4, z 2.4..2.8.
+# L02e fix: the first placement was at y 18 = inside the palace box (y 14..26) -> hidden; now y 12 (in front of the facade),
+# centre = ray(mask pixel) at y 12: cluster A pixels (110,30) (180,25) (250,30) (310,50); cluster B (750,275) (800,265) (850,290)
+for k, (x, z) in enumerate(((-29.99, 19.46), (-25.73, 19.77), (-21.46, 19.45), (-17.79, 18.21), (8.83, 4.53), (11.82, 5.13), (14.80, 3.63))):
+    link(mg, f'ghat_tree_{k}', M['tree'], (x, 12.0, z))
 for k, (x, y) in enumerate(((9.0, -2.0), (13.5, 0.0), (17.5, 1.5), (22.0, 4.0))):
     link(mg, f'skiff_{k}', M['skiff'], (x, y, WATER_Z + 0.25), (0, 0, math.radians(15 * k)))
 

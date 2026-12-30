@@ -933,7 +933,7 @@ tree_canopy_2 | 20 | 7.5..12.5 | -8.1..-2.9 | 3.5..7.5
 tree_trunk_0 | 16 | -10.2..-9.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_1 | 16 | -2.2..-1.8 | -5.7..-5.3 | 0.0..3.0
 tree_trunk_2 | 16 | 9.8..10.2 | -5.7..-5.3 | 0.0..3.0
-**scene Munshi_Ghat** (126 objects)
+**scene Munshi_Ghat** (134 objects)
 bank_far | 8 | -160.0..160.0 | -132.0..-128.0 | -5.0..2.0
 boat_0 | 8 | 8.3..14.7 | -0.9..2.9 | -3.5..-2.7
 boat_0_thwart_0 | 8 | 9.3..10.1 | -0.6..0.7 | -3.5..-3.5
@@ -975,6 +975,13 @@ ghat_step_6.001 | 8 | -103.3..109.9 | -86.2..24.8 | -4.2..-2.8
 ghat_step_7.001 | 8 | -103.5..109.7 | -86.6..24.4 | -4.2..-2.7
 ghat_step_8.001 | 8 | -103.7..109.5 | -87.0..24.0 | -4.2..-2.5
 ghat_step_9.001 | 8 | -103.9..109.3 | -87.4..23.6 | -4.2..-2.3
+ghat_tree_0 | 20 | -32.5..-27.5 | 9.4..14.6 | 17.5..21.5
+ghat_tree_1 | 20 | -28.2..-23.3 | 9.4..14.6 | 17.8..21.8
+ghat_tree_2 | 20 | -23.9..-19.0 | 9.4..14.6 | 17.5..21.5
+ghat_tree_3 | 20 | -20.3..-15.3 | 9.4..14.6 | 16.2..20.2
+ghat_tree_4 | 20 | 6.4..11.3 | 9.4..14.6 | 2.5..6.5
+ghat_tree_5 | 20 | 9.3..14.3 | 9.4..14.6 | 3.1..7.1
+ghat_tree_6 | 20 | 12.3..17.3 | 9.4..14.6 | 1.6..5.6
 jharokha_0 | 8 | -30.5..-29.5 | 13.2..13.8 | 7.2..8.8
 jharokha_1 | 8 | -22.5..-21.5 | 13.2..13.8 | 7.2..8.8
 jharokha_2 | 8 | -14.5..-13.5 | 13.2..13.8 | 7.2..8.8
@@ -999,6 +1006,7 @@ prop_window_l | 8 | -4.0..-1.5 | 12.4..12.8 | 2.0..10.0
 prop_window_r | 8 | 1.5..4.0 | 12.4..12.8 | 2.0..10.0
 prop_window_t | 8 | -1.5..1.5 | 12.4..12.8 | 8.0..10.0
 red_cloth | 8 | -10.1..-7.9 | 3.3..4.7 | 0.0..0.0
+retaining_pier.001 | 8 | 5.5..9.7 | 17.4..19.0 | -4.0..-0.4
 retaining_wall | 8 | -36.0..36.0 | 13.4..14.0 | 1.9..5.2
 roof_chhatri_0 | 8 | -35.3..-32.7 | 18.7..21.3 | 16.2..16.6
 roof_chhatri_1 | 8 | -21.3..-18.7 | 18.7..21.3 | 16.2..16.6
@@ -1851,6 +1859,25 @@ bbox (767..980 x 370..456), the retaining wall body at (7.58,18.24) from pixel (
 M.11 30 Dec 2026 v1.10: FR-029 added (classifier order: ghat matched before step); L02 loop d
     recorded (waterline from the mask boundary, H 4.0 N 24 tread 0.45, gates water 0.528 steps 0.509
     stone 0.597 sky 0.788 boat 0.306 foliage 0.000, G3 0.0058, G5 6/9; FAIL).
+
+=== L02 loop e: foliage + pier from the mask | KF-01 | FAIL ===
+Foliage mask (bbox cols 80..861 rows 0..307, area 0.0115): two clusters - A cols 60..320 rows 0..64 (roofline trees),
+B cols 720..860 rows 246..307 (bank trees in front of the buildings). Tree canopies placed by backward ray
+intersection at y = 12.0 (in front of the palace facade at y 14): A at (-29.99,19.46) (-25.73,19.77) (-21.46,19.45)
+(-17.79,18.21); B at (8.83,4.53) (11.82,5.13) (14.80,3.63) (z = canopy centre, radius 2.5, height 4.0).
+First attempt at y 18.0 was inside the palace box (y 14..26): foliage rendered 0 px (FR-030 below).
+Gates: G1 sky 0.789 | water 0.533 | steps 0.510 | stone 0.617 | boat 0.306 | foliage 0.374
+      G3 0.0058 | G5 6/9 (unchanged grid)
+Verdict FAIL (water 0.533, steps 0.510, stone 0.617, boat 0.306, foliage 0.374 all below 0.75).
+Failure class: F-STD (foliage cluster shapes too small vs the reference; boats cluster still 0.306; stone 0.617).
+Next: boat cluster sized to the boats mask bbox (767..980 x 370..456); widen the canopy scatter to cover the
+foliage mask's cluster A rows 0..64; check the temple_spire / tower masks for the stone class diff.
+
+FR-030 F-GEO. Tree canopies for the KF-01 foliage class were first placed at y = 18.0, inside the palace box
+  (y 14..26): they rendered no pixels (foliage IoU 0.000 with 7 tree objects confirmed in the scene and
+  projecting to the right pixels 120..272 / 20..36). Moved to y = 12.0 (in front of the facade) by backward
+  ray intersection from the mask pixels: foliage 0.374. Law: a placed object is projected before its class
+  IoU is judged - an object inside another body adds nothing to the render mask.
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.
