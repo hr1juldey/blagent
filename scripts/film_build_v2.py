@@ -29,6 +29,40 @@ def cyl(name, c, r, h, loc, rot=(0, 0, 0), n=24, r2=None, col=(0.75, 0.65, 0.5, 
         bpy.ops.mesh.primitive_cone_add(vertices=n, radius1=r, radius2=r2, depth=h, location=loc, rotation=rot)
     return _finish(bpy.context.object, name, c, col)
 
+def mesh_obj(name, c, bm, loc=(0, 0, 0), rot=(0, 0, 0), col=(0.75, 0.65, 0.5, 1)):
+    import bmesh
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); c.objects.link(o); o.location = loc; o.rotation_euler = rot; o.color = col; return o
+
+def scallop_arch(name, c, R=1.05, depth=1.0, lobes=7, amp=0.16, leg=0.6, col=(0.5, 0.42, 0.33, 1), rot=(0, 0, 0)):
+    """A multifoil arch cutter: a prism whose profile is a scalloped semicircle on two short legs (the face of Indian palace arches)."""
+    import bmesh
+    bm = bmesh.new()
+    pts = [(-R, -leg)]
+    n = lobes * 8
+    for i in range(n + 1):
+        th = math.pi - math.pi * i / n            # left to right over the top
+        r = R + amp * (1 if (i // 4) % 2 == 0 else -1)
+        pts.append((r * math.cos(th), r * math.sin(th)))
+    pts.append((R, -leg))
+    verts = [bm.verts.new((x, 0, z)) for x, z in pts]
+    f = bm.faces.new(verts)
+    res = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in [g for g in res['geom'] if isinstance(g, bmesh.types.BMVert)]: v.co.y += depth
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return mesh_obj(name, c, bm, rot=rot, col=col)
+
+def hull_mesh(name, c, L=7.0, W=1.6, H=0.9, col=(0.5, 0.42, 0.33, 1)):
+    """A sheared boat hull: a box whose ends rise and narrow (the prow and the stern)."""
+    import bmesh
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= L; v.co.y *= W; v.co.z *= H
+        if abs(v.co.x) > L * 0.4:
+            v.co.z += 0.45 * (abs(v.co.x) / (L / 2)); v.co.y *= 0.35
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return mesh_obj(name, c, bm, col=col)
+
 def matcap(scene):
     sh = scene.display.shading; sh.light = 'MATCAP'; sh.color_type = 'RANDOM'; sh.show_cavity = True
 
@@ -60,8 +94,8 @@ M['plinth'] = box('pavilion_plinth', G, (9, 9, 1.0), (0, 0, 0), col=sand)
 M['pillar'] = box('pavilion_pillar', G, (0.6, 0.6, 3.2), (0, 0, 0), col=sand)
 M['front'] = box('pavilion_arch_front', G, (9, 0.4, 3.2), (0, 0, 0), col=sand)
 M['side'] = box('pavilion_arch_side', G, (0.4, 9, 3.2), (0, 0, 0), col=sand)
-M['cutf'] = cyl('arch_cut_front', G, 1.05, 1.0, (0, 0, 0), (math.pi / 2, 0, 0), n=24, col=dark)
-M['cuts'] = cyl('arch_cut_side', G, 1.05, 1.0, (0, 0, 0), (0, math.pi / 2, 0), n=24, col=dark)
+M['cutf'] = scallop_arch('arch_cut_front', G)                 # profile in XZ, extruded along Y: the river-facing cutters
+M['cuts'] = scallop_arch('arch_cut_side', G, rot=(0, 0, math.pi / 2))   # turned 90 degrees: the side faces' cutters
 M['roof'] = box('pavilion_roof', G, (10, 10, 0.5), (0, 0, 0), col=sand)
 M['drum'] = cyl('pavilion_drum', G, 1.8, 1.0, (0, 0, 0), n=16, col=sand)
 M['spire'] = cyl('pavilion_spire', G, 1.5, 4.5, (0, 0, 0), n=16, r2=0.15, col=sand)
@@ -73,7 +107,18 @@ M['dome'] = cyl('tower_dome', G, 2.5, 1.6, (0, 0, 0), n=16, r2=0.3, col=sand)
 M['tspire'] = cyl('tower_spire', G, 0.5, 3.0, (0, 0, 0), n=12, r2=0.05, col=ochre)
 M['shikhara'] = cyl('temple_shikhara', G, 2.4, 9.0, (0, 0, 0), n=8, r2=0.7, col=ochre)
 M['amalaka'] = cyl('temple_amalaka', G, 1.1, 0.4, (0, 0, 0), n=16, col=ochre)
-M['hull'] = box('boat_hull', G, (7, 1.6, 0.9), (0, 0, 0), col=dark)
+M['hull'] = hull_mesh('boat_hull', G)
+M['thwart'] = box('boat_thwart', G, (0.25, 1.3, 0.06), (0, 0, 0), col=dark)
+M['shed_post'] = box('shed_post', G, (0.08, 0.08, 2.4), (0, 0, 0), col=iron)
+M['shed_roof'] = box('shed_roof', G, (3.0, 2.6, 0.05), (0, 0, 0), col=(0.2, 0.45, 0.5, 1))
+M['poster'] = box('poster', G, (0.6, 0.02, 0.9), (0, 0, 0), col=(0.85, 0.8, 0.6, 1))
+M['wire'] = cyl('wire', G, 0.025, 30.0, (0, 0, 0), (0, math.pi / 2, 0), n=6, col=dark)
+M['pole'] = cyl('wire_pole', G, 0.12, 8.0, (0, 0, 0), n=8, col=dark)
+M['tpillar'] = box('temple_pillar', G, (0.3, 0.3, 2.6), (0, 0, 0), col=ochre)
+M['troof'] = box('temple_porch_roof', G, (5.0, 4.0, 0.3), (0, 0, 0), col=ochre)
+M['flagpost'] = cyl('flag_post', G, 0.05, 7.0, (0, 0, 0), n=8, col=dark)
+M['flag'] = box('flag', G, (0.02, 0.9, 0.6), (0, 0, 0), col=(0.8, 0.15, 0.1, 1))
+M['rod'] = cyl('lightning_rod', G, 0.03, 0.9, (0, 0, 0), n=6, r2=0.005, col=(0.7, 0.7, 0.72, 1))
 M['bank'] = box('bank_far', S, (320, 4, 7), (0, 0, 0), col=(0.55, 0.58, 0.6, 1))
 # park
 M['rail'] = box('rail_unit', P, (1.5, 0.15, 1.05), (0, 0, 0), col=iron)
@@ -115,7 +160,7 @@ for k, dx in enumerate((-2.9, 0, 2.9)):
 for i, sx in enumerate((-1, 1)):
     sw = link(mg, f'pavilion_side_{i}', M['side'], (PX + sx * 4.3, PY, 2.6))
     for k, dy in enumerate((-2.2, 2.2)):
-        c = link(mg, f'cut_side_{i}{k}', M['cuts'], (PX + sx * 4.3, PY + dy, 2.6)); c.hide_render = True; c.display_type = 'WIRE'
+        c = link(mg, f'cut_side_{i}{k}', M['cuts'], (PX + sx * 4.3, PY + dy, 2.6), (0, 0, math.pi / 2)); c.hide_render = True; c.display_type = 'WIRE'
         b = sw.modifiers.new(f'arch{k}', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = c; b.solver = 'EXACT'
 link(mg, 'pavilion_roof', M['roof'], (PX, PY, 4.45)); link(mg, 'pavilion_drum', M['drum'], (PX, PY, 5.2))
 link(mg, 'pavilion_spire', M['spire'], (PX, PY, 7.95)); link(mg, 'pavilion_finial', M['fin'], (PX, PY, 10.6))
@@ -124,6 +169,17 @@ link(mg, 'tower_left', M['tower'], (-14.5, 15.5, 10)); link(mg, 'dome_left', M['
 link(mg, 'palace_right', M['pal_r'], (16, 22, 7))
 link(mg, 'tower_right', M['tower'], (27.5, 17, 11)); link(mg, 'dome_right', M['dome'], (27.5, 17, 22.8)); link(mg, 'tspire_right', M['tspire'], (27.5, 17, 25.1))
 link(mg, 'temple_shikhara', M['shikhara'], (62, -0.5, 4.5)); link(mg, 'temple_amalaka', M['amalaka'], (62, -0.5, 9.2)); link(mg, 'temple_finial', M['fin'], (62, -0.5, 9.8))
+for i, (dx, dy) in enumerate(((-1.8, -3.2), (1.8, -3.2), (-1.8, -1.6), (1.8, -1.6))):
+    link(mg, f'temple_pillar_{i}', M['tpillar'], (62 + dx, -0.5 + dy - 1.0, 1.3))
+link(mg, 'temple_porch_roof', M['troof'], (62, -3.6, 2.75))
+link(mg, 'flag_post', M['flagpost'], (65.5, -3.0, 3.5)); link(mg, 'flag', M['flag'], (65.5, -2.5, 6.4)); link(mg, 'lightning_rod', M['rod'], (65.5, -3.0, 7.45))
+for i, (dx, dy) in enumerate(((-1.3, -1.0), (1.3, -1.0), (-1.3, 1.0), (1.3, 1.0))):
+    link(mg, f'shed_post_{i}', M['shed_post'], (-14 + dx, 6 + dy, 1.2))
+link(mg, 'shed_roof', M['shed_roof'], (-14, 6, 2.55), (math.radians(-8), 0, 0))
+po = link(mg, 'posters', M['poster'], (-36, 13.78, 2.2)); array(po, 6, (4.2, 0, 0.3))
+for k, z in enumerate((6.4, 6.6, 6.8)):
+    link(mg, f'wire_{k}', M['wire'], (-26, 13.4, z))
+link(mg, 'wire_pole_0', M['pole'], (-40, 13.3, 4)); link(mg, 'wire_pole_1', M['pole'], (-12, 13.3, 4))
 def facade(name, x0, x1, yface, storeys_z, balconies=False):
     n = int((x1 - x0) / 2.0)
     for k, z in enumerate(storeys_z):
@@ -137,6 +193,9 @@ facade('palace_left', -39.0, -13.0, 14.0, (3.0, 7.0, 11.0, 14.5))
 facade('palace_right', 4.0, 28.0, 16.0, (2.6, 6.2, 9.8, 13.0), balconies=True)
 link(mg, 'boat_0', M['hull'], (-2, -10.5, WATER_Z + 0.45), (0, 0, math.radians(12)))
 link(mg, 'boat_1', M['hull'], (16, -9.5, WATER_Z + 0.45), (0, 0, math.radians(-8)))
+for i, (x, y, rz) in enumerate(((-2, -10.5, 12), (16, -9.5, -8))):
+    for k, dx in enumerate((-2.0, 0.0, 2.0)):
+        link(mg, f'boat_{i}_thwart_{k}', M['thwart'], (x + dx * math.cos(math.radians(rz)), y + dx * math.sin(math.radians(rz)), WATER_Z + 0.5), (0, 0, math.radians(rz)))
 link(mg, 'water', M['water'], (0, 0, WATER_Z)); link(mg, 'bank_far', M['bank'], (0, -130, WATER_Z + 2.5))
 
 # ---- Millennium_Park: the Hooghly on +Y here (both park frames look along the bank with the bridge ahead, river left in KF-05) ----

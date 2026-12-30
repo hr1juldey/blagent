@@ -61,3 +61,13 @@ balcony slabs and bars. Pavilion moved to (-2, 1) and the temple to the river ed
 pavilion (x 0.47..0.54 against the pavilion 0.27..0.65); in KF-01 temple 0.60..0.63, pavilion 0.31..0.36, palaces left.
 MASTER 40 assets. Next: the pavilion closer to the frame (plinth 9 m reads 0.38 wide, the frame has about 0.3), scalloped arches as
 multifoil cuts, the temple porch and flag post, boats' shear, then the park after the ghat reads right in both cameras.
+
+## Ghat blockout v4 (31 Dec): multifoil arches, sheared hulls, temple porch and flag, rain furniture
+MASTER 51 assets (525 faces). New: scallop_arch (a prism whose profile is a 7-lobe scalloped semicircle on legs, 61 faces) as the pavilion
+cutters on the river face and, turned 90 degrees, on both side faces; hull_mesh (a box with raised, narrowed ends); thwart; shed post and
+tarp roof; poster; wire and wire pole; temple pillar, porch roof, flag post, flag, lightning rod. Placed: porch and flag at the temple,
+a plastic shed on the landing, 6 posters arrayed on the left palace, 3 wires between two poles along the facade, thwarts in both boats.
+Cost (evaluated, per scene with a scene depsgraph): Munshi_Ghat 92 objects 6,413 faces (heaviest palace_right_bar_0 576), Millennium_Park 483,
+MASTER 525. Frame check unchanged in composition (KF-03 pavilion 0.27..0.65, temple 0.47..0.54; KF-01 pavilion 0.32..0.36, temple 0.60..0.63).
+Scripts: film_cost.py (cost read), film_check.py now evaluates each scene's depsgraph so arrays count.
+Next: the park against its two frames, then the GN replacement (stairs as a GN flight, facades as GN bays), then detail passes.
