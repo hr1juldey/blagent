@@ -140,3 +140,14 @@ check r-000 for where the spire sits there before accepting.
 Open from the check: the far bank rows (0.41..0.49) against the reference line 0.53; the horizon of the reference frame sits lower
 (bottom-up row 0.47) than our place_cam row 0.57, but the pitch trial that matched the bank pushed the pavilion off by 0.04. Read r-005
 again for the actual horizon before touching pitch; do not guess.
+
+## Wide-camera check vs r-000 (30 Dec, after the temple moved)
+r-000 readings (fractions from top-left): horizon line y 0.44; temple shikhara (0.51, 0.29); palace left edge 0.00; palace right
+0.46; pavilion (0.42, 0.17); boats 0.57..0.75 by 0.47..0.62; distant boats 0.80..0.91 by 0.44..0.46; near waterline 0.84.
+Trial: horizon row 0.47 -> 0.56 and yaw -60 -> -82: temple lands x 0.48..0.51 (ref 0.51 OK), but the pavilion goes to x -0.12..0.14
+(ref 0.42) and the boats to 0.15..0.20 (ref 0.57..0.75); the original yaw -60 puts temple 0.75..0.78 and pavilion 0.24..0.42.
+Neither fits. The angular gap pavilion-to-temple is 0.32 in KF-03 (23.6 deg) but only 0.09 in r-000 (6.6 deg) at the same temple
+position, so the wide camera must be much further back (over 150 m) than the palace scale in r-000 allows; the r-000 fractions are
+read from a misty crane still by eye and may be off, and the wide camera position itself (-45, -40, 12) was guessed. Trial reverted
+(no camera change committed). Next proper move: overlay the projected blockout on r-000 and r-005 at 50 percent (the camera
+backgrounds are already set), or read the frames at higher zoom, before moving anything else.
