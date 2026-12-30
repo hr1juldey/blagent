@@ -1015,7 +1015,7 @@ prop_window_r | 8 | 1.5..4.0 | 12.4..12.8 | 2.0..10.0
 prop_window_t | 8 | -1.5..1.5 | 12.4..12.8 | 8.0..10.0
 red_cloth | 8 | -10.1..-7.9 | 3.3..4.7 | 0.0..0.0
 retaining_pier.001 | 8 | 5.5..9.7 | 17.4..19.0 | -4.0..-0.4
-retaining_wall | 8 | -36.0..36.0 | 13.4..14.0 | 1.9..5.2
+retaining_wall | 8 | -36.0..10.0 | 13.4..14.0 | 1.9..5.2
 roof_chhatri_0 | 8 | -35.3..-32.7 | 18.7..21.3 | 16.2..16.6
 roof_chhatri_1 | 8 | -21.3..-18.7 | 18.7..21.3 | 16.2..16.6
 roof_chhatri_2 | 8 | 10.7..13.3 | 20.7..23.3 | 14.2..14.6
@@ -1927,6 +1927,27 @@ FR-031 F-STD. Boat cluster and foliage canopies placed from centroid only (loop 
   were 3,741 px against the mask 1,543. Fix in loop g: bbox corners back-projected to the z -4 plane gave the
   cluster box (8.2..16.8, y -4.3); canopy scale 0.62. Law: place a clustered prop from the mask bbox corners
   back-projected at the plane it stands on, not from the centroid; check the rendered area against the mask area.
+
+=== L02 loop h: stone class diff -> retaining wall length | KF-01 | FAIL ===
+Stone diff (render 27,786 px vs ref 20,643, FP 8,308): the 6x10 cell table showed the FP concentrated in
+rows 252..378 across all columns 0..1209 (cells 469/652/576/967/459/783/628/844/743) and in rows 0..126
+cols 134..672. Raycast probes: (1000,300) and (1100,300) both hit retaining_wall at 58.2 / 60.5 m - the wall
+box was 72 m wide (x -36..36) so its right half projected across cols 672..1180 where the reference is
+water/sky. Reference stone masks all end at col <= 763 (temple_spire 743, retaining_wall pier 763).
+Fix: retaining_wall box 72 -> 46 m, centre x 0 -> -13 (spans -36..10; col 763 at y 13.7 = x 10.0).
+Gates: G1 sky 0.816 | water 0.598 | steps 0.656 | stone 0.664 | boat 0.319 | foliage 0.394
+      G3 0.0058 | G5 6/9
+Verdict FAIL (all classes below 0.75). Deltas from loop g: stone 0.611 -> 0.664, sky 0.790 -> 0.816,
+steps 0.657 -> 0.656, water, boat, foliage unchanged.
+Failure class: F-STD (wall length unchecked against the mask extent; remaining FPs rows 0-126 cols 134-672).
+Next: the rows 0..126 cols 268..403 stone FP 1,251 px: raycast (330,60) hits facade_left at 61.2 m where the
+reference has foliage/sky: the palace_left top / chhatri is too tall on its right part; check with probes
+along row 60.
+
+FR-032 F-STD. The retaining wall box (72 m, x -36..36) projected over cols 672..1180 rows 252..378 where
+  the reference masks end at col 763: stone false-positive 8,308 px (IoU 0.611). Shortened to 46 m (x -36..10),
+  centre -13: stone 0.664, sky 0.816. Law: a long wall or facade box is checked for its projected column
+  range against the union of the reference masks before the class IoU is read.
 M.6 30 Dec 2026 v1.5: L01 Step B targets + Step C anchors + Step D guess + Step F fit attempted;
     fit failed (cost 2298.6, max residual 58.5 px), verdict FAIL recorded, FR-020 added (place
     layout not measured from masks). Camera unchanged, Step G not run.

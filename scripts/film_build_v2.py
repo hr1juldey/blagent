@@ -137,7 +137,7 @@ M['slab'] = box('balcony_slab', G, (1.0, 1.4, 0.25), (0, 0, 0), col=sand)
 M['merlon'] = box('parapet_merlon', G, (0.5, 0.3, 0.5), (0, 0, 0), col=sand)
 M['bar'] = box('balcony_bar', G, (0.06, 0.06, 0.9), (0, 0, 0), col=iron)
 # --- real-place additions (Street View sweep 30 Dec): retaining wall, wall dressing, props, chhatris, jharokha, canopy boats, skiffs; park furniture
-M['ret_wall'] = box('retaining_wall', G, (72, 0.6, 3.2), (0, 0, 0), col=(0.62, 0.55, 0.42, 1))
+M['ret_wall'] = box('retaining_wall', G, (46, 0.6, 3.2), (0, 0, 0), col=(0.62, 0.55, 0.42, 1))   # L02h: was 72 wide; the reference stone ends at col 763 -> world x 10 at y 13.7 (raycasts at cols 1000/1100 row 300 hit retaining_wall)
 M['sign'] = box('wall_sign', G, (7.0, 0.12, 2.0), (0, 0, 0), col=(0.9, 0.88, 0.8, 1))
 M['notice'] = box('wall_notice', G, (0.7, 0.05, 0.9), (0, 0, 0), col=(0.85, 0.8, 0.6, 1))
 M['ladder'] = box('ladder', G, (6.0, 0.42, 0.1), (0, 0, 0), col=(0.6, 0.5, 0.3, 1))
@@ -231,7 +231,7 @@ for i, (x, y, rz) in enumerate(((10.5, -3.0, 28), (13.5, -1.0, 24))):
         link(mg, f'boat_{i}_thwart_{k}', M['thwart'], (x + dx * math.cos(math.radians(rz)), y + dx * math.sin(math.radians(rz)), WATER_Z + 0.5), (0, 0, math.radians(rz)))
 link(mg, 'water', M['water'], (0, 0, WATER_Z)); link(mg, 'bank_far', M['bank'], (0, -130, WATER_Z + 2.5))
 # --- real-place placement: the retaining wall between steps and palaces, its dressing, props, chhatris, jharokha, boats
-link(mg, 'retaining_wall', M['ret_wall'], (0, 13.7, 3.55))
+link(mg, 'retaining_wall', M['ret_wall'], (-13, 13.7, 3.55))
 M['ret_pier'] = box('retaining_pier', G, (4.2, 1.6, 3.6), (0, 0, 0), col=(0.62, 0.55, 0.42, 1))   # L02e: pier at pixel (724,410) -> (7.58, 18.24) z -4.0..-0.4
 link(mg, 'retaining_pier', M['ret_pier'], (7.58, 18.24, -2.2))
 link(mg, 'wall_sign', M['sign'], (2, 13.36, 4.3))
