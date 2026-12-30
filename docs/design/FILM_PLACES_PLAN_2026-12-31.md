@@ -206,3 +206,14 @@ dropped, leaving a lopsided hull (e.g. balustrade reading off-screen left when i
 project a few representative points per object (e.g. each instance origin plus its top) instead of the union bbox, or compute the
 on-screen convex hull per instance. Until then read only single-instance objects (bench_0, column_0, pylon_60) and the water line.
 Gridded r-001 and r-003 saved: out/film/refcrop/r-001_grid.jpg, r-003_grid.jpg (not yet read against the park cameras).
+
+## film_check per-group projection (30 Dec)
+film_check.py now keeps each object's evaluated mesh and each GN instance as separate point groups; a group is projected only when ALL its
+points are in front of the lens, and the line prints how many groups were kept (e.g. flight_down 8/9, facade_left 49/57). Effect: long
+objects that straddle the camera (pavers, water, bank_far, balustrade run, retaining wall at close range) now honestly read 'behind the
+camera' or partial instead of a lopsided hull; single objects (temple_shikhara, boat_0, bench_0, column_0, pylon_60) read the same as
+before. Remaining limitation: a single long mesh (one group, e.g. the pavers array or the water plane) is skipped whole when its near
+corner is behind the lens; next fix is to clip per point (project only the points in front, report the fraction).
+Ghat numbers unchanged: KF-03 pavilion 0.08..0.67 / 0.24..0.69; temple 0.67..0.72 / 0.29..0.46; wide cam pavement etc.
+Park KF-05 still reads wrong (bench_0 y 1.08..2.37 below the frame at 2 m; lamps only 2/9 in front; bridge deck -1.18..0.17): the park
+camera (-9.5, -0.6, 1.6, yaw -90) is too close to the rail and too low for r-001; re-fit it against out/film/refcrop/r-001_grid.jpg next.
