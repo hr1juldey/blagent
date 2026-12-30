@@ -1914,7 +1914,10 @@ STEP a (parts, L.0a): scripts/film_parts.py rewritten with 25 builders; smoke te
   leaves clump 40/10, hull boat 91/74, hull skiff 77/62, figure 287/293, palm fronds 225/198.
 STEP b (materials, L.0b): 11 node materials created: stone_wet, stone_dry, step_top, plaster_pale,
   wood, metal_dark, brass, leaf, cloth, brick, lamp_glow (noise colour, bump, wet roughness).
-STEPS c..h: not started (kits, scenes, ghat master with parts, sun+lamps, anchors, fit, gates).
+STEP c (kits, L.0c): scripts/film_kits.py builds KIT_array, KIT_scatter, KIT_merge; smoke test in a
+  clean scene: KIT_array 12 instances for Count 12 along A->B (12 of 12), KIT_scatter 48 instances
+  for density 3.0 on a 4x4 m plane (16 m2 x 3 = 48 of 48), KIT_merge group built.
+STEPS d..h: not started (per-KF scenes, ghat master with parts, sun+lamps, anchors, fit, gates).
 What changed (files): scripts/film_parts.py, out/film/masks/KF-01_prompt.json, KF-01_masks.json,
   KF-01_masks.png, docs/design/MASTER_PROMPT_BLOCKOUT_2026-12-30.md.
 Failure class if FAIL/BLOCKED: none yet; FR-020 will be added if the weak far_bank or the tiny
