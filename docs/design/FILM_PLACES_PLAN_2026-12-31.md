@@ -384,3 +384,11 @@ Reference bands (night): 0 0 .13 .15 .15 .23 .31 .50. Best: (-9, -7, -0.5), 24 m
 IoU 0.25 (was 0.00 at (-15,-3, -1.4) and stay-at-0.00 at (-10,-6) etc.). Left bands still 0.04 where the reference has 0 (a sliver of sky over
 palace_left's top) and the reference's mid bands .13-.15 are not sky in the model (likely bright wet stone/rain haze classified as sky).
 Kept: (-9.0, -7.0, -0.5), horizon 0.10, yaw 4. Same sweep method applies to KF-20 and the remaining ghat wide shots.
+
+## KF-20 (85 mm Amber Diya, night close-up) placed as a blockout placeholder (30 Dec)
+Reference r-002: a two-flame brass pedestal diya on a wet carved ledge centre (x 0.44..0.56, y 0.42..0.63); soft background: river and
+moored boats left/upper-left, blurred steps/walls/bokeh upper centre-right. Our blockout has NO diya prop yet (asset list item for the
+blockout-to-asset pass: small pedestal lamp + flame). Camera placed low at the landing edge looking along the shore: (6.0, 1.6, -0.6),
+85 mm, yaw 90 (forward -X, screen right +Y = landing/buildings, river on the left), horizon 0.50. film_seen: shed posts, red cloth, stall
+tarp, facade_left, pavilion, merlons_left - the market side is in the 85 mm field; the river sits at the left edge as in the reference.
+Skyline metric not applicable to this close-up.
