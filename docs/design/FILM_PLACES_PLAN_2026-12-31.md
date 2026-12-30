@@ -447,3 +447,15 @@ pylons at y 57..63 and 297..303 z 0..60; park_water z -1.4; highrise x 37..47 y 
 Re-placed (raycast-confirmed): KF-06 puddle mirror -> (0, -1.5, 0.25), 50 mm, yaw 180 (fence 3 m ahead, pavers below, low over the wet floor).
 KF-08 colonnade tilt -> (6, -1.5, 1.2), 24 mm, yaw 180, horizon 0.15 (up-tilt; column_0 right and column_1 left at 4 m, ceiling at 9 m).
 KF-16 distant bridge -> (-2, -2, 1.5), 135 mm, yaw 67, horizon 0.42 (centre ray on pylon_60 at 158 m, bridge deck 153 m).
+
+## Park outset cameras from the refs (30 Dec)
+Read r-021/027/031/033/036 (KF-18, 24, 28, 30, 33): KF-18 lone bench x~0.23, water/balustrade left, trees+path right, slight down tilt;
+KF-24 85 mm classical stone arch left two-thirds, warm flare right (no arch asset in the park blockout - missing prop/architecture);
+KF-28 lamp at centre, indigo river+bridge left, promenade receding right, level; KF-30 lit bridge centred, river sheen, railing bottom-right,
+level; KF-33 river left, railing diagonal bottom-left to right-centre, promenade + lamp row vanishing right-centre, level.
+Re-placed (screen right = (cos yaw, sin yaw); water/fence at -Y = LEFT when looking -X, i.e. yaw 90):
+KF-18 (2.0, 1.6, 1.5), 28, horizon 0.52, yaw 90 - benches sit at y 0..1.2 so from y 1.6 they are on the left, water further left (raycast: lantern_post_1 at 5 m, water 200 m).
+KF-28 (6.0, 0.0, 1.6), 28, horizon 0.50, yaw 80 - lamp line and bridge ahead (158 m to the deck, above the level ray), wat.
+KF-30 (-4.0, -5.2, 1.5), 28, horizon 0.50, yaw 90 - from the water side of the fence looking -X: railing on the right of the lens (fence at y -4.4), bridge centred 146 m.
+KF-33 (8.0, -2.5, 1.6), 24, horizon 0.50, yaw 90 - raycast: centre clear, right-lower rays hit lantern_post_2 at 5 m and picket_fence at 5 m (railing + lamp row on the right).
+Note: park_water is an infinite plane at z -1.4, so the land side reads as water too in renders; the park asset pass needs the water clipped to the river side.
