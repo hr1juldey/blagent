@@ -113,7 +113,7 @@ gn_object(sc, 'facade_right', ng2, dict(Bay=M['A_window_bay'], Cornice=M['A_corn
 ng3, gi3, go3 = new_group('GN_Pavilion', [('Cutter', 'NodeSocketObject', None), ('Pillar', 'NodeSocketObject', None), ('Plinth', 'NodeSocketObject', None),
                                           ('Roof', 'NodeSocketObject', None), ('Drum', 'NodeSocketObject', None), ('Spire', 'NodeSocketObject', None), ('Finial', 'NodeSocketObject', None),
                                           ('Arch Front Count', 'NodeSocketInt', 3), ('Arch Side Count', 'NodeSocketInt', 2), ('Arch Pitch', 'NodeSocketFloat', 2.9),
-                                          ('Side Pitch', 'NodeSocketFloat', 2.2), ('Half', 'NodeSocketFloat', 4.3), ('Wall Base', 'NodeSocketFloat', 1.0),
+                                          ('Side Pitch', 'NodeSocketFloat', 2.9), ('Half', 'NodeSocketFloat', 4.3), ('Wall Base', 'NodeSocketFloat', 1.0),
                                           ('Wall Height', 'NodeSocketFloat', 3.2), ('Wall Thick', 'NodeSocketFloat', 0.4)])
 def m3(op, a=None, b=None, v=None): return math_node(ng3, op, a, b, v)
 def cube_at(size_xyz, loc):

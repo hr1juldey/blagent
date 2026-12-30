@@ -289,3 +289,9 @@ count) and walls 32 verts, yet the boolean had 134 -> contradiction pointed at t
 inputs[1] when a is a socket. Re-run: pavilion walls 370 verts, 189 faces (was 134 / 65). Side cutters still to be
 confirmed on the render/side faces (370 vs 402 for 3 front cutters suggests the side cutters cut little or nothing;
 check the rotated line placement next).
+
+## GN_Pavilion side arches fixed (30 Dec): the two side cutters overlapped each other
+Cutter mesh bbox: x -1.21..1.21 (2.42 wide), y 0..1 (extrudes +Y), z -0.60..1.21; placed at Wall Base. With Side Pitch 2.2 the two side
+cutters sat at y = +-1.1 and overlapped by 0.22 m in the middle; the EXACT boolean dropped them (pavilion 370 verts, 189 faces,
+4 faces facing +-Y). Side Pitch 2.9 -> arches at y = +-1.45, 0.48 gap: pavilion 874 verts, 445 faces, 82 faces facing +-Y and 67 facing
++-X (arches on the river face and both perpendicular side faces). Re-run film_gn.py only.
