@@ -78,3 +78,13 @@ from row 0.52 to the top, water at row 0.52: the frame's composition. KF-25 (r-0
 far pylon at x 0.71. Object names are global in a .blend: the park's water and deck are park_water and park_bridge_deck (the ghat keeps water).
 film_check.py now clips to points in front of the lens, so objects running past the camera no longer flood the numbers.
 Blockout level reached in both scenes; the GN replacement starts next with the ghat stair flight and the facade bays.
+
+## GN replacement, step 1 (31 Dec): scripts/film_gn.py (one bpy process on the saved file)
+GN_Flight (Step object, Landing object, Count, Run, Rise, Landing Every, Landing Depth): a Mesh Line of steps instanced from the MASTER step
+unit, a landing slab every N steps. GN_Facade (Bay, Cornice, Balcony, Bars objects; Count, Pitch, Storeys, Floor Height, Bars Per Bay): bays on a
+count x storeys grid, one cornice band per storey stretched to the facade width, balcony slabs offset forward and down.
+Swapped in the ghat: flight_down (8 steps, y -3.2..-6.8, z -0.2..-2.3), flight_up_0/1 (6 steps each), facade_left (56 instances: 52 bays and
+4 cornices, x -39..-15, z 2.5..14.4), facade_right (100: 48 bays, 4 cornices, 48 slabs). Ghat 68 objects, 1,313 mesh faces plus 1,056
+instance faces (was 6,413 realized). Instance counts read with the scene depsgraph inside temp_override (the iterator dies outside it).
+Not yet in GN: the balcony bars, the pavilion (booleans), merlons, temple, boats, furniture. Next: GN_Arch (the scalloped cutter and the
+pavilion as one group), GN_Balustrade for the park, then detail and weathering.

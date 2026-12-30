@@ -24,7 +24,7 @@ def probe(scene, cam, names):
         if not pts: print(f'  {n:22s} behind the camera'); continue
         xs = [world_to_camera_view(sc, co, p).x for p in pts]; ys = [1 - world_to_camera_view(sc, co, p).y for p in pts]
         print(f'  {n:22s} x {min(xs):.2f}..{max(xs):.2f}  y {min(ys):.2f}..{max(ys):.2f}')
-probe('Munshi_Ghat', 'KF-03_cam', ['pavilion_plinth', 'pavilion_front', 'pavilion_side_0', 'pavilion_spire', 'palace_left', 'tower_left', 'palace_right', 'tower_right', 'temple_shikhara', 'boat_0', 'boat_1', 'flight_down', 'landing', 'bank_far', 'water'])
+probe('Munshi_Ghat', 'KF-03_cam', ['flight_down', 'facade_left', 'facade_right', 'pavilion_plinth', 'pavilion_front', 'pavilion_side_0', 'pavilion_spire', 'palace_left', 'tower_left', 'palace_right', 'tower_right', 'temple_shikhara', 'boat_0', 'boat_1', 'flight_down', 'landing', 'bank_far', 'water'])
 probe('Munshi_Ghat', 'Munshi_Ghat_cam', ['pavilion_spire', 'palace_left', 'tower_left', 'palace_right', 'tower_right', 'temple_shikhara', 'boat_0', 'flight_down', 'bank_far', 'water'])
 probe('Millennium_Park', 'KF-05_cam', ['rail', 'lamp_post', 'pavers', 'park_bridge_deck', 'pylon_60', 'pylon_300', 'tree_canopy_0', 'column_0', 'park_water'])
 probe('Millennium_Park', 'Millennium_Park_cam', ['rail', 'lamp_post', 'pavers', 'park_bridge_deck', 'pylon_60', 'pylon_300', 'column_0', 'park_water'])
