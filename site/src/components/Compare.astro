@@ -10,7 +10,7 @@
 <label class="handle" for="c-knot">Drag the handle</label>
 
 <style>
-  .compare { position: relative; margin: var(--s4) 0 0; width: min(100%, calc((100svh - 168px - 204px) * 675 / 899)); aspect-ratio: 675 / 899; max-width: 100%; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
+  .compare { position: relative; margin: var(--s4) 0 0; width: var(--cw, min(100%, calc((100svh - 168px - 204px) * 675 / 899))); aspect-ratio: 675 / 899; max-width: 100%; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
   .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .over { clip-path: inset(0 50% 0 0); }
   .rope { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--rope); pointer-events: none; }
