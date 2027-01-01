@@ -1,0 +1,22 @@
+consistency: 1440px gave ENOENT: no such file or directory, open '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/1440-01-no-visual.jpg'; trying it once more
+consistency: 1024px gave ENOENT: no such file or directory, open '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/1024-01-photo-set.jpg'; trying it once more
+consistency: 820px gave ENOENT: no such file or directory, open '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/820-01-section-gaps.jpg'; trying it once more
+consistency: 768px gave ENOENT: no such file or directory, open '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/768-01-orphan.jpg'; trying it once more
+consistency: 390px gave ENOENT: no such file or directory, open '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/390-01-no-visual.jpg'; trying it once more
+consistency: 320px gave ENOENT: no such file or directory, open '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/320-01-no-visual.jpg'; trying it once more
+node:fs:3028
+    return binding.writeFileUtf8(
+                   ^
+
+Error: ENOENT: no such file or directory, open '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/report.json'
+    at writeFileSync (node:fs:3028:20)
+    at file:///home/riju279/.agents/skills/design-taste-frontend/scripts/consistency.mjs:11455:1
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency/report.json'
+}
+
+Node.js v26.12.1
+exit 1

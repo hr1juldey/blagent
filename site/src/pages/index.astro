@@ -43,7 +43,7 @@ import Compare from '../components/Compare.astro';
   </section>
 
   <!-- 2. the proof: drag the photograph away -->
-  <section style="--h: 1" class="two-on-phone">
+  <section class="two-on-phone">
     <div class="wrap split csplit">
       <div class="col">
         <h2>The room, from the photograph</h2>
@@ -163,18 +163,19 @@ import Compare from '../components/Compare.astro';
   .box span { color: var(--muted); font-family: var(--mono); font-size: var(--size-mono); }
   @media (max-width: 1100px) {
     .hero-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 96px; height: calc(100svh - 128px - 24px); }
-    .hero-text { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-content: stretch; padding-bottom: 0; align-items: start; }
+    .hero-text { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-content: stretch; padding-bottom: 0; align-items: start; }
     .hero-text h1 { font-size: clamp(2.2rem, 4.6vw, 3.2rem); }
     .split .fill { height: 100%; object-fit: cover; }
     .heropic { display: block; width: 100%; height: calc(100svh - 128px - 96px - 24px); object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
     .strip { grid-column: 1 / -1; grid-row: 2; }
-    .film-in { height: calc(100svh - 96px - 72px); }
+    .film-in { height: calc(100svh - 96px - 76px); }
     .film-in video { height: 100%; object-fit: cover; }
     .chain img { height: 50svh; object-fit: cover; }
-    .csplit { grid-template-columns: minmax(0, 1fr); height: auto; align-content: space-between; --cw: min(100%, calc((100svh - 96px - 72px - 300px) * 675 / 899)); }
+    .two-on-phone { --h: 2; }
+    .csplit { grid-template-columns: minmax(0, 1fr); height: calc(200svh - 96px - 72px); align-content: space-between; --cw: min(100%, calc((200svh - 96px - 72px - 300px) * 675 / 899)); }
   }
   @media (max-width: 760px) {
-    .two-on-phone { --hm: 2; }
+    .two-on-phone { --h: 1; --hm: 2; }
     section.hero { height: 100svh; }
     .hero-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - 112px - 48px); min-height: 0; }
     .heropic { display: none; }
@@ -185,7 +186,8 @@ import Compare from '../components/Compare.astro';
     .strip li:nth-child(1), .strip li:nth-child(3) { display: block; }
     .strip img { height: 120px; }
     .hero-text { align-content: start; padding-bottom: 0; }
-    .film-in { min-height: 0; height: auto; }
+    .film-in { min-height: calc(100svh - 88px - 48px); height: auto; }
+    .csplit { height: auto; --cw: 100%; }
     .film-in video { flex: 0 0 auto; height: auto; min-height: 0; aspect-ratio: 4 / 5; object-fit: cover; }
     .film-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
     .film-facts dt { font-size: var(--size-3); }
