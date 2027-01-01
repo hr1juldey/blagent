@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2027-01-01T17:54:21.820Z",
+        "reason": "Pinned by the brand guide docs/brand/BRAND.md: Inter and JetBrains Mono, two families, no third"
+      }
+    ]
+  }
+}
