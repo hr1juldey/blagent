@@ -1,0 +1,178 @@
+---
+// The demo, 2D: a flat stairwell and the Hitch panel. Point at a part, pick what to do with it, watch the check,
+// approve, and it moves. A refusal is a real one: the command that would push a thing through a wall is caught
+// with its number before anything moves. This is how the add-on will work; a toy, not the harness.
+---
+<div class="demo" id="demo">
+  <svg viewBox="0 0 640 400" width="640" height="400" role="img" aria-labelledby="demo-t">
+    <title id="demo-t">A simplified stairwell with a window, stairs, a crate, a bucket, a drum and a cloth on a line</title>
+    <rect x="0" y="0" width="640" height="400" fill="var(--bg-deep)" />
+    <rect x="40" y="40" width="560" height="300" fill="#27443D" />
+    <rect x="40" y="340" width="560" height="24" fill="var(--shade)" />
+    <!-- the lines the cloth hangs on -->
+    <line x1="200" y1="70" x2="600" y2="70" stroke="var(--line)" stroke-width="3" />
+    <line x1="200" y1="120" x2="600" y2="120" stroke="var(--line)" stroke-width="3" />
+    <!-- parts -->
+    <g class="part" id="p-window" data-part="window" role="button" tabindex="0" aria-label="the window">
+      <rect class="body" x="80" y="90" width="96" height="150" fill="var(--ink)" />
+      <line x1="128" y1="90" x2="128" y2="240" stroke="var(--shade)" stroke-width="4" />
+      <line x1="80" y1="165" x2="176" y2="165" stroke="var(--shade)" stroke-width="4" />
+    </g>
+    <g class="part" id="p-stairs" data-part="stairs" role="button" tabindex="0" aria-label="the stairs">
+      <path class="body" d="M240 340 V310 H290 V280 H340 V250 H390 V220 H440 V190 H490 V340 Z" fill="var(--shade)" />
+      <path d="M240 310 H290 M290 280 H340 M340 250 H390 M390 220 H440 M440 190 H490" stroke="var(--line)" stroke-width="3" />
+      <rect x="490" y="190" width="110" height="150" fill="var(--shade)" />
+      <g class="extra" opacity="0"><path d="M240 340 V310 H275 V285 H310 V260 H345 V250 H390 V220 H440 V190 H490 V340 Z" fill="none" stroke="var(--rope)" stroke-width="3" stroke-dasharray="6 5" /></g>
+    </g>
+    <g class="part movable" id="p-crate" data-part="crate" role="button" tabindex="0" aria-label="the crate">
+      <rect class="body" x="300" y="250" width="40" height="40" fill="var(--ink)" />
+      <path d="M300 250 L340 290 M340 250 L300 290" stroke="var(--shade)" stroke-width="3" />
+    </g>
+    <g class="part movable" id="p-bucket" data-part="bucket" role="button" tabindex="0" aria-label="the bucket">
+      <path class="body" d="M400 190 L432 190 L428 220 L404 220 Z" fill="var(--mute)" />
+    </g>
+    <g class="part movable" id="p-drum" data-part="drum" role="button" tabindex="0" aria-label="the blue drum">
+      <rect class="body" x="190" y="280" width="44" height="60" rx="6" fill="var(--mute)" />
+      <line x1="190" y1="300" x2="234" y2="300" stroke="var(--shade)" stroke-width="3" />
+      <line x1="190" y1="320" x2="234" y2="320" stroke="var(--shade)" stroke-width="3" />
+    </g>
+    <g class="part movable" id="p-cloth" data-part="cloth" role="button" tabindex="0" aria-label="the cloth on the line">
+      <path class="body" d="M330 72 L370 72 L366 150 L334 150 Z" fill="var(--ink)" />
+    </g>
+    <!-- the rope: a part takes it when it is pointed at -->
+    <rect id="rope" x="0" y="0" width="10" height="10" rx="6" fill="none" stroke="var(--rope)" stroke-width="4" opacity="0" />
+    <g id="cursor" opacity="0"><path d="M0 0 L0 18 L5 14 L9 22 L12 20 L8 12 L14 12 Z" fill="var(--rope)" /></g>
+  </svg>
+  <div class="panel" aria-live="polite">
+    <div class="brand"><img src="/brand/hitch_block_dark_icon.svg" alt="" width="28" height="28" /><strong>Hitch</strong></div>
+    <p id="say">Click a part of the room.</p>
+    <div class="chips" id="chips"></div>
+    <div class="card" id="card" hidden>
+      <p id="check" class="mono"></p>
+      <div class="acts"><button type="button" id="approve">Approve</button><button type="button" class="ghost" id="change">Change</button></div>
+    </div>
+    <p class="count num" id="count">0 approved · 0 refused</p>
+  </div>
+  <ol class="log mono" id="log" aria-label="What Hitch said, in order"></ol>
+</div>
+
+<style>
+  .demo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); text-align: left; max-width: 64rem; margin: 0 auto; }
+  .demo svg { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
+  .part { cursor: pointer; }
+  .part:hover .body, .part:focus-visible .body { filter: brightness(1.2); }
+  .part:focus-visible { outline: none; }
+  .movable .body { transition: transform .9s var(--ease), width .9s var(--ease), height .9s var(--ease); transform-box: fill-box; transform-origin: center; }
+  .extra { transition: opacity var(--t) var(--ease); }
+  #rope { transition: opacity var(--t) var(--ease), x var(--t) var(--ease), y var(--t) var(--ease), width var(--t) var(--ease), height var(--t) var(--ease); }
+  .panel { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); background: var(--bg); font-size: var(--size-3); min-width: 0; }
+  .brand { display: flex; align-items: center; gap: .6rem; }
+  .brand strong { font-size: var(--size-3); font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chips button { font: 500 var(--size-small)/1.2 var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: .55rem .9rem; cursor: pointer; transition: border-color var(--t) var(--ease), transform var(--t) var(--ease); }
+  .chips button:hover { border-color: var(--ink); transform: translateY(-1px); }
+  .chips button:active { transform: translateY(1px) scale(.98); }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: var(--s2) var(--s3); display: grid; gap: var(--s2); }
+  .card p { margin: 0; white-space: pre-wrap; color: var(--ink); }
+  .card p.bad { color: var(--rope); }
+  .acts { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .count { color: var(--ink-soft); font-size: var(--size-mono); }
+  .log { grid-column: 1 / -1; list-style: none; margin: 0; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-deep); display: flex; flex-direction: column; gap: .25rem; min-height: 3rem; color: var(--ink-soft); font-size: var(--size-mono); }
+  .log li.bad { color: var(--rope); }
+  .log li.ok { color: var(--ink); }
+  @media (max-width: 760px) { .demo { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .movable .body, #rope, .extra, .chips button { transition: none; } }
+</style>
+
+<script>
+  // the toy's small world: each movable part, the commands a person may pick for it, and what the check says
+  const NAMES = { window: 'the window', stairs: 'the stairs', crate: 'the crate', bucket: 'the bucket', drum: 'the blue drum', cloth: 'the cloth on the line' };
+  const CMDS = {
+    crate: [
+      ['move it under the window', 'translate(-190px, -40px)', 'ok', 'on: floor · depth 3.7 m\nFLOATING 0 · PENETRATES 0'],
+      ['put it on the drum', 'translate(-80px, -70px)', 'ok', 'on: blue_drum · FLOATING 0 · PENETRATES 0'],
+      ['push it into the wall', '', 'bad', 'PENETRATES left_wall by 0.12 m\nrefused; nothing moves'],
+    ],
+    bucket: [
+      ['put it by the stairs', 'translate(-150px, 110px)', 'ok', 'on: floor · depth 4.1 m\nFLOATING 0 · PENETRATES 0'],
+      ['put it on the drum', 'translate(-200px, 80px)', 'ok', 'on: blue_drum · FLOATING 0 · PENETRATES 0'],
+      ['make it float', '', 'bad', 'FLOATING 0.40 m\nrefused; nothing floats'],
+    ],
+    drum: [
+      ['lay it down', 'translate(30px, 48px) rotate(90deg)', 'ok', 'on: floor · depth 4.0 m\nFLOATING 0 · PENETRATES 0'],
+      ['move it under the window', 'translate(-115px, -5px)', 'ok', 'on: floor · depth 3.7 m\nFLOATING 0 · PENETRATES 0'],
+      ['push it through the back wall', '', 'bad', 'PENETRATES back_wall by 0.30 m\nrefused; nothing moves'],
+    ],
+    cloth: [
+      ['hang it on the low line', 'translate(0, 50px)', 'ok', 'on: clothesline_low\nFLOATING 0 · PENETRATES 0'],
+      ['drop it on the floor', 'translate(-60px, 190px)', 'ok', 'on: floor · depth 4.2 m\nFLOATING 0 · PENETRATES 0'],
+      ['hang it outside the room', '', 'bad', 'OUTSIDE_ROOM\nrefused; nothing moves'],
+    ],
+    window: [
+      ['make it wider', 'scale(1.35, 1)', 'ok', 'on: left_wall · 1.3 m wide\nPENETRATES 0'],
+      ['make it a door', 'translate(0, 60px) scale(1, 1.4)', 'ok', 'on: left_wall · 2.1 m tall\nPENETRATES 0'],
+      ['lower it below the floor', '', 'bad', 'OUTSIDE_ROOM\nrefused; nothing moves'],
+    ],
+    stairs: [
+      ['add three steps', 'extra', 'ok', 'stairs: 9 steps, rise 0.178 m\nLANDING_INVALID 0'],
+      ['make it steeper', 'scale(1, 1.15)', 'ok', 'stairs: rise 0.205 m\nLANDING_INVALID 0'],
+      ['take it away', '', 'bad', 'NO_SUPPORT: the white bucket stands on it\nrefused; nothing moves'],
+    ],
+  };
+  const demo = document.getElementById('demo');
+  if (demo) {
+    const say = document.getElementById('say'), chips = document.getElementById('chips'), card = document.getElementById('card');
+    const check = document.getElementById('check'), log = document.getElementById('log'), count = document.getElementById('count');
+    const rope = document.getElementById('rope'), cursor = document.getElementById('cursor');
+    let part = null, cmd = null, approved = 0, refused = 0;
+    const line = (text, cls) => { const li = document.createElement('li'); li.textContent = text; if (cls) li.className = cls; log.appendChild(li); log.scrollTop = log.scrollHeight; };
+    const outline = (el) => {
+      const b = el.getBBox();
+      rope.setAttribute('x', b.x - 8); rope.setAttribute('y', b.y - 8); rope.setAttribute('width', b.width + 16); rope.setAttribute('height', b.height + 16);
+      rope.setAttribute('opacity', '1');
+      cursor.setAttribute('opacity', '1'); cursor.setAttribute('transform', `translate(${b.x + b.width - 6} ${b.y - 6})`);
+    };
+    const point = (id) => {
+      part = id; const el = document.getElementById('p-' + id);
+      outline(el);
+      say.textContent = 'You pointed at ' + NAMES[id] + '. What should happen to it?';
+      card.hidden = true; chips.innerHTML = '';
+      line('card   point at ' + id);
+      for (const [label, , verdict, text] of CMDS[id]) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+        b.addEventListener('click', () => tell(label, verdict, text));
+        chips.appendChild(b);
+      }
+      chips.querySelector('button').focus();
+    };
+    const tell = (label, verdict, text) => {
+      cmd = label; chips.innerHTML = '';
+      line('reply  ' + label);
+      const bad = verdict !== 'ok';
+      check.textContent = text; check.className = 'mono' + (bad ? ' bad' : ''); card.hidden = false;
+      line(bad ? 'gate   ' + text.split('\n')[0] : 'gate   FLOATING 0 · PENETRATES 0', bad ? 'bad' : 'ok');
+      if (bad) {
+        refused++; count.textContent = `${approved} approved · ${refused} refused`;
+        document.getElementById('approve').textContent = 'Ask again'; document.getElementById('approve').onclick = () => point(part);
+        document.getElementById('change').onclick = () => point(part);
+      } else {
+        document.getElementById('approve').textContent = 'Approve'; document.getElementById('approve').onclick = approve;
+        document.getElementById('change').onclick = () => point(part);
+      }
+      document.getElementById('approve').focus();
+    };
+    const approve = () => {
+      const [label, tf] = CMDS[part].find(c => c[0] === cmd);
+      const el = document.getElementById('p-' + part);
+      if (tf === 'extra') el.querySelector('.extra').setAttribute('opacity', '1'); else el.querySelector('.body').style.transform += ' ' + tf;
+      approved++; count.textContent = `${approved} approved · ${refused} refused`;
+      line('approve', 'ok'); line('done   ' + NAMES[part] + ': ' + cmd, 'ok');
+      card.hidden = true; rope.setAttribute('opacity', '0'); cursor.setAttribute('opacity', '0');
+      say.textContent = 'Done. Point at another part.';
+    };
+    for (const el of document.querySelectorAll('.part')) {
+      el.addEventListener('click', () => point(el.dataset.part));
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); point(el.dataset.part); } });
+    }
+  }
+</script>

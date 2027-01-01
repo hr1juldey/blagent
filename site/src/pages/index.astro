@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import Toy from '../components/Toy.astro';
+import Demo from '../components/Demo.astro';
+import Versus from '../components/Versus.astro';
 import Compare from '../components/Compare.astro';
 ---
 <Base title="Hitch: any coding agent, real 3D" description="Hitch ties any coding agent to Blender. One photograph becomes a room you approve, with every placement checked. Works with local models." path="/">
@@ -33,11 +34,11 @@ import Compare from '../components/Compare.astro';
     <div><span class="big num rope">4</span><span class="cap">checks still open, and reported</span></div>
   </section>
 
-  <!-- 4. the toy -->
+  <!-- 4. the demo: point, tell, approve; a refusal is real -->
   <section class="wrap">
     <h2>Point. Tell it. Approved.</h2>
-    <p class="sub">This is how the add-on will work: open Blender, point at a part, say what you want, approve. A toy, not the harness.</p>
-    <Toy />
+    <p class="sub">This is how the add-on will work. Click a part, pick what to do with it, and watch the check before you approve. A toy, not the harness.</p>
+    <Demo />
   </section>
 
   <!-- 5. local models -->
@@ -53,6 +54,9 @@ import Compare from '../components/Compare.astro';
     </ol>
   </section>
 
+  <!-- 5b. why not the API directly -->
+  <Versus />
+
   <!-- 6. worlds that age -->
   <section class="wrap">
     <h2>Worlds that age.</h2>
@@ -67,10 +71,9 @@ import Compare from '../components/Compare.astro';
   <section class="wrap alpha">
     <h2>It’s an alpha.</h2>
     <ul class="narrow">
-      <li>One photograph: hidden sides are assumptions.</li>
+      <li>One photograph, so hidden sides are guessed.</li>
       <li>Thin and see-through things are the hard ones.</li>
-      <li>Materials are colour with the light divided out, not a physical fit.</li>
-      <li>Heavy scenes render slowly. The stairwell is 14 minutes.</li>
+      <li>Materials are colour, not a physical fit.</li>
     </ul>
   </section>
 
