@@ -13,11 +13,10 @@ import Compare from '../components/Compare.astro';
       <a class="btn" href="/build">Run the alpha</a>
       <a class="btn ghost" href="/checks">See how it checks</a>
     </div>
-    <div class="tie" aria-hidden="true">
-      <img src="/brand/photo.jpg" alt="" width="675" height="899" />
-      <svg class="rope-line" viewBox="0 0 600 120" preserveAspectRatio="none"><path d="M0 60 C150 60 150 10 300 10 S450 60 600 60" fill="none" stroke="var(--rope)" stroke-width="6" stroke-linecap="round" /><circle cx="300" cy="10" r="11" fill="var(--rope)" /></svg>
-      <img src="/brand/render.jpg" alt="" width="675" height="899" />
-    </div>
+    <figure class="film">
+      <video src="/brand/house-720.mp4" poster="/brand/house-poster.jpg" autoplay muted loop playsinline width="1280" height="720" aria-label="A camera orbit around the house Hitch built from a photograph, through a day cycle, three times over"></video>
+      <figcaption>The house Hitch built from one photograph. Three minutes, three orbits, no sound here. <a href="/brand/house.mp4">Watch it with sound</a></figcaption>
+    </figure>
   </section>
 
   <!-- 2. the tie, played -->
@@ -118,9 +117,6 @@ import Compare from '../components/Compare.astro';
   .alpha ul { margin: var(--s3) auto 0; padding: 0; list-style: none; font-size: var(--size-3); color: var(--ink-soft); display: grid; gap: var(--s2); max-width: 36rem; text-align: center; }
   .ask { text-align: left; }
   @media (max-width: 760px) {
-    .tie { grid-template-columns: minmax(0, 1fr); }
-    .rope-line { display: none; }
-    .tie img + img { margin-top: var(--s3); }
     .nums { grid-template-columns: minmax(0, 1fr); }
     .chain { grid-template-columns: minmax(0, 1fr); }
     .knot { display: none; }
