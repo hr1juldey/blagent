@@ -2,7 +2,9 @@
 Writes out/room/gate/compare_<view>.png next to the renders."""
 import pathlib, sys
 from PIL import Image, ImageDraw, ImageFont
-G = pathlib.Path('/home/riju279/Documents/code/hitch/out/room/gate')
+import os
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+G = pathlib.Path(__file__).resolve().parent.parent / 'out' / 'room' / 'gate'
 SHEETS = {   # view -> versions worth showing (each step changed something the judge named)
     'plinth_close': ['v39c', 'v41', 'v43', 'v44'],
     'room': ['v39c', 'v41', 'v43', 'v44'],

@@ -1,7 +1,9 @@
 """named looks of the live scene: viewport screenshots through the add-on's socket (no render), the owner's view restored at the end.
 usage: uv run --no-project python out/room/looks.py valley back_piers upper_windows"""
 import json, sys, time
-sys.path.insert(0, '/home/riju279/Documents/code/hitch/src')
+import os
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')
+sys.path.insert(0, os.path.join(_ROOT, 'src'))
 from hitch.smith.room import room_driver as rd
 LOOKS = dict(
     valley=dict(centre=(10.3, 13.4, 6.8), radius=2.4, az=330, el=38),
@@ -53,5 +55,5 @@ if __name__ == '__main__':
     names = sys.argv[1:] or ['front']; made = []
     for n in names:
         L = LOOKS[n]; view(L['centre'], L['radius'], L['az'], L['el']); time.sleep(1.2)
-        p = f'/home/riju279/Documents/code/hitch/out/room/views/look_{n}.png'; made.append((n, shot(p)[:60]))
+        p = os.path.join(_ROOT, 'out', 'room', 'views', f'look_{n}.png'); made.append((n, shot(p)[:60]))
     print(json.dumps(made)); print('restored:', json.dumps(restore()))

@@ -1,6 +1,8 @@
 """Render the Room view (house_cam) of a materials blend for the phone: 960x540, 32 spp, AgX, denoise."""
 import sys, time, pathlib
-ROOT = pathlib.Path('/home/riju279/Documents/code/hitch')
+import os
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+ROOT = pathlib.Path(_ROOT)
 import bpy
 blend = sys.argv[1] if len(sys.argv) > 1 else str(ROOT / 'out/room/lab/materials_v32.blend')
 outp = sys.argv[2] if len(sys.argv) > 2 else str(ROOT / 'out/room/v32_room.png')

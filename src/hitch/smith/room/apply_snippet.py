@@ -1,6 +1,9 @@
 import bpy, json, os
 from mathutils import Vector, Matrix
-ROOM = '/home/riju279/Documents/code/hitch/out/room'
+import os
+_HERE = globals().get('__file__')            # absent when a snippet is exec'd (lane.py, the tests): the repo root is the cwd then
+_ROOT = os.environ.get('HITCH_ROOT') or (_HERE and os.path.join(os.path.dirname(os.path.abspath(_HERE)), '..', '..', '..', '..')) or os.getcwd()
+ROOM = os.path.join(_ROOT, 'out', 'room')
 
 def _axes(kind, normal, along):
     """x across (w), y depth (d, along the normal), z height (h): a face's u, normal and v; an edge's or a vertex's world axes"""

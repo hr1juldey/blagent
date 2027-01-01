@@ -1,7 +1,9 @@
 """Clay render of the plinth_close view (geometry only: every stone material replaced by a plain grey) to see whether the
 BL_StoneRelief geometry reads: joints recessed, faces out of plane. usage: python scripts/clay_plinth.py <blend> <out.png>"""
 import sys, math, pathlib, time
-ROOT = pathlib.Path('/home/riju279/Documents/code/hitch')
+import os
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+ROOT = pathlib.Path(_ROOT)
 sys.path.insert(0, str(ROOT / 'src'))
 import bpy
 from mathutils import Vector

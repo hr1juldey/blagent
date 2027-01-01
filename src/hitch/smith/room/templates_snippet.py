@@ -1,6 +1,9 @@
 import bpy, json, os, math, sys
 from mathutils import Vector, Matrix
-ROOM = '/home/riju279/Documents/code/hitch/out/room'
+import os
+_HERE = globals().get('__file__')            # absent when a snippet is exec'd (lane.py, the tests): the repo root is the cwd then
+_ROOT = os.environ.get('HITCH_ROOT') or (_HERE and os.path.join(os.path.dirname(os.path.abspath(_HERE)), '..', '..', '..', '..')) or os.getcwd()
+ROOM = os.path.join(_ROOT, 'out', 'room')
 """Level two: the constructions as geometry-node assets, ONE object per element. Each group is built here in code (once; a
 group that exists is reused), each object is an empty mesh plus the modifier with its inputs set, and carries 'on' and
 'asset' so organize() files it. Local frames: x across (L), y the normal (depth), z up (H); a slope's origin is its eave
@@ -1484,7 +1487,7 @@ def terrain_base(ob, inputs):
     import numpy as np, importlib, hashlib
     from hitch.smith.room import terrain_grid as TG; importlib.reload(TG)
     E = float(inputs['Extent']); R = int(inputs.get('Resolution', 241)); org = ob.matrix_world.translation
-    room = os.environ.get('BLAGENT_ROOM', '/home/riju279/Documents/code/hitch/out/room')
+    room = os.environ.get('BLAGENT_ROOM', os.path.join(_ROOT, 'out', 'room'))
     keys = ('Extent', 'Resolution', 'BoxMin', 'BoxMax', 'Margin', 'Blend', 'WaveAmp', 'NoiseAmp', 'NoiseScale', 'Seed', 'WarpStrength', 'MacroScale', 'MaxHeight', 'DetailStrength', 'GullyErosion',
             'MidScale', 'MidAmp', 'NearScale', 'NearAmp', 'Tilt', 'TiltDir', 'Rise', 'BaseCell', 'MinCell', 'SlopeTol', 'CurvTol', 'NearRadius', 'NearCell',
             'ErosionK', 'ErosionM', 'ErosionN', 'ErosionRange')                                                    # the erosion law's knobs too: the map is baked with the grid

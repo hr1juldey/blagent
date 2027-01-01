@@ -1,6 +1,9 @@
 import bpy, json, os
 from mathutils import Vector, Matrix
-ROOM = '/home/riju279/Documents/code/hitch/out/room'
+import os
+_HERE = globals().get('__file__')            # absent when a snippet is exec'd (lane.py, the tests): the repo root is the cwd then
+_ROOT = os.environ.get('HITCH_ROOT') or (_HERE and os.path.join(os.path.dirname(os.path.abspath(_HERE)), '..', '..', '..', '..')) or os.getcwd()
+ROOM = os.path.join(_ROOT, 'out', 'room')
 """The hierarchy (appended to the Blender-side code): assemblies -> masses -> the parts on each mass's elements. Every
 object carries 'on' (the element it was placed on); organize() files each part into <House>/<assembly>/<mass>/<kind>,
 by rule, so the outliner reads as the house is built. Room/House is the only child of the scene's collection."""

@@ -2,11 +2,13 @@
 the control mesh through the element resolver, applies the placements through the blender-mcp add-on (port 9876), and
 answers in say.txt. The words it knows: window, door, post, beam, pier, plank, shingle, cut N by M; a number sets a size."""
 import json, os, re, socket, time, pathlib, sys
-sys.path.insert(0, '/home/riju279/Documents/code/hitch/src')
+import os
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')
+sys.path.insert(0, os.path.join(_ROOT, 'src'))
 import numpy as np
 from hitch.smith import elements as E
 from hitch.smith import housekeeping as H
-ROOM = pathlib.Path(os.environ.get('ROOM', '/home/riju279/Documents/code/hitch/out/room')); ROOM.mkdir(parents=True, exist_ok=True)
+ROOM = pathlib.Path(os.environ.get('ROOM', os.path.join(_ROOT, 'out', 'room'))); ROOM.mkdir(parents=True, exist_ok=True)
 CODE = pathlib.Path(__file__).parent            # the snippets and the tree live with the code; ROOM holds only state
 mesh = E.ControlMesh.from_parts(json.load(open(ROOM / 'model_parts.json'))['parts'])
 KINDS = dict(window=dict(kind='face', size=dict(w=0.8, h=1.0, d=0.12), color='#15110c'), door=dict(kind='face', size=dict(w=0.95, h=2.0, d=0.14), color='#3c302c'),

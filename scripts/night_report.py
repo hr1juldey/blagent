@@ -5,7 +5,7 @@ cropped to the viewport), the two comparison tables (the engine against the driv
 import json, os, sys, html, re
 from PIL import Image
 
-ROOT = os.path.expanduser('~/Documents/code/hitch'); N = os.path.join(ROOT, 'out', 'night'); S = os.path.expanduser('~/.hermes/cache/scratch/medieval')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); N = os.path.join(ROOT, 'out', 'night'); S = os.path.expanduser('~/.hermes/cache/scratch/medieval')
 cam = json.load(open(os.path.join(N, 'hero_camera.json'))); rep = json.load(open(os.path.join(N, 'blockout_G', 'report.json')))
 REG = tuple(cam['viewport_region'])
 hero = Image.open(os.path.join(S, 'key1080', 'k_1380.jpg')).crop(REG); rend = Image.open(os.path.join(N, 'blockout_D', 'render.png')).crop(REG)

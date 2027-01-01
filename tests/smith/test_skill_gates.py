@@ -23,7 +23,9 @@ from hitch.smith import skill_gates as sg
 from hitch.smith import skills
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MAIN_TREE = pathlib.Path('/home/riju279/Documents/code/hitch')          # the owner's live tree: read only
+import os
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+MAIN_TREE = pathlib.Path(_ROOT)          # the owner's live tree: read only
 CLAIMS = MAIN_TREE / 'out' / 'room' / 'lab' / 'claims'
 PROVED_FAIL = {}            # gate id -> the failing value its test produced (the meta-test at the end reads it)
 HOUSE_WORDS = re.compile(r"\b(daub\w*|wattle|plinth|limewash|medieval|long_wall|stone_plinth|v2[67]|giraffe|chocolate|eaves?|stilt\w*|"

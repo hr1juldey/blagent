@@ -1,6 +1,9 @@
 import bpy, json, os, sys, math
 from mathutils import Vector, Matrix
-ROOM = '/home/riju279/Documents/code/hitch/out/room'
+import os
+_HERE = globals().get('__file__')            # absent when a snippet is exec'd (lane.py, the tests): the repo root is the cwd then
+_ROOT = os.environ.get('HITCH_ROOT') or (_HERE and os.path.join(os.path.dirname(os.path.abspath(_HERE)), '..', '..', '..', '..')) or os.getcwd()
+ROOM = os.path.join(_ROOT, 'out', 'room')
 """The scene's half of the housekeeping standard: audit (rule 3), rebuild from the files (rule 5), focus (rule 7). Uses
 apply_placements (apply_snippet.py) and organize (organize_snippet.py), which come before it in the order."""
 
@@ -489,7 +492,7 @@ def rebuild(claims, parts, only=None):
     else:
         for cid in only:
             for o in [o for o in sc.objects if o.name == 'P_' + cid or o.name.startswith('P_' + cid + '.')]: bpy.data.objects.remove(o, do_unlink=True)
-    sys.path.insert(0, '/home/riju279/Documents/code/hitch/src')
+    sys.path.insert(0, os.path.join(_ROOT, 'src'))
     import numpy as np
     from hitch.smith import elements as E
     mesh = E.ControlMesh.from_parts(parts); placements = []; refused = []

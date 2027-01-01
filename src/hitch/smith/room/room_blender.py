@@ -3,8 +3,10 @@ control mesh from the parts file in a scene called Room, registers a Room panel 
 answer), and a timer that shows the agent's say.txt. Press = the active object plus the 3D cursor (Shift+RightClick)."""
 import bpy, json, os, sys, time, math
 from mathutils import Vector, Matrix
-ROOM = '/home/riju279/Documents/code/hitch/out/room'
-sys.path.insert(0, '/home/riju279/Documents/code/hitch/src')
+import os
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')
+ROOM = os.path.join(_ROOT, 'out', 'room')
+sys.path.insert(0, os.path.join(_ROOT, 'src'))
 import numpy as np
 from hitch.smith import elements as E
 
