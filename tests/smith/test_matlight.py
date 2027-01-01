@@ -13,7 +13,7 @@ import pathlib
 
 import pytest
 
-from blagent.smith import matlight
+from hitch.smith import matlight
 
 FIX = pathlib.Path(__file__).parent / 'fixtures' / 'matlight_i9.json'
 LIVE = os.environ.get('SMITH_MATLIGHT_LIVE') == '1'

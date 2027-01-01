@@ -2,7 +2,7 @@
 expected reply and refuses a wrong one with a reason; the Expert passes 6 of 6 twice; a fake CLI that answers wrongly
 leaves its failure record under <out>/<backend>.json; a CLI that dies is a failure with its error, not a crash."""
 import json, shlex, sys
-from blagent.smith import benchmark, models
+from hitch.smith import benchmark, models
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 WRONG = {                                  # case: (a wrong reply, a word its reason must carry)

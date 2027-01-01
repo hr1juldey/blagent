@@ -4,7 +4,7 @@ the named attribute payload) hashed to one sha256 per object and one over the sc
 give the same digests, and one item's box moved must change exactly that item's object: the room, the stairs and
 their cutter are built from the same numbers, so nothing else may drift."""
 import bpy, pytest
-from blagent.smith import build, signature
+from hitch.smith import build, signature
 
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 ROOM = dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling='none')

@@ -1,10 +1,10 @@
-"""visual_gate (src/blagent/smith/visual_gate.py): the pure parts, proven the owner's way: the parser, the metrics,
+"""visual_gate (src/hitch/smith/visual_gate.py): the pure parts, proven the owner's way: the parser, the metrics,
 the exposure anchor, and the G_VISUAL_READ rows that CAN fail (a wrong read, an uncertain read, a severe fault, a bad
 answer, no answer, a flat patch) and pass the good one. No bpy, no network: the model's answer is a string."""
 import numpy as np
 import pytest
 
-from blagent.smith import visual_gate as vg
+from hitch.smith import visual_gate as vg
 
 GOOD = '{"reads_as": "hand-troweled limewash", "verdict": "pass", "confidence": 0.8, "faults": [{"what": "slight grain", "where": "9 mm", "severity": 1}], "fix": "none", "scores": {"grain": 7}}'
 WRONG = '```json\n{"reads_as": "roughcast stucco", "verdict": "fail", "confidence": 0.9, "faults": [{"what": "sandpaper", "where": "everywhere", "severity": 3}, {"what": "no wash patches", "where": "broad", "severity": 2}], "fix": "broad low-frequency wash over fine grain"}\n```'

@@ -3,7 +3,7 @@ wallpaper; it is plaster with two torn pieces of a sari hanging over the alcove)
 that whatever covers it is an object. A model told only "name the wall surface" reads the print as wallpaper."""
 import pytest
 
-from blagent.smith import steps
+from hitch.smith import steps
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 

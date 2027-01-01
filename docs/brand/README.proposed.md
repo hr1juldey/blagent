@@ -22,14 +22,14 @@ is not sure (identity confidence under 0.55). Everything else runs unattended.
 
 ## Commands
 ```
-uv run python -m blagent.smith check                      # builds all 14 parts headless, prints ok
-uv run python -m blagent.smith new out/stairwell photo.jpg
-uv run python -m blagent.smith run out/stairwell --approve --url <endpoint> --model <model>
+uv run python -m hitch.smith check                      # builds all 14 parts headless, prints ok
+uv run python -m hitch.smith new out/stairwell photo.jpg
+uv run python -m hitch.smith run out/stairwell --approve --url <endpoint> --model <model>
 ```
 `new` starts a project from a photo. `next` prints the open card and its crop. `run` answers the
 cards through any OpenAI compatible endpoint, pauses for approval when it must, then writes
 `render.png` and `scene.blend`. The plaster gates alone:
-`uv run python -m blagent.smith damage --seed 1`.
+`uv run python -m hitch.smith damage --seed 1`.
 
 ## Measured on 25 Dec 2026
 | What | Number | Re-measure with |
@@ -57,7 +57,7 @@ spread is refused.
 - A full model-driven run of these 31 items is not measured on this harness yet.
 
 ## Adding a part
-A part is a function in `src/blagent/smith/parts.py`. Its name is the kind the inventory card
+A part is a function in `src/hitch/smith/parts.py`. Its name is the kind the inventory card
 lists, with a one-line help; `needs` are the fields the locate card asks and the validators check;
 `frame` turns pixels into metres; `o.box` and its siblings make geometry through Geometry Nodes.
 ```python
@@ -67,9 +67,9 @@ def crate(o, cam, it, ctx, m, c1, c2):
     x, d, z, w, h = frame(cam, it, ctx)
     o.box((x, d + w * 0.4, z + h / 2), (w, w * 0.8, h), m, c1, c2)
 ```
-Then a manifest beside the others, `src/blagent/smith/capabilities/crate.json` (copy a sibling:
+Then a manifest beside the others, `src/hitch/smith/capabilities/crate.json` (copy a sibling:
 11 fields saying what it needs, what it builds, how it is judged, how it fails), and
-`tests/smith/test_manifest.py` pins the part count, so raise its 14. `uv run python -m blagent.smith
+`tests/smith/test_manifest.py` pins the part count, so raise its 14. `uv run python -m hitch.smith
 check` then prints `crate      ok`; the suite is `uv run python -m pytest tests/smith -q`.
 
 The flow in one picture: [ARCHITECTURE.svg](ARCHITECTURE.svg). The brand and the human's role:

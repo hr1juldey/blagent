@@ -14,9 +14,9 @@ import json, time
 from collections import Counter
 import numpy as np, pytest
 from PIL import Image
-from blagent.smith import build, features, gates, place, silhouette, steps
-from blagent.smith.camera import Camera
-from blagent.smith.examples import reference_answers as ra
+from hitch.smith import build, features, gates, place, silhouette, steps
+from hitch.smith.camera import Camera
+from hitch.smith.examples import reference_answers as ra
 
 from conftest import exam_project, pin, pin_close
 

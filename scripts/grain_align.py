@@ -23,7 +23,7 @@ import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 
 LAB = ROOT / 'out' / 'room' / 'lab'
 WOOD_MATS = ('own_timber', 'own_wood_win', 'own_wood_door', 'own_floor_pine', 'own_deck_grey',

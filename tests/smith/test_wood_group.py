@@ -11,10 +11,10 @@ import pathlib
 import pytest
 import numpy as np
 
-from blagent.smith import wood
-from blagent.smith import housekeeping as H
+from hitch.smith import wood
+from hitch.smith import housekeeping as H
 
-CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
+CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'hitch' / 'smith' / 'room'
 ATTRS = ('ring_phase', 'ring_radius', 'earlywood', 'end_grain', 'grain_dir', 'log_rho')
 
 

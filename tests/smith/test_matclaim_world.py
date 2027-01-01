@@ -21,7 +21,7 @@ import bpy
 import numpy as np
 import pytest
 
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 
 RES = 96
 LUMA = np.array([.2126, .7152, .0722])

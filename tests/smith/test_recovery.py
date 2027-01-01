@@ -15,10 +15,10 @@ from collections import Counter
 import pytest
 
 from conftest import exam_project, pin, pin_close
-from blagent.smith import build, features, gates, place, recover, steps
-from blagent.smith.camera import Camera
-from blagent.smith.examples import reference_answers as ra
-from blagent.smith.models import Expert
+from hitch.smith import build, features, gates, place, recover, steps
+from hitch.smith.camera import Camera
+from hitch.smith.examples import reference_answers as ra
+from hitch.smith.models import Expert
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)

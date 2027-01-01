@@ -7,7 +7,7 @@ import bpy
 import pytest
 from mathutils import Vector
 
-from blagent.smith import build, materials, parts
+from hitch.smith import build, materials, parts
 from test_geometry_general import CAM
 
 FAM = parts.PARTS['bag']['mat']

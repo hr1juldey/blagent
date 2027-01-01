@@ -11,7 +11,7 @@
 """
 import pytest
 
-from blagent.smith import gates, parts, place, steps
+from hitch.smith import gates, parts, place, steps
 from test_geometry_general import CAM, box_corners, build_boxes_of, cam, pbox
 
 R2 = dict(back=4.88, left_wall=-0.98, right_wall=0.95, ceiling=2.77)

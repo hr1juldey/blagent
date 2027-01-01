@@ -4,7 +4,7 @@ import json
 import numpy as np
 import pytest
 
-from blagent.smith import geosolve as G
+from hitch.smith import geosolve as G
 
 TRUE = [dict(id='a', asset='mass', at=[0, 0, 0], params=dict(w=6, d=4, h=3)),
         dict(id='b', asset='mass', at=[6, -1, 0], params=dict(w=3, d=5, h=2.2)),

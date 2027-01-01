@@ -1,6 +1,6 @@
 """D1: the organic damage gates (red until damage.py lands in D2)."""
 import numpy as np, pytest
-from blagent.smith.damage import fall_stats, gates
+from hitch.smith.damage import fall_stats, gates
 def test_two_seeds_differ_and_pass_gates():
     a = fall_stats(seed=1); b = fall_stats(seed=2)
     assert gates(a) == []

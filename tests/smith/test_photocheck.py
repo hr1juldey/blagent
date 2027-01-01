@@ -4,7 +4,7 @@ plus the Lab difference across it, and a move is kept only at +15 percent. A syn
 120x90 rectangle at (100,80): a box 6 px off on every side (outward and inward) snaps to within 1 px, a box
 already on the edges does not move."""
 from PIL import Image
-from blagent.smith import photocheck
+from hitch.smith import photocheck
 
 TRUE = [100, 80, 219, 169]          # the rectangle covers columns 100..219 and rows 80..169
 

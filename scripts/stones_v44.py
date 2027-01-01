@@ -8,8 +8,8 @@ import math, pathlib, random, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT / 'src'))
 import bpy
 from mathutils import Vector
-from blagent.scene import save as safe_save
-from blagent.scene import nodes as gn
+from hitch.scene import save as safe_save
+from hitch.scene import nodes as gn
 
 LAB = ROOT / 'out' / 'room' / 'lab'
 PROUD, DEPTH = 0.015, 0.045          # m: the stone stands 9-21 mm proud of the mortar (a real lime wall's joints are shallow), 45 mm deep
@@ -170,7 +170,7 @@ def stone_material():
     smear = n.new('ShaderNodeMix'); smear.data_type = 'RGBA'
     L.new(pits.outputs['Result'], smear.inputs['A']); smear.inputs['B'].default_value = (0.45, 0.41, 0.35, 1.0)
     L.new(mul(mul(edge.outputs['Result'], smear_n.outputs['Fac']), 0.5), smear.inputs['Factor'])
-    from blagent.scene import weathering as W
+    from hitch.scene import weathering as W
     # the wall from far (the owner's reference): broad soft staining of soot and damp over metres, and rain streaks running down
     # under the eave, so a whole wall reads mottled at 20 m, not one flat colour
     gn.mark(marks, '5b soot, damp, streaks (metres)', nt)
@@ -357,7 +357,7 @@ def main():
     print('candidate faces:', [len(c.data.polygons) for c in cands[:4]], '...')
     smat = stone_material()
     for o in cands: o.data.materials.append(smat)
-    from blagent.scene import weathering
+    from hitch.scene import weathering
     mortar = weathering.mortar_material(); ng_inset = inset_group(); pts = []
     cores = [o for o in scn.objects if o.type == 'MESH' and (o.name == 'long_base' or o.name.startswith(('footing', 'side_footing')))]
     for core in cores:
@@ -396,7 +396,7 @@ def main():
     print('stones in the field:', len(pts), 'candidates:', len(cands), 'cores:', len(cores))
     # the daub: the v43 claim (wash gain 2.0, soft 0.12) plus the 25 cm trowel undulation as a Bump (4 mm): shading, not the
     # SUBSURF 3 that cost 29 M faces. The gables take the material directly (they carry no WallPanel Set Material node).
-    from blagent.smith import matclaim
+    from hitch.smith import matclaim
     dc = matclaim.load(str(LAB / 'claims' / 'daub_wall_v43.json')); dc['name'] = 'daub_wall_v44'
     assert not matclaim.validate(dc) and matclaim.audit(dc)['ok']
     matclaim.save(dc, str(LAB / 'claims' / 'daub_wall_v44.json'))

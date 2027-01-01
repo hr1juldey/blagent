@@ -1,11 +1,11 @@
-"""R2: one capability manifest per part (src/blagent/smith/capabilities/<part>.json) pinned to the registry (parts.PARTS:
+"""R2: one capability manifest per part (src/hitch/smith/capabilities/<part>.json) pinned to the registry (parts.PARTS:
 the same ids, the same needs and opts, every executor resolves to the part's own function), match() ranks parts by
 their intent tags, and `run --approve` stops before the build on an item whose identity confidence is under 0.55 (or on
 a pending fix): it prints APPROVAL NEEDED and exits 2, the operator answers through the human step, which approves the
 listed items; without the flag, or at 0.55 or more (1.0 when the reply gave no conf), the run builds at once."""
 import pytest
-from blagent.smith import capabilities, parts, steps
-from blagent.smith import __main__ as cli
+from hitch.smith import capabilities, parts, steps
+from hitch.smith import __main__ as cli
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 FIELDS = 'id title intent_tags inputs preconditions outputs executor validators risk creative_controls failure_modes'.split()

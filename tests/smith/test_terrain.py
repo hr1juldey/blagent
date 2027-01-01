@@ -1,4 +1,4 @@
-"""Tests for the pure terrain field (src/blagent/smith/room/terrain.py).
+"""Tests for the pure terrain field (src/hitch/smith/room/terrain.py).
 
 These prove the contract in the task body:
   1. mask == 1 inside the box and at d <= margin
@@ -12,7 +12,7 @@ import numpy as np
 
 import pytest
 
-from blagent.smith.room import terrain
+from hitch.smith.room import terrain
 
 # -- fixed parameters (metres) --------------------------------------------
 BOX_MIN = (0.0, 0.0, 0.0)

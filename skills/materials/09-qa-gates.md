@@ -1,7 +1,7 @@
 # QA gates: the numeric bands a material render must land in before anyone judges by eye
 
 A material pass is verified by numbers read from the render and the mesh, not by an impression. Every check is a gate
-function in src/blagent/smith/skill_gates.py that can fail; each band is a module constant or a FAMILIES entry; this
+function in src/hitch/smith/skill_gates.py that can fail; each band is a module constant or a FAMILIES entry; this
 lesson is the table and the procedure, and each row names the lesson that explains the number. The fault readings cited
 are the measured evidence from one house's renders (a lime coat at std 0.024, a wall of 7.3 M faces); the bands are laws.
 

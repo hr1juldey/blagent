@@ -59,7 +59,7 @@ def assign(claim_of):
 
 def main():
     import bpy
-    from blagent.smith import matclaim
+    from hitch.smith import matclaim
     bpy.ops.wm.open_mainfile(filepath=str(LAB / 'materials_v2.blend'))
     claim_of = {}
     for nm in ('shingle', 'deck_plank', 'timber', 'plaster', 'stone_base', 'plank_pine'):

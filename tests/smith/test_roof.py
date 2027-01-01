@@ -2,7 +2,7 @@
 meeting at a ridge along the width, the eave at the support's top, a ridge beam on top. Red first, on the analytic
 boxes (no Blender)."""
 import pytest
-from blagent.smith import gates
+from hitch.smith import gates
 from tests.smith.test_geometry_general import build_boxes_of, cam, CAM
 
 

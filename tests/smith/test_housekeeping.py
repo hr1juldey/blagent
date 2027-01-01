@@ -1,6 +1,6 @@
 """The room's housekeeping standard: the context lives in files, scoped by the focus."""
 import json, pathlib, pytest
-from blagent.smith import housekeeping as H
+from hitch.smith import housekeeping as H
 
 TREE = {'House': {'Long wing': ['long_base', 'long_wall'], 'Porch': ['porch_deck', 'post1']}}
 

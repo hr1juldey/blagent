@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from blagent.smith.room import terrain_grid as G
+from hitch.smith.room import terrain_grid as G
 
 C = (0.0, 0.0); E = 64.0
 

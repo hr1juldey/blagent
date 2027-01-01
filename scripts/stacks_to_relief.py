@@ -8,7 +8,7 @@ wall, as a Set Position on the existing vertices it costs nothing."""
 import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.scene import save as safe_save
+from hitch.scene import save as safe_save
 LAB = ROOT / 'out' / 'room' / 'lab'
 CORES = ('long_base', 'footing', 'side_footing')
 

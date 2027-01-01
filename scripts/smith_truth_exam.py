@@ -342,9 +342,9 @@ gt_all = dict(name=SCENE, room_gt=dict(back=back, left=left, right=right, ceil=c
 
 # ---- run the harness (frozen code on PYTHONPATH) with GT answers and NO model
 import numpy as np
-from blagent.smith import steps
-import blagent.smith as sm
-import blagent.smith.__main__ as M
+from hitch.smith import steps
+import hitch.smith as sm
+import hitch.smith.__main__ as M
 
 assert os.environ.get('SMITH_SRC_UNDER_TEST', '') in sm.__file__, ('set SMITH_SRC_UNDER_TEST to the src dir under test', sm.__file__)
 
@@ -421,7 +421,7 @@ log.append(f'cards done in {time.time() - t0:.1f} s, items {len(p.spec["items"])
 (OUT / f'{SCENE}_cards.json').write_text(json.dumps(p.spec, indent=1, default=str))
 
 # build (frozen pipeline, no recovery model: pure placement + builders + gates + scores)
-import blagent.smith.build as B
+import hitch.smith.build as B
 M.RECOVER_MODEL = None
 rep = B.full_build(p.spec, p.d['photo'], root, None, 16, recover=True)
 
@@ -438,7 +438,7 @@ def world_bbox(obj):
     hi = [max(pt[i] for pt in pts) for i in range(3)]
     return lo, hi
 
-from blagent.smith.camera import Camera
+from hitch.smith.camera import Camera
 cam_h = Camera(**p.spec['camera'])
 R = B.room_dims(cam_h, p.spec['room'])
 res = dict(scene=SCENE, box_mode=BOX_MODE, photo_clip=round(photo_clip, 4), photo_exposure_ev=photo_ev,
@@ -510,7 +510,7 @@ if gt_stairs and isinstance(res['items_built'].get('stairs'), dict):
 #   stairs_pos_err_raw_cm: the whole object's bbox centre (steps + landing platform) against the true flight centre
 #     (the v1 baseline's 0.289 m was this artifact).
 if gt_stairs:
-    from blagent.smith import parts as _parts
+    from hitch.smith import parts as _parts
     sit = next(it for it in p.spec['items'] if it.get('kind') == 'stairs')
     lay = _parts.stairs_layout(cam_h, sit, R)
     gt_run, n = gt_stairs['run'], gt_stairs['steps']

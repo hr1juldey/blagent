@@ -1,5 +1,5 @@
 import pytest
-from blagent.smith.camera import Camera
+from hitch.smith.camera import Camera
 def test_fixed_calibration_round_trips():
     c = Camera(675, 899, 850.0, 325.0, 390.0, 1.35)
     assert c.floor_depth(690) == pytest.approx(1.35 * 850 / 300)

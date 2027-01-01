@@ -5,7 +5,7 @@ import json, pathlib, time
 import numpy as np
 import pytest
 
-from blagent.smith import elements as E
+from hitch.smith import elements as E
 
 
 def wall():

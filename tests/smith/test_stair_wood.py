@@ -7,7 +7,7 @@ import bpy
 import pytest
 from mathutils import Vector
 
-CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
+CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'hitch' / 'smith' / 'room'
 ATTRS = ('ring_phase', 'ring_radius', 'earlywood', 'end_grain', 'grain_dir', 'log_rho')
 LONG = dict(id='long_roof_gable', asset='gable', at=[2.5, 14.765, 4.9], yaw=0, params=dict(length=0.2, span=6.0, rise=3.0))
 TALL = dict(id='tall_roof_gable', asset='gable', at=[13.885, 7.17, 6.11], yaw=90, params=dict(length=0.2, span=8.14, rise=4.07))

@@ -43,7 +43,7 @@ themselves. Measured on the v26 sheet: a pure daub patch read high-pass std 0.00
 ## How to apply
 
 - Write the damage layers of a daub claim with the v27 numbers above (relief mm, soft sized by rule 4, cause
-  `walllow`), then run the gate: `from blagent.smith import skill_gates as sg; rows = sg.bump_slope(claim);
+  `walllow`), then run the gate: `from hitch.smith import skill_gates as sg; rows = sg.bump_slope(claim);
   print(sg.line(rows))`. Each row names the layer, the lip in mm, the angle and the `soft` to use.
 - When the owner says "chocolate bar": read the lip angle first (`G_BUMP_SLOPE`), then the units (`G_NORMAL_CHAIN`),
   then the sampling (lesson 02); the three faults look alike in a render and have different fixes.

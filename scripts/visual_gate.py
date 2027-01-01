@@ -1,4 +1,4 @@
-"""visual_gate.py: render the PRESETS of material passes and run the G_VISUAL_READ rows (src/blagent/smith/visual_gate.py).
+"""visual_gate.py: render the PRESETS of material passes and run the G_VISUAL_READ rows (src/hitch/smith/visual_gate.py).
 
 BATCH MODE (owner, 29 Dec): `--variants materials_v38,materials_v39,...` renders EVERY variant x view in ONE GPU window
 (Magnitude stopped, CUDA without OptiX, OpenImageDenoise on CPU, exposure calibrated to the ROI, 2x pixel density crops),
@@ -14,7 +14,7 @@ import argparse, json, math, os, pathlib, subprocess, sys, threading, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 import numpy as np
-from blagent.smith import visual_gate as vg
+from hitch.smith import visual_gate as vg
 
 MAG = os.path.expanduser('~/.magnitude/bin/magnitude')
 LAB = ROOT / 'out' / 'room' / 'lab'
@@ -46,7 +46,7 @@ def vram_free_gb():
 
 SCENE_COST = {}                                                                                               # variant -> the cost measured in render_variant
 def scene_cost_rows(variant, a):
-    from blagent.scene import cost as scene_cost
+    from hitch.scene import cost as scene_cost
     sc = SCENE_COST.get(variant)
     return scene_cost.cost_rows(sc, vram_gb=getattr(a, 'vram_gb', None)) if sc else []
 
@@ -97,7 +97,7 @@ def render_variant(bpy, Image, cam, camd, variant, views, a, device, out_dir, bl
     bpy.ops.wm.open_mainfile(filepath=blend_path or str(LAB / f'{variant}.blend'))
     bpy.context.window.scene = bpy.data.scenes['Room']; scn = bpy.context.scene; scn.frame_set(60)
     claims = sorted({m.name for m in bpy.data.materials if m.get('bl_claim')})
-    from blagent.scene import cost as scene_cost                                          # the scene cost law (29 Dec): measured on every render, before it
+    from hitch.scene import cost as scene_cost                                          # the scene cost law (29 Dec): measured on every render, before it
     SCENE_COST[variant] = scene_cost.measure(); scene_cost.report(SCENE_COST[variant])
     (out_dir / f'{variant}_scene_cost.json').write_text(json.dumps(SCENE_COST[variant], indent=1))
     camd = bpy.data.cameras.new('GateCam'); cam = bpy.data.objects.new('GateCam', camd); camd.sensor_width = 36.0   # after the load: a camera made before it is dead RNA
@@ -174,7 +174,7 @@ def intent_of(variant):
 
 def judge(a, batch, out_root, bands_override=None):
     """Phase B: the model is loaded; every crop is judged with its planning in the prompt; rows per variant."""
-    from blagent.smith import skill_gates
+    from hitch.smith import skill_gates
     summary = []
     for variant, (claims, results, intent) in batch.items():
         out = out_root / variant; out.mkdir(parents=True, exist_ok=True)

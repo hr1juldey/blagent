@@ -4,7 +4,7 @@ edge_f1 above 0.5 while a copy shifted far beyond it loses the edges; against th
 out/smith/stairwell/render.png (when it exists) is measured and printed, and its edge_f1 is gated at REAL_GATE."""
 from pathlib import Path
 import cv2, numpy as np
-from blagent.smith import compare
+from hitch.smith import compare
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 RENDER = Path(__file__).resolve().parents[2] / 'out/smith/stairwell/render.png'

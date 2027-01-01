@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from blagent.smith import build
+from hitch.smith import build
 
 
 def _lin_srgb(v):

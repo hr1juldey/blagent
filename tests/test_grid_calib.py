@@ -1,4 +1,4 @@
-"""The viewport floor grid gives the camera (src/blagent/smith/grid.py). Real data only (owner, 27 Dec 2026: "do not
+"""The viewport floor grid gives the camera (src/hitch/smith/grid.py). Real data only (owner, 27 Dec 2026: "do not
 use synthetic images"): six frames of the medieval house video at half size, 960 x 540, the viewport region
 (30, 50, 792, 495) and the principal point at its centre; the hero camera is a human calibration on record
 (out/night/hero_camera.json, 1080p: f 633, level, yaw 36 deg, H 5 m).
@@ -11,7 +11,7 @@ import os, time
 import numpy as np, pytest
 from PIL import Image
 
-from blagent.smith import grid
+from hitch.smith import grid
 
 FX = os.path.join(os.path.dirname(__file__), 'smith', 'fixtures', 'grid')
 FRAMES = [330, 540, 1380, 1650, 1860, 1980]

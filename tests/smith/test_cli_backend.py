@@ -1,7 +1,7 @@
 """F1: the CLI agent backend (its own login; the card goes in on stdin, one JSON object comes out)."""
 import shlex, sys
 import pytest
-from blagent.smith import models
+from hitch.smith import models
 
 IMAGE_NOTE = ' with your file reading tool. Reply with ONE JSON object only.'
 

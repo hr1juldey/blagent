@@ -4,7 +4,7 @@ compiled wall and stone carried ZERO bump: flat under raking light."""
 import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 LAB = ROOT / 'out' / 'room' / 'lab'
 C = lambda v: {'v': v, 'tag': 'assumed', 'src': 'relief v22 (mm per layer; trowel 2, chip 6, drip -1, splash 1.2, sand 1.5; stone face 2, wet -0.8, mud 1.5, lichen 1.0, corner 5)'}
 RELIEF = {'limewash sun-bleached': 2.0, 'chipped edges and corners - daub core': 6.0, 'rain drips from the eave': -1.0,

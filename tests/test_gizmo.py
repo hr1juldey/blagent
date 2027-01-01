@@ -1,11 +1,11 @@
-"""The navigation gizmo gives each viewport frame's view rotation (src/blagent/smith/gizmo.py). Real data only: the
+"""The navigation gizmo gives each viewport frame's view rotation (src/hitch/smith/gizmo.py). Real data only: the
 hero frame of the medieval house video, whose gizmo a human read first (27 Dec 2026: the X and Y dots on one row,
 so a level view; the yaw 36 degrees; out/night/hero_camera.json)."""
 import os
 import numpy as np, pytest
 from PIL import Image
 
-from blagent.smith import gizmo
+from hitch.smith import gizmo
 
 FX = os.path.join(os.path.dirname(__file__), 'smith', 'fixtures', 'grid')
 

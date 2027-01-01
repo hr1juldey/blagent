@@ -11,18 +11,18 @@ sys.path.insert(0, str(ROOT / 'src'))
 def build_room():
     import bpy
     parts = json.load(open(ROOM / 'model_parts.json'))['parts']
-    from blagent.smith import housekeeping as H
+    from hitch.smith import housekeeping as H
     ns = {'__name__': 'room_blender'}
     try:
-        exec((ROOT / 'src/blagent/smith/room/room_blender.py').read_text(), ns)
+        exec((ROOT / 'src/hitch/smith/room/room_blender.py').read_text(), ns)
     except Exception as e:
         print('room_blender exec:', type(e).__name__, str(e)[:120])
     ns['build_scene'](parts)
     print('control mesh built:', len(bpy.data.scenes['Room'].objects), 'objects')
     import hashlib
-    t = (ROOT / 'src/blagent/smith/room/templates_snippet.py').read_text()
-    code = ''.join((ROOT / 'src/blagent/smith/room' / s).read_text() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py'))
-    code += "TEMPLATES_SHA = '%s'\n" % hashlib.sha1(t.encode()).hexdigest() + t + '\n' + (ROOT / 'src/blagent/smith/room/housekeeping_snippet.py').read_text()
+    t = (ROOT / 'src/hitch/smith/room/templates_snippet.py').read_text()
+    code = ''.join((ROOT / 'src/hitch/smith/room' / s).read_text() + '\n' for s in ('apply_snippet.py', 'organize_snippet.py'))
+    code += "TEMPLATES_SHA = '%s'\n" % hashlib.sha1(t.encode()).hexdigest() + t + '\n' + (ROOT / 'src/hitch/smith/room/housekeeping_snippet.py').read_text()
     hns = {'__name__': 'housekeeping_lab'}
     exec(compile(code, 'housekeeping_snippet.py', 'exec'), hns)
     claims = H.read_claims(ROOM)

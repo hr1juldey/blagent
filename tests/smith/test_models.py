@@ -1,7 +1,7 @@
 """B3: the OpenAI-compatible backend against a fake server (stdlib http.server on a thread)."""
 import json, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from blagent.smith import models
+from hitch.smith import models
 
 REPLY = {"choices": [{"message": {"content": "<think>x</think>{\"a\": 1}"}}]}
 

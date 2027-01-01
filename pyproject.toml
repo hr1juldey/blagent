@@ -1,5 +1,5 @@
 [project]
-name = "blagent"
+name = "hitch"
 version = "0.2.0"
 description = "smith: a stateless Blender authoring harness"
 readme = "README.md"

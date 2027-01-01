@@ -4,7 +4,7 @@ A rag is a flat quad sheet released ABOVE a cylinder collider (the bucket, an in
 floor collider, tilted and off-centre so it lands unevenly and drapes over the rim.  Baked under gravity, the last
 frame is frozen to a plain mesh and written to a library for the room.
 
-Run:  cd ~/Documents/code/blagent && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project python scripts/cloth_drape_run.py --job=<job.json> --script=rag_throw_nedo.py
+Run:  cd ~/Documents/code/hitch && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --no-project python scripts/cloth_drape_run.py --job=<job.json> --script=rag_throw_nedo.py
 Job (~/.cache/cli-anything-blender/drape_job.json):
   {"out_dir": DIR, "name": "rag_pink_v1", "cell": 0.012, "frames": 50, "substeps": 6, "self_collision": true,
    "friction": 0.9, "seed": 3, "perturb": 0.004,

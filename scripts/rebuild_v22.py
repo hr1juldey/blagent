@@ -11,7 +11,7 @@ import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src')); sys.path.insert(0, str(ROOT / 'scripts'))
 import bpy
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 import bmesh
 from water15 import build_water15
 

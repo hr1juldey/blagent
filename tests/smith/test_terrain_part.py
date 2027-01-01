@@ -7,9 +7,9 @@ import pathlib
 
 import pytest
 
-from blagent.smith import housekeeping as H
+from hitch.smith import housekeeping as H
 
-CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
+CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'hitch' / 'smith' / 'room'
 PARTS = [dict(id='ground', asset='mass', at=[0.0, 0.0, -0.02], params=dict(w=60.0, d=60.0, h=0.02)),        # the reference plane: never in the box
          dict(id='wall', asset='mass', at=[3.0, 4.0, 0.0], params=dict(w=6.0, d=4.0, h=3.0)),               # x 0..6, y 2..6
          dict(id='roof', asset='roof_slab', at=[3.0, 4.0, 3.0], params=dict(length=8.0, span=6.0, rise=2.0), yaw=90),   # ridge along y: x 0..6, y 0..8, top z 5
@@ -20,7 +20,7 @@ PARTS = [dict(id='ground', asset='mass', at=[0.0, 0.0, -0.02], params=dict(w=60.
 def driver(tmp_path, monkeypatch):
     """the driver under a state folder of its own (its module reads model_parts.json from ROOM at import)"""
     monkeypatch.setenv('ROOM', str(tmp_path)); (tmp_path / 'model_parts.json').write_text(json.dumps(dict(parts=PARTS)))
-    return importlib.import_module('blagent.smith.room.room_driver')
+    return importlib.import_module('hitch.smith.room.room_driver')
 
 
 def test_the_catalog_names_the_terrain_nodes_and_the_pre_flight_is_green():

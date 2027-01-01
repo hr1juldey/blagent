@@ -4,7 +4,7 @@ and a stop at the human card comes only from a question the harness queued AFTER
 import json, subprocess, sys
 from pathlib import Path
 
-from blagent.smith.examples import reference_answers as ra
+from hitch.smith.examples import reference_answers as ra
 
 ROOT = Path(__file__).resolve().parents[2]       # the repo root: the subprocess must find the package
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
@@ -14,7 +14,7 @@ def test_blind_run_reaches_the_build_with_no_silent_rejection(tmp_path):
     p = tmp_path / 'exam'
 
     def smith(*args):
-        return subprocess.run([sys.executable, '-m', 'blagent.smith', *args], cwd=ROOT, stdin=subprocess.DEVNULL,
+        return subprocess.run([sys.executable, '-m', 'hitch.smith', *args], cwd=ROOT, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=1200)
 
     r = smith('new', str(p), PHOTO, '--calib', '850,325,390,1.35')

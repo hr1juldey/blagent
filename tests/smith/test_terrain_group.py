@@ -9,9 +9,9 @@ import numpy as np
 import os, pathlib, tempfile
 import pytest
 
-from blagent.smith.room import terrain
+from hitch.smith.room import terrain
 
-CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
+CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'hitch' / 'smith' / 'room'
 IN = dict(Extent=40.0, Resolution=101, BoxMin=(-2.0, -2.0, 0.0), BoxMax=(2.0, 2.0, 3.0), Margin=1.0, Blend=2.0,
           WaveAmp=0.02, NoiseAmp=1.5, NoiseScale=6.0, Seed=7, WarpStrength=1.5, MacroScale=0.05, MaxHeight=6.0, DetailStrength=1.2, GullyErosion=1.5,
           MidScale=0.15, MidAmp=0.22, NearScale=0.4, NearAmp=0.06, Tilt=0.0, TiltDir=0.0, Rise=0.0, Erosion=0.0, ErosionRange=3.0)   # a small site (0.4 m spacing) that still reaches both regimes; its macro at 20 m so the far field holds whole hills

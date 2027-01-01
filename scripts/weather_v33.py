@@ -10,7 +10,7 @@ import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.smith import matclaim, skill_gates
+from hitch.smith import matclaim, skill_gates
 
 LAB = ROOT / 'out' / 'room' / 'lab'; CLAIMS = LAB / 'claims'
 S = 'v33 (29 Dec: spectrum of the v32 close ROI; DIN 18202 T3; thin-wash patches)'

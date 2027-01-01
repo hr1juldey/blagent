@@ -1,6 +1,6 @@
 """R1: the room closes (four walls, floor, an explicit ceiling) and build() never resets the file."""
 import bpy
-from blagent.smith import build
+from hitch.smith import build
 
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 ROOM = dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838])

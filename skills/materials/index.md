@@ -3,9 +3,9 @@
 Real-world material and weathering knowledge for the Hitch harness, packaged the owner's way: each lesson is a set of
 numbered rules with the number and its unit, the fault it prevents, the gate id that CODE-ENFORCES it (a test that
 can fail) and how to apply it; a machine-readable index (skills/index.json) says when to load which; the selector
-(`blagent.smith.skills.for_task`) injects only the lessons a stage needs. Every rule is a LAW with its unit; the house
+(`hitch.smith.skills.for_task`) injects only the lessons a stage needs. Every rule is a LAW with its unit; the house
 numbers in the lessons and the gate comments are the measured evidence behind a constant, never the scope of the rule.
-The gates live in src/blagent/smith/skill_gates.py: every threshold a module constant, every family band an entry of
+The gates live in src/hitch/smith/skill_gates.py: every threshold a module constant, every family band an entry of
 `FAMILIES`, every scene read in role words (wall, window, door, panel, member).
 
 ## What generalises, and how
@@ -37,7 +37,7 @@ The gates live in src/blagent/smith/skill_gates.py: every threshold a module con
 
 ## Context management: load what the stage needs, nothing else
 
-    from blagent.smith import skills, skill_gates
+    from hitch.smith import skills, skill_gates
     card = skills.for_task('claim-author')            # {'stage', 'lessons': [{id, title, file, gates, lines}], 'hint', 'chars'}
     body = skills.load(card['lessons'][0]['id'])      # the numbered rules
     rows = skill_gates.run_claim(claim, scene)        # the gates that can fail (claim['family'] picks the bands)

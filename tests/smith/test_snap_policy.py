@@ -8,8 +8,8 @@ import pytest
 
 from conftest import exam_project, exam_spec, pin, pin_close
 from PIL import Image
-from blagent.smith import build, steps
-from blagent.smith.examples import reference_answers as ra
+from hitch.smith import build, steps
+from hitch.smith.examples import reference_answers as ra
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 TRUE = [100, 80, 219, 169]          # the drawn rectangle: columns 100..219, rows 80..169

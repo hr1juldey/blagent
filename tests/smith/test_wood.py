@@ -1,4 +1,4 @@
-"""Room B: the wood mathematics gates (docs/research/WOOD_MATHEMATICS.md, src/blagent/smith/wood.py). Pure numpy, no Blender.
+"""Room B: the wood mathematics gates (docs/research/WOOD_MATHEMATICS.md, src/hitch/smith/wood.py). Pure numpy, no Blender.
 A plain sawn plank's grain lines on the wide face curve one way (concave toward the pith line, both sides); a quarter
 sawn plank's are straight stripes a ring width apart; end grain is 1 only on the two end faces; every displacement term
 stays inside its amplitude; a split's width grows toward the end; the volumes are positive."""
@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from blagent.smith import wood as wm
+from hitch.smith import wood as wm
 
 FACE_Y = wm.Plank().T / 2          # the wide face nearest the pith (+y) of the default plank
 

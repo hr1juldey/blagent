@@ -11,7 +11,7 @@ CAMERA = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 
 
 def smith(*args):
-    r = subprocess.run([sys.executable, '-m', 'blagent.smith', *args], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, '-m', 'hitch.smith', *args], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-500:]
     return r.stdout
 
@@ -24,7 +24,7 @@ def test_calib_flag_fills_the_camera_and_backend_flag_builds(tmp_path, monkeypat
     # (a line, not a prefix: after any in-process `import bpy` in the suite, the subprocess's bpy inherits OCIO and
     # prints `color_management | Using config from OCIO: ...` on stdout before Python's buffered output)
     # --backend: the three forms build without a network call; the key is read from the NAMED variable, never given
-    from blagent.smith import __main__ as cli
+    from hitch.smith import __main__ as cli
     base = dict(url='http://localhost:11434/v1', model='local', blind=False, eyes_url=None, eyes_model=None)
     brain, eyes = cli.backends(Namespace(backend='cli:bash tests/smith/fake_cli.sh', **base))
     assert brain is eyes and brain.vision is True and brain.cmd == 'bash tests/smith/fake_cli.sh'

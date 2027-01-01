@@ -8,10 +8,10 @@ import bpy
 import pathlib
 import pytest
 
-from blagent.smith import elements as E
-from blagent.smith import housekeeping as H
+from hitch.smith import elements as E
+from hitch.smith import housekeeping as H
 
-CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
+CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'hitch' / 'smith' / 'room'
 LONG = dict(id='long_roof_gable', asset='gable', at=[2.5, 14.765, 4.9], yaw=0, params=dict(length=0.2, span=6.0, rise=3.0))
 TALL = dict(id='tall_roof_gable', asset='gable', at=[13.885, 7.17, 6.11], yaw=90, params=dict(length=0.2, span=8.14, rise=4.07))
 TALL_BACK = dict(TALL, id='tall_roof_gable_back', at=[13.885, 19.27, 6.11])

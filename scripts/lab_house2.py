@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 def main():
     import bpy, math
     from mathutils import Vector
-    from blagent.smith import matclaim
+    from hitch.smith import matclaim
     bpy.ops.wm.open_mainfile(filepath=str(LAB / 'materials_v4.blend'))
     print('materials', [m.name for m in bpy.data.materials if m.name in ('roof_shingle', 'deck_plank', 'timber', 'plaster', 'stone_base', 'plank_pine', 'terrain_c6', 'shingle_lab', 'deck', 'door', 'window')])
     room = bpy.data.scenes['Room']; lab = bpy.data.scenes['Lab']

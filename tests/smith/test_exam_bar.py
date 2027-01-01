@@ -10,9 +10,9 @@ import copy
 
 import pytest
 
-from blagent.smith import build, gates, steps
-from blagent.smith.examples.reference_answers import card_answer
-from blagent.smith.__main__ import calibrate
+from hitch.smith import build, gates, steps
+from hitch.smith.examples.reference_answers import card_answer
+from hitch.smith.__main__ import calibrate
 
 pytestmark = pytest.mark.exam_pin
 

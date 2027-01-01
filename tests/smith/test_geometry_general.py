@@ -11,8 +11,8 @@ synthetic cases (no exam photo, no model, no Blender render). TDD: these were wr
    only for rooms whose card did not already answer it)."""
 import numpy as np
 import pytest
-from blagent.smith import features, gates, parts, place, steps
-from blagent.smith.camera import Camera
+from hitch.smith import features, gates, parts, place, steps
+from hitch.smith.camera import Camera
 
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 R = dict(back=4.25, left_wall=-1.3, right_wall=1.3, ceiling=2.4)

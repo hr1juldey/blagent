@@ -14,7 +14,7 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
-from blagent.smith.gridcam import GridCam                                   # noqa: E402
+from hitch.smith.gridcam import GridCam                                   # noqa: E402
 
 FRAME = (1920, 1080)
 

@@ -16,7 +16,7 @@ T = 0.35                                                                        
 
 
 def hk():
-    return importlib.import_module('blagent.smith.room.housekeeping_snippet')
+    return importlib.import_module('hitch.smith.room.housekeeping_snippet')
 
 
 def r6(v):
@@ -164,7 +164,7 @@ def test_shelf_reads_a_bare_horizontal_face_and_passes_a_tiled_one(scene):
 
 
 def test_the_lower_roofs_tiles_stop_at_the_partners_surface(tmp_path, monkeypatch):
-    rd = importlib.import_module('blagent.smith.room.room_driver')
+    rd = importlib.import_module('hitch.smith.room.room_driver')
     monkeypatch.setattr(rd, 'ROOM', tmp_path); monkeypatch.setattr(rd, 'rt', lambda code, port=9876, timeout=120: None)
     claims = [dict(id=f'shingle_{r}_A', asset='shingle', on=r + '/f5', construction=True, carve=other, color='#d1bba8', origin=list(p['at']), axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]],
                    inputs=dict(L=p['params']['length'], S=p['params']['span'], R=p['params']['rise'])) for r, other, p in (('long_roof', 'tall_roof', LONG), ('tall_roof', 'long_roof', TALL))]
@@ -177,7 +177,7 @@ def test_the_lower_roofs_tiles_stop_at_the_partners_surface(tmp_path, monkeypatc
 
 
 def test_a_tile_of_the_lower_roof_over_the_higher_roofs_surface_goes_with_the_flag(scene):
-    tp = importlib.import_module('blagent.smith.room.templates_snippet')
+    tp = importlib.import_module('hitch.smith.room.templates_snippet')
     for g in [g for g in bpy.data.node_groups if g.name.startswith('TileSlope')]: bpy.data.node_groups.remove(g)
     g = tp.gn_tile_slope(); sc = scene
     ob = bpy.data.objects.new('P_shingle_long_roof_A', bpy.data.meshes.new('P_shingle_long_roof_A')); sc.collection.objects.link(ob)

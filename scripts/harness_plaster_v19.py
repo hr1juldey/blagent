@@ -20,7 +20,7 @@ import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 
 LAB = ROOT / 'out' / 'room' / 'lab'
 CLAIMS = LAB / 'claims'; CLAIMS.mkdir(parents=True, exist_ok=True)

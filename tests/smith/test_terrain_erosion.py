@@ -1,7 +1,7 @@
 """the erosion layer (room C6): stream-power incision on a heightfield, its map, its tests"""
 import numpy as np
 
-from blagent.smith.room import terrain_erosion as ER
+from hitch.smith.room import terrain_erosion as ER
 
 
 def cone(n=161, extent=80.0, rough=0.0, seed=7):

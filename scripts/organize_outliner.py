@@ -12,7 +12,7 @@ import os, sys, math
 import bpy
 from mathutils import Vector
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
-from blagent.scene import grounding as G
+from hitch.scene import grounding as G
 
 path = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else sys.argv[1]
 bpy.ops.wm.open_mainfile(filepath=path)

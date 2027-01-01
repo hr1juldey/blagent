@@ -16,8 +16,8 @@ import argparse, json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
-from blagent.smith import parts, place
-from blagent.smith.camera import Camera
+from hitch.smith import parts, place
+from hitch.smith.camera import Camera
 
 
 def mass_mask(gray, region, thr=95):
@@ -64,7 +64,7 @@ def main():
     ap.add_argument('--yaw2', type=float, required=True); ap.add_argument('--region', nargs=4, type=int, required=True)
     ap.add_argument('--thr', type=int, default=95); ap.add_argument('--render', nargs=2); ap.add_argument('--out', default='')
     a = ap.parse_args(); spec = json.load(open(a.spec)); cam = Camera(**spec['camera'])
-    from blagent.smith.build import room_dims
+    from hitch.smith.build import room_dims
     R = room_dims(cam, spec['room']); C = corners3d(spec, cam, R)
     g = np.asarray(Image.open(a.photo2).convert('L')); mass = mass_mask(g, a.region, a.thr)
     ys, xs = np.nonzero(mass); mbox = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())] if len(xs) else None

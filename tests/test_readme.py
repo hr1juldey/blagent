@@ -11,7 +11,7 @@ TEXT = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
 
 
 def _commands():
-    p = subprocess.run([sys.executable, '-m', 'blagent.smith', '--help'], cwd=ROOT,
+    p = subprocess.run([sys.executable, '-m', 'hitch.smith', '--help'], cwd=ROOT,
                        env=dict(os.environ, PYTHONPATH='src'), capture_output=True, text=True, timeout=90)
     assert p.returncode == 0, p.stderr[-300:]
     return set(re.search(r'\{([a-z,]+)\}', p.stdout).group(1).split(','))
@@ -19,12 +19,12 @@ def _commands():
 
 def test_one_name_and_no_retired_ones():
     assert TEXT.startswith('# Hitch'), TEXT[:60]
-    for retired in ('Eido', 'EIDO', 'scenesmith', 'blagent.run', 'blagent.cli'):
+    for retired in ('Eido', 'EIDO', 'scenesmith', 'hitch.run', 'hitch.cli'):
         assert retired not in TEXT, retired
 
 
 def test_every_command_in_the_readme_is_real():
-    used = re.findall(r'(?:uv run )?python -m blagent\.smith ([a-z]+)', TEXT)
+    used = re.findall(r'(?:uv run )?python -m hitch\.smith ([a-z]+)', TEXT)
     assert used, 'the README shows no command'
     assert set(used) <= _commands(), set(used) - _commands()
 

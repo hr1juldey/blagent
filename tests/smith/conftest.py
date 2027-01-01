@@ -15,8 +15,8 @@ import pathlib
 
 import pytest
 
-from blagent.smith import steps
-from blagent.smith.examples import reference_answers as ra
+from hitch.smith import steps
+from hitch.smith.examples import reference_answers as ra
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)      # the exam's fixed camera (--calib)

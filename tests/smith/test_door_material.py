@@ -3,7 +3,7 @@ own material family by default; a card that names a material keeps it."""
 import bpy
 import pytest
 
-from blagent.smith import build, materials, parts
+from hitch.smith import build, materials, parts
 
 
 def _group_materials(item_id):

@@ -1,6 +1,6 @@
 """The scene cost law (owner, 29 Dec 2026): stack rules, the project ceiling, and a budget that scales to the card."""
 import pytest
-from blagent.scene import cost
+from hitch.scene import cost
 
 
 def test_stack_rules_name_the_crime_with_its_multiplier():
@@ -39,7 +39,7 @@ def test_the_budget_scales_to_the_card():
 
 def test_the_save_guard_refuses_over_the_ceiling_and_allows_over_with_a_word(tmp_path, monkeypatch, capsys):
     import bpy
-    from blagent.scene import save
+    from hitch.scene import save
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_cube_add()                                           # 6 faces in a fresh scene
     monkeypatch.setattr(cost, 'CEILING', 4)                                     # a ceiling the cube breaks

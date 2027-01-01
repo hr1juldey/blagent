@@ -27,10 +27,10 @@ import bpy
 import numpy as np
 import pytest
 
-from blagent.smith import matclaim
-from blagent.smith import wood
+from hitch.smith import matclaim
+from hitch.smith import wood
 
-CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'blagent' / 'smith' / 'room'
+CODE = pathlib.Path(__file__).parent.parent.parent / 'src' / 'hitch' / 'smith' / 'room'
 FIX = pathlib.Path(__file__).parent / 'fixtures'
 TMP = pathlib.Path(tempfile.mkdtemp(prefix='mc_shot_'))
 _N = itertools.count()

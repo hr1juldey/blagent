@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from blagent.smith.room import terrain_variants as V
+from hitch.smith.room import terrain_variants as V
 
 
 def test_a_variant_is_the_archetype_knobs_the_seed_and_the_explicit_overrides():

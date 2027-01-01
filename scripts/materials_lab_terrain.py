@@ -38,7 +38,7 @@ def terrain_claim_c6():
 
 def compile_terrain(look=True):
     import bpy
-    from blagent.smith import matclaim
+    from hitch.smith import matclaim
     bpy.ops.wm.open_mainfile(filepath=str(LAB / 'materials_base.blend'))
     claim = terrain_claim_c6()
     faults = matclaim.validate(claim)

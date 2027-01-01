@@ -3,7 +3,7 @@
 import argparse, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.scene import cost
+from hitch.scene import cost
 ap = argparse.ArgumentParser(); ap.add_argument('blend', nargs='?', default=str(ROOT / 'out/room/lab/materials_v43.blend'))
 ap.add_argument('--vram-gb', type=float, default=None, help='the card to budget against (default: BLAGENT_VRAM_GB, then nvidia-smi)')
 a = ap.parse_args()

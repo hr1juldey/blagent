@@ -7,7 +7,7 @@ here: v43 took the GPU off the bus when it met a loaded model). One file a proce
 import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.scene import cost
+from hitch.scene import cost
 def peak_mb():
     for line in open('/proc/self/status'):
         if line.startswith('VmHWM'): return int(line.split()[1]) / 1024

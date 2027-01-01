@@ -3,8 +3,8 @@ at least CHISEL_MIN_STD (the chisel gate's number, printed per pocket), and the 
 instance random id (POINT or FACE domain, one id per brick). fall_stats caches per (seed, spec): test_damage's seed 1 row is
 this build."""
 import bpy, numpy as np
-from blagent.smith import build, damage
-from blagent.smith.damage import fall_stats, gates, CHISEL_MIN_STD
+from hitch.smith import build, damage
+from hitch.smith.damage import fall_stats, gates, CHISEL_MIN_STD
 
 
 def test_chisel():

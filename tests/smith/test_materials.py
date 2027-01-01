@@ -4,7 +4,7 @@ slot evaluates empty on a GN object). It is registered in REG under 'cement' but
 builds it and wall_material refuses it by name."""
 import bpy
 import pytest
-from blagent.smith import build, materials, stairs_graph, steps
+from hitch.smith import build, materials, stairs_graph, steps
 
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 

@@ -6,7 +6,7 @@ import sys
 import pytest
 
 pytest.importorskip('bpy')
-from blagent.smith import validate  # noqa: E402
+from hitch.smith import validate  # noqa: E402
 
 SCENE = '''
 import bpy
@@ -36,7 +36,7 @@ box('clear', (4.5, -0.09, 0.2), (5.5, -0.03, 0.4))                              
 
 def blender(code):
     """its own process: these scenes reset Blender, and other tests share one bpy"""
-    boot = 'import sys\nfrom blagent.smith.room import lane\nprint(lane.LocalLane().run(sys.stdin.read()))'
+    boot = 'import sys\nfrom hitch.smith.room import lane\nprint(lane.LocalLane().run(sys.stdin.read()))'
     r = subprocess.run([sys.executable, '-c', boot], input=code, capture_output=True, text=True, timeout=200,
                        env=dict(__import__('os').environ, PYTHONPATH=str(validate.ROOM.parents[2])))
     assert r.returncode == 0, r.stderr[-800:]

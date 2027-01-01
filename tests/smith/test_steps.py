@@ -1,5 +1,5 @@
 import json, pytest
-from blagent.smith import steps
+from hitch.smith import steps
 PHOTO = "/home/riju279/Downloads/stairwell_photo.jpg"
 def test_card_cycle_with_fixed_camera(tmp_path):
     p = steps.Project.new(str(tmp_path), PHOTO)

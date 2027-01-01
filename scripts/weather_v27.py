@@ -28,7 +28,7 @@ import pathlib, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 
 LAB = ROOT / 'out' / 'room' / 'lab'; CLAIMS = LAB / 'claims'
 S = 'consult 28 Dec (gemini-4-argon, CONSULT_GEMINI_2026-12-28.md)'

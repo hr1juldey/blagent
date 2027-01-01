@@ -27,7 +27,7 @@ def layer(name, c1, c2, field, cov, soft, rough, relief=0.5, coat=0.0, rvar=0.1,
 def main():
     import bpy
     from mathutils import Vector
-    from blagent.smith import matclaim
+    from hitch.smith import matclaim
     bpy.ops.wm.open_mainfile(filepath=str(LAB / 'materials_v5.blend'))
     room = bpy.data.scenes['Room']
     claims = {}

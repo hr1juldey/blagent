@@ -2,7 +2,7 @@
 import pytest
 from PIL import Image
 
-from blagent.smith import steps
+from hitch.smith import steps
 
 
 def _proj(tmp_path):

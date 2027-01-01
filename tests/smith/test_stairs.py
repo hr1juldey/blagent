@@ -5,7 +5,7 @@ Risers are counted from the tread tops, not from sx_step (the graph's repeat zon
 everything) and not from distinct vertex z (the bricks have 1040 of them).
 """
 import bpy, numpy as np, pytest
-from blagent.smith import build
+from hitch.smith import build
 
 PHOTO = dict(camera=dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35),
              room=dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling='none'),

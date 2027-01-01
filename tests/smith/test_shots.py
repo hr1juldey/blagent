@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from blagent.smith import shots
+from hitch.smith import shots
 
 
 def cam_like():
-    from blagent.smith.camera import Camera
+    from hitch.smith.camera import Camera
     return Camera(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
 
 

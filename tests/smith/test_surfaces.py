@@ -26,7 +26,7 @@ import bpy
 import numpy as np
 import pytest
 
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 
 FIX = pathlib.Path(__file__).parent / 'fixtures'
 SURFACES = ('plaster', 'timber', 'shingle', 'stone_base', 'moss', 'deck_plank', 'terrain', 'water')

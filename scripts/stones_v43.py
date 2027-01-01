@@ -8,7 +8,7 @@ import math, pathlib, random, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 import bpy
-from blagent.smith import matclaim
+from hitch.smith import matclaim
 from mathutils import Vector
 
 LAB = ROOT / 'out' / 'room' / 'lab'

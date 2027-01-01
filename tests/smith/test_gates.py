@@ -8,9 +8,9 @@ from collections import Counter
 import pytest
 
 from conftest import exam_project, exam_spec, pin, pin_close
-from blagent.smith import build, gates, steps
-from blagent.smith.camera import Camera
-from blagent.smith.examples import reference_answers as ra
+from hitch.smith import build, gates, steps
+from hitch.smith.camera import Camera
+from hitch.smith.examples import reference_answers as ra
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 ROOM = dict(back_floor_row=660, left_wall=[75, 800], right_wall=[640, 838], ceiling=[60, 703])

@@ -31,10 +31,10 @@
 
 ```
 uv sync
-uv run python -m blagent.smith check                       # builds every part headless, prints ok
-uv run python -m blagent.smith new out/room photo.jpg --calib 850,325,390,1.35
-uv run python -m blagent.smith next out/room               # the one open question, with its crop
-uv run python -m blagent.smith run out/room --backend openai:URL:MODEL:KEY_ENV --approve
+uv run python -m hitch.smith check                       # builds every part headless, prints ok
+uv run python -m hitch.smith new out/room photo.jpg --calib 850,325,390,1.35
+uv run python -m hitch.smith next out/room               # the one open question, with its crop
+uv run python -m hitch.smith run out/room --backend openai:URL:MODEL:KEY_ENV --approve
 ```
 
 `--calib` is the camera as four numbers (focal length in pixels, the vanishing point's column and row, camera height in
@@ -75,6 +75,6 @@ built meshes; `MISMATCH` and `HIDDEN` against the photograph. A declared attachm
 
 ## Layout
 
-`src/blagent/smith` the harness, `tests/smith` its tests and recorded pins, `scripts/` the gates and lab scripts,
-`docs/design` plans and measured evidence, `docs/brand` the renders. The product is Hitch; the package is `blagent.smith`
+`src/hitch/smith` the harness, `tests/smith` its tests and recorded pins, `scripts/` the gates and lab scripts,
+`docs/design` plans and measured evidence, `docs/brand` the renders. The product is Hitch; the package is `hitch.smith`
 until the rename. Licence: `LICENSE`.

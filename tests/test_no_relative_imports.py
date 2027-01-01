@@ -1,6 +1,6 @@
 """owner, 26 Dec 2026: "I have told you not to ever use relative import ... from dot import features, you don't do
 that. That is a bad way of coding in Python. It will break anytime and every time." Absolute imports only
-(`from blagent.smith import features`), everywhere under src/."""
+(`from hitch.smith import features`), everywhere under src/."""
 import pathlib
 import re
 

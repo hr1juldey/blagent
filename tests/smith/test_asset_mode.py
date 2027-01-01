@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
-from blagent.smith import assemble, gridcam, massing
+from hitch.smith import assemble, gridcam, massing
 
 VIEWPORT = [0, 45, 1583, 1010]
 

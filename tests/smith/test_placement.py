@@ -9,9 +9,9 @@ from collections import Counter
 import pytest
 
 from conftest import exam_project, exam_spec, pin, pin_close
-from blagent.smith import build, gates, place, steps
-from blagent.smith.camera import Camera
-from blagent.smith.examples import reference_answers as ra
+from hitch.smith import build, gates, place, steps
+from hitch.smith.camera import Camera
+from hitch.smith.examples import reference_answers as ra
 
 PHOTO = '/home/riju279/Downloads/stairwell_photo.jpg'
 CAM = dict(w=675, h=899, f=850.0, vx=325.0, vy=390.0, height=1.35)
@@ -99,7 +99,7 @@ def test_supports_variants_and_relations():
     assert set(place.CODES + (place.SHARED,)) <= set(steps.HINTS)
     # the builders obey the place: the block's recorded boxes sit on the floor at the solved depth, the bucket on tread 1
     ctx = {'room': R, 'depth': {}, 'steps': {'stairs': (STAIRS['d'], STAIRS['h'], 11)}}
-    from blagent.smith import parts
+    from hitch.smith import parts
     bx = {n: place.build_boxes(parts.PARTS[by[n]['kind']]['fn'], cam, by[n], ctx) for n in ('box', 'on_tread')}
     assert gates.union(bx['box'])[2] == 0.0 and gates.union(bx['box'])[1] == pytest.approx(by['box']['place']['d'])
     assert gates.union(bx['on_tread'])[2] == pytest.approx(STAIRS['h'], abs=1e-3)
