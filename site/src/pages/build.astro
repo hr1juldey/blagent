@@ -24,34 +24,38 @@ const cmds = [
     <p class="fine">Or <code>--backend openai:URL:MODEL:KEY_ENV</code>: KEY_ENV names an environment variable holding the key, never the key itself. <code>--calib</code> is focal length in pixels, the vanishing point's column and row, and camera height in metres; left out, Hitch asks first.</p>
   </section>
 
-  <section class="wrap grid g2">
-    <div>
-      <h2>What it measures</h2>
-      <ul class="meas">
-        <li><span class="num">NO_FIT, NO_SUPPORT, BLOCKED_BY, OUTSIDE_ROOM</span> before any render</li>
-        <li><span class="num">PENETRATES, FLOATING, OUTSIDE_ROOM</span> on the built meshes</li>
-        <li><span class="num">MISMATCH, HIDDEN</span> against the photograph</li>
-      </ul>
-      <p class="fine">Every error is a number in <code>report.json</code>. A declared attachment may touch within 2 cm.</p>
-    </div>
-    <div>
-      <h2>Versions</h2>
-      <ul class="vers">
-        <li><span class="num">v0.1 alpha</span> now: one photograph to a room, to your approval; materials as families; the live bridge script</li>
-        <li><span class="num rope">v0.2 add-on</span> point, tell, approve, inside Blender</li>
-        <li><span class="num">v0.3 fit</span> materials fitted to the photograph</li>
-        <li><span class="num">v0.4 place</span> many photographs, one blockout</li>
-      </ul>
-    </div>
+  <section class="wrap need">
+    <h2>What you need</h2>
+    <p class="sub">uv, a photograph, and an agent or a local model. Blender comes with the install. The stairwell takes 14 minutes.</p>
   </section>
 
-  <section class="wrap grid g2 sends">
-    <div class="frame pad">
+  <section class="wrap stack">
+    <h2>What it measures</h2>
+    <ul class="meas">
+      <li><span class="num">NO_FIT, NO_SUPPORT, BLOCKED_BY, OUTSIDE_ROOM</span> before any render</li>
+      <li><span class="num">PENETRATES, FLOATING, OUTSIDE_ROOM</span> on the built meshes</li>
+      <li><span class="num">MISMATCH, HIDDEN</span> against the photograph</li>
+    </ul>
+    <p class="fine">Every error ends up as a number in <code>report.json</code>.</p>
+  </section>
+
+  <section class="wrap stack">
+    <h2>Versions</h2>
+    <ul class="vers">
+      <li><span class="num">v0.1 alpha</span> now: one photograph to a room, to your approval; materials as families; the live bridge script</li>
+      <li><span class="num rope">v0.2 add-on</span> point, tell, approve, inside Blender</li>
+      <li><span class="num">v0.3 fit</span> materials fitted to the photograph</li>
+      <li><span class="num">v0.4 place</span> many photographs, one blockout</li>
+    </ul>
+  </section>
+
+  <section class="wrap stack">
+    <div class="send">
       <h2>Send us your room.</h2>
       <p>One photo, and which coding agent you use. Issues are public: share only a photo you are happy to show.</p>
       <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues/new">Open an issue</a>
     </div>
-    <div class="frame pad">
+    <div class="send">
       <h2>Report a hitch.</h2>
       <p>If it fails, send the photo and <code>report.json</code>. That is a hitch reported.</p>
       <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues/new">Report</a>
@@ -74,14 +78,14 @@ const cmds = [
   .note { grid-column: 1 / -1; color: var(--mute); font-size: var(--size-small); }
   .fine { color: var(--mute); font-size: var(--size-small); margin: var(--s3) auto 0; max-width: 44rem; }
   .fine code, p code { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); background: var(--line); padding: .05rem .35rem; border-radius: 4px; }
-  .meas, .vers { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s2); color: var(--mute); font-size: var(--size-small); text-align: left; }
-  .grid.g2 { max-width: 60rem; margin: 0 auto; }
-  .grid.g2 h2 { text-align: left; }
+  .meas, .vers { list-style: none; margin: var(--s3) auto 0; padding: 0; display: grid; gap: var(--s2); color: var(--mute); font-size: var(--size-small); max-width: 40rem; text-align: center; }
   .meas .num, .vers .num { display: block; color: var(--ink); margin-bottom: .2rem; }
   .vers .num.rope { color: var(--rope); }
-  .pad { padding: 1.4rem 1.5rem; display: grid; gap: .8rem; justify-items: start; background: var(--bg); }
-  .pad p { color: var(--mute); font-size: var(--size-small); }
-
+  .stack { display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
+  .send { display: flex; flex-direction: column; align-items: center; gap: var(--s2); max-width: 36rem; text-align: center; }
+  .send p { color: var(--mute); font-size: var(--size-small); }
+  .send + .send { margin-top: var(--s5); }
+  .need .sub { margin-bottom: 0; }
   @media (max-width: 760px) { .cmds code { white-space: normal; } }
 </style>
 
