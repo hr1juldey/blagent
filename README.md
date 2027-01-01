@@ -20,7 +20,7 @@ Hitch ties your coding agent to Blender. It reads the room from a photograph, ch
 
 A coding agent can write Python all day and still put a barrel through a wall. Hitch gives it measurements and checks instead of guesswork.
 
-1. **Camera first.** Focal length, horizon row and camera height are solved from the photograph; after that every row of the picture is a distance, so depth comes from perspective, not from guessing.
+1. **Camera first.** The vanishing point comes from two lines in the photograph; the lens and the camera height are the operator's numbers. After that every row of the picture is a distance, so depth comes from perspective, not from guessing.
 2. **Small questions.** The model is asked small typed questions and names things in boxes. The geometry, the checks and the common sense are code.
 3. **Physical checks.** A thing goes on the floor at its foot row, on a support, on a wall, stepped back, lifted; each is checked against the walls, the ceiling and what is already there. Floating, penetrating or outside the room gets caught. When nothing is consistent it refuses, and the refusal becomes the next question.
 4. **Your approval.** You see every question, you answer when asked, you approve before a build.

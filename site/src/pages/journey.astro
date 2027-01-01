@@ -1,18 +1,18 @@
 ---
 import Base from '../layouts/Base.astro';
 const chapters = [
-  { n: '1', h: 'Days to hours.', p: 'The whole house blocked out in half an hour to an hour, finished the same night. What took days took an evening.', img: '/brand/house_materials_v44.jpg', w: 1600, hh: 900, alt: 'The house built from a photograph and weathered' },
-  { n: '2', h: 'The camera came first.', p: 'Lens, horizon and height read from one photograph. After that every row of the picture is a distance, so depth comes from perspective, not from guessing.', img: '/brand/photo.jpg', w: 675, hh: 899, alt: 'The stairwell photograph' },
-  { n: '3', h: 'Materials as families, at speed.', p: 'Grain, grime in the recesses, dust on true up faces, rot at the ground line, slime and algae: written as recipes, compiled to node graphs. 36,102 moss instances on the stair, kept only where a ray toward the sun is blocked.', img: '/brand/stairs_foot_moss_v48.jpg', w: 960, hh: 540, alt: 'Moss on the stair foot, placed by a ray toward the sun' },
-  { n: '4', h: '41 things, 14 minutes.', p: 'The acceptance run replays the recorded answers with no model and no human: 41 things, 815 seconds end to end, render, scene and report written. Four gate findings stay open on it, and are reported.', img: '/brand/render.jpg', w: 675, hh: 899, alt: 'The scene built from the photograph, rendered through its own camera' },
-  { n: '5', h: 'The block and the rope.', p: 'The tool is the solid thing: a prompt on a 3D block, tied with a hitch. Any coding agent. Real 3D.', img: '/brand/hitch_block_dark_lockup.svg', w: 440, hh: 160, alt: 'The Hitch lockup: the block with its prompt and its rope', logo: true },
-  { n: '6', h: 'Any agent, local models too.', p: 'A coding-agent CLI under its own login, Hermes, or any OpenAI-compatible server on your own machine. The model points. Code builds. You approve.', img: '/brand/stairs_close_v48.jpg', w: 960, hh: 540, alt: 'The stair at four metres' },
+  { n: '1', h: 'Days to hours.', p: 'The whole house was blocked out in under an hour and finished the same night. Work that used to take days took an evening.', img: '/brand/house_materials_v44.jpg', w: 1600, hh: 900, alt: 'The house built from a photograph and weathered' },
+  { n: '2', h: 'The camera came first.', p: 'Two lines in the photograph and the point where they meet. From there every row of the picture is a distance, so depth comes from perspective instead of guesswork.', img: '/brand/photo.jpg', w: 675, hh: 899, alt: 'The stairwell photograph' },
+  { n: '3', h: 'Materials as families, at speed.', p: 'Wood that has aged the way wood does: grain, grime in the corners, dust on the tops, rot where it meets the ground. Written once as recipes, reused everywhere. The moss on the stair is 36,102 small plants, each put where the sun does not reach.', img: '/brand/stairs_foot_moss_v48.jpg', w: 960, hh: 540, alt: 'Moss on the stair foot, placed by a ray toward the sun' },
+  { n: '4', h: '41 things, 14 minutes.', p: 'One photograph goes in; a room of 41 things comes out in 14 minutes, with a render, a scene and a report. Four things did not fit, and the report says so.', img: '/brand/render.jpg', w: 675, hh: 899, alt: 'The scene built from the photograph, rendered through its own camera' },
+  { n: '5', h: 'The block and the rope.', p: 'A prompt on a solid block, tied with a rope. Any coding agent. Real 3D.', img: '/brand/hitch_block_dark_lockup.svg', w: 440, hh: 160, alt: 'The Hitch lockup: the block with its prompt and its rope', logo: true },
+  { n: '6', h: 'Any agent, local models too.', p: 'Claude Code, Codex, Hermes, or a model on your own machine. The model points, the code builds, you approve. Local models are the whole point.', img: '/brand/stairs_close_v48.jpg', w: 960, hh: 540, alt: 'The stair at four metres' },
 ];
 ---
 <Base title="Journey: how Hitch was reached" description="Sixteen days, six wins: days to hours, the camera first, materials as families, 41 things in 14 minutes, the block and the rope, any agent." path="/journey">
   <section class="wrap intro">
-    <h1>Sixteen days. Six wins.</h1>
-    <p class="sub">A blank file on 18 December, a room you approve on 1 January. Shown, not told.</p>
+    <h1>Sixteen days, six wins.</h1>
+    <p class="sub">From a blank file on 18 December to a room you can approve on 1 January. Six things that worked.</p>
   </section>
 
   <ol class="rope-path wrap">
@@ -27,7 +27,7 @@ const chapters = [
 
   <section class="wrap next">
     <h2>Next: the add-on.</h2>
-    <p class="sub">Open Blender, open Hitch’s panel. Point or click a part, or the whole scene. Tell it in words. It measures, asks, you approve, it edits in the window.</p>
+    <p class="sub">Next, Hitch lives inside Blender. Point at something, say what you want, and it does it, after you approve.</p>
     <div class="mock" role="img" aria-label="A flat drawing of Blender with the Hitch panel: a cursor points at the crate, the words are typed, the card asks to approve">
       <div class="viewport"><img src="/brand/render.jpg" alt="" width="675" height="899" />
         <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2 L2 20 L7 15 L11 23 L14 21 L10 13 L17 13 Z" fill="var(--rope)" /></svg>
