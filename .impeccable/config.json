@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2027-01-01T15:18:02.375Z",
+        "reason": "The brand guide pins Space Grotesk for headings and body (the owner's kit, 1 Jan 2027); the brief wins."
+      }
+    ]
+  }
+}
