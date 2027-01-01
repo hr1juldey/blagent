@@ -171,11 +171,14 @@ import Compare from '../components/Compare.astro';
     .film-in { height: calc(100svh - 96px - 76px); }
     .film-in video { height: 100%; object-fit: cover; }
     .chain img { height: 50svh; object-fit: cover; }
-    .two-on-phone { --h: 2; }
-    .csplit { grid-template-columns: minmax(0, 1fr); height: calc(200svh - 96px - 72px); align-content: space-between; --cw: min(100%, calc((200svh - 96px - 72px - 300px) * 675 / 899)); }
+    .csplit { grid-template-columns: repeat(2, minmax(0, 1fr)); height: calc(100svh - 176px); align-content: start; }
+    @media (max-width: 900px) {
+      .csplit { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 96px - 72px); align-content: space-between; --cw: min(100%, calc((100svh - 96px - 72px - 300px) * 675 / 899)); }
+      .csplit .side .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
+    }
   }
   @media (max-width: 760px) {
-    .two-on-phone { --h: 1; --hm: 2; }
+    .two-on-phone { --hm: 2; }
     section.hero { height: 100svh; }
     .hero-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - 112px - 48px); min-height: 0; }
     .heropic { display: none; }
