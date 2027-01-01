@@ -16,6 +16,7 @@ import Compare from '../components/Compare.astro';
           <a class="more" href="/checks">See how it works</a>
         </div>
       </div>
+      <img class="heropic" src="/brand/house-poster.jpg" alt="The house Hitch built from a photograph, at dusk" width="1280" height="720" />
       <ul class="strip" aria-label="The photograph, the wire, the room">
         <li><img src="/brand/photo.jpg" alt="The stairwell photograph" width="675" height="899" /></li>
         <li><img src="/brand/house-wireframe.jpg" alt="The house as a wire" width="1600" height="900" /></li>
@@ -30,13 +31,18 @@ import Compare from '../components/Compare.astro';
   <!-- 2. the film -->
   <section class="screen-film" style="--h: 1">
     <div class="wrap film-in">
-      <video src="/brand/house-720.mp4" poster="/brand/house-poster.jpg" autoplay muted loop playsinline controls tabindex="-1" width="1280" height="720" aria-label="A camera orbit around the house Hitch built from a photograph, through a day cycle, three times over"></video>
+      <video src="/brand/house.mp4" poster="/brand/house-poster.jpg" autoplay muted loop playsinline controls tabindex="-1" width="1280" height="720" aria-label="A camera orbit around the house Hitch built from a photograph, through a day cycle, three times over"></video>
+      <dl class="facts film-facts">
+        <div><dt class="num">41</dt><dd>things placed</dd></div>
+        <div><dt class="num">14 min</dt><dd>end to end, three in Blender</dd></div>
+        <div><dt class="num pending">4</dt><dd>checks still open, and reported</dd></div>
+      </dl>
     </div>
   </section>
 
   <!-- 2. the proof: drag the photograph away -->
   <section style="--h: 1" class="two-on-phone">
-    <div class="wrap split">
+    <div class="wrap split compare-split">
       <div class="col">
         <h2>The room, from the photograph</h2>
         <p class="lead">Drag the handle. The room on the right was built from the picture on the left, through the same camera.</p>
@@ -113,7 +119,7 @@ import Compare from '../components/Compare.astro';
           <a class="more" href="https://github.com/hr1juldey/hitch/issues">Send us the room</a>
         </div>
       </div>
-      <figure class="side"><img class="fill" src="/brand/stairs_close_v48.jpg" alt="The stair of the built room, seen at four metres" width="960" height="540" loading="lazy" /></figure>
+      <figure class="side"><img class="fill" src="/brand/render.jpg" alt="The room built in Blender from the photograph" width="675" height="899" loading="lazy" /></figure>
     </div>
   </section>
 </Base>
@@ -123,6 +129,7 @@ import Compare from '../components/Compare.astro';
   .hero-in { display: grid; grid-template-rows: minmax(0, 1fr) 96px; height: calc(100svh - 128px - 24px); }
   .hero-text { display: grid; align-content: end; gap: 0; padding-bottom: var(--s5); }
   .hero-text h1 { font-size: clamp(2.8rem, 5.6vw, 5.5rem); line-height: 1; }
+  .heropic { display: none; }
   .strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; height: 96px; }
   .strip li { min-width: 0; }
   .strip img { width: 100%; height: 96px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
@@ -138,6 +145,7 @@ import Compare from '../components/Compare.astro';
   .side { margin: 0; min-width: 0; height: 100%; }
   .fill { width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
   .facts { margin: 0; padding: 0; display: grid; gap: var(--s4); }
+  .film-facts { display: none; }
   .facts div { display: flex; flex-direction: column; gap: .2rem; }
   .facts dt { font-size: var(--size-2); line-height: 1.1; color: var(--text); }
   .facts dd { margin: 0; font: 400 12px/16px var(--mono); color: var(--muted); }
@@ -152,22 +160,34 @@ import Compare from '../components/Compare.astro';
   .box strong { font-size: 1.25rem; font-weight: 600; }
   .box span { color: var(--muted); font-family: var(--mono); font-size: var(--size-mono); }
   @media (max-width: 1100px) {
-    .film-in { height: calc(100svh - 96px - 24px); }
+    .hero-in { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 96px; height: calc(100svh - 128px - 24px); }
+    .hero-text { align-content: start; padding-bottom: 0; }
+    .hero-text h1 { font-size: clamp(2.2rem, 4.6vw, 3.2rem); }
+    .split .fill { height: 100%; object-fit: cover; }
+    .heropic { display: block; width: 100%; height: 100%; max-height: calc(100svh - 128px - 96px - 24px); object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); grid-column: 2; grid-row: 1; }
+    .strip { grid-column: 1 / -1; grid-row: 2; }
+    .film-in { height: calc(100svh - 96px - 72px); }
     .film-in video { height: 100%; object-fit: cover; }
-    .chain img { height: 30svh; object-fit: cover; }
-    .split .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+    .chain img { height: 50svh; object-fit: cover; }
+    .wrap.split.compare-split { grid-template-columns: minmax(0, 1fr); height: auto; align-content: space-between; }
+    .compare-split .compare { width: min(100%, calc((100svh - 96px - 72px - 300px) * 675 / 899)); }
   }
   @media (max-width: 760px) {
     .two-on-phone { --hm: 2; }
     section.hero { height: 100svh; }
-    .hero-in { grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - 112px - 48px); }
+    .hero-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - 112px - 48px); }
+    .heropic { display: none; }
+    .strip { grid-column: 1; grid-row: 2; }
     .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
+    .film-in video { aspect-ratio: 4 / 5; object-fit: cover; }
     .strip li { display: none; }
     .strip li:nth-child(1), .strip li:nth-child(3) { display: block; }
     .strip img { height: 120px; }
     .hero-text { align-content: start; padding-bottom: 0; }
     .film-in { min-height: 0; height: auto; }
-    .film-in video { flex: 1 1 auto; height: auto; min-height: 0; aspect-ratio: auto; object-fit: cover; }
+    .film-in video { flex: 0 0 auto; height: auto; min-height: 0; aspect-ratio: 16 / 9; object-fit: contain; }
+    .film-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
+    .film-facts dt { font-size: var(--size-3); }
     .chain img { height: 24svh; }
     .split { grid-template-columns: minmax(0, 1fr); height: auto; }
     .side { height: auto; }
