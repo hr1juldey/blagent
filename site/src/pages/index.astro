@@ -35,7 +35,7 @@ import Compare from '../components/Compare.astro';
   </section>
 
   <!-- 2. the proof: drag the photograph away -->
-  <section style="--h: 1">
+  <section style="--h: 1" class="two-on-phone">
     <div class="wrap split">
       <div class="col">
         <h2>The room, from the photograph</h2>
@@ -151,21 +151,27 @@ import Compare from '../components/Compare.astro';
   .box::before { left: -24px; } .box::after { right: -24px; }
   .box strong { font-size: 1.25rem; font-weight: 600; }
   .box span { color: var(--muted); font-family: var(--mono); font-size: var(--size-mono); }
-  @media (max-width: 960px) {
-    .hero-in { grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - 112px - 24px); }
+  @media (max-width: 1100px) {
+    .film-in { height: calc(100svh - 96px - 24px); }
+    .film-in video { height: 100%; object-fit: cover; }
+    .chain img { height: 30svh; object-fit: cover; }
+    .split .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+  }
+  @media (max-width: 760px) {
+    .two-on-phone { --hm: 2; }
+    section.hero { height: 100svh; }
+    .hero-in { grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - 112px - 48px); }
     .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
     .strip li { display: none; }
     .strip li:nth-child(1), .strip li:nth-child(3) { display: block; }
-    .strip img { height: 160px; }
-    .screen-film { min-height: 100svh; }
-    .film-in { min-height: calc(100svh - 112px); }
+    .strip img { height: 120px; }
+    .hero-text { align-content: start; padding-bottom: 0; }
+    .film-in { min-height: 0; height: auto; }
     .film-in video { flex: 1 1 auto; height: auto; min-height: 0; aspect-ratio: auto; object-fit: cover; }
-    .film-in { height: auto; aspect-ratio: auto; }
-    .film-in video { height: auto; aspect-ratio: 16 / 9; }
+    .chain img { height: 24svh; }
     .split { grid-template-columns: minmax(0, 1fr); height: auto; }
     .side { height: auto; }
     .fill { height: auto; }
     .chain { grid-template-columns: minmax(0, 1fr); height: auto; }
-    .chain img { height: auto; }
   }
 </style>

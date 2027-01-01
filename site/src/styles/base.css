@@ -15,7 +15,7 @@ button:disabled, .btn:disabled, [aria-disabled='true'] { opacity: .5; cursor: no
 button.ghost, .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 button.ghost:hover, .btn.ghost:hover { border-color: var(--ink); background: transparent; }
 .wrap { width: 100%; max-width: 1248px; margin: 0 auto; padding: 0; }
-  @media (max-width: 1300px) { .wrap { padding-left: 20px; padding-right: 20px; } }
+  @media (max-width: 1376px) { .wrap { max-width: calc(100% - 128px); } }
 .narrow { max-width: var(--measure); }
 h1, h2, h3 { font-weight: 600; line-height: 1.1; letter-spacing: -.02em; margin: 0; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
 h1 + p, h2 + p, h3 + p { margin-top: var(--s2); }
@@ -33,8 +33,9 @@ section h1, section h2, section h3, .sub, .lede, .lead, .cap { text-align: start
 .cta { justify-content: flex-start; }
 figure { margin: 0; }
 main > section:first-of-type { border-top: 0; }
-  @media (max-width: 760px) { main > section { height: auto; min-height: 100svh; --padt: 88px; } main > section.hero { --padt: 112px; }
-    main > section > .wrap { display: flex; flex-direction: column; justify-content: space-between; min-height: calc(100svh - 88px - 24px); }
+  @media (max-width: 760px) { .wrap { max-width: calc(100% - 40px); }
+    main > section { height: auto; min-height: calc(var(--hm, 1) * 100svh); --padt: 88px; --padb: 48px; } main > section.hero { --padt: 112px; }
+    main > section > .wrap { display: flex; flex-direction: column; justify-content: space-between; min-height: calc(var(--hm, 1) * 100svh - 88px - 48px); }
     main > section > .wrap.split, main > section > .wrap.vs { display: grid; align-content: space-between; } }
 
 .grid { display: grid; gap: var(--gap); }

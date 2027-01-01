@@ -1,0 +1,566 @@
+consistency  /home/riju279/Documents/code/hitch-site/site/dist/index.html
+
+1440x900  12 screens  0 FAIL  18 WARN
+  WARN flush           div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img  "img: The stairwell photograph"
+       its last line sits 24px above the rule on top of section.screen-film  [1440-05-flush.jpg]
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  WARN no-visual       main#main > section.hero  "Your agent can code. Now it can check th"
+       pictures, effects and mocks cover 19% of this section; a feature section needs a visual (about 25% or more)  [1440-01-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN no-visual       main#main > section:nth-of-type(3)  "The room, from the photograph"
+       pictures, effects and mocks cover 22% of this section; a feature section needs a visual (about 25% or more)  [1440-07-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN copy-headline   section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code. Now it can check th"
+       the h1 has 10 words (2 to 8 read at a glance)  [1440-02-copy-headline.jpg]
+       fix: put the category noun in the h1 (and who it is for, or where), in 2 to 8 words
+  WARN copy-headings   section:nth-of-type(8) > div.wrap.split > div.col > h2  "The materials pass"
+       "The materials pass" names no product, part, place or section (the one brand line a page may have)  [1440-12-copy-headings.jpg]
+       fix: name the thing in every heading: the product, a part, the place or a section noun
+  WARN section-gaps    main#main > section.hero / main#main > section.screen-film
+       121px between these sections, -30% against the median 174px  [1440-06-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(5) / main#main > section:nth-of-type(6)
+       230px between these sections, +32% against the median 174px  [1440-08-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(9) / footer.closing
+       222px between these sections, +28% against the median 174px  [1440-13-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN copy-length     main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       1 section over 90 words a screen outside the UI mocks ("Blender’s own MCP, or Hi" 192); 43 words a screen across the page (388 words in 9 screens): a tech page says it in about 80 or fewer  [1440-11-copy-length.jpg]
+       fix: cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(1) > img  "photo.jpg"
+       the photograph photo.jpg is shown 2 times on the page: a picture the visitor has already seen  [1440-09-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(3) > img  "render.jpg"
+       the photograph render.jpg is shown 2 times on the page: a picture the visitor has already seen  [1440-10-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN hero-enter      main#main > section.hero
+       the hero does not enter on load: no data-enter on the hero and no head line setting html.m-enter (motion.md, The hero's entrance)  [1440-03-hero-enter.jpg]
+       fix: put data-enter on the hero <section> and keep the head line from starter.html that sets html.m-enter
+  WARN moment-none     (the page)
+       a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)
+       fix: deal one (moments.mjs pick --page software) and mount it in its own section
+  WARN empty-area      main#main > section.hero  "Your agent can code. Now it can check th"
+       38% of the section is empty: 288px above its first content, in its 768px of rows (WARN over 35%, FAIL over 50%)  [1440-04-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      footer.closing  "Point at the room. Tell it what you want"
+       35% of the section is empty: 112px above its first content, 16px of empty rows between its content, 192px under its last (a:nth-of-type(1)), in its 900px of rows (WARN over 35%, FAIL over 50%)  [1440-14-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN share-meta      head
+       the head lacks og:title, og:description, og:image, twitter:card, theme-color: a shared link shows no picture or title of its own
+       fix: copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)
+  WARN action-repeat   header.nav.wrap > div.acts > a.btn:nth-of-type(2)  "try it"
+       "try it" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it  [1440-15-action-repeat.jpg]
+       fix: show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once
+  WARN reduced-motion  main#main > section.screen-film > div.wrap.film-in > video
+       with reduced motion asked for, it still moves 1.5 s after it came on screen (1248x672px of the screen changed, a film): a loop must hold its finished picture  [1440-rm-01-reduced-motion.jpg]
+       fix: under prefers-reduced-motion: reduce, show every reveal in its finished state and hold every loop on its finished picture
+
+1024x768  12 screens  3 FAIL  11 WARN
+  FAIL overlap-text    section:nth-of-type(7) > div.wrap.vs > div.vscol > p.fine  "Code by nature (a rig, a simulation, a o"
+       lies over the text "As numbers, before any render: floating," (div.table > div.b:nth-of-type(11)) (and 1 more like it: "A house weathered as a f")  [1024-08-overlap-text.jpg]
+       fix: move the box off the text (or the text off the box)
+  FAIL overlap-text    section:nth-of-type(8) > div.wrap.split > div.col > h2  "The materials pass"
+       lies over the text "How long it took us" (div.table > div.k:nth-of-type(18))  [1024-10-overlap-text.jpg]
+       fix: move the box off the text (or the text off the box)
+  FAIL cut-text        div.wrap.vs > div.vscol > div.table > div.k:nth-of-type(9)  "How errors are found"
+       cut 13px at the bottom by the overflow of section:nth-of-type(7) > div.wrap.vs > div.vscol > div.table (and 2 more like it: "By eye, in the render, a", "As numbers, before any r")  [1024-09-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  WARN flush           div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img  "img: The stairwell photograph"
+       its last line sits 24px above the rule on top of section.screen-film  [1024-03-flush.jpg]
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  WARN no-visual       main#main > section.hero  "Your agent can code. Now it can check th"
+       pictures, effects and mocks cover 23% of this section; a feature section needs a visual (about 25% or more)  [1024-01-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN no-visual       main#main > section:nth-of-type(3)  "The room, from the photograph"
+       pictures, effects and mocks cover 21% of this section; a feature section needs a visual (about 25% or more)  [1024-05-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN section-gaps    main#main > section.hero / main#main > section.screen-film
+       121px between these sections, -31% against the median 175px  [1024-04-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(6) / main#main > section:nth-of-type(7)
+       219px between these sections, +25% against the median 175px  [1024-13-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(9) / footer.closing
+       226px between these sections, +29% against the median 175px  [1024-11-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN photo-set       div.wrap.hero-in > ul.strip > li:nth-of-type(6) > img  "stairs_foot_moss_v48.jpg"
+       9 photographs in more than one look: warm and cool photographs mixed (b* -5 to +22); the odd one out is stairs_foot_moss_v48.jpg  [1024-02-photo-set.jpg]
+       fix: grade the photographs to one look (light, colour, warmth), or replace the odd one out
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(1) > img  "photo.jpg"
+       the photograph photo.jpg is shown 2 times on the page: a picture the visitor has already seen  [1024-06-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(3) > img  "render.jpg"
+       the photograph render.jpg is shown 2 times on the page: a picture the visitor has already seen  [1024-07-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN empty-area      footer.closing  "Point at the room. Tell it what you want"
+       35% of the section is empty: 112px above its first content, 16px of empty rows between its content, 144px under its last (a:nth-of-type(1)), in its 768px of rows (WARN over 35%, FAIL over 50%)  [1024-12-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN action-repeat   header.nav.wrap > div.acts > a.btn:nth-of-type(2)  "try it"
+       "try it" shows 2 times on the first screen at 1024px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it  [1024-14-action-repeat.jpg]
+       fix: show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once
+
+820x1180  12 screens  36 FAIL  7 WARN
+  FAIL flush           div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img  "img: The stairwell photograph"
+       its last line sits 8px above the rule on top of section.screen-film  [820-02-flush.jpg]
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  FAIL overlap-text    section:nth-of-type(4) > div.wrap.split > div.col > h2  "The mesh Hitch built"
+       lies over the text "checks still open, and reported" (div:nth-of-type(3) > dd)  [820-07-overlap-text.jpg]
+       fix: move the box off the text (or the text off the box)
+  FAIL overlap-text    section:nth-of-type(7) > div.wrap.vs > div.vscol > h2  "Blender’s own MCP, or Hitch"
+       lies over the text "Any agent" (li.box > strong)  [820-14-overlap-text.jpg]
+       fix: move the box off the text (or the text off the box)
+  FAIL overlap-text    section:nth-of-type(7) > div.wrap.vs > div.vscol > p.lead  "Fair question. Here is what changes when"
+       lies over the text "Claude Code, Codex, Hermes, or a local s" (li.box > span)  [820-15-overlap-text.jpg]
+       fix: move the box off the text (or the text off the box)
+  FAIL cut-text        div.side > dl.facts > div:nth-of-type(2) > dt.num  "14 min"
+       cut 25px at the bottom by the overflow of main#main > section:nth-of-type(3)  [820-08-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  FAIL section-gaps    main#main > section.hero / main#main > section.screen-film
+       105px between these sections, -81% against the median 542px  [820-03-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps    main#main > section:nth-of-type(3) / main#main > section:nth-of-type(4)
+       96px between these sections, -82% against the median 542px  [820-09-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps    main#main > section:nth-of-type(6) / main#main > section:nth-of-type(7)
+       97px between these sections, -82% against the median 542px  [820-13-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps    main#main > section:nth-of-type(7) / main#main > section:nth-of-type(8)
+       96px between these sections, -82% against the median 542px  [820-16-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL empty-area      main#main > section.hero  "Your agent can code. Now it can check th"
+       55% of the section is empty: 576px above its first content, in its 1028px of rows (WARN over 35%, FAIL over 50%)  [820-01-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL empty-area      main#main > section.screen-film
+       57% of the section is empty: 608px under its last (video), in its 1060px of rows (WARN over 35%, FAIL over 50%)  [820-04-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL empty-area      main#main > section:nth-of-type(5)  "How the Hitch add-on works"
+       60% of the section is empty: 640px under its last (svg), in its 1060px of rows (WARN over 35%, FAIL over 50%)  [820-11-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL empty-area      footer.closing  "Point at the room. Tell it what you want"
+       64% of the section is empty: 128px above its first content, 16px of empty rows between its content, 608px under its last (a:nth-of-type(1)), in its 1180px of rows (WARN over 35%, FAIL over 50%)  [820-18-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN section-gaps    main#main > section.screen-film / main#main > section:nth-of-type(3)
+       740px between these sections, +37% against the median 542px  [820-19-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(5) / main#main > section:nth-of-type(6)
+       713px between these sections, +32% against the median 542px  [820-12-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN photo-repeat    figure#compare > img.under  "photo.jpg"
+       the photograph photo.jpg is shown 3 times on the page: a picture the visitor has already seen  [820-05-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    figure#compare > img.over  "render.jpg"
+       the photograph render.jpg is shown 3 times on the page: a picture the visitor has already seen  [820-06-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN empty-area      main#main > section:nth-of-type(4)  "The mesh Hitch built"
+       45% of the section is empty: 480px under its last (img.fill), in its 1060px of rows (WARN over 35%, FAIL over 50%)  [820-10-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      main#main > section:nth-of-type(8)  "The materials pass"
+       45% of the section is empty: 480px under its last (img.fill), in its 1060px of rows (WARN over 35%, FAIL over 50%)  [820-17-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL hero-screen     main#main > section.hero  "Your agent can code.Now it can check the"
+       the hero's content is 16px taller than the hero (scrollHeight 1196, clientHeight 1180): it spills out or scrolls inside it (SR-1)  [820-rhythm-01-hero-screen.jpg]
+       fix: fit the hero's content inside the hero's box: shorten the text or the picture, never let it spill
+  FAIL hero-screen     main#main > section.hero > div.wrap.hero-in > ul.strip  "The photograph, the wire, the room"
+       a strip docked in the hero is 160px tall: at most 96px on a desktop (SR-1)  [820-rhythm-02-hero-screen.jpg]
+       fix: keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most
+  FAIL hero-screen     div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img  "The stairwell photograph"
+       "The stairwell photograph" ends at 1172px, below the hero's content line at 1156px (the 1180px screen less 24px) (SR-1)  [820-rhythm-03-hero-screen.jpg]
+       fix: keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most
+  FAIL hero-screen     div.wrap.hero-in > ul.strip > li:nth-of-type(3) > img  "The room built from the photograph"
+       "The room built from the photogra" ends at 1172px, below the hero's content line at 1156px (the 1180px screen less 24px) (SR-1)  [820-rhythm-04-hero-screen.jpg]
+       fix: keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most
+  FAIL section-height  main#main > section:nth-of-type(3)  "The room, from the photographDrag the ha"
+       the section's content does not fit it: its content is 144px taller than the section (scrollHeight 1323, clientHeight 1179); its lowest content ends 1180px below its top, past 1108px (the section less 72px of bottom padding) (SR-2)  [820-rhythm-05-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL section-height  main#main > section:nth-of-type(6)  "Hitch runs with local modelsAny coding a"
+       the section's content does not fit it: its content is 1288px taller than the section (scrollHeight 2467, clientHeight 1179); its lowest content ends 1180px below its top, past 1108px (the section less 72px of bottom padding) (SR-2)  [820-rhythm-06-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL section-height  main#main > section:nth-of-type(7)  "Blender’s own MCP, or HitchFair question"
+       the section's content does not fit it: its content is 313px taller than the section (scrollHeight 1492, clientHeight 1179); its lowest content ends 1180px below its top, past 1108px (the section less 72px of bottom padding) (and 1 more like it: main#main > section.screen-film) (SR-2)  [820-rhythm-07-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL section-air     main#main > section:nth-of-type(5) / main#main > section:nth-of-type(6)
+       781px of air between the content of these two sections: 128-480px (64-600px WARN) (every gap out of the band at 820px, top to bottom: 740px after "", 96px after "The room, from the p", 614px after "The mesh Hitch built", 781px after "How the Hitch add-on", 97px after "Hitch runs with loca", 96px after "Blender’s own MCP, o", 614px after "The materials passA ") (SR-3)  [820-rhythm-08-section-air.jpg]
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air     main#main > section.screen-film / main#main > section:nth-of-type(3)
+       740px of air between the content of these two sections: 128-480px (64-600px WARN) (SR-3)  [820-rhythm-09-section-air.jpg]
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air     main#main > section:nth-of-type(4) / main#main > section:nth-of-type(5)
+       614px of air between the content of these two sections: 128-480px (64-600px WARN) (SR-3)  [820-rhythm-10-section-air.jpg]
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air     main#main > section:nth-of-type(5)  "How the Hitch add-on worksA simplified s"
+       the content fills 33.8% of the section's height (399 of 1180px): 55% or more (40% WARN) (SR-3)  [820-rhythm-11-section-air.jpg]
+       fix: fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block
+  FAIL section-air     main#main > section.screen-film
+       the content fills 37.1% of the section's height (439 of 1180px): 55% or more (40% WARN) (SR-3)  [820-rhythm-12-section-air.jpg]
+       fix: fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block
+  WARN section-air     main#main > section:nth-of-type(4)  "The mesh Hitch builtThe same house with "
+       the content fills 47.9% of the section's height (566 of 1180px): 55% or more (40% WARN) (and 1 more like it: "The materials passA hous") (SR-3)  [820-rhythm-24-section-air.jpg]
+       fix: fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block
+  FAIL container-edges main#main > section.hero  "Your agent can code.Now it can check the"
+       the content of section 1 runs 0px from the left and 0px from the right: the margin is 64-120px at 820px (one container, equal margins, 2px either way) (SR-6)  [820-rhythm-13-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges main#main > section.screen-film
+       the content of section 2 runs 0px from the left and 0px from the right: the margin is 64-120px at 820px (one container, equal margins, 2px either way) (SR-6)  [820-rhythm-14-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges main#main > section:nth-of-type(3)  "The room, from the photographDrag the ha"
+       the content of section 3 runs 0px from the left and 0px from the right: the margin is 64-120px at 820px (one container, equal margins, 2px either way) (and 8 more like it: "The mesh Hitch builtThe ", "How the Hitch add-on wor", "Hitch runs with local mo") (SR-6)  [820-rhythm-15-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges div.wrap.vs > div.vscol > div.table > div.k:nth-of-type(3)  "What the agent writes"
+       6 text blocks start on a left line at x 45, 45px from the container's left: text starts on the container's left, or on one split line (x 352, 422, 492) (also "How it knows where things are", "How errors are found", "Who decides") (SR-6)  [820-rhythm-16-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code.Now it can check the"
+       24 text blocks start on a left line at x 20, 20px from the container's left: text starts on the container's left, or on one split line (x 352, 422, 492) (also "One photograph becomes a room in", "The room, from the photograph", "Drag the handle. The room on the") (SR-6)  [820-rhythm-17-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code.Now it can check the"
+       the h1 starts 20px right of the container's left: every h1 and h2 starts on it, 2px either way (and 8 more like it: "The room, from the photo", "The mesh Hitch built", "How the Hitch add-on wor") (SR-6)  [820-rhythm-18-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges main#main > section.screen-film > div.wrap.film-in > video  "A camera orbit around the house Hitch bu"
+       a <video> over half the container wide runs 20-800px, not on the container's lines at 0-820px (SR-6)  [820-rhythm-19-container-edges.jpg]
+       fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+  FAIL container-edges ol#log  "What Hitch said, in order"
+       a box over half the container wide runs 20-800px, not on the container's lines at 0-820px (SR-6)  [820-rhythm-20-container-edges.jpg]
+       fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+  FAIL row-lines       section:nth-of-type(7) > div.wrap.vs > div.vscol > div.table  "Agent straight to BlenderMCP, CLI Anythi"
+       a row of 2 items: its first item starts at 197px, the container's left line at 0px; its last item ends at 799px, the container's right line at 820px (2px either way) (SR-7)  [820-rhythm-21-row-lines.jpg]
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+  FAIL row-lines       main#main > section.hero > div.wrap.hero-in > ul.strip  "The photograph, the wire, the room"
+       a row of 2 items: its first item starts at 20px, the container's left line at 0px; its last item ends at 800px, the container's right line at 820px (2px either way) (SR-7)  [820-rhythm-22-row-lines.jpg]
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+  FAIL row-lines       div#demo  "A simplified stairwell with a window, st"
+       a row of 2 items: its first item starts at 20px, the container's left line at 0px; its last item ends at 800px, the container's right line at 820px (2px either way) (SR-7)  [820-rhythm-23-row-lines.jpg]
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+
+768x1024  12 screens  33 FAIL  9 WARN
+  FAIL flush           div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img  "img: The stairwell photograph"
+       its last line sits 8px above the rule on top of section.screen-film  [768-02-flush.jpg]
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  FAIL overlap-text    section:nth-of-type(4) > div.wrap.split > div.col > h2  "The mesh Hitch built"
+       lies over the text "checks still open, and reported" (div:nth-of-type(3) > dd)  [768-07-overlap-text.jpg]
+       fix: move the box off the text (or the text off the box)
+  FAIL overlap-text    section:nth-of-type(7) > div.wrap.vs > div.vscol > div.table  "Agent straight to Blender MCP, CLI Anyth"
+       lies over the text "Claude Code, Codex, Hermes, or a local s" (li.box > span)  [768-14-overlap-text.jpg]
+       fix: move the box off the text (or the text off the box)
+  FAIL cut-text        div.side > dl.facts > div:nth-of-type(2) > dt.num  "14 min"
+       cut 25px at the bottom by the overflow of main#main > section:nth-of-type(3)  [768-08-cut-text.jpg]
+       fix: give the text room: no overflow clipping a line, no line past its box
+  FAIL section-gaps    main#main > section.hero / main#main > section.screen-film
+       105px between these sections, -75% against the median 415px  [768-03-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps    main#main > section:nth-of-type(3) / main#main > section:nth-of-type(4)
+       96px between these sections, -77% against the median 415px  [768-09-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps    main#main > section:nth-of-type(6) / main#main > section:nth-of-type(7)
+       97px between these sections, -77% against the median 415px  [768-13-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps    main#main > section:nth-of-type(7) / main#main > section:nth-of-type(8)
+       96px between these sections, -77% against the median 415px  [768-15-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL empty-area      main#main > section.screen-film
+       53% of the section is empty: 480px under its last (video), in its 904px of rows (WARN over 35%, FAIL over 50%)  [768-04-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL empty-area      main#main > section:nth-of-type(5)  "How the Hitch add-on works"
+       56% of the section is empty: 512px under its last (svg), in its 904px of rows (WARN over 35%, FAIL over 50%)  [768-11-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL empty-area      footer.closing  "Point at the room. Tell it what you want"
+       52% of the section is empty: 128px above its first content, 400px under its last (a:nth-of-type(3)), in its 1024px of rows (WARN over 35%, FAIL over 50%)  [768-17-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN section-gaps    main#main > section.screen-film / main#main > section:nth-of-type(3)
+       614px between these sections, +48% against the median 415px  [768-18-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(5) / main#main > section:nth-of-type(6)
+       579px between these sections, +40% against the median 415px  [768-12-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN photo-repeat    figure#compare > img.under  "photo.jpg"
+       the photograph photo.jpg is shown 3 times on the page: a picture the visitor has already seen  [768-05-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    figure#compare > img.over  "render.jpg"
+       the photograph render.jpg is shown 3 times on the page: a picture the visitor has already seen  [768-06-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN empty-area      main#main > section.hero  "Your agent can code. Now it can check th"
+       47% of the section is empty: 416px above its first content, in its 877px of rows (WARN over 35%, FAIL over 50%)  [768-01-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      main#main > section:nth-of-type(4)  "The mesh Hitch built"
+       39% of the section is empty: 352px under its last (img.fill), in its 904px of rows (WARN over 35%, FAIL over 50%)  [768-10-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      main#main > section:nth-of-type(8)  "The materials pass"
+       39% of the section is empty: 352px under its last (img.fill), in its 904px of rows (WARN over 35%, FAIL over 50%)  [768-16-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL hero-screen     main#main > section.hero  "Your agent can code.Now it can check the"
+       the hero's content is 16px taller than the hero (scrollHeight 1040, clientHeight 1024): it spills out or scrolls inside it (SR-1)  [768-rhythm-01-hero-screen.jpg]
+       fix: fit the hero's content inside the hero's box: shorten the text or the picture, never let it spill
+  FAIL hero-screen     main#main > section.hero > div.wrap.hero-in > ul.strip  "The photograph, the wire, the room"
+       a strip docked in the hero is 160px tall: at most 96px on a desktop (SR-1)  [768-rhythm-02-hero-screen.jpg]
+       fix: keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most
+  FAIL hero-screen     div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img  "The stairwell photograph"
+       "The stairwell photograph" ends at 1016px, below the hero's content line at 1000px (the 1024px screen less 24px) (SR-1)  [768-rhythm-03-hero-screen.jpg]
+       fix: keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most
+  FAIL hero-screen     div.wrap.hero-in > ul.strip > li:nth-of-type(3) > img  "The room built from the photograph"
+       "The room built from the photogra" ends at 1016px, below the hero's content line at 1000px (the 1024px screen less 24px) (SR-1)  [768-rhythm-04-hero-screen.jpg]
+       fix: keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most
+  FAIL section-height  main#main > section:nth-of-type(3)  "The room, from the photographDrag the ha"
+       the section's content does not fit it: its content is 144px taller than the section (scrollHeight 1167, clientHeight 1023); its lowest content ends 1024px below its top, past 952px (the section less 72px of bottom padding) (SR-2)  [768-rhythm-05-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL section-height  main#main > section:nth-of-type(6)  "Hitch runs with local modelsAny coding a"
+       the section's content does not fit it: its content is 1306px taller than the section (scrollHeight 2329, clientHeight 1023); its lowest content ends 1024px below its top, past 952px (the section less 72px of bottom padding) (SR-2)  [768-rhythm-06-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL section-height  main#main > section:nth-of-type(7)  "Blender’s own MCP, or HitchFair question"
+       the section's content does not fit it: its content is 484px taller than the section (scrollHeight 1507, clientHeight 1023); its lowest content ends 1024px below its top, past 952px (the section less 72px of bottom padding) (and 1 more like it: main#main > section.screen-film) (SR-2)  [768-rhythm-07-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL section-air     main#main > section:nth-of-type(5) / main#main > section:nth-of-type(6)
+       645px of air between the content of these two sections: 128-480px (64-600px WARN) (every gap out of the band at 768px, top to bottom: 614px after "", 96px after "The room, from the p", 487px after "The mesh Hitch built", 645px after "How the Hitch add-on", 97px after "Hitch runs with loca", 96px after "Blender’s own MCP, o", 487px after "The materials passA ") (SR-3)  [768-rhythm-08-section-air.jpg]
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air     main#main > section.screen-film / main#main > section:nth-of-type(3)
+       614px of air between the content of these two sections: 128-480px (64-600px WARN) (SR-3)  [768-rhythm-09-section-air.jpg]
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  WARN section-air     main#main > section:nth-of-type(3) / main#main > section:nth-of-type(4)
+       96px of air between the content of these two sections: 128-480px (64-600px WARN) (SR-3)  [768-rhythm-23-section-air.jpg]
+       fix: keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)
+  FAIL section-air     main#main > section:nth-of-type(5)  "How the Hitch add-on worksA simplified s"
+       the content fills 36.9% of the section's height (379 of 1024px): 55% or more (40% WARN) (SR-3)  [768-rhythm-10-section-air.jpg]
+       fix: fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block
+  FAIL section-air     main#main > section.screen-film
+       the content fills 39.9% of the section's height (410 of 1024px): 55% or more (40% WARN) (SR-3)  [768-rhythm-11-section-air.jpg]
+       fix: fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block
+  WARN section-air     main#main > section:nth-of-type(4)  "The mesh Hitch builtThe same house with "
+       the content fills 52.4% of the section's height (537 of 1024px): 55% or more (40% WARN) (and 1 more like it: "The materials passA hous") (SR-3)  [768-rhythm-24-section-air.jpg]
+       fix: fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block
+  FAIL container-edges main#main > section.hero  "Your agent can code.Now it can check the"
+       the content of section 1 runs 0px from the left and 0px from the right: the margin is 64-120px at 768px (one container, equal margins, 2px either way) (SR-6)  [768-rhythm-12-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges main#main > section.screen-film
+       the content of section 2 runs 0px from the left and 0px from the right: the margin is 64-120px at 768px (one container, equal margins, 2px either way) (SR-6)  [768-rhythm-13-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges main#main > section:nth-of-type(3)  "The room, from the photographDrag the ha"
+       the content of section 3 runs 0px from the left and 0px from the right: the margin is 64-120px at 768px (one container, equal margins, 2px either way) (and 8 more like it: "The mesh Hitch builtThe ", "How the Hitch add-on wor", "Hitch runs with local mo") (SR-6)  [768-rhythm-14-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges div.wrap.vs > div.vscol > div.table > div.k:nth-of-type(3)  "What the agent writes"
+       6 text blocks start on a left line at x 45, 45px from the container's left: text starts on the container's left, or on one split line (x 330, 396, 462) (also "How it knows where things are", "How errors are found", "Who decides") (SR-6)  [768-rhythm-15-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code.Now it can check the"
+       24 text blocks start on a left line at x 20, 20px from the container's left: text starts on the container's left, or on one split line (x 330, 396, 462) (also "One photograph becomes a room in", "The room, from the photograph", "Drag the handle. The room on the") (SR-6)  [768-rhythm-16-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code.Now it can check the"
+       the h1 starts 20px right of the container's left: every h1 and h2 starts on it, 2px either way (and 8 more like it: "The room, from the photo", "The mesh Hitch built", "How the Hitch add-on wor") (SR-6)  [768-rhythm-17-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges ol#log  "What Hitch said, in order"
+       a box over half the container wide runs 20-748px, not on the container's lines at 0-768px (SR-6)  [768-rhythm-18-container-edges.jpg]
+       fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+  FAIL container-edges main#main > section.screen-film > div.wrap.film-in > video  "A camera orbit around the house Hitch bu"
+       a <video> over half the container wide runs 20-748px, not on the container's lines at 0-768px (SR-6)  [768-rhythm-19-container-edges.jpg]
+       fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+  FAIL row-lines       section:nth-of-type(7) > div.wrap.vs > div.vscol > div.table  "Agent straight to BlenderMCP, CLI Anythi"
+       a row of 2 items: its first item starts at 197px, the container's left line at 0px; its last item ends at 747px, the container's right line at 768px (2px either way) (SR-7)  [768-rhythm-20-row-lines.jpg]
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+  FAIL row-lines       div#demo  "A simplified stairwell with a window, st"
+       a row of 2 items: its first item starts at 20px, the container's left line at 0px; its last item ends at 748px, the container's right line at 768px (2px either way) (SR-7)  [768-rhythm-21-row-lines.jpg]
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+  FAIL row-lines       main#main > section.hero > div.wrap.hero-in > ul.strip  "The photograph, the wire, the room"
+       a row of 2 items: its first item starts at 20px, the container's left line at 0px; its last item ends at 748px, the container's right line at 768px (2px either way) (SR-7)  [768-rhythm-22-row-lines.jpg]
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+
+390x844  14 screens  21 FAIL  12 WARN
+  WARN tap-size        div.wrap > div.call > div.cta > a.more  "Send us the room"
+       a 132x24px tap target: under the 44px a phone needs  [390-09-tap-size.jpg]
+       fix: make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box
+  WARN no-visual       main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       pictures, effects and mocks cover 24% of this section; a feature section needs a visual (about 25% or more)  [390-06-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN cta             main#main > section:nth-of-type(6)  "Hitch runs with local models"
+       a section over 1.5 screens long with no link or button in it  [390-05-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN cta             main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       a section over 1.5 screens long with no link or button in it  [390-07-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN section-gaps    main#main > section:nth-of-type(9) / footer.closing
+       176px between these sections, +57% against the median 112px  [390-10-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN photo-set       section:nth-of-type(9) > div.wrap.split > figure.side > img.fill  "stairs_close_v48.jpg"
+       8 photographs in more than one look: warm and cool photographs mixed (b* -5 to +18); the odd one out is stairs_close_v48.jpg  [390-11-photo-set.jpg]
+       fix: grade the photographs to one look (light, colour, warmth), or replace the odd one out
+  WARN photo-weight    section:nth-of-type(4) > div.wrap.split > figure.side > img.fill  "house-wireframe.jpg"
+       2 photographs are 3x or more wider than drawn on the phone, with no srcset: house-wireframe.jpg is 1600px (245 KB, lazy) for a 350px frame; on a phone it arrives late and its frame shows only its ground until then  [390-03-photo-weight.jpg]
+       fix: give each photograph srcset and sizes (a 800px and a 1600px file), or a smaller file: the frame never shows empty
+  WARN photo-repeat    figure#compare > img.under  "photo.jpg"
+       the photograph photo.jpg is shown 3 times on the page: a picture the visitor has already seen  [390-01-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    figure#compare > img.over  "render.jpg"
+       the photograph render.jpg is shown 3 times on the page: a picture the visitor has already seen  [390-02-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN empty-area      main#main > section:nth-of-type(4)  "The mesh Hitch built"
+       48% of the section is empty: 352px of empty rows between its content, in its 733px of rows (WARN over 35%, FAIL over 50%)  [390-04-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      main#main > section:nth-of-type(8)  "The materials pass"
+       48% of the section is empty: 352px of empty rows between its content, in its 733px of rows (WARN over 35%, FAIL over 50%)  [390-08-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      footer.closing  "Point at the room. Tell it what you want"
+       40% of the section is empty: 128px above its first content, 176px under its last (a:nth-of-type(3)), 4% beside content that covers under half the container, in its 844px of rows (WARN over 35%, FAIL over 50%)  [390-12-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL hero-screen     main#main > section.hero  "Your agent can code.Now it can check the"
+       the hero ends at 868px on a 844px screen, 24px below the fold: it ends at the fold, 1px either way (SR-1)  [390-rhythm-01-hero-screen.jpg]
+       fix: make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter
+  FAIL section-height  main#main > section:nth-of-type(6)  "Hitch runs with local modelsAny coding a"
+       the section is 1343px tall (1.6 screens), 345px short of two screens (1688px): every section after the hero is one screen or two, 2px either way (SR-2)  [390-rhythm-04-section-height.jpg]
+       fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+  FAIL section-height  main#main > section:nth-of-type(7)  "Blender’s own MCP, or HitchFair question"
+       the section is 1480px tall (1.8 screens), 208px short of two screens (1688px): every section after the hero is one screen or two, 2px either way (SR-2)  [390-rhythm-05-section-height.jpg]
+       fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+  FAIL section-height  main#main > section:nth-of-type(3)  "The room, from the photographDrag the ha"
+       the section is 1032px tall (1.2 screens), 188px over one screen (844px): every section after the hero is one screen or two, 2px either way (and 1 more like it: "How the Hitch add-on wor") (SR-2)  [390-rhythm-06-section-height.jpg]
+       fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+  FAIL section-height  main#main > section:nth-of-type(8)  "The materials passA house weathered as a"
+       the section starts at 7269px, 327px above the screen grid (9 x 844px): sections start on whole screens (SR-2)  [390-rhythm-07-section-height.jpg]
+       fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+  FAIL section-height  main#main > section:nth-of-type(9)  "Hitch today: the alphaOne photograph, so"
+       the section starts at 8114px, 326px above the screen grid (10 x 844px): sections start on whole screens (SR-2)  [390-rhythm-08-section-height.jpg]
+       fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+  FAIL section-height  footer.closing  "Point at the room.Tell it what you want."
+       the section starts at 8959px, 325px above the screen grid (11 x 844px): sections start on whole screens (and 6 more like it: "Hitch runs with local mo", "How the Hitch add-on wor", "The mesh Hitch builtThe ") (SR-2)  [390-rhythm-09-section-height.jpg]
+       fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+  FAIL section-height  main#main > section.screen-film
+       the section's content does not fit it: its lowest content ends 821px below its top, past 797px (the section less 48px of bottom padding) (SR-2)  [390-rhythm-10-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL section-height  main#main > section:nth-of-type(3)  "The room, from the photographDrag the ha"
+       the section's content does not fit it: its lowest content ends 1008px below its top, past 984px (the section less 48px of bottom padding) (and 5 more like it: "The mesh Hitch builtThe ", "Hitch runs with local mo", "Blender’s own MCP, or Hi") (SR-2)  [390-rhythm-11-section-height.jpg]
+       fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+  FAIL one-section     section:nth-of-type(8) > div.wrap.split > div.col > h2  "The materials pass"
+       the screen at scroll 6752px (stride 8) shows 327px of section 8 and the heading of section 8 whole and the content of 2 sections, over 24px each beside section 7: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)  [390-rhythm-12-one-section.jpg]
+       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+  FAIL one-section     section:nth-of-type(9) > div.wrap.split > div.col > h2  "Hitch today: the alpha"
+       the screen at scroll 7596px (stride 9) shows 326px of section 9 and the heading of section 9 whole and the content of 2 sections, over 24px each beside section 8: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)  [390-rhythm-13-one-section.jpg]
+       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+  FAIL one-section     footer.closing > div.wrap > div.call > h2  "Point at the room.Tell it what you want."
+       the screen at scroll 8440px (stride 10) shows 325px of section 10 and the heading of section 10 whole and the content of 2 sections, over 24px each beside section 9: a screen shows one section (another may peek 8px, 24px WARN) (and 4 more like it: scroll 4220px, scroll 5064px, scroll 3376px) (SR-4)  [390-rhythm-14-one-section.jpg]
+       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+  FAIL container-edges header.nav.wrap  "Skip to contenthitchHomeHow it worksThe "
+       the nav's content runs 20px from the left and 20px from the right (read from its outermost blocks: no .wrap): the page's container starts at 0px (one container, equal margins, 2px either way) (SR-6)  [390-rhythm-15-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges main#main > section.hero  "Your agent can code.Now it can check the"
+       the content of section 1 runs 0px from the left and 0px from the right: the margin is 16-24px at 390px (one container, equal margins, 2px either way) (SR-6)  [390-rhythm-16-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges main#main > section.screen-film
+       the content of section 2 runs 0px from the left and 0px from the right: the margin is 16-24px at 390px (one container, equal margins, 2px either way) (and 8 more like it: "The room, from the photo", "The mesh Hitch builtThe ", "How the Hitch add-on wor") (SR-6)  [390-rhythm-17-container-edges.jpg]
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges div.vscol > div.table > div.head.direct > span  "MCP, CLI Anything, the Python API"
+       20 text blocks start on a left line at x 45, 45px from the container's left: text starts on the container's left, or on one split line (x 173, 207, 242) (also "the same Blender, the same agent", "What the agent writes", "Code for every part and every pl") (SR-6)  [390-rhythm-18-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code.Now it can check the"
+       27 text blocks start on a left line at x 20, 20px from the container's left: text starts on the container's left, or on one split line (x 173, 207, 242) (also "One photograph becomes a room in", "The room, from the photograph", "Drag the handle. The room on the") (SR-6)  [390-rhythm-19-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code.Now it can check the"
+       the h1 starts 20px right of the container's left: every h1 and h2 starts on it, 2px either way (and 8 more like it: "The room, from the photo", "The mesh Hitch built", "How the Hitch add-on wor") (SR-6)  [390-rhythm-20-container-edges.jpg]
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges main#main > section.screen-film > div.wrap.film-in > video  "A camera orbit around the house Hitch bu"
+       a <video> over half the container wide runs 20-370px, not on the container's lines at 0-390px (SR-6)  [390-rhythm-21-container-edges.jpg]
+       fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+  FAIL container-edges ol#log  "What Hitch said, in order"
+       a box over half the container wide runs 20-370px, not on the container's lines at 0-390px (SR-6)  [390-rhythm-22-container-edges.jpg]
+       fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+  FAIL row-lines       main#main > section.hero > div.wrap.hero-in > ul.strip  "The photograph, the wire, the room"
+       a row of 2 items: its first item starts at 20px, the container's left line at 0px; its last item ends at 370px, the container's right line at 390px (2px either way) (SR-7)  [390-rhythm-23-row-lines.jpg]
+       fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+
+320x640  16 screens  1 FAIL  12 WARN
+  FAIL collide         header.nav.wrap  "Skip to content hitch Home How it works "
+       at the top of the page the fixed bar covers "Your agent can code. Now it can ": nothing scrolls it out from under the bar  [320-01-collide.jpg]
+       fix: on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)
+  WARN tap-size        div.wrap > div.call > div.cta > a.more  "Send us the room"
+       a 132x24px tap target: under the 44px a phone needs  [320-12-tap-size.jpg]
+       fix: make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box
+  WARN no-visual       main#main > section.hero  "Your agent can code. Now it can check th"
+       pictures, effects and mocks cover 22% of this section; a feature section needs a visual (about 25% or more)  [320-02-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN no-visual       main#main > section:nth-of-type(3)  "The room, from the photograph"
+       pictures, effects and mocks cover 24% of this section; a feature section needs a visual (about 25% or more)  [320-03-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN no-visual       main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       pictures, effects and mocks cover 18% of this section; a feature section needs a visual (about 25% or more)  [320-08-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN cta             main#main > section:nth-of-type(6)  "Hitch runs with local models"
+       a section over 1.5 screens long with no link or button in it  [320-05-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN cta             main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       a section over 1.5 screens long with no link or button in it  [320-09-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN section-gaps    main#main > section:nth-of-type(9) / footer.closing
+       176px between these sections, +57% against the median 112px  [320-13-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN photo-set       section:nth-of-type(9) > div.wrap.split > figure.side > img.fill  "stairs_close_v48.jpg"
+       8 photographs in more than one look: warm and cool photographs mixed (b* -5 to +18); the odd one out is stairs_close_v48.jpg  [320-11-photo-set.jpg]
+       fix: grade the photographs to one look (light, colour, warmth), or replace the odd one out
+  WARN orphan          section:nth-of-type(7) > div.wrap.vs > div.vscol > p.fine  "Code by nature (a rig, a simulation, a o"
+       its last line holds only "of."  [320-10-orphan.jpg]
+       fix: rebalance the text (text-wrap: pretty, or a shorter line) so the last line holds more than one short word
+  WARN photo-weight    section:nth-of-type(4) > div.wrap.split > figure.side > img.fill  "house-wireframe.jpg"
+       2 photographs are 3x or more wider than drawn on the phone, with no srcset: house-wireframe.jpg is 1600px (245 KB, lazy) for a 280px frame; on a phone it arrives late and its frame shows only its ground until then  [320-04-photo-weight.jpg]
+       fix: give each photograph srcset and sizes (a 800px and a 1600px file), or a smaller file: the frame never shows empty
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(1) > img  "photo.jpg"
+       the photograph photo.jpg is shown 2 times on the page: a picture the visitor has already seen  [320-06-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(3) > img  "render.jpg"
+       the photograph render.jpg is shown 2 times on the page: a picture the visitor has already seen  [320-07-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+
+first screen at 1280, 1152, 896  0 FAIL  0 WARN
+
+the page at 320x640, walked for what runs past the screen's edge  1 FAIL
+  FAIL collide         [320] header.nav.wrap  "Skip to content hitch Home How it works "
+       at the top of the page the fixed bar covers "Your agent can code. Now it can ": nothing scrolls it out from under the bar  [narrow-320-01-collide.jpg]
+       fix: on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)
+  WARN tap-size        [320] div.wrap > div.call > div.cta > a.more  "Send us the room"
+       a 132x24px tap target: under the 44px a phone needs  [narrow-320-02-tap-size.jpg]
+       fix: make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box
+
+checks
+  PASS assets                 PASS shader-lint            PASS gl-fallback            
+  PASS empty-visual           PASS hero-fill              FAIL flush                  
+  PASS placeholder            PASS sample-label           PASS caption                
+  PASS credit-wall            PASS nav                    PASS nav-covers             
+  PASS spill                  PASS off-viewport           PASS fold-card              
+  PASS hover-spill            FAIL overlap-text           FAIL collide                
+  WARN tap-size               PASS row-gap                FAIL cut-text               
+  PASS fold-cut               PASS marquee                PASS scroll-linked          
+  PASS scroll-reveal          PASS pinned                 PASS loop-pause             
+  WARN reduced-motion         PASS hidden-content         PASS webgl                  
+  WARN no-visual              PASS text-only              PASS card-visual            
+  PASS hidden-visual          PASS card-family            PASS card-layout            
+  PASS nesting                PASS effect-repeat          PASS ui-fit                 
+  PASS ui-centre              PASS dark-ground            PASS button-styles          
+  PASS button-shape           PASS same-action            PASS button-picture         
+  WARN cta                    PASS pricing-tiers          WARN copy-headline          
+  PASS copy-fact              WARN copy-headings          PASS copy-buttons           
+  PASS copy-actions           PASS heading-scale          PASS stagger                
+  PASS top-stagger            PASS off-grid               PASS col-edge               
+  PASS right-edge             PASS centre-axis            PASS tilt                   
+  PASS contrast               PASS text-contrast          PASS body-size              
+  PASS busy-ground            FAIL section-gaps           PASS proximity              
+  PASS hole                   PASS links                  PASS forms                  
+  PASS photo-upscale          WARN photo-set              PASS photo-credit           
+  PASS nav-family             PASS nav-labels             PASS link-styles            
+  PASS heading-align          PASS label-centre           PASS fake-button            
+  PASS stranded-action        WARN orphan                 PASS unit-break             
+  PASS tab-wrap               PASS effects-fit            PASS fade-cut               
+  WARN photo-weight           WARN copy-length            PASS nav-current            
+  PASS progress-bar           WARN photo-repeat           PASS button-contrast        
+  PASS photo-print            PASS grounds                PASS split-align            
+  PASS fact-agree             PASS fold-action            PASS action-count           
+  PASS one-screen             PASS hover                  PASS hover-move             
+  PASS product-shown          PASS same-object            PASS font-load              
+  PASS visual-caption         PASS visual-empty           PASS effect-kind            
+  WARN hero-enter             WARN moment-none            PASS street-number          
+  PASS postcode               PASS coordinates            PASS company-number         
+  PASS phone-number           FAIL hero-screen            FAIL section-height         
+  FAIL section-air            FAIL one-section            PASS one-heading            
+  FAIL container-edges        FAIL row-lines              PASS split-pair             
+  PASS motion-layer           PASS count-text             PASS loop-cycle             
+  PASS section-tile           FAIL empty-area             PASS a11y-name              
+  PASS img-alt                PASS field-label            PASS heading-order          
+  PASS tabindex               PASS focus-ring             PASS focus-visible          
+  PASS focus-hidden           PASS skip-link              PASS menu-toggle            
+  PASS lang                   PASS page-meta              WARN share-meta             
+  WARN action-repeat          PASS map-link               PASS open-now               
+  PASS assumed                PASS run-on                 PASS form-fields            
+  PASS form-send              
+
+total  95 FAIL  70 WARN  (crops and report.json in /home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency)
+exit 1
