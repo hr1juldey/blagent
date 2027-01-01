@@ -1,0 +1,54 @@
+{
+ "id": "roof",
+ "title": "Roof: two slopes meeting at a ridge",
+ "intent_tags": [
+  "roof",
+  "rooftop",
+  "ridge",
+  "eave",
+  "gable",
+  "tiles",
+  "shingles",
+  "thatch"
+ ],
+ "inputs": {
+  "needs": {
+   "box": "tight bounding box [left,top,right,bottom] in pixels"
+  },
+  "opts": {
+   "depth": "metres, front eave to back eave (default 0.6 of the width)",
+   "overhang": "metres past the walls on every side (default 0.3)"
+  },
+  "common": {
+   "on": "the anchor (a wall top or a built item)",
+   "nudge": "metres toward the camera",
+   "material": "a wood recipe name",
+   "conf": "0..1, how sure the reply is of the kind"
+  }
+ },
+ "preconditions": [
+  "box: a tight [left,top,right,bottom] in photo pixels, left<right, top<bottom, inside the frame; the box is the roof seen from the camera, its foot row at the eave",
+  "on: the support whose top it rests on (a wall top or the id of an item built before it)",
+  "the room is answered first, so the eave's foot row is a depth"
+ ],
+ "outputs": [
+  "object <id>: a prism, not a slab: the near slope rises from the eave at the foot row's depth to the ridge at mid-depth, the far slope mirrors it, a ridge beam caps the two; the depth is given or 0.6 of the width, the overhang 0.3 m past the walls",
+  "ctx['depth'][id]: its depth, so nothing rests on it unless declared"
+ ],
+ "executor": "roof",
+ "validators": [
+  "build.projected_box against the declared box: IoU >= 0.55, else the critic files MISMATCH",
+  "build.idmap: at least one pixel of the object seen from the camera, else the critic files HIDDEN"
+ ],
+ "risk": "medium",
+ "risk_note": "the box is the roof as the camera sees it, foot row at the eave: a roof drawn to its ridge line sits too far back",
+ "creative_controls": [
+  "material: a wood recipe name from materials.wall_menu(), default wood",
+  "colours c1 / c2: spec['colors'][id] or the photo de-light (build.delight)",
+  "depth: metres front eave to back eave",
+  "overhang: metres past the walls on every side"
+ ],
+ "failure_modes": [],
+ "place": "box",
+ "default_material": "wood"
+}
