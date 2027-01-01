@@ -1,0 +1,61 @@
+---
+import '../styles/tokens.css';
+import '../styles/base.css';
+const { title, description, path = '/' } = Astro.props;
+const tabs = [['Home', '/'], ['Checks', '/checks'], ['Journey', '/journey'], ['Build', '/build']];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="icon" href="/brand/hitch_block_favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav wrap">
+    <a class="brand" href="/" aria-label="Hitch, home"><img src="/brand/hitch_block_dark_lockup.svg" alt="hitch" height="46" width="127" /></a>
+    <nav aria-label="Pages">
+      {tabs.map(([label, href]) => <a class="tab" href={href} aria-current={href === path ? 'page' : undefined}>{label}</a>)}
+    </nav>
+    <div class="acts">
+      <a class="gh" href="https://github.com/hr1juldey/hitch">GitHub</a>
+      <a class="btn" href="/build">Run the alpha</a>
+    </div>
+  </header>
+  <main id="main">
+    <slot />
+  </main>
+  <footer class="foot wrap">
+    <img src="/brand/hitch_block_dark_icon.svg" alt="" width="56" height="56" />
+    <p class="narrow">Hitch is MIT licensed. Blender is a trademark of the Blender Foundation; Hitch is an independent project.</p>
+    <nav aria-label="Footer">
+      <a href="https://github.com/hr1juldey/hitch">Code</a>
+      <a href="https://github.com/hr1juldey/hitch/issues">Report a hitch</a>
+      <a href="/build">Send us your room</a>
+    </nav>
+  </footer>
+  <style>
+    html, body { overflow-x: clip; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--rope); outline-offset: 3px; border-radius: 4px; }
+    a:active, button:active { transform: translateY(1px) scale(.98); }
+    .nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem); padding-top: 1.1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
+    .brand img { height: 44px; width: auto; }
+    nav { display: flex; gap: clamp(.9rem, 2vw, 1.6rem); flex-wrap: wrap; }
+    .tab { font-size: var(--size-small); text-decoration: none; color: var(--mute); padding: .4rem .1rem; border-bottom: 2px solid transparent; transition: color var(--t) var(--ease), border-color var(--t) var(--ease); }
+    .tab:hover { color: var(--ink); }
+    .tab[aria-current='page'] { color: var(--ink); border-color: var(--rope); }
+    .acts { margin-left: auto; display: flex; gap: 1rem; align-items: center; }
+    .gh { font-size: var(--size-small); text-decoration: none; color: var(--mute); }
+    .gh:hover { color: var(--ink); }
+    .foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gap); align-items: center; padding-top: 2rem; padding-bottom: 2.5rem; border-top: 1px solid var(--line); color: var(--mute); font-size: var(--size-small); }
+    .foot nav { display: flex; gap: 1.2rem; }
+    @media (max-width: 760px) { .nav { flex-wrap: wrap; } .acts { margin-left: 0; width: 100%; } .foot { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</body>
+</html>

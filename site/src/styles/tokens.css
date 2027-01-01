@@ -1,0 +1,32 @@
+/* Hallmark v2.0.0 · theme: custom · brand: Hitch (spec 2027-01-01, docs/brand/block) · idea: "the rope ties the photograph to the room built from it" · vibe: "calm, solid, tied, honest" · paper: dark · display: grotesk-medium · accent: warm · posture: dark/grotesk/warm · axes: paper=dark display=grotesk-medium accent=warm */
+/* critique: the page is a tie, not a tour: every section joins two things (photo and render, words and a moved crate, any agent and Blender) with the rope; one accent, one ground, type large enough to be read at arm's length */
+/* waive: overused-font space grotesk — pinned by the brand guide (owner's kit); the brief wins */
+:root {
+  --bg: #14231F;
+  --bg-deep: #0E1A17;
+  --ink: #F2EDE1;
+  --rope: #FF7A45;
+  --mute: #C9C2B0;
+  --shade: #8F8A7C;
+  --line: #2C403A;
+  --fade: rgba(20,35,31,.85);
+  --light: #F2EDE1;
+  --light-ink: #14231F;
+  --rope-on-light: #D4571F;
+  --sans: "Space Grotesk", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --size-1: clamp(2.6rem, 6.2vw, 5.4rem);
+  --size-2: clamp(1.9rem, 3.6vw, 3.2rem);
+  --size-3: clamp(1.25rem, 1.9vw, 1.7rem);
+  --size-body: 1.125rem;
+  --size-small: 0.95rem;
+  --size-mono: 0.9rem;
+  --measure: 34rem;
+  --wide: 78rem;
+  --pad: clamp(1.1rem, 4vw, 4rem);
+  --gap: clamp(1rem, 2.4vw, 2rem);
+  --section: clamp(4rem, 9vw, 8rem);
+  --radius: 14px;
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --t: .5s;
+}

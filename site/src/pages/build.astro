@@ -1,0 +1,94 @@
+---
+import Base from '../layouts/Base.astro';
+const cmds = [
+  ['git clone https://github.com/hr1juldey/hitch && cd hitch', 'the repo'],
+  ['uv sync', 'Blender 5.3.1 comes as the Python package bpy'],
+  ['uv run python -m hitch.smith check', 'builds every part headless, prints ok'],
+  ['uv run python -m hitch.smith new out/room photo.jpg --calib 850,325,390,1.35', 'start a room from a photograph'],
+  ['uv run python -m hitch.smith next out/room', 'the one open question, with its crop'],
+  ['uv run python -m hitch.smith run out/room --backend cli:YOUR_AGENT_COMMAND --approve', 'run it; stop before a build that needs you'],
+];
+---
+<Base title="Build: run Hitch with your agent" description="Clone, five commands, any coding agent or a local OpenAI-compatible server. Approve before a build." path="/build">
+  <section class="wrap intro">
+    <h1>Bring your own agent.</h1>
+    <p class="sub">Any coding-agent CLI, or any OpenAI-compatible server, local included.</p>
+  </section>
+
+  <section class="wrap">
+    <ol class="cmds">
+      {cmds.map(([c, note]) => (
+        <li><code>{c}</code><button type="button" class="copy ghost" data-copy={c}>Copy</button><span class="note">{note}</span></li>
+      ))}
+    </ol>
+    <p class="fine">Or <code>--backend openai:URL:MODEL:KEY_ENV</code>: KEY_ENV names an environment variable holding the key, never the key itself. <code>--calib</code> is focal length in pixels, the vanishing point's column and row, and camera height in metres; left out, Hitch asks first.</p>
+  </section>
+
+  <section class="wrap grid g2">
+    <div>
+      <h2>What it measures</h2>
+      <ul class="meas">
+        <li><span class="num">NO_FIT, NO_SUPPORT, BLOCKED_BY, OUTSIDE_ROOM</span> before any render</li>
+        <li><span class="num">PENETRATES, FLOATING, OUTSIDE_ROOM</span> on the built meshes</li>
+        <li><span class="num">MISMATCH, HIDDEN</span> against the photograph</li>
+      </ul>
+      <p class="fine">Every error is a number in <code>report.json</code>. A declared attachment may touch within 2 cm.</p>
+    </div>
+    <div>
+      <h2>Versions</h2>
+      <ul class="vers">
+        <li><span class="num">v0.1 alpha</span> now: one photograph to a room, to your approval; materials as families; the live bridge script</li>
+        <li><span class="num rope">v0.2 add-on</span> point, tell, approve, inside Blender</li>
+        <li><span class="num">v0.3 fit</span> materials fitted to the photograph</li>
+        <li><span class="num">v0.4 place</span> many photographs, one blockout</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap grid g2 sends">
+    <div class="frame pad">
+      <h2>Send us your room.</h2>
+      <p>One photo, and which coding agent you use. Issues are public: share only a photo you are happy to show.</p>
+      <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues/new">Open an issue</a>
+    </div>
+    <div class="frame pad">
+      <h2>Report a hitch.</h2>
+      <p>If it fails, send the photo and <code>report.json</code>. That is a hitch reported.</p>
+      <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues/new">Report</a>
+    </div>
+  </section>
+
+  <section class="wrap layout">
+    <h2>Layout</h2>
+    <p class="fine"><code>src/hitch/smith</code> the harness, <code>tests/smith</code> its tests and recorded pins, <code>scripts/</code> the gates and lab scripts, <code>docs/design</code> plans and measured evidence, <code>docs/brand</code> the renders and the brand kit. MIT licensed.</p>
+  </section>
+</Base>
+
+<style>
+  .intro { padding-top: clamp(2.5rem, 7vw, 6rem); }
+  .sub { color: var(--mute); font-size: var(--size-3); margin-top: 1rem; max-width: 40rem; }
+  .cmds { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .cmds li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; background: var(--bg-deep); }
+  .cmds code { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); overflow-x: auto; white-space: nowrap; }
+  .copy { padding: .5rem .9rem; font-size: .85rem; }
+  .note { grid-column: 1 / -1; color: var(--mute); font-size: var(--size-small); }
+  .fine { color: var(--mute); font-size: var(--size-small); margin-top: 1.2rem; max-width: 44rem; }
+  .fine code, p code { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); background: var(--line); padding: .05rem .35rem; border-radius: 4px; }
+  .meas, .vers { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .7rem; color: var(--mute); font-size: var(--size-small); }
+  .meas .num, .vers .num { display: block; color: var(--ink); margin-bottom: .2rem; }
+  .vers .num.rope { color: var(--rope); }
+  .pad { padding: 1.4rem 1.5rem; display: grid; gap: .8rem; justify-items: start; background: var(--bg); }
+  .pad p { color: var(--mute); font-size: var(--size-small); }
+  .sends { margin-top: var(--section); }
+  @media (max-width: 760px) { .cmds code { white-space: normal; } }
+</style>
+
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.copy')) {
+    b.addEventListener('click', async () => {
+      const t = b.dataset.copy || '';
+      try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1400);
+    });
+  }
+</script>

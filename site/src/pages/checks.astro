@@ -1,0 +1,122 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Checks: how Hitch reads a room" description="Four checks, shown as they happen: the camera first, small typed questions, physical checks, your approval." path="/checks">
+  <section class="wrap intro">
+    <h1>Four checks. No guessing.</h1>
+    <p class="sub">Code all day, and still put a barrel through a wall. Hitch gives it measurements.</p>
+  </section>
+
+  <!-- 1. camera -->
+  <section class="wrap scene">
+    <div class="stage frame">
+      <svg viewBox="0 0 640 480" role="img" aria-labelledby="s1">
+        <title id="s1">Lines of the photograph walk to one vanishing point; the horizon and the camera height appear</title>
+        <image href="/brand/photo.jpg" x="0" y="0" width="360" height="480" preserveAspectRatio="xMidYMid slice" />
+        <g class="lines" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round">
+          <path class="ln a" d="M150 480 L600 248" /><path class="ln b" d="M190 400 L600 248" /><path class="ln c" d="M240 290 L600 248" /><path class="ln d" d="M290 170 L600 248" />
+        </g>
+        <line class="hz" x1="360" y1="245" x2="640" y2="245" stroke="var(--ink)" stroke-width="2" stroke-dasharray="8 8" />
+        <circle class="vp" cx="600" cy="248" r="10" fill="var(--rope)" />
+        <g class="read num" font-family="JetBrains Mono, monospace" font-size="18" fill="var(--ink)">
+          <text x="380" y="60">vanishing point  850, 325</text>
+          <text x="380" y="88">horizon row  390</text>
+          <text x="380" y="116">camera height  1.35 m</text>
+        </g>
+      </svg>
+    </div>
+    <div class="cap"><span class="num rope">1</span><h2>Camera first.</h2><p>Lens, horizon and height from the photograph. Every row becomes a distance.</p></div>
+  </section>
+
+  <!-- 2. questions -->
+  <section class="wrap scene">
+    <div class="stage frame">
+      <svg viewBox="0 0 640 480" role="img" aria-labelledby="s2">
+        <title id="s2">A crop around the blue drum; a typed question; a typed answer; the box takes the rope</title>
+        <image href="/brand/photo.jpg" x="0" y="0" width="640" height="480" preserveAspectRatio="xMidYMid slice" />
+        <rect class="crop" x="150" y="250" width="150" height="170" fill="none" stroke="var(--ink)" stroke-width="2" />
+        <rect class="crop ropebox" x="150" y="250" width="150" height="170" fill="none" stroke="var(--rope)" stroke-width="4" />
+        <g class="q" font-family="Space Grotesk, sans-serif" font-size="22" fill="var(--ink)">
+          <text x="330" y="300">what is this?</text>
+        </g>
+        <g class="a" font-family="JetBrains Mono, monospace" font-size="22" fill="var(--rope)">
+          <text x="330" y="340">a blue drum, 0.9 m tall</text>
+        </g>
+      </svg>
+    </div>
+    <div class="cap"><span class="num rope">2</span><h2>Small questions.</h2><p>The model names things in boxes. Typed questions, typed answers. It never builds.</p></div>
+  </section>
+
+  <!-- 3. checks -->
+  <section class="wrap scene">
+    <div class="stage frame">
+      <svg viewBox="0 0 640 480" role="img" aria-labelledby="s3">
+        <title id="s3">A crate floats above the floor and is caught; it drops; floating zero</title>
+        <rect x="0" y="0" width="640" height="480" fill="var(--bg-deep)" />
+        <rect x="60" y="60" width="520" height="300" fill="#1b2f2a" />
+        <rect x="60" y="360" width="520" height="20" fill="var(--line)" />
+        <g class="crate"><rect x="290" y="200" width="80" height="80" fill="var(--ink)" /><path d="M290 200 L370 280 M370 200 L290 280" stroke="var(--line)" stroke-width="4" /></g>
+        <rect class="catch" x="282" y="192" width="96" height="96" fill="none" stroke="var(--rope)" stroke-width="4" />
+        <line class="gap" x1="400" y1="280" x2="400" y2="360" stroke="var(--rope)" stroke-width="3" stroke-dasharray="6 6" />
+        <g class="flag" font-family="JetBrains Mono, monospace" font-size="20" fill="var(--rope)"><text x="410" y="325">FLOATING 80 cm</text></g>
+        <g class="ok" font-family="JetBrains Mono, monospace" font-size="20" fill="var(--ink)"><text x="290" y="430">FLOATING 0  PENETRATES 0</text></g>
+      </svg>
+    </div>
+    <div class="cap"><span class="num rope">3</span><h2>Physical checks.</h2><p>Floating, penetrating, outside the room: caught before any render. A refusal becomes the next question.</p></div>
+  </section>
+
+  <!-- 4. approval -->
+  <section class="wrap scene">
+    <div class="stage frame card" id="card">
+      <div class="card-head"><span class="num">card 7 of 41</span><span class="num mute">identity 0.72</span></div>
+      <img src="/brand/photo.jpg" alt="A crop of the photograph around the crate" width="675" height="899" />
+      <p class="ask">Is this a crate, on the second step?</p>
+      <div class="row"><button type="button" class="yes">Yes, build it</button><button type="button" class="ghost">No, ask again</button></div>
+      <div class="bar"><span class="fill"></span></div>
+      <p class="done num">scene.blend written. 815 s.</p>
+    </div>
+    <div class="cap"><span class="num rope">4</span><h2>Your approval.</h2><p>You see the question and the crop. Nothing is built until you say go.</p></div>
+  </section>
+</Base>
+
+<style>
+  .intro { padding-top: clamp(2.5rem, 7vw, 6rem); }
+  .sub { color: var(--mute); font-size: var(--size-3); margin-top: 1rem; max-width: 40rem; }
+  .scene { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); align-items: center; }
+  .stage { aspect-ratio: 4 / 3; }
+  .stage svg { width: 100%; height: 100%; }
+  .cap .num { display: block; margin-bottom: .6rem; }
+  .cap p { color: var(--mute); font-size: var(--size-3); margin-top: .8rem; }
+  /* the loops: one timeline each, transform and opacity only */
+  .ln { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 6s var(--ease) infinite; }
+  .ln.b { animation-delay: .3s; } .ln.c { animation-delay: .6s; } .ln.d { animation-delay: .9s; }
+  .hz, .vp, .read { opacity: 0; animation: show 6s var(--ease) infinite; }
+  .hz { animation-delay: 1.6s; } .vp { animation-delay: 2.0s; } .read text:nth-child(1) { animation: show 6s var(--ease) infinite; animation-delay: 2.3s; } .read text:nth-child(2) { animation: show 6s var(--ease) infinite; animation-delay: 2.7s; } .read text:nth-child(3) { animation: show 6s var(--ease) infinite; animation-delay: 3.1s; }
+  @keyframes draw { 0% { stroke-dashoffset: 420; } 25% { stroke-dashoffset: 0; } 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes show { 0%, 30% { opacity: 0; } 45%, 90% { opacity: 1; } 100% { opacity: 0; } }
+  .crop { opacity: 0; animation: show2 7s var(--ease) infinite; }
+  .ropebox { opacity: 0; animation: show2 7s var(--ease) infinite; animation-delay: 3.4s; }
+  .q { opacity: 0; animation: show2 7s var(--ease) infinite; animation-delay: .8s; }
+  .a { opacity: 0; animation: show2 7s var(--ease) infinite; animation-delay: 2.2s; }
+  @keyframes show2 { 0% { opacity: 0; } 10%, 85% { opacity: 1; } 100% { opacity: 0; } }
+  .crate { animation: drop 6s var(--ease) infinite; transform-origin: center; }
+  .catch { opacity: 0; animation: show3 6s var(--ease) infinite; }
+  .gap, .flag { opacity: 0; animation: show3 6s var(--ease) infinite; }
+  .ok { opacity: 0; animation: show4 6s var(--ease) infinite; }
+  @keyframes drop { 0%, 40% { transform: translateY(0); } 60%, 100% { transform: translateY(80px); } }
+  @keyframes show3 { 0% { opacity: 0; } 8%, 45% { opacity: 1; } 60%, 100% { opacity: 0; } }
+  @keyframes show4 { 0%, 60% { opacity: 0; } 75%, 100% { opacity: 1; } }
+  .card { aspect-ratio: auto; padding: 1.2rem 1.3rem; display: grid; gap: .9rem; background: var(--bg); max-width: 30rem; }
+  .card img { border-radius: 8px; height: 220px; object-fit: cover; object-position: 50% 70%; }
+  .card-head { display: flex; justify-content: space-between; }
+  .ask { font-size: var(--size-3); }
+  .row { display: flex; gap: .6rem; }
+  .yes { background: var(--rope); border-color: var(--rope); animation: press 6s var(--ease) infinite; }
+  @keyframes press { 0%, 35% { transform: none; background: var(--rope); } 40%, 70% { transform: translateY(1px) scale(.98); background: var(--ink); } 100% { transform: none; } }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .fill { display: block; height: 100%; width: 100%; background: var(--rope); transform: translateX(-100%); animation: fill 6s var(--ease) infinite; }
+  @keyframes fill { 0%, 40% { transform: translateX(-100%); } 70%, 100% { transform: translateX(0); } }
+  .done { opacity: 0; animation: show4 6s var(--ease) infinite; color: var(--mute); }
+  @media (prefers-reduced-motion: reduce) { .ln, .hz, .vp, .read text, .crop, .ropebox, .q, .a, .crate, .catch, .gap, .flag, .ok, .yes, .fill, .done { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; } .crate { transform: translateY(80px); } .flag, .catch, .gap { opacity: 0; } }
+  @media (max-width: 760px) { .scene { grid-template-columns: minmax(0, 1fr); } }
+</style>

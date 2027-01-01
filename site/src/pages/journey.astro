@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+const chapters = [
+  { n: '1', h: 'Days to hours.', p: 'The whole house blocked out in half an hour to an hour, finished the same night. What took days took an evening.', img: '/brand/house_materials_v44.jpg', w: 1600, hh: 900, alt: 'The house built from a photograph and weathered' },
+  { n: '2', h: 'The camera came first.', p: 'Lens, horizon and height read from one photograph. After that every row of the picture is a distance, so depth comes from perspective, not from guessing.', img: '/brand/photo.jpg', w: 675, hh: 899, alt: 'The stairwell photograph' },
+  { n: '3', h: 'Materials as families, at speed.', p: 'Grain, grime in the recesses, dust on true up faces, rot at the ground line, slime and algae: written as recipes, compiled to node graphs. 36,102 moss instances on the stair, kept only where a ray toward the sun is blocked.', img: '/brand/stairs_foot_moss_v48.jpg', w: 960, hh: 540, alt: 'Moss on the stair foot, placed by a ray toward the sun' },
+  { n: '4', h: '41 things, 14 minutes.', p: 'The acceptance run replays the recorded answers with no model and no human: 41 things, 815 seconds end to end, render, scene and report written. Four gate findings stay open on it, and are reported.', img: '/brand/render.jpg', w: 675, hh: 899, alt: 'The scene built from the photograph, rendered through its own camera' },
+  { n: '5', h: 'The block and the rope.', p: 'The tool is the solid thing: a prompt on a 3D block, tied with a hitch. Any coding agent. Real 3D.', img: '/brand/hitch_block_dark_lockup.svg', w: 440, hh: 160, alt: 'The Hitch lockup: the block with its prompt and its rope', logo: true },
+  { n: '6', h: 'Any agent, local models too.', p: 'A coding-agent CLI under its own login, Hermes, or any OpenAI-compatible server on your own machine. The model points. Code builds. You approve.', img: '/brand/stairs_close_v48.jpg', w: 960, hh: 540, alt: 'The stair at four metres' },
+];
+---
+<Base title="Journey: how Hitch was reached" description="Sixteen days, six wins: days to hours, the camera first, materials as families, 41 things in 14 minutes, the block and the rope, any agent." path="/journey">
+  <section class="wrap intro">
+    <h1>Sixteen days. Six wins.</h1>
+    <p class="sub">A blank file on 18 December, a room you approve on 1 January. Shown, not told.</p>
+  </section>
+
+  <ol class="rope-path wrap">
+    {chapters.map((c, i) => (
+      <li class="ch">
+        <span class="knot" aria-hidden="true"></span>
+        <figure class={c.logo ? 'pic logo' : 'pic'}><img src={c.img} alt={c.alt} width={c.w} height={c.hh} loading="lazy" /></figure>
+        <div class="text"><span class="num rope">{c.n}</span><h2>{c.h}</h2><p>{c.p}</p></div>
+      </li>
+    ))}
+  </ol>
+
+  <section class="wrap next">
+    <h2>Next: the add-on.</h2>
+    <p class="sub">Open Blender, open Hitch’s panel. Point or click a part, or the whole scene. Tell it in words. It measures, asks, you approve, it edits in the window.</p>
+    <div class="mock" role="img" aria-label="A flat drawing of Blender with the Hitch panel: a cursor points at the crate, the words are typed, the card asks to approve">
+      <div class="viewport"><img src="/brand/render.jpg" alt="" width="675" height="899" />
+        <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2 L2 20 L7 15 L11 23 L14 21 L10 13 L17 13 Z" fill="var(--rope)" /></svg>
+        <span class="sel num">crate</span>
+      </div>
+      <aside class="panel">
+        <img src="/brand/hitch_block_dark_icon.svg" alt="" width="28" height="28" /><strong>Hitch</strong>
+        <p class="num mute">Pointed at: the crate</p>
+        <p class="typed">move it under the window<span class="caret"></span></p>
+        <div class="q"><p>Floating 0. Penetrates 0. Build it?</p><button type="button" tabindex="-1">Approve</button></div>
+      </aside>
+    </div>
+    <ol class="versions">
+      <li><span class="v num">v0.1 alpha</span><span>Now. One photograph to a room, to your approval, headless. Materials as families.</span></li>
+      <li><span class="v num rope">v0.2 add-on</span><span>Point, tell, approve, inside Blender.</span></li>
+      <li><span class="v num">v0.3 fit</span><span>Materials fitted to the photograph; wear read from the picture.</span></li>
+      <li><span class="v num">v0.4 place</span><span>Many photographs of one place, one blockout that matches.</span></li>
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .intro { padding-top: clamp(2.5rem, 7vw, 6rem); }
+  .sub { color: var(--mute); font-size: var(--size-3); margin-top: 1rem; max-width: 40rem; }
+  .rope-path { list-style: none; margin: 0; padding: 0 var(--pad); position: relative; }
+  .rope-path::before { content: ''; position: absolute; left: calc(var(--pad) + 13px); top: 0; bottom: 0; width: 4px; background: var(--rope); opacity: .9; }
+  .ch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: center; padding: var(--section) 0; border-top: 1px solid var(--line); position: relative; }
+  .ch:nth-child(even) { direction: rtl; }
+  .ch:nth-child(even) .text, .ch:nth-child(even) .pic { direction: ltr; }
+  .knot { position: absolute; left: -6px; top: 50%; width: 26px; height: 26px; border-radius: 50%; background: var(--rope); margin-left: calc(var(--pad) + 2px); }
+  .pic { margin: 0; }
+  .pic img { border-radius: var(--radius); border: 1px solid var(--line); width: 100%; max-height: 460px; object-fit: cover; }
+  .pic.logo { display: flex; justify-content: center; background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: 2rem; }
+  .pic.logo img { width: 320px; border: 0; }
+  .text p { color: var(--mute); font-size: var(--size-3); margin-top: 1rem; max-width: 32rem; }
+  .text .num { display: block; margin-bottom: .6rem; }
+  .next { border-top: 1px solid var(--line); }
+  .mock { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); max-width: 60rem; }
+  .viewport { position: relative; }
+  .viewport img { width: 100%; height: 100%; object-fit: cover; }
+  .cursor { position: absolute; left: 38%; top: 55%; width: 36px; height: 36px; }
+  .sel { position: absolute; left: 44%; top: 53%; background: var(--rope); color: var(--bg); padding: .15rem .5rem; border-radius: 4px; font-size: .8rem; }
+  .panel { background: var(--bg); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .7rem; font-size: var(--size-small); }
+  .panel img { display: inline-block; }
+  .panel strong { font-size: var(--size-3); margin-top: -1.6rem; margin-left: 2.2rem; }
+  .typed { font-size: var(--size-small); color: var(--ink); }
+  .caret { display: inline-block; width: 2px; height: 1em; background: var(--rope); margin-left: 2px; vertical-align: -2px; }
+  .q { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .8rem; display: grid; gap: .6rem; }
+  .q button { justify-self: start; padding: .6rem 1rem; }
+  .versions { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 0; }
+  .versions li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding: .9rem 0; border-top: 1px solid var(--line); color: var(--mute); }
+  @media (max-width: 760px) { .ch, .ch:nth-child(even) { grid-template-columns: minmax(0, 1fr); direction: ltr; } .mock { grid-template-columns: minmax(0, 1fr); } .versions li { grid-template-columns: minmax(0, 1fr); } .rope-path::before, .knot { display: none; } }
+</style>

@@ -1,0 +1,122 @@
+---
+import Base from '../layouts/Base.astro';
+import Toy from '../components/Toy.astro';
+import Compare from '../components/Compare.astro';
+---
+<Base title="Hitch: any coding agent, real 3D" description="Hitch ties any coding agent to Blender. One photograph becomes a room you approve, with every placement checked. Works with local models." path="/">
+  <!-- 1. the hero: the photograph tied to the room built from it -->
+  <section class="hero wrap">
+    <h1>Your agent can code.<br />Now it can check the room.</h1>
+    <p class="lede">Any coding agent, one photograph, a room you approve. Built when you say go.</p>
+    <div class="cta">
+      <a class="btn" href="/build">Run the alpha</a>
+      <a class="btn ghost" href="/checks">See how it checks</a>
+    </div>
+    <div class="tie" aria-hidden="true">
+      <img src="/brand/photo.jpg" alt="" width="675" height="899" />
+      <svg class="rope-line" viewBox="0 0 600 120" preserveAspectRatio="none"><path d="M0 60 C150 60 150 10 300 10 S450 60 600 60" fill="none" stroke="var(--rope)" stroke-width="6" stroke-linecap="round" /><circle cx="300" cy="10" r="11" fill="var(--rope)" /></svg>
+      <img src="/brand/render.jpg" alt="" width="675" height="899" />
+    </div>
+  </section>
+
+  <!-- 2. the tie, played -->
+  <section class="wrap">
+    <h2>One photograph. Same camera.</h2>
+    <p class="sub">Drag the rope. The room on the right was built from the picture on the left: 41 things, no model, no human.</p>
+    <Compare />
+  </section>
+
+  <!-- 3. the numbers -->
+  <section class="wrap nums">
+    <div><span class="big num">41</span><span class="cap">things placed</span></div>
+    <div><span class="big num">14 min</span><span class="cap">end to end, three in Blender</span></div>
+    <div><span class="big num rope">4</span><span class="cap">checks still open, and reported</span></div>
+  </section>
+
+  <!-- 4. the toy -->
+  <section class="wrap">
+    <h2>Point. Tell it. Approved.</h2>
+    <p class="sub">This is how the add-on will work: open Blender, point at a part, say what you want, approve. A toy, not the harness.</p>
+    <Toy />
+  </section>
+
+  <!-- 5. local models -->
+  <section class="wrap local">
+    <h2>Works with local models.</h2>
+    <p class="sub">Any coding agent, or a local server. Your agent, your model, your machine.</p>
+    <ol class="chain">
+      <li><img src="/brand/photo.jpg" alt="" width="675" height="899" /><span>Your photo</span></li>
+      <li class="knot" aria-hidden="true"></li>
+      <li class="box"><strong>Any agent</strong><span>Claude Code, Codex, Hermes, or a local server</span></li>
+      <li class="knot" aria-hidden="true"></li>
+      <li><img src="/brand/render.jpg" alt="" width="675" height="899" /><span>Blender</span></li>
+    </ol>
+  </section>
+
+  <!-- 6. worlds that age -->
+  <section class="wrap">
+    <h2>Worlds that age.</h2>
+    <div class="grid g3 pics">
+      <figure><img src="/brand/house_materials_v44.jpg" alt="A house weathered as a family of materials" width="1600" height="900" loading="lazy" /><figcaption>The house, weathered as a family</figcaption></figure>
+      <figure><img src="/brand/stairs_close_v48.jpg" alt="The stair seen at four metres" width="960" height="540" loading="lazy" /><figcaption>The stair at 4 m</figcaption></figure>
+      <figure><img src="/brand/stairs_foot_moss_v48.jpg" alt="Moss on the stair, placed by a ray toward the sun" width="960" height="540" loading="lazy" /><figcaption>Moss, placed by the sun</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 7. alpha -->
+  <section class="wrap alpha">
+    <h2>It’s an alpha.</h2>
+    <ul class="narrow">
+      <li>One photograph: hidden sides are assumptions.</li>
+      <li>Thin and see-through things are the hard ones.</li>
+      <li>Materials are colour with the light divided out, not a physical fit.</li>
+      <li>Heavy scenes render slowly. The stairwell is 14 minutes.</li>
+    </ul>
+  </section>
+
+  <!-- 8. the ask -->
+  <section class="wrap ask">
+    <h2>Got a room and a coding agent?</h2>
+    <div class="cta">
+      <a class="btn" href="/build">Run the alpha</a>
+      <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues">Send us your room</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-top: clamp(2.5rem, 7vw, 6rem); }
+  .hero a:focus-visible { outline: 2px solid var(--rope); outline-offset: 3px; }
+  .hero a:active { transform: translateY(1px) scale(.98); }
+  .lede { font-size: var(--size-3); color: var(--mute); max-width: 36rem; margin-top: 1.4rem; }
+  .cta { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: 1.8rem; }
+  .tie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: .5rem; margin-top: clamp(2rem, 5vw, 3.5rem); }
+  .tie img { border-radius: var(--radius); border: 1px solid var(--line); }
+  .rope-line { width: 100%; height: clamp(60px, 9vw, 120px); }
+  .sub { color: var(--mute); font-size: var(--size-3); margin: .8rem 0 1.6rem; max-width: 40rem; }
+  .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+  .nums div { display: flex; flex-direction: column; gap: .4rem; }
+  .big { font-size: var(--size-1); line-height: 1; }
+  .cap { color: var(--mute); font-size: var(--size-small); }
+  .chain { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr) auto minmax(0, 1fr); gap: .6rem; align-items: center; }
+  .chain img { border-radius: var(--radius); border: 1px solid var(--line); }
+  .chain li span { display: block; margin-top: .5rem; color: var(--mute); font-size: var(--size-small); }
+  .box { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.3rem; background: var(--bg-deep); display: flex; flex-direction: column; gap: .4rem; }
+  .box strong { font-size: var(--size-3); font-weight: 500; }
+  .box span { color: var(--mute); font-family: var(--mono); font-size: var(--size-mono); }
+  .knot { width: 28px; height: 28px; border-radius: 50%; background: var(--rope); position: relative; justify-self: center; }
+  .knot::before, .knot::after { content: ''; position: absolute; top: 50%; height: 3px; width: 60px; background: var(--rope); }
+  .knot::before { right: 100%; } .knot::after { left: 100%; }
+  .pics figure { margin: 0; }
+  .pics img { border-radius: var(--radius); border: 1px solid var(--line); width: 100%; }
+  .pics figcaption { color: var(--mute); font-size: var(--size-small); margin-top: .6rem; }
+  .alpha ul { margin: 1rem 0 0; padding-left: 1.2rem; font-size: var(--size-3); color: var(--mute); display: grid; gap: .5rem; }
+  .ask { text-align: left; }
+  @media (max-width: 760px) {
+    .tie { grid-template-columns: minmax(0, 1fr); }
+    .rope-line { transform: rotate(90deg); }
+    .nums { grid-template-columns: minmax(0, 1fr); }
+    .chain { grid-template-columns: minmax(0, 1fr); }
+    .knot { display: none; }
+  }
+</style>

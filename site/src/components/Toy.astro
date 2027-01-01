@@ -1,0 +1,106 @@
+---
+// The toy: a flat stairwell, one of ours, simplified. It shows how the add-on will work later: point, tell, approve, done.
+// Not the harness: a toy with three movable parts and one answer.
+---
+<div class="toy" id="toy">
+  <svg viewBox="0 0 640 400" width="640" height="400" role="img" aria-labelledby="toy-t">
+    <title id="toy-t">A simplified stairwell: a window on the left, stairs rising to the right, a crate and a bucket on the steps</title>
+    <rect x="0" y="0" width="640" height="400" fill="var(--bg-deep)" />
+    <!-- the room -->
+    <rect x="40" y="40" width="560" height="300" fill="#1b2f2a" />
+    <rect x="40" y="340" width="560" height="24" fill="var(--line)" />
+    <!-- the window -->
+    <g class="part" id="p-window" role="button" tabindex="0" aria-label="the window">
+      <rect x="80" y="90" width="96" height="150" fill="var(--ink)" />
+      <rect x="80" y="90" width="96" height="150" fill="none" stroke="var(--line)" stroke-width="4" />
+      <line x1="128" y1="90" x2="128" y2="240" stroke="var(--line)" stroke-width="4" />
+      <line x1="80" y1="165" x2="176" y2="165" stroke="var(--line)" stroke-width="4" />
+    </g>
+    <!-- the stairs: six steps rising to the right, a landing -->
+    <g class="part" id="p-stairs" role="button" tabindex="0" aria-label="the stairs">
+      <path d="M240 340 V310 H290 V280 H340 V250 H390 V220 H440 V190 H490 V340 Z" fill="var(--shade)" />
+      <path d="M240 310 H290 M290 280 H340 M340 250 H390 M390 220 H440 M440 190 H490" stroke="var(--line)" stroke-width="3" />
+      <rect x="490" y="190" width="110" height="150" fill="var(--shade)" />
+    </g>
+    <!-- the crate: movable -->
+    <g class="part movable" id="p-crate" role="button" tabindex="0" aria-label="the crate">
+      <rect x="300" y="250" width="40" height="40" fill="var(--ink)" />
+      <path d="M300 250 L340 290 M340 250 L300 290" stroke="var(--line)" stroke-width="3" />
+    </g>
+    <!-- the bucket -->
+    <g class="part" id="p-bucket" role="button" tabindex="0" aria-label="the bucket">
+      <path d="M400 190 L432 190 L428 220 L404 220 Z" fill="var(--mute)" />
+    </g>
+    <!-- the rope: appears when a part is pointed at -->
+    <rect id="rope" x="292" y="242" width="56" height="56" rx="6" fill="none" stroke="var(--rope)" stroke-width="4" opacity="0" />
+    <!-- the cursor -->
+    <g id="cursor" opacity="0"><path d="M0 0 L0 18 L5 14 L9 22 L12 20 L8 12 L14 12 Z" fill="var(--rope)" /></g>
+  </svg>
+  <div class="panel" aria-live="polite">
+    <div class="line" id="l1"><span class="who">you</span><span id="say1">Click the crate.</span></div>
+    <div class="line" id="l2" hidden><span class="who">you</span><span id="say2"></span><span class="caret" id="caret"></span></div>
+    <div class="line" id="l3" hidden><span class="who">hitch</span><span id="say3"></span></div>
+    <div class="acts" id="acts" hidden><button type="button" id="approve">Approve</button><button type="button" class="ghost" id="again">Again</button></div>
+  </div>
+</div>
+
+<style>
+  .toy { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); align-items: stretch; }
+  .toy svg { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
+  .part { cursor: pointer; }
+  .part:hover, .part:focus-visible { filter: brightness(1.15); }
+  .movable { transition: transform .9s var(--ease); }
+  #rope { transition: opacity var(--t) var(--ease); }
+  .panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: .9rem; font-size: var(--size-3); background: var(--bg); }
+  .line { display: flex; gap: .7rem; align-items: baseline; }
+  .who { font-family: var(--mono); font-size: var(--size-mono); color: var(--rope); min-width: 3.2rem; }
+  .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--rope); margin-left: 2px; vertical-align: -2px; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { to { opacity: 0; } }
+  .acts { margin-top: auto; display: flex; gap: .7rem; }
+  @media (max-width: 760px) { .toy { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { .movable, #rope { transition: none; } .caret { animation: none; } }
+</style>
+
+<script>
+  const toy = document.getElementById('toy');
+  if (toy) {
+    const crate = document.getElementById('p-crate');
+    const rope = document.getElementById('rope');
+    const cursor = document.getElementById('cursor');
+    const l1 = document.getElementById('l1'), l2 = document.getElementById('l2'), l3 = document.getElementById('l3'), acts = document.getElementById('acts');
+    const say2 = document.getElementById('say2'), say3 = document.getElementById('say3'), say1 = document.getElementById('say1');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timer = 0;
+    const words = 'move it under the window';
+    function pointed() {
+      rope.setAttribute('opacity', '1');
+      cursor.setAttribute('opacity', '1');
+      cursor.setAttribute('transform', 'translate(352 236)');
+      document.getElementById('l1').hidden = true;
+      l2.hidden = false;
+      let i = 0;
+      clearInterval(timer);
+      if (reduce) { say2.textContent = words; told(); return; }
+      timer = setInterval(() => { say2.textContent = words.slice(0, ++i); if (i >= words.length) { clearInterval(timer); told(); } }, 45);
+    }
+    function told() { acts.hidden = false; l3.hidden = false; say3.textContent = 'Floating 0. Penetrates 0. Build it?'; }
+    function approve() {
+      crate.style.transform = 'translate(-225px, -28px)';
+      rope.style.transform = 'translate(-225px, -28px)';
+      say3.textContent = 'Done. The crate is under the window. Nothing floating, nothing through the wall.';
+      cursor.setAttribute('opacity', '0');
+    }
+    function again() {
+      crate.style.transform = ''; rope.style.transform = ''; rope.setAttribute('opacity', '0');
+      l1.hidden = false; l2.hidden = true; l3.hidden = true; acts.hidden = true; say1.textContent = 'Click the crate.'; say2.textContent = '';
+    }
+    crate.addEventListener('click', pointed);
+    crate.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pointed(); } });
+    document.getElementById('approve').addEventListener('click', approve);
+    document.getElementById('again').addEventListener('click', again);
+    for (const id of ['p-window', 'p-stairs', 'p-bucket']) {
+      const el = document.getElementById(id);
+      el.addEventListener('click', () => { l1.hidden = false; say1.textContent = 'That one is fixed. Point at the crate.'; });
+    }
+  }
+</script>

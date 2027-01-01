@@ -1,0 +1,31 @@
+---
+// The tie: one photograph and the scene built from it, through the same camera. Drag the rope.
+---
+<figure class="compare" id="compare">
+  <img class="under" src="/brand/photo.jpg" width="675" height="899" alt="The stairwell photograph: one 675 by 899 JPEG" />
+  <img class="over" src="/brand/render.jpg" width="675" height="899" alt="The scene built from it, rendered through the photograph's own camera" />
+  <div class="rope" id="c-rope" aria-hidden="true"><span class="knot"></span></div>
+  <input id="c-range" type="range" min="0" max="100" value="50" aria-label="Compare the photograph with the render" />
+  <figcaption><span>Photograph</span><span>Rendered</span></figcaption>
+</figure>
+
+<style>
+  .compare { position: relative; margin: 0; max-width: 34rem; margin-inline: auto; aspect-ratio: 675 / 899; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
+  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .over { clip-path: inset(0 50% 0 0); }
+  .rope { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--rope); pointer-events: none; }
+  .knot { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -24px 0 0 -24px; border-radius: 50%; background: var(--rope); }
+  .knot::before, .knot::after { content: ''; position: absolute; top: 50%; width: 14px; height: 3px; background: var(--bg); }
+  .knot::before { left: 8px; } .knot::after { right: 8px; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+  figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: .7rem 1rem; font-size: var(--size-small); color: var(--ink); background: linear-gradient(to top, var(--fade), rgba(20,35,31,0)); }
+</style>
+
+<script>
+  const c = document.getElementById('compare');
+  if (c) {
+    const r = document.getElementById('c-range'), over = c.querySelector('.over'), rope = document.getElementById('c-rope');
+    const set = () => { over.style.clipPath = `inset(0 ${100 - r.value}% 0 0)`; rope.style.left = r.value + '%'; };
+    r.addEventListener('input', set);
+  }
+</script>
