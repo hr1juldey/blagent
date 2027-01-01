@@ -8,31 +8,31 @@ import Compare from '../components/Compare.astro';
   <!-- 1. the hero: the photograph tied to the room built from it -->
   <section class="hero wrap">
     <h1>Your agent can code.<br />Now it can check the room.</h1>
-    <p class="lede">Any coding agent, one photograph, a room you approve. Built when you say go.</p>
+    <p class="lede">One photograph of a room in, a room in Blender out. Every placement is checked, and nothing is built until you say so.</p>
     <div class="cta">
       <a class="btn" href="/build">Run the alpha</a>
       <a class="btn ghost" href="/checks">See how it checks</a>
     </div>
     <figure class="film">
       <video src="/brand/house-720.mp4" poster="/brand/house-poster.jpg" autoplay muted loop playsinline width="1280" height="720" aria-label="A camera orbit around the house Hitch built from a photograph, through a day cycle, three times over"></video>
-      <figcaption>The house Hitch built from one photograph. Three minutes, three orbits, no sound here. <a href="/brand/house.mp4">Watch it with sound</a></figcaption>
+      <figcaption>This house came out of one photograph. Three minutes of camera, three times round, no sound here. <a href="/brand/house.mp4">Watch it with sound</a></figcaption>
     </figure>
   </section>
 
   <!-- 2. the tie, played -->
   <section class="wrap">
     <h2>One photograph. Same camera.</h2>
-    <p class="sub">Drag the rope. The room on the right was built from the picture on the left: 41 things, no model, no human.</p>
+    <p class="sub">Drag the rope. The room on the right was built from the picture on the left: 41 things, with no model and no human in the loop.</p>
     <Compare />
   </section>
 
   <!-- 1b. the mesh, seen to be a mesh -->
   <section class="wrap mesh">
-    <h2>It is a mesh, not a picture.</h2>
-    <p class="sub">The same house with its textures taken off, and every face drawn as a wire. Nothing here came out of an image model.</p>
+    <h2>A real mesh, not a picture.</h2>
+    <p class="sub">The same house with its textures off and every face drawn as a wire. Nothing on this page came out of an image model.</p>
     <div class="pair">
       <figure><video src="/brand/house-clear.mp4" poster="/brand/house-clear-poster.jpg" autoplay muted loop playsinline width="960" height="540" aria-label="The house in flat colours, the camera moving around it"></video><figcaption>Flat colours, the camera moving</figcaption></figure>
-      <figure><img src="/brand/house-wireframe.jpg" alt="The house from the same camera, every face drawn as a wire" width="1600" height="900" loading="lazy" /><figcaption>Every face, drawn as a wire</figcaption></figure>
+      <figure><img src="/brand/house-wireframe.jpg" alt="The house from the same camera, every face drawn as a wire" width="1600" height="900" loading="lazy" /><figcaption>Every face, as a wire</figcaption></figure>
     </div>
   </section>
 
@@ -46,14 +46,14 @@ import Compare from '../components/Compare.astro';
   <!-- 4. the demo: point, tell, approve; a refusal is real -->
   <section class="wrap">
     <h2>Point. Tell it. Approved.</h2>
-    <p class="sub">This is how the add-on will work. Click a part, pick what to do with it, and watch the check before you approve. A toy, not the harness.</p>
+    <p class="sub">This is how the add-on will work. Click a part, choose what to do with it, watch the check, then approve. It’s a toy, not the harness.</p>
     <Demo />
   </section>
 
   <!-- 5. local models -->
   <section class="wrap local">
     <h2>Works with local models.</h2>
-    <p class="sub">Any coding agent, or a local server. Your agent, your model, your machine.</p>
+    <p class="sub">Bring any coding agent, or a model on your own machine. Yours, not ours.</p>
     <ol class="chain">
       <li><img src="/brand/photo.jpg" alt="" width="675" height="899" /><span>Your photo</span></li>
       <li class="knot" aria-hidden="true"></li>
@@ -70,9 +70,9 @@ import Compare from '../components/Compare.astro';
   <section class="wrap">
     <h2>Worlds that age.</h2>
     <div class="grid g3 pics">
-      <figure><img src="/brand/house_materials_v44.jpg" alt="A house weathered as a family of materials" width="1600" height="900" loading="lazy" /><figcaption>The house, weathered as a family</figcaption></figure>
-      <figure><img src="/brand/stairs_close_v48.jpg" alt="The stair seen at four metres" width="960" height="540" loading="lazy" /><figcaption>The stair at 4 m</figcaption></figure>
-      <figure><img src="/brand/stairs_foot_moss_v48.jpg" alt="Moss on the stair, placed by a ray toward the sun" width="960" height="540" loading="lazy" /><figcaption>Moss, placed by the sun</figcaption></figure>
+      <figure><img src="/brand/house_materials_v44.jpg" alt="A house weathered as a family of materials" width="1600" height="900" loading="lazy" /><figcaption>A house that has aged</figcaption></figure>
+      <figure><img src="/brand/stairs_close_v48.jpg" alt="The stair seen at four metres" width="960" height="540" loading="lazy" /><figcaption>The stair, four metres away</figcaption></figure>
+      <figure><img src="/brand/stairs_foot_moss_v48.jpg" alt="Moss on the stair, placed by a ray toward the sun" width="960" height="540" loading="lazy" /><figcaption>Moss, only where the sun can’t reach</figcaption></figure>
     </div>
   </section>
 
@@ -80,9 +80,9 @@ import Compare from '../components/Compare.astro';
   <section class="wrap alpha">
     <h2>It’s an alpha.</h2>
     <ul class="narrow">
-      <li>One photograph, so hidden sides are guessed.</li>
+      <li>One photograph, so the hidden sides are guessed.</li>
       <li>Thin and see-through things are the hard ones.</li>
-      <li>Materials are colour, not a physical fit.</li>
+      <li>Materials are colour, not yet a physical fit.</li>
     </ul>
   </section>
 
@@ -91,7 +91,7 @@ import Compare from '../components/Compare.astro';
     <h2>Got a room and a coding agent?</h2>
     <div class="cta">
       <a class="btn" href="/build">Run the alpha</a>
-      <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues">Send us your room</a>
+      <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues">Or send us the room</a>
     </div>
   </section>
 </Base>

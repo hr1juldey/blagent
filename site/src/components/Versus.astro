@@ -2,17 +2,17 @@
 // The fair comparison the owner asked for (1 Jan 2027): why Hitch, when a coding agent can drive Blender through its own
 // MCP, CLI Anything, or the Python API directly. Effect and effort, side by side; the last line says when the API is the right tool.
 const rows = [
-  ['What the agent writes', 'Code for every part and every placement', 'Answers to small questions: a box, a name, what it stands on'],
-  ['How it knows where things are', 'Looks at renders and tries again', 'The camera is read from the photograph; every row is a distance'],
-  ['How errors are found', 'In the render, by eye, after the fact', 'As numbers before any render: floating, penetrating, outside the room'],
-  ['Who decides', 'The agent, alone', 'You. It stops and asks when it cannot tell'],
+  ['What the agent writes', 'Code for every part and every placement', 'Small answers: a box, a name, what it stands on'],
+  ['How it knows where things are', 'Looks at a render and tries again', 'Reads the camera off the photograph; every row is a distance'],
+  ['How errors are found', 'By eye, in the render, after the fact', 'As numbers, before any render: floating, penetrating, outside the room'],
+  ['Who decides', 'The agent, alone', 'You. It stops and asks when it can’t tell'],
   ['Which model it needs', 'A strong one, or it falls apart', 'A cheap or local one is enough; the stairwell ran with no model at all'],
-  ['How long it took us', 'Days, on our earlier attempts', 'The house in under an hour; the stairwell in 14 minutes'],
+  ['How long it took us', 'Days, on our earlier attempts', 'Under an hour for the house; 14 minutes for the stairwell'],
 ];
 ---
 <section class="wrap versus">
   <h2>Why not just Blender’s own MCP?</h2>
-  <p class="sub">You can. Here is what changes when a coding agent goes through Hitch instead of straight to Blender.</p>
+  <p class="sub">Fair question. Here is what changes when the same agent goes through Hitch.</p>
   <div class="table" role="table" aria-label="A coding agent driving Blender directly, against driving it through Hitch">
     <div class="head direct" role="columnheader">Agent straight to Blender<span>MCP, CLI Anything, the Python API</span></div>
     <div class="head hitch" role="columnheader">Agent through Hitch<span>the same Blender, the same agent</span></div>
@@ -24,7 +24,7 @@ const rows = [
       </>
     ))}
   </div>
-  <p class="fine">Use the Python API directly for what is code by nature: rigs, simulations, one-off geometry. Hitch is for a room or a place you have a photograph of.</p>
+  <p class="fine">If your task is code by nature (a rig, a simulation, a one-off shape), use the Python API directly. Hitch is for a room or a place you have a photograph of.</p>
 </section>
 
 <style>
