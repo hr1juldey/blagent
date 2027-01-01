@@ -10,11 +10,11 @@ const lines4 = ['card  locate:blue_drum', 'Point at "blue_drum" (a barrel) near 
 const lines5 = ['pipe: NO_FIT 0.070 m against left_wall', 'pipe: PENETRATES 0.038 m against floor', 'basin: PENETRATES 0.023 m against white_cloth', 'white_cloth: NO_FIT 0.022 m against basin', '4 gate findings'];
 const lines6 = ['round 1   MISMATCH drawn at [10, 387, 137, 882]', '          but you pointed at [10, 376, 106, 734] (overlap 0.51)', 'round 2   the same', 'GAVE UP on pipe after 2 fix rounds, it needs the human', 'APPROVAL NEEDED'];
 const cards = [
-  { n: '2', h: 'The room, in numbers.', img: '/brand/cards/q_room.jpg', alt: 'The room card: the whole photograph with a labelled grid', lines: [...lines1, ...lines2], loop: 12, p: 'Before anything else it asks where the floor ends and where the walls stand. Four numbers come back.' },
-  { n: '3', h: 'This part has these things.', img: '/brand/cards/card_part1.jpg', alt: 'The first part of the photograph with a labelled grid: the shelf, the bag, the pipe, the cloths on the line', lines: lines3, loop: 14, p: 'Then it cuts the picture into six parts and asks, part by part: what is here? Twelve things in the first part, forty-one in all.' },
-  { n: '4', h: 'Point at the drum.', img: '/brand/cards/q_blue_drum.jpg', alt: 'The locate card for the blue drum: a gridded crop around the drum', lines: lines4, loop: 10, p: 'Each thing gets one small question: point at it, name it, say what it stands on. The model answers. It never builds.' },
-  { n: '5', h: 'Caught before any render.', img: '/brand/photo.jpg', alt: 'The photograph', lines: lines5, loop: 10, p: 'Before anything is built, the boxes are checked against each other. The pipe leans too far into the wall; the basin cuts the cloth. Four findings, written down.' },
-  { n: '6', h: 'It asks you.', img: '/brand/cards/q_pipe.jpg', alt: 'The locate card for the pipe: a gridded crop of the left side of the photograph', lines: lines6, loop: 10, p: 'When it cannot decide, it stops and asks you. Nothing is built until you answer.' },
+  { n: '2', h: 'The room, in numbers.', img: '/brand/cards/q_room.jpg', alt: 'The room card: the whole photograph with a labelled grid', lines: [...lines1, ...lines2], loop: 12, p: 'First it measures the room. Four numbers come back: where the floor ends, where the walls stand.', gloss: 'In plain words: where does the far wall meet the floor, where do the side walls hit the floor, and is there a ceiling?' },
+  { n: '3', h: 'This part has these things.', img: '/brand/cards/card_part1.jpg', alt: 'The first part of the photograph with a labelled grid: the shelf, the bag, the pipe, the cloths on the line', lines: lines3, loop: 14, p: 'Then it cuts the picture into six parts and asks, part by part: what is here? Twelve things in the first part, forty-one in all.', gloss: 'In plain words: one small piece of the photo at a time; list what is in it, skipping what is already listed.' },
+  { n: '4', h: 'Point at the drum.', img: '/brand/cards/q_blue_drum.jpg', alt: 'The locate card for the blue drum: a gridded crop around the drum', lines: lines4, loop: 10, p: 'Each thing gets one small question: point at it, name it, say what it stands on. The model answers. It never builds.', gloss: 'In plain words: here is a zoomed crop with a grid; send back one box, a name, and what it stands on.' },
+  { n: '5', h: 'Caught before any render.', img: '/brand/photo.jpg', alt: 'The photograph', lines: lines5, loop: 10, p: 'Before anything is built, the boxes are checked against each other. The pipe leans too far into the wall; the basin cuts the cloth. Four findings, written down.', gloss: 'In plain words: four numbers say what is wrong, and by how much, before anything is built.' },
+  { n: '6', h: 'It asks you.', img: '/brand/cards/q_pipe.jpg', alt: 'The locate card for the pipe: a gridded crop of the left side of the photograph', lines: lines6, loop: 10, p: 'When it cannot decide, it stops and asks you. Nothing is built until you answer.', gloss: 'In plain words: two tries did not settle it; a person decides, and nothing moves until then.' },
 ];
 ---
 <Base title="Checks: how Hitch reads a room" description="The real cards from one run: the photograph, the questions, the answers, the findings, the moment it asks you." path="/checks">
@@ -55,18 +55,20 @@ const cards = [
         </g>
       </svg>
     </div>
-    <div class="cap"><span class="num rope">1</span><h2>Camera first.</h2><p>Two lines in the picture and the point where they meet. Once you have that point, every row of the picture tells you how far away something is.</p></div>
+    <div class="cap"><span class="num rope">1</span><h2>Camera first.</h2><p>It finds where the walls and floor meet. From that one point, every row of the picture tells you how far away something is.</p>
+      <p class="answer">Its answer for this room: floor row 625 · left wall at (155, 625) · right wall at (640, 838) · ceiling from row 60 to 703 · then 41 things listed</p></div>
   </section>
 
   {cards.map((s) => (
     <section class="wrap scene">
       <div class="stage card2 frame">
         <img src={s.img} alt={s.alt} width="600" height="600" loading="lazy" />
+        <span class="tag">the card, as the model sees it</span>
         <div class="exchange" aria-label={`The exchange: ${s.h}`}>
           {s.lines.map((l, i) => <p class={/^(reply|ok|\{|round|GAVE|APPROVAL)/.test(l) ? 'say' : ''} style={`--i:${i}; --loop:${s.loop}s`}>{l}</p>)}
         </div>
       </div>
-      <div class="cap"><span class="num rope">{s.n}</span><h2>{s.h}</h2><p>{s.p}</p></div>
+      <div class="cap"><span class="num rope">{s.n}</span><h2>{s.h}</h2><p>{s.p}</p><p class="gloss">{s.gloss}</p></div>
     </section>
   ))}
 </Base>
@@ -78,7 +80,11 @@ const cards = [
   .stage { max-width: 60rem; width: 100%; margin: 0 auto; }
   .stage svg { width: 100%; height: auto; }
   .cap { max-width: 60rem; width: 100%; margin: 0 auto; }
-  .cap .num { display: block; margin-bottom: var(--s2); }
+  .cap .num, .cap .num.rope { display: block; margin-bottom: var(--s2); font-size: 2.6rem; font-weight: 600; line-height: 1; }
+  .cap .answer { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); max-width: 40rem; }
+  .cap p.gloss { color: var(--mute); font-size: var(--size-small); margin-top: var(--s1); }
+  .tag { position: absolute; left: var(--s2); top: var(--s2); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--bg); background: var(--rope); padding: .2rem .5rem; border-radius: 4px; }
+  .card2 { position: relative; }
   .cap p { color: var(--ink-soft); font-size: var(--size-3); margin: var(--s2) auto 0; max-width: 34rem; line-height: 1.5; }
   .card2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--bg-deep); }
   .card2 img { width: 100%; height: 100%; max-height: 600px; object-fit: contain; background: var(--bg-deep); }

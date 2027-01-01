@@ -2,7 +2,7 @@
 import '../styles/tokens.css';
 import '../styles/base.css';
 const { title, description, path = '/' } = Astro.props;
-const tabs = [['Home', '/'], ['Checks', '/checks'], ['Log', '/log'], ['Build', '/build']];
+const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], ['Run it', '/build']];
 ---
 <!doctype html>
 <html lang="en">
@@ -25,7 +25,7 @@ const tabs = [['Home', '/'], ['Checks', '/checks'], ['Log', '/log'], ['Build', '
     </nav>
     <div class="acts">
       <a class="gh" href="https://github.com/hr1juldey/hitch">GitHub</a>
-      <a class="btn" href="/build">Run the alpha</a>
+      <a class="btn" href="/build">Try it</a>
     </div>
   </header>
   <main id="main">

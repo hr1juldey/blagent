@@ -10,13 +10,18 @@ import Compare from '../components/Compare.astro';
     <h1>Your agent can code.<br />Now it can check the room.</h1>
     <p class="lede">One photograph of a room in, a room in Blender out. Every placement is checked, and nothing is built until you say so.</p>
     <div class="cta">
-      <a class="btn" href="/build">Run the alpha</a>
-      <a class="btn ghost" href="/checks">See how it checks</a>
+      <a class="btn" href="/build">Try it</a>
+      <a class="btn ghost" href="/checks">See how it works</a>
     </div>
     <figure class="film">
       <video src="/brand/house-720.mp4" poster="/brand/house-poster.jpg" autoplay muted loop playsinline width="1280" height="720" aria-label="A camera orbit around the house Hitch built from a photograph, through a day cycle, three times over"></video>
-      <figcaption>This house came out of one photograph. Three minutes of camera, three times round, no sound here. <a href="/brand/house.mp4">Watch it with sound</a></figcaption>
+      <figcaption>This house came out of one photograph. Three minutes of camera, three times round, no sound here. <a class="btn ghost small" href="/brand/house.mp4">Play it with sound</a></figcaption>
     </figure>
+    <div class="pics three">
+      <figure><img src="/brand/photo.jpg" alt="The photograph the house was built from" width="960" height="540" loading="eager" /><figcaption>1. The photograph</figcaption></figure>
+      <figure><img src="/brand/render_still.jpg" alt="The house as rendered from that photograph" width="960" height="540" loading="eager" /><figcaption>2. The render, built in under an hour</figcaption></figure>
+      <figure><img src="/brand/house-wireframe.jpg" alt="The same house with every face drawn as a wire" width="960" height="540" loading="eager" /><figcaption>3. The wire: 41 things, every face</figcaption></figure>
+    </div>
   </section>
 
   <!-- 2. the tie, played -->
@@ -31,7 +36,7 @@ import Compare from '../components/Compare.astro';
     <h2>A real mesh, not a picture.</h2>
     <p class="sub">The same house with its textures off and every face drawn as a wire. Nothing on this page came out of an image model.</p>
     <div class="pair">
-      <figure><video src="/brand/house-clear.mp4" poster="/brand/house-clear-poster.jpg" autoplay muted loop playsinline width="960" height="540" aria-label="The house in flat colours, the camera moving around it"></video><figcaption>Flat colours, the camera moving</figcaption></figure>
+      <figure><video src="/brand/house-clear.mp4" poster="/brand/house-clear-poster.jpg" autoplay muted loop playsinline width="960" height="540" aria-label="The same house textured, in daylight, the camera moving around it"></video><figcaption>The same house, textured, in daylight</figcaption></figure>
       <figure><img src="/brand/house-wireframe.jpg" alt="The house from the same camera, every face drawn as a wire" width="1600" height="900" loading="lazy" /><figcaption>Every face, as a wire</figcaption></figure>
     </div>
   </section>
@@ -90,7 +95,7 @@ import Compare from '../components/Compare.astro';
   <section class="wrap ask">
     <h2>Got a room and a coding agent?</h2>
     <div class="cta">
-      <a class="btn" href="/build">Run the alpha</a>
+      <a class="btn" href="/build">Try it</a>
       <a class="btn ghost" href="https://github.com/hr1juldey/hitch/issues">Or send us the room</a>
     </div>
   </section>
@@ -124,6 +129,11 @@ import Compare from '../components/Compare.astro';
   .pics figure { margin: 0; }
   .pics img { border-radius: var(--radius); border: 1px solid var(--line); width: 100%; }
   .pics figcaption { color: var(--ink-soft); font-size: var(--size-small); margin-top: .6rem; }
+  .pics.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); }
+  .pics.three img { aspect-ratio: 16 / 9; object-fit: cover; }
+  @media (max-width: 760px) { .pics.three { grid-template-columns: 1fr; } }
+  .film figcaption { text-align: center; }
+  .btn.small { padding: .45rem .9rem; font-size: var(--size-small); margin-left: .6rem; }
   .alpha ul { margin: var(--s3) auto 0; padding: 0; list-style: none; font-size: var(--size-3); color: var(--ink-soft); display: grid; gap: var(--s2); max-width: 36rem; text-align: center; }
   .ask { text-align: left; }
   @media (max-width: 760px) {
