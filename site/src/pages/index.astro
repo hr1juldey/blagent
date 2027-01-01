@@ -89,16 +89,17 @@ import Compare from '../components/Compare.astro';
   .hero a:focus-visible { outline: 2px solid var(--rope); outline-offset: 3px; }
   .hero a:active { transform: translateY(1px) scale(.98); }
   .lede { font-size: var(--size-3); color: var(--mute); max-width: 36rem; margin-top: var(--s2); }
+  .tie { max-width: 60rem; margin-left: auto; margin-right: auto; }
   .cta { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s4); }
   .tie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1fr); align-items: center; gap: .5rem; margin-top: var(--s6); }
   .tie img { border-radius: var(--radius); border: 1px solid var(--line); }
   .rope-line { width: 100%; height: clamp(60px, 9vw, 120px); }
-  .sub { color: var(--mute); font-size: var(--size-3); margin: var(--s2) 0 var(--s5); max-width: 40rem; }
-  .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-  .nums div { display: flex; flex-direction: column; gap: .4rem; }
+  .sub { color: var(--mute); font-size: var(--size-3); margin: var(--s2) auto var(--s5); max-width: 40rem; }
+  .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); max-width: 48rem; margin: 0 auto; }
+  .nums div { display: flex; flex-direction: column; gap: .4rem; align-items: center; text-align: center; }
   .big { font-size: var(--size-1); line-height: 1; }
   .cap { color: var(--mute); font-size: var(--size-body); }
-  .chain { list-style: none; margin: var(--s5) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr) auto minmax(0, 1fr); gap: .6rem; align-items: center; }
+  .chain { list-style: none; margin: var(--s5) auto 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr) auto minmax(0, 1fr); gap: .6rem; align-items: center; }
   .chain img { border-radius: var(--radius); border: 1px solid var(--line); }
   .chain li span { display: block; margin-top: .5rem; color: var(--mute); font-size: var(--size-small); }
   .box { border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.3rem; background: var(--bg-deep); display: flex; flex-direction: column; gap: .4rem; }
@@ -107,11 +108,11 @@ import Compare from '../components/Compare.astro';
   .knot { width: 28px; height: 28px; border-radius: 50%; background: var(--rope); position: relative; justify-self: center; }
   .knot::before, .knot::after { content: ''; position: absolute; top: 50%; height: 3px; width: 60px; background: var(--rope); }
   .knot::before { right: 100%; } .knot::after { left: 100%; }
-  .pics { margin-top: var(--s4); }
+  .pics { margin-top: var(--s4); max-width: 64rem; margin-left: auto; margin-right: auto; text-align: center; }
   .pics figure { margin: 0; }
   .pics img { border-radius: var(--radius); border: 1px solid var(--line); width: 100%; }
   .pics figcaption { color: var(--mute); font-size: var(--size-small); margin-top: .6rem; }
-  .alpha ul { margin: var(--s3) 0 0; padding-left: 1.2rem; font-size: var(--size-3); color: var(--mute); display: grid; gap: .5rem; }
+  .alpha ul { margin: var(--s3) auto 0; padding: 0; list-style: none; font-size: var(--size-3); color: var(--mute); display: grid; gap: var(--s2); max-width: 36rem; text-align: center; }
   .ask { text-align: left; }
   @media (max-width: 760px) {
     .tie { grid-template-columns: minmax(0, 1fr); }

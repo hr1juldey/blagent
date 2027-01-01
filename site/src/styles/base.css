@@ -27,6 +27,9 @@ p { margin: 0; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .rope { color: var(--rope); }
 section { padding: var(--s7) 0; border-top: 1px solid var(--line); }
+section h1, section h2, section h3, .sub, .lede, .cap { text-align: center; margin-left: auto; margin-right: auto; }
+.cta { justify-content: center; }
+figure { margin-left: auto; margin-right: auto; }
 section:first-of-type, section.intro { padding-top: var(--s6); border-top: 0; }
 @media (max-width: 760px) { section { padding: var(--s6) 0; } }
 .grid { display: grid; gap: var(--gap); }
