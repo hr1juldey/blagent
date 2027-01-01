@@ -1,0 +1,1 @@
+gate: checking dist/index.html (software); this takes a few minutes on a CPU Chrome

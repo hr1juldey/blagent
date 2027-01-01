@@ -1,9 +1,9 @@
 {
  "start": "2027-01-01T18:09:09.985Z",
- "round": 2,
+ "round": 3,
  "idle": 0,
  "errors": 0,
- "status": "fail",
+ "status": "open",
  "history": [
   {
    "at": "2027-01-01T22:21:52.892Z",
@@ -22,6 +22,15 @@
    "round": 2,
    "reused": false,
    "stopHookActive": false
+  },
+  {
+   "at": "2027-01-01T22:31:56.650Z",
+   "mode": "manual",
+   "status": "open",
+   "fails": 3,
+   "round": 3,
+   "reused": false,
+   "stopHookActive": false
   }
  ],
  "max": 3,
@@ -37,18 +46,18 @@
   "by": "gate.mjs --start"
  },
  "manual": true,
- "roundKey": "14e60d9861b05b67:da39a3ee",
+ "roundKey": "9dcb91e74d564a83:da39a3ee",
  "roundFree": false,
  "idleFree": false,
  "blockKey": null,
- "fp": "14e60d9861b05b67",
+ "fp": "9dcb91e74d564a83",
  "page": "dist/index.html",
  "found": {
   "fails": [
    {
     "check": "copy-headings",
-    "where": "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\"",
-    "msg": "\"The camera comes first\" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: \"Then the things, one cro\", \"The materials pass\")",
+    "where": "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera\"",
+    "msg": "\"The camera\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"The six crops\")",
     "fix": "name the thing in every heading: the product, a part, the place or a section noun",
     "widths": [
      1440
@@ -58,7 +67,7 @@
      "copy-headings"
     ],
     "wheres": [
-     "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\""
+     "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera\""
     ]
    },
    {
@@ -83,8 +92,7 @@
     "msg": "1183px between these sections (never on one screen), +559% against the median 180px",
     "fix": "use one gap between sections (all within 25% of each other)",
     "widths": [
-     1440,
-     390
+     1440
     ],
     "from": "consistency",
     "ids": [
@@ -92,102 +100,6 @@
     ],
     "wheres": [
      "main#main > section.moment-pc / main#main > section:nth-of-type(5)"
-    ]
-   },
-   {
-    "check": "container-edges",
-    "where": "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\"",
-    "msg": "the h2 starts 636px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
-    "fix": "start the text on the container's left, or on the one split line every split shares",
-    "widths": [
-     1440
-    ],
-    "from": "consistency",
-    "ids": [
-     "container-edges"
-    ],
-    "wheres": [
-     "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\""
-    ]
-   },
-   {
-    "check": "split-pair",
-    "where": "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\"",
-    "msg": "the two columns of the split start 32px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)",
-    "fix": "top-align both columns of the split (align-items: start)",
-    "widths": [
-     1440
-    ],
-    "from": "consistency",
-    "ids": [
-     "split-pair"
-    ],
-    "wheres": [
-     "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\""
-    ]
-   },
-   {
-    "check": "no-visual",
-    "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
-    "msg": "no picture, effect or mock in this section; a feature section needs a visual",
-    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
-    "widths": [
-     390
-    ],
-    "from": "consistency",
-    "ids": [
-     "no-visual"
-    ],
-    "wheres": [
-     "main#main > section.two-on-phone \"The room, from the photograph\""
-    ]
-   },
-   {
-    "check": "empty-area",
-    "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
-    "msg": "70% of the section is empty: 1072px of empty rows between its content, 2% beside content that covers under half the container, in its 1553px of rows (WARN over 35%, FAIL over 50%)",
-    "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
-    "widths": [
-     390
-    ],
-    "from": "consistency",
-    "ids": [
-     "empty-area"
-    ],
-    "wheres": [
-     "main#main > section.two-on-phone \"The room, from the photograph\""
-    ]
-   },
-   {
-    "check": "edge-left",
-    "where": "section div.panel \"HitchClick a part of the room.Ap\"",
-    "msg": "starts at x 841.3; the lines are 96 and the column starts",
-    "fix": "start it on the .wrap left line",
-    "widths": [
-     1440
-    ],
-    "from": "layout",
-    "ids": [
-     "edge-left"
-    ],
-    "wheres": [
-     "section div.panel \"HitchClick a part of the room.Ap\""
-    ]
-   },
-   {
-    "check": "one-sided",
-    "where": "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\"",
-    "msg": "its visuals end at x 708, short of the right line 1344",
-    "fix": "let the row reach both .wrap edges",
-    "widths": [
-     1440
-    ],
-    "from": "layout",
-    "ids": [
-     "one-sided"
-    ],
-    "wheres": [
-     "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\""
     ]
    }
   ],
@@ -204,7 +116,7 @@
    },
    {
     "check": "scroll-reveal",
-    "where": "main#main > section.moment-pc \"How Hitch reads a room The camera comes \"",
+    "where": "main#main > section.moment-pc \"How Hitch reads a room The camera Two li\"",
     "msg": "starts \"border-left-color\" (0.3 s) the moment it is scrolled into view (an IntersectionObserver) on li.mo-pc__step:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)",
     "fix": "show it at rest: no fade, rise or unmask when it is scrolled into view",
     "widths": [
@@ -214,7 +126,7 @@
    },
    {
     "check": "pinned",
-    "where": "main#main > section.moment-pc > div.wrap.mo-pc__grid \"How Hitch reads a room The camera comes \"",
+    "where": "main#main > section.moment-pc > div.wrap.mo-pc__grid \"How Hitch reads a room The camera Two li\"",
     "msg": "held on screen for 1 screen of scroll (position: sticky) while the page moves on (inside a dealt moment's section, [data-moment]: expected on every kind, two moments at most, house rule; its still is judged under reduced motion)",
     "fix": "let the section scroll with the page",
     "widths": [
@@ -239,8 +151,7 @@
     "msg": "a section over 1.5 screens long with no link or button in it",
     "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
     "widths": [
-     1440,
-     390
+     1440
     ],
     "from": "consistency"
    },
@@ -267,7 +178,7 @@
    {
     "check": "copy-length",
     "where": "main#main > section.vs-sec \"Blender’s own MCP, or Hitch\"",
-    "msg": "1 section over 90 words a screen outside the UI mocks (\"Blender’s own MCP, or Hi\" 200); 44 words a screen across the page (485 words in 11 screens): a tech page says it in about 80 or fewer",
+    "msg": "1 section over 90 words a screen outside the UI mocks (\"Blender’s own MCP, or Hi\" 200); 43 words a screen across the page (478 words in 11 screens): a tech page says it in about 80 or fewer",
     "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
     "widths": [
      1440
@@ -290,8 +201,7 @@
     "msg": "the photograph render.jpg is shown 3 times on the page: a picture the visitor has already seen",
     "fix": "show each photograph once: a different picture of what this section names, or none",
     "widths": [
-     1440,
-     390
+     1440
     ],
     "from": "consistency"
    },
@@ -337,8 +247,8 @@
    },
    {
     "check": "container-edges",
-    "where": "div.wrap.mo-pc__grid > div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) \"The camera comes firstTwo lines in the p\"",
-    "msg": "3 text blocks start on a left line at x 162, 66px from the container's left: text starts on the container's left, or on one split line (x 626, 732, 838) (also \"The room, in four numbersWhere t\", \"Then the things, one crop at a t\") (it is in a scroll scene: told as a WARN) (SR-6)",
+    "where": "div.wrap.mo-pc__grid > div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) \"The cameraTwo lines in the photograph an\"",
+    "msg": "3 text blocks start on a left line at x 162, 66px from the container's left: text starts on the container's left, or on one split line (x 626, 732, 838) (also \"The room’s four numbersWhere the\", \"The six cropsThe photograph is c\") (it is in a scroll scene: told as a WARN) (SR-6)",
     "fix": "start the text on the container's left, or on the one split line every split shares",
     "widths": [
      1440
@@ -387,6 +297,16 @@
     "from": "consistency"
    },
    {
+    "check": "photo-set",
+    "where": "ol.mo-pc__steps > li.mo-pc__step:nth-of-type(3) > figure.mo-pc__visual > img \"card_part1.jpg\"",
+    "msg": "11 photographs in more than one look: warm and cool photographs mixed (b* -5 to +7); the odd one out is card_part1.jpg",
+    "fix": "grade the photographs to one look (light, colour, warmth), or replace the odd one out",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
     "check": "photo-weight",
     "where": "section:nth-of-type(5) > div.wrap.split > figure.side > img.fill \"house-wireframe.jpg\"",
     "msg": "2 photographs are 3x or more wider than drawn on the phone, with no srcset: house-wireframe.jpg is 1600px (245 KB, lazy) for a 350px frame; on a phone it arrives late and its frame shows only its ground until then",
@@ -398,8 +318,18 @@
    },
    {
     "check": "photo-repeat",
-    "where": "ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > figure.mo-pc__visual > img \"photo.jpg\"",
-    "msg": "the photograph photo.jpg is shown 3 times on the page: a picture the visitor has already seen",
+    "where": "figure#compare > img.under \"photo.jpg\"",
+    "msg": "the photograph photo.jpg is shown 4 times on the page: a picture the visitor has already seen",
+    "fix": "show each photograph once: a different picture of what this section names, or none",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-repeat",
+    "where": "figure#compare > img.over \"render.jpg\"",
+    "msg": "the photograph render.jpg is shown 4 times on the page: a picture the visitor has already seen",
     "fix": "show each photograph once: a different picture of what this section names, or none",
     "widths": [
      390
@@ -418,7 +348,7 @@
    },
    {
     "check": "empty-area",
-    "where": "main#main > section:nth-of-type(9) \"The materials pass\"",
+    "where": "main#main > section:nth-of-type(9) \"Hitch’s materials\"",
     "msg": "44% of the section is empty: 320px of empty rows between its content, in its 709px of rows (WARN over 35%, FAIL over 50%)",
     "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
     "widths": [
@@ -438,15 +368,15 @@
   ],
   "crashed": [],
   "seconds": {
-   "consistency": 136,
+   "consistency": 133,
    "layout": 12
   }
  },
  "open": [
   {
    "check": "copy-headings",
-   "where": "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\"",
-   "msg": "\"The camera comes first\" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: \"Then the things, one cro\", \"The materials pass\")",
+   "where": "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera\"",
+   "msg": "\"The camera\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"The six crops\")",
    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
    "widths": [
     1440
@@ -456,7 +386,7 @@
     "copy-headings"
    ],
    "wheres": [
-    "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\""
+    "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera\""
    ]
   },
   {
@@ -481,8 +411,7 @@
    "msg": "1183px between these sections (never on one screen), +559% against the median 180px",
    "fix": "use one gap between sections (all within 25% of each other)",
    "widths": [
-    1440,
-    390
+    1440
    ],
    "from": "consistency",
    "ids": [
@@ -491,105 +420,10 @@
    "wheres": [
     "main#main > section.moment-pc / main#main > section:nth-of-type(5)"
    ]
-  },
-  {
-   "check": "container-edges",
-   "where": "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\"",
-   "msg": "the h2 starts 636px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
-   "fix": "start the text on the container's left, or on the one split line every split shares",
-   "widths": [
-    1440
-   ],
-   "from": "consistency",
-   "ids": [
-    "container-edges"
-   ],
-   "wheres": [
-    "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\""
-   ]
-  },
-  {
-   "check": "split-pair",
-   "where": "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\"",
-   "msg": "the two columns of the split start 32px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)",
-   "fix": "top-align both columns of the split (align-items: start)",
-   "widths": [
-    1440
-   ],
-   "from": "consistency",
-   "ids": [
-    "split-pair"
-   ],
-   "wheres": [
-    "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\""
-   ]
-  },
-  {
-   "check": "no-visual",
-   "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
-   "msg": "no picture, effect or mock in this section; a feature section needs a visual",
-   "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
-   "widths": [
-    390
-   ],
-   "from": "consistency",
-   "ids": [
-    "no-visual"
-   ],
-   "wheres": [
-    "main#main > section.two-on-phone \"The room, from the photograph\""
-   ]
-  },
-  {
-   "check": "empty-area",
-   "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
-   "msg": "70% of the section is empty: 1072px of empty rows between its content, 2% beside content that covers under half the container, in its 1553px of rows (WARN over 35%, FAIL over 50%)",
-   "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
-   "widths": [
-    390
-   ],
-   "from": "consistency",
-   "ids": [
-    "empty-area"
-   ],
-   "wheres": [
-    "main#main > section.two-on-phone \"The room, from the photograph\""
-   ]
-  },
-  {
-   "check": "edge-left",
-   "where": "section div.panel \"HitchClick a part of the room.Ap\"",
-   "msg": "starts at x 841.3; the lines are 96 and the column starts",
-   "fix": "start it on the .wrap left line",
-   "widths": [
-    1440
-   ],
-   "from": "layout",
-   "ids": [
-    "edge-left"
-   ],
-   "wheres": [
-    "section div.panel \"HitchClick a part of the room.Ap\""
-   ]
-  },
-  {
-   "check": "one-sided",
-   "where": "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\"",
-   "msg": "its visuals end at x 708, short of the right line 1344",
-   "fix": "let the row reach both .wrap edges",
-   "widths": [
-    1440
-   ],
-   "from": "layout",
-   "ids": [
-    "one-sided"
-   ],
-   "wheres": [
-    "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\""
-   ]
   }
  ],
  "waived": [],
- "warnCount": 24,
- "at": "2027-01-01T22:27:33.396Z"
+ "warnCount": 26,
+ "at": "2027-01-01T22:31:56.650Z",
+ "openTold": true
 }

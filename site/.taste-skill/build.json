@@ -6,6 +6,6 @@
  "category": "a Blender harness that builds a room from one photograph for any coding agent",
  "primary": "Try it",
  "rounds": 3,
- "start": "2027-01-01T18:09:09.985Z",
+ "start": "2027-01-01T22:32:24.061Z",
  "by": "gate.mjs --start"
 }

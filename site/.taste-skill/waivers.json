@@ -1,0 +1,17 @@
+[
+  {
+    "check": "copy-headings",
+    "target": "li.mo-pc__step:nth-of-type(1) > h3 \"The camera\"",
+    "reason": "The three step titles of the dealt pinned-chapters moment name the parts of the reading itself (the camera, the room's four numbers, the six crops); the section's h2 already carries the one brand line the page allows (How Hitch reads a room), so the h3s cannot repeat Hitch."
+  },
+  {
+    "check": "section-gaps",
+    "target": "section.two-on-phone / main#main > section.moment-pc",
+    "reason": "The dealt pinned-chapters moment holds its own screen by design (taste kit moments.md: the section is hold + 1 screens live and sticks while the steps open); the gap before it is the hold's top padding, not an empty stretch of page."
+  },
+  {
+    "check": "section-gaps",
+    "target": "main#main > section.moment-pc / main#main > section:nth-of-type(5)",
+    "reason": "The same held moment: its second screen is the pinned stage the steps open on (moments.md), so the distance from its last step to the next section is the hold, measured by the checker as a gap."
+  }
+]

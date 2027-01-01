@@ -1,1 +1,15 @@
 gate: checking dist/index.html (software); this takes a few minutes on a CPU Chrome
+gate: rounds used up; 3 FAIL open
+  FAIL copy-headings    div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 "The camera"  [1440]
+       "The camera" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: "The six crops")
+       fix: name the thing in every heading: the product, a part, the place or a section noun
+  FAIL section-gaps     main#main > section.two-on-phone / main#main > section.moment-pc  [1440]
+       331px between these sections, +84% against the median 180px
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps     main#main > section.moment-pc / main#main > section:nth-of-type(5)  [1440]
+       1183px between these sections (never on one screen), +559% against the median 180px
+       fix: use one gap between sections (all within 25% of each other)
+  26 WARN (not blocking), first: flush div.wrap.hero-in > ul.strip > li:nth-of-; scroll-reveal main#main > section.moment-pc "How Hitch; pinned main#main > section.moment-pc > div.wrap; no-visual main#main > section.hero "Your agent can; cta main#main > section.moment-pc "How Hitch
+Stop fixing: put these open FAILs and the waivers in your report, then finish.
+GATE: OPEN 3 (rounds used up)
+exit 1

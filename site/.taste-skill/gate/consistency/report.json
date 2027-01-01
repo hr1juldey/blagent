@@ -1,7 +1,7 @@
 {
  "page": "/home/riju279/Documents/code/hitch-site/site/dist/index.html",
  "url": "http://127.0.0.1:5200/index.html",
- "at": "2027-01-01T22:25:05.176Z",
+ "at": "2027-01-01T22:29:31.406Z",
  "out": "/home/riju279/Documents/code/hitch-site/site/.taste-skill/gate/consistency",
  "widths": [
   {
@@ -15,8 +15,8 @@
      "check": "copy-headings",
      "sev": "FAIL",
      "sel": "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3",
-     "text": "The camera comes first",
-     "msg": "\"The camera comes first\" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: \"Then the things, one cro\", \"The materials pass\")",
+     "text": "The camera",
+     "msg": "\"The camera\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"The six crops\")",
      "stop": 3,
      "crop": "1440-06-copy-headings.jpg",
      "fix": "name the thing in every heading: the product, a part, the place or a section noun"
@@ -54,7 +54,7 @@
      "check": "scroll-reveal",
      "sev": "WARN",
      "sel": "main#main > section.moment-pc",
-     "text": "How Hitch reads a room The camera comes first Tw",
+     "text": "How Hitch reads a room The camera Two lines in t",
      "msg": "starts \"border-left-color\" (0.3 s) the moment it is scrolled into view (an IntersectionObserver) on li.mo-pc__step:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)",
      "stop": 4,
      "crop": "1440-08-scroll-reveal.jpg",
@@ -64,7 +64,7 @@
      "check": "pinned",
      "sev": "WARN",
      "sel": "main#main > section.moment-pc > div.wrap.mo-pc__grid",
-     "text": "How Hitch reads a room The camera comes first Tw",
+     "text": "How Hitch reads a room The camera Two lines in t",
      "stop": 14,
      "msg": "held on screen for 1 screen of scroll (position: sticky) while the page moves on (inside a dealt moment's section, [data-moment]: expected on every kind, two moments at most, house rule; its still is judged under reduced motion)",
      "crop": "1440-14-pinned.jpg",
@@ -115,7 +115,7 @@
      "sev": "WARN",
      "sel": "main#main > section.vs-sec",
      "text": "Blender’s own MCP, or Hitch",
-     "msg": "1 section over 90 words a screen outside the UI mocks (\"Blender’s own MCP, or Hi\" 200); 44 words a screen across the page (485 words in 11 screens): a tech page says it in about 80 or fewer",
+     "msg": "1 section over 90 words a screen outside the UI mocks (\"Blender’s own MCP, or Hi\" 200); 43 words a screen across the page (478 words in 11 screens): a tech page says it in about 80 or fewer",
      "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
      "stop": 9,
      "crop": "1440-12-copy-length.jpg"
@@ -181,41 +181,13 @@
     },
     {
      "check": "container-edges",
-     "sev": "FAIL",
-     "sel": "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2",
-     "text": "The room, from the photograph",
-     "msg": "the h2 starts 636px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+     "sev": "WARN",
+     "sel": "div.wrap.mo-pc__grid > div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1)",
+     "text": "The cameraTwo lines in the photograph an",
+     "msg": "3 text blocks start on a left line at x 162, 66px from the container's left: text starts on the container's left, or on one split line (x 626, 732, 838) (also \"The room’s four numbersWhere the\", \"The six cropsThe photograph is c\") (it is in a scroll scene: told as a WARN) (SR-6)",
      "fix": "start the text on the container's left, or on the one split line every split shares",
      "rule": "SR-6 T3-left-lines",
      "crop": "1440-rhythm-01-container-edges.jpg"
-    },
-    {
-     "check": "container-edges",
-     "sev": "WARN",
-     "sel": "div.wrap.mo-pc__grid > div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1)",
-     "text": "The camera comes firstTwo lines in the p",
-     "msg": "3 text blocks start on a left line at x 162, 66px from the container's left: text starts on the container's left, or on one split line (x 626, 732, 838) (also \"The room, in four numbersWhere t\", \"Then the things, one crop at a t\") (it is in a scroll scene: told as a WARN) (SR-6)",
-     "fix": "start the text on the container's left, or on the one split line every split shares",
-     "rule": "SR-6 T3-left-lines"
-    },
-    {
-     "check": "split-pair",
-     "sev": "FAIL",
-     "sel": "main#main > section.two-on-phone > div.wrap.split",
-     "text": "Drag the handlevar e=document.getElement",
-     "msg": "the two columns of the split start 32px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)",
-     "fix": "top-align both columns of the split (align-items: start)",
-     "rule": "SR-8 T-mode",
-     "crop": "1440-rhythm-02-split-pair.jpg"
-    },
-    {
-     "check": "split-pair",
-     "sev": "FAIL",
-     "sel": "main#main > section.two-on-phone > div.wrap.split",
-     "text": "Drag the handlevar e=document.getElement",
-     "msg": "the split's left column starts with a picture or a box, not text: text left, the visual right, on every split (SR-8)",
-     "fix": "put the text in the left column and the visual in the right, on every split",
-     "rule": "SR-8 T-orientation"
     }
    ],
    "glAsked": 0
@@ -223,40 +195,10 @@
   {
    "width": 390,
    "height": 844,
-   "screens": 17,
+   "screens": 16,
    "held": 0,
    "errors": [],
    "findings": [
-    {
-     "check": "no-visual",
-     "sev": "FAIL",
-     "sel": "main#main > section.two-on-phone",
-     "text": "The room, from the photograph",
-     "msg": "no picture, effect or mock in this section; a feature section needs a visual",
-     "stop": 3,
-     "crop": "390-02-no-visual.jpg",
-     "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits"
-    },
-    {
-     "check": "section-gaps",
-     "sev": "FAIL",
-     "sel": "main#main > section.moment-pc / main#main > section:nth-of-type(5)",
-     "text": "",
-     "stop": 17,
-     "msg": "558px between these sections, +310% against the median 136px",
-     "crop": "390-14-section-gaps.jpg",
-     "fix": "use one gap between sections (all within 25% of each other)"
-    },
-    {
-     "check": "empty-area",
-     "sev": "FAIL",
-     "sel": "main#main > section.two-on-phone",
-     "text": "The room, from the photograph",
-     "msg": "70% of the section is empty: 1072px of empty rows between its content, 2% beside content that covers under half the container, in its 1553px of rows (WARN over 35%, FAIL over 50%)",
-     "stop": 3,
-     "crop": "390-03-empty-area.jpg",
-     "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)"
-    },
     {
      "check": "tap-size",
      "sev": "WARN",
@@ -264,7 +206,7 @@
      "text": "Send us the room",
      "msg": "a 132x24px tap target: under the 44px a phone needs",
      "stop": 15,
-     "crop": "390-12-tap-size.jpg",
+     "crop": "390-11-tap-size.jpg",
      "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box"
     },
     {
@@ -284,18 +226,8 @@
      "text": "Blender’s own MCP, or Hitch",
      "msg": "pictures, effects and mocks cover 21% of this section; a feature section needs a visual (about 25% or more)",
      "stop": 11,
-     "crop": "390-09-no-visual.jpg",
+     "crop": "390-07-no-visual.jpg",
      "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits"
-    },
-    {
-     "check": "cta",
-     "sev": "WARN",
-     "sel": "main#main > section.moment-pc",
-     "text": "How Hitch reads a room",
-     "msg": "a section over 1.5 screens long with no link or button in it",
-     "stop": 5,
-     "crop": "390-04-cta.jpg",
-     "fix": "add the action: a button in the hero, one on every priced item, one in the closing section"
     },
     {
      "check": "cta",
@@ -304,7 +236,7 @@
      "text": "Blender’s own MCP, or Hitch",
      "msg": "a section over 1.5 screens long with no link or button in it",
      "stop": 11,
-     "crop": "390-10-cta.jpg",
+     "crop": "390-08-cta.jpg",
      "fix": "add the action: a button in the hero, one on every priced item, one in the closing section"
     },
     {
@@ -312,10 +244,20 @@
      "sev": "WARN",
      "sel": "main#main > section:nth-of-type(10) / footer.closing",
      "text": "",
-     "stop": 15,
+     "stop": 14,
      "msg": "180px between these sections, +32% against the median 136px",
-     "crop": "390-13-section-gaps.jpg",
+     "crop": "390-10-section-gaps.jpg",
      "fix": "use one gap between sections (all within 25% of each other)"
+    },
+    {
+     "check": "photo-set",
+     "sev": "WARN",
+     "sel": "ol.mo-pc__steps > li.mo-pc__step:nth-of-type(3) > figure.mo-pc__visual > img",
+     "text": "card_part1.jpg",
+     "stop": 6,
+     "msg": "11 photographs in more than one look: warm and cool photographs mixed (b* -5 to +7); the odd one out is card_part1.jpg",
+     "crop": "390-04-photo-set.jpg",
+     "fix": "grade the photographs to one look (light, colour, warmth), or replace the odd one out"
     },
     {
      "check": "photo-weight",
@@ -330,22 +272,22 @@
     {
      "check": "photo-repeat",
      "sev": "WARN",
-     "sel": "ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > figure.mo-pc__visual > img",
+     "sel": "figure#compare > img.under",
      "text": "photo.jpg",
-     "msg": "the photograph photo.jpg is shown 3 times on the page: a picture the visitor has already seen",
+     "msg": "the photograph photo.jpg is shown 4 times on the page: a picture the visitor has already seen",
      "fix": "show each photograph once: a different picture of what this section names, or none",
-     "stop": 5,
-     "crop": "390-05-photo-repeat.jpg"
+     "stop": 4,
+     "crop": "390-02-photo-repeat.jpg"
     },
     {
      "check": "photo-repeat",
      "sev": "WARN",
-     "sel": "div.wrap > ol.chain > li:nth-of-type(3) > img",
+     "sel": "figure#compare > img.over",
      "text": "render.jpg",
-     "msg": "the photograph render.jpg is shown 3 times on the page: a picture the visitor has already seen",
+     "msg": "the photograph render.jpg is shown 4 times on the page: a picture the visitor has already seen",
      "fix": "show each photograph once: a different picture of what this section names, or none",
-     "stop": 10,
-     "crop": "390-08-photo-repeat.jpg"
+     "stop": 4,
+     "crop": "390-03-photo-repeat.jpg"
     },
     {
      "check": "empty-area",
@@ -353,18 +295,18 @@
      "sel": "main#main > section:nth-of-type(5)",
      "text": "The mesh Hitch built",
      "msg": "44% of the section is empty: 320px of empty rows between its content, in its 709px of rows (WARN over 35%, FAIL over 50%)",
-     "stop": 7,
-     "crop": "390-07-empty-area.jpg",
+     "stop": 6,
+     "crop": "390-05-empty-area.jpg",
      "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)"
     },
     {
      "check": "empty-area",
      "sev": "WARN",
      "sel": "main#main > section:nth-of-type(9)",
-     "text": "The materials pass",
+     "text": "Hitch’s materials",
      "msg": "44% of the section is empty: 320px of empty rows between its content, in its 709px of rows (WARN over 35%, FAIL over 50%)",
-     "stop": 13,
-     "crop": "390-11-empty-area.jpg",
+     "stop": 12,
+     "crop": "390-09-empty-area.jpg",
      "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)"
     }
    ],
@@ -384,7 +326,7 @@
  ],
  "shaders": 0,
  "hidden": {
-  "screens": 24,
+  "screens": 23,
   "quick": true
  },
  "sweep": {
@@ -416,7 +358,7 @@
   ]
  },
  "counts": {
-  "FAIL": 9,
+  "FAIL": 3,
   "WARN": 27
  },
  "checks": {
@@ -450,7 +392,7 @@
   "reduced-motion": "not checked",
   "hidden-content": "PASS",
   "webgl": "PASS",
-  "no-visual": "FAIL",
+  "no-visual": "WARN",
   "text-only": "PASS",
   "card-visual": "PASS",
   "hidden-visual": "not checked",
@@ -490,7 +432,7 @@
   "links": "PASS",
   "forms": "not checked",
   "photo-upscale": "PASS",
-  "photo-set": "PASS",
+  "photo-set": "WARN",
   "photo-credit": "PASS",
   "nav-family": "PASS",
   "nav-labels": "PASS",
@@ -537,14 +479,14 @@
   "section-air": "PASS",
   "one-section": "PASS",
   "one-heading": "PASS",
-  "container-edges": "FAIL",
+  "container-edges": "WARN",
   "row-lines": "PASS",
-  "split-pair": "FAIL",
+  "split-pair": "PASS",
   "motion-layer": "PASS",
   "count-text": "PASS",
   "loop-cycle": "PASS",
   "section-tile": "PASS",
-  "empty-area": "FAIL",
+  "empty-area": "WARN",
   "a11y-name": "PASS",
   "img-alt": "PASS",
   "field-label": "PASS",
