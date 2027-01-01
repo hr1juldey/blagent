@@ -1,34 +1,49 @@
-/* Hallmark v2.0.0 · theme: custom · brand: Hitch (spec 2027-01-01, docs/brand/block) · idea: "the rope ties the photograph to the room built from it" · vibe: "calm, solid, tied, honest" · paper: dark · display: grotesk-medium · accent: warm · posture: dark/grotesk/warm · axes: paper=dark display=grotesk-medium accent=warm */
-/* critique: the page is a tie, not a tour: every section joins two things (photo and render, words and a moved crate, any agent and Blender) with the rope; one accent, one ground, type large enough to be read at arm's length */
-/* waive: overused-font space grotesk — pinned by the brand guide (owner's kit); the brief wins */
+/* Brand: Hitch (docs/brand/BRAND.md, 25 Dec 2026). Dark is the default. Two backgrounds, one raised surface, one line, two text greys, one accent; signals only for the gates and the critic. Type: Inter and JetBrains Mono. No gradients, no violet. */
 :root {
-  --bg: #14231F;
-  --bg-deep: #0E1A17;
-  --ink: #F2EDE1;
-  --rope: #FF7A45;
-  --mute: #C9C2B0;
-  --ink-soft: #DED8C9;   /* secondary text: 12.3:1 on the ground, where the mute grey read as green on green */
-  --shade: #8F8A7C;
-  --line: #2C403A;
-  --fade: rgba(20,35,31,.85);
-  --light: #F2EDE1;
-  --light-ink: #14231F;
-  --rope-on-light: #D4571F;
-  --sans: "Space Grotesk", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
-  --size-1: clamp(2.6rem, 6.2vw, 5.4rem);
-  --size-2: clamp(1.9rem, 3.6vw, 3.2rem);
-  --size-3: clamp(1.25rem, 1.9vw, 1.7rem);
-  --size-body: 1.125rem;
-  --size-small: 0.95rem;
-  --size-mono: 0.9rem;
+  /* brand roles */
+  --ground: #0F1115;
+  --surface: #171A20;
+  --raised: #20242C;
+  --line: #2E333C;
+  --text: #ECEAE4;
+  --muted: #A9ADA6;
+  --accent: #E07A4F;        /* accent text, lines, the rope in diagrams */
+  --accent-fill: #D4602F;   /* buttons, the mark */
+  --pass: #4FB37D;
+  --fail: #E5564E;
+  --pending: #E0A534;
+  --teal: #2E9E92;
+  /* light, for paper pages */
+  --light: #FAF8F4;
+  --light-ink: #1A1C20;
+  --accent-on-light: #B4471F;
+  /* names the components already use, pointed at the brand roles */
+  --bg: var(--ground);
+  --bg-deep: var(--surface);
+  --ink: var(--text);
+  --ink-soft: var(--muted);
+  --mute: var(--muted);
+  --shade: #4A515C;
+  --rope: var(--accent);
+  --rope-on-light: var(--accent-on-light);
+  --fade: rgba(15,17,21,.85);
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* type ramp (brand): h1 48/50 · h2 32/37 · h3 24/30 · lead 20/28 · body 16/24 · caption 14/20 · label 12/16 · stat 32/36 mono */
+  --size-1: clamp(2.4rem, 4.6vw, 3rem);
+  --size-2: clamp(1.6rem, 3vw, 2rem);
+  --size-3: 1.25rem;
+  --size-body: 1rem;
+  --size-small: .875rem;
+  --size-mono: .85rem;
+  --size-label: .75rem;
   --measure: 34rem;
   --wide: 78rem;
   --pad: clamp(1.1rem, 4vw, 4rem);
   --gap: clamp(1rem, 2.4vw, 2rem);
   --section: clamp(4rem, 9vw, 8rem);
   --s1: .5rem; --s2: 1rem; --s3: 1.5rem; --s4: 2rem; --s5: 3rem; --s6: 4rem; --s7: 6rem; --s8: 8rem;
-  --radius: 14px;
+  --radius: 8px;
   --ease: cubic-bezier(.2,.8,.2,1);
   --t: .5s;
 }

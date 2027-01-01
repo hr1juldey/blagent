@@ -23,7 +23,16 @@ const cards = [
     <p class="sub">One real run, card by card: what it saw, what it asked, what it wrote down.</p>
   </section>
 
-  <section class="wrap scene">
+  <ol class="rail" aria-label="The six steps">
+    <li><a href="#s1"><span class="num">1</span>Camera</a></li>
+    <li><a href="#s2"><span class="num">2</span>The room</a></li>
+    <li><a href="#s3"><span class="num">3</span>The parts</a></li>
+    <li><a href="#s4"><span class="num">4</span>One thing</a></li>
+    <li><a href="#s5"><span class="num">5</span>The check</a></li>
+    <li><a href="#s6"><span class="num">6</span>The question</a></li>
+  </ol>
+
+  <section class="wrap scene" id="s1">
     <div class="stage frame">
       <svg viewBox="0 0 640 480" role="img" aria-labelledby="s1">
         <title id="s1">The photograph's own lines meet at one point; the horizon and the camera come from it; two rows become distances</title>
@@ -60,18 +69,45 @@ const cards = [
   </section>
 
   {cards.map((s) => (
-    <section class="wrap scene">
+    <section class="wrap scene" id={`s${s.n}`}>
       <div class="stage card2 frame">
         <img src={s.img} alt={s.alt} width="600" height="600" loading="lazy" />
-        <span class="tag">the card, as the model sees it</span>
+        <span class="tag"><b class="num">{s.n}</b>the card, as the model sees it</span>
         <div class="exchange" aria-label={`The exchange: ${s.h}`}>
-          {s.lines.map((l, i) => <p class={/^(reply|ok|\{|round|GAVE|APPROVAL)/.test(l) ? 'say' : ''} style={`--i:${i}; --loop:${s.loop}s`}>{l}</p>)}
+          {s.lines.map((l) => <p class={/^(reply|ok|\{|round|GAVE|APPROVAL)/.test(l) ? 'say' : ''}>{l}</p>)}
         </div>
       </div>
       <div class="cap"><span class="num rope">{s.n}</span><h2>{s.h}</h2><p>{s.p}</p><p class="gloss">{s.gloss}</p></div>
     </section>
   ))}
 </Base>
+
+<script>
+  // one line at a time is bright: the eye always has one place to be
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.exchange').forEach((ex) => {
+    const lines = [...ex.querySelectorAll('p')];
+    if (calm || lines.length < 2) { lines.forEach((l) => l.classList.add('cur')); return; }
+    let i = -1;
+    const step = () => {
+      i += 1;
+      if (i >= lines.length) { i = 0; lines.forEach((l) => l.classList.remove('past', 'cur')); }
+      lines.forEach((l, k) => { l.classList.toggle('cur', k === i); l.classList.toggle('past', k < i); });
+      setTimeout(step, i === lines.length - 1 ? 3600 : 1500);
+    };
+    step();
+  });
+  // the rail says which step is on the screen
+  const rail = document.querySelector('.rail');
+  if (rail) {
+    const items = [...rail.querySelectorAll('li')];
+    const byId = Object.fromEntries(items.map((li, k) => ['s' + (k + 1), li]));
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) { items.forEach((li) => li.classList.remove('on')); byId[e.target.id]?.classList.add('on'); }
+    }, { rootMargin: '-40% 0px -50% 0px' });
+    document.querySelectorAll('section.scene').forEach((sec) => io.observe(sec));
+  }
+</script>
 
 <style>
   .intro { padding-bottom: var(--s5); }
@@ -83,14 +119,22 @@ const cards = [
   .cap .num, .cap .num.rope { display: block; margin-bottom: var(--s2); font-size: 2.6rem; font-weight: 600; line-height: 1; }
   .cap .answer { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); max-width: 40rem; }
   .cap p.gloss { color: var(--mute); font-size: var(--size-small); margin-top: var(--s1); }
-  .tag { position: absolute; left: var(--s2); top: var(--s2); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--bg); background: var(--rope); padding: .2rem .5rem; border-radius: 4px; }
+  .tag { position: absolute; left: var(--s2); top: var(--s2); display: flex; align-items: center; gap: .5rem; font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text); background: rgba(15,17,21,.85); border: 1px solid var(--line); padding: .3rem .6rem .3rem .4rem; border-radius: 4px; }
+  .tag b { font-size: 1.3rem; line-height: 1; letter-spacing: 0; color: var(--accent); }
+  .rail { list-style: none; margin: 0 auto; padding: 0 var(--pad); max-width: var(--wide); display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--line); }
+  .rail a { display: inline-flex; align-items: center; gap: .4rem; padding: .7rem .6rem; font-size: var(--size-small); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
+  .rail a .num { color: var(--shade); }
+  .rail li.on a { color: var(--text); border-bottom-color: var(--accent-fill); }
+  .rail li.on a .num { color: var(--accent); }
   .card2 { position: relative; }
   .cap p { color: var(--ink-soft); font-size: var(--size-3); margin: var(--s2) auto 0; max-width: 34rem; line-height: 1.5; }
   .card2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--bg-deep); }
   .card2 img { width: 100%; height: 100%; max-height: 600px; object-fit: contain; background: var(--bg-deep); }
   .exchange { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); justify-content: center; background: var(--bg); min-width: 0; }
-  .exchange p { margin: 0; font-family: var(--mono); font-size: var(--size-mono); line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; opacity: 0; animation: appear var(--loop) var(--ease) infinite; animation-delay: calc(var(--i) * .35s); }
-  .exchange p.say { color: var(--rope); }
+  .exchange p { margin: 0; font-family: var(--mono); font-size: var(--size-mono); line-height: 1.55; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; opacity: .25; transition: opacity .45s var(--ease), color .45s var(--ease); padding-left: .7rem; border-left: 2px solid transparent; }
+  .exchange p.cur { opacity: 1; border-left-color: var(--accent-fill); }
+  .exchange p.say.cur { color: var(--accent); }
+  .exchange p.past { opacity: .55; }
   @keyframes appear { 0% { opacity: 0; } 6%, 92% { opacity: 1; } 100% { opacity: 0; } }
   .ln { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 8s var(--ease) infinite; }
   .ln.b { animation-delay: .4s; }

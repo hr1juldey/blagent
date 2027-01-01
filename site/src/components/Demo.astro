@@ -7,7 +7,7 @@
   <svg viewBox="0 0 640 400" width="640" height="400" role="img" aria-labelledby="demo-t">
     <title id="demo-t">A simplified stairwell with a window, stairs, a crate, a bucket, a drum and a cloth on a line</title>
     <rect x="0" y="0" width="640" height="400" fill="var(--bg-deep)" />
-    <rect x="40" y="40" width="560" height="300" fill="#27443D" />
+    <rect x="40" y="40" width="560" height="300" fill="var(--raised)" />
     <rect x="40" y="340" width="560" height="24" fill="var(--shade)" />
     <!-- the lines the cloth hangs on -->
     <line x1="200" y1="70" x2="600" y2="70" stroke="var(--line)" stroke-width="3" />
@@ -44,7 +44,7 @@
     <g id="cursor" opacity="0"><path d="M0 0 L0 18 L5 14 L9 22 L12 20 L8 12 L14 12 Z" fill="var(--rope)" /></g>
   </svg>
   <div class="panel" aria-live="polite">
-    <div class="brand"><img src="/brand/hitch_block_dark_icon.svg" alt="" width="28" height="28" /><strong>Hitch</strong></div>
+    <div class="brand"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" style="color:var(--accent-fill)"><path fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M4.5 27V21.5H11V15.5H18V9.5H24.5V4.5H27.5V27Z"/></svg><strong>Hitch</strong></div>
     <p id="say">Click a part of the room.</p>
     <div class="chips" id="chips"></div>
     <div class="card" id="card" hidden>
@@ -72,6 +72,7 @@
   .chips button { font: 500 var(--size-small)/1.2 var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: .55rem .9rem; cursor: pointer; transition: border-color var(--t) var(--ease), transform var(--t) var(--ease); }
   .chips button:hover { border-color: var(--ink); transform: translateY(-1px); }
   .chips button:active { transform: translateY(1px) scale(.98); }
+  .card[hidden] { display: none; }
   .card { border: 1px solid var(--line); border-radius: 8px; padding: var(--s2) var(--s3); display: grid; gap: var(--s2); }
   .card p { margin: 0; white-space: pre-wrap; color: var(--ink); }
   .card p.bad { color: var(--rope); }

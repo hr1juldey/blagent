@@ -14,12 +14,12 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
   <link rel="icon" href="/brand/hitch_block_favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="nav wrap">
-    <a class="brand" href="/" aria-label="Hitch, home"><img src="/brand/hitch_block_dark_lockup.svg" alt="hitch" height="46" width="127" /></a>
+    <a class="brand" href="/" aria-label="Hitch, home"><svg class="mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M4.5 27V21.5H11V15.5H18V9.5H24.5V4.5H27.5V27Z"/></svg><span>hitch</span></a>
     <nav aria-label="Pages">
       {tabs.map(([label, href]) => <a class="tab" href={href} aria-current={href === path ? 'page' : undefined}>{label}</a>)}
     </nav>
@@ -32,7 +32,7 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
     <slot />
   </main>
   <footer class="foot wrap">
-    <img src="/brand/hitch_block_dark_icon.svg" alt="" width="56" height="56" />
+    <span class="footmark" aria-hidden="true"><svg class="mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M4.5 27V21.5H11V15.5H18V9.5H24.5V4.5H27.5V27Z"/></svg></span>
     <p class="narrow">Hitch is MIT licensed. Blender is a trademark of the Blender Foundation; Hitch is an independent project.</p>
     <nav aria-label="Footer">
       <a href="https://github.com/hr1juldey/hitch">Code</a>
@@ -45,7 +45,11 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
     a:focus-visible, button:focus-visible { outline: 2px solid var(--rope); outline-offset: 3px; border-radius: 4px; }
     a:active, button:active { transform: translateY(1px) scale(.98); }
     .nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem); padding-top: 1.1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
-    .brand img { height: 44px; width: auto; }
+    .brand { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-fill); text-decoration: none; }
+    .brand svg { width: 30px; height: 30px; }
+    .brand span { font: 600 1.25rem/1 var(--sans); color: var(--text); letter-spacing: -.01em; }
+    .footmark { color: var(--accent-fill); }
+    .footmark svg { width: 32px; height: 32px; }
     nav { display: flex; gap: clamp(.9rem, 2vw, 1.6rem); flex-wrap: wrap; }
     .tab { font-size: var(--size-small); text-decoration: none; color: var(--ink-soft); padding: .4rem .1rem; border-bottom: 2px solid transparent; transition: color var(--t) var(--ease), border-color var(--t) var(--ease); }
     .tab:hover { color: var(--ink); }
