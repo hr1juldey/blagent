@@ -6,18 +6,18 @@ import Compare from '../components/Compare.astro';
 ---
 <Base title="Hitch: any coding agent, real 3D" description="Hitch ties any coding agent to Blender. One photograph becomes a room you approve, with every placement checked. Works with local models." path="/">
   <!-- 1. the hero: one sentence, one button, one strip -->
-  <section class="hero" style="--h: 1">
+  <section class="hero" style="--h: 1" data-enter aria-labelledby="hero-h">
     <div class="wrap hero-in">
       <div class="hero-text">
         <div class="hero-copy">
-        <h1>Your agent can code.<br />Now it can check the room.</h1>
+        <h1 id="hero-h">Your agent can code.<br />Now it can check the room.</h1>
         <p class="lede">One photograph becomes a room in Blender, every placement checked, nothing built until you say so.</p>
         <div class="cta">
           <a class="btn" href="/build">Try it</a>
           <a class="more" href="/checks">See how it works</a>
         </div>
         </div>
-        <img class="heropic" src="/brand/house-poster.jpg" alt="The house Hitch built from a photograph, at dusk" width="1280" height="720" />
+        <img class="heropic" data-enter-media src="/brand/house-poster.jpg" alt="The house Hitch built from a photograph, at dusk" width="1280" height="720" />
       </div>
       <ul class="strip" aria-label="The photograph, the wire, the room">
         <li><img src="/brand/photo.jpg" alt="The stairwell photograph" width="675" height="899" /></li>
@@ -48,18 +48,45 @@ import Compare from '../components/Compare.astro';
       <div class="col">
         <h2>The room, from the photograph</h2>
         <p class="lead">Drag the handle. The room on the right was built from the picture on the left, through the same camera.</p>
-        <Compare />
-      </div>
-      <div class="side">
         <dl class="facts">
           <div><dt class="num">41</dt><dd>things placed</dd></div>
           <div><dt class="num">14 min</dt><dd>end to end, three in Blender</dd></div>
           <div><dt class="num pending">4</dt><dd>checks still open, and reported</dd></div>
         </dl>
       </div>
+      <div class="col figure-col">
+        <Compare />
+      </div>
     </div>
   </section>
 
+
+  <!-- the dealt moment (pinned-chapters): how Hitch reads a room, three steps, one frame -->
+  <section class="moment-pc" data-moment="pinned-chapters" aria-labelledby="read-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="read-h">How Hitch reads a room</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>The camera</h3>
+            <p>Two lines in the photograph and the point where they meet. From that one point, every row of the picture is a distance.</p>
+            <figure class="mo-pc__visual"><img src="/brand/photo.jpg" alt="The stairwell photograph" width="675" height="899" loading="lazy" /></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>The room’s four numbers</h3>
+            <p>Where the floor ends, where the walls stand, whether there is a ceiling. The model answers in one line; the harness holds the numbers.</p>
+            <figure class="mo-pc__visual"><img src="/brand/cards/q_room.jpg" alt="The room card: the whole photograph with a labelled grid" width="600" height="600" loading="lazy" /></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>The six crops</h3>
+            <p>The photograph is cut into six parts. One small question a part: what is here? Forty-one answers make the room.</p>
+            <figure class="mo-pc__visual"><img src="/brand/cards/card_part1.jpg" alt="The first part of the photograph with a labelled grid" width="600" height="600" loading="lazy" /></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
   <!-- 3. the mesh -->
   <section style="--h: 1">
     <div class="wrap split">
@@ -99,7 +126,7 @@ import Compare from '../components/Compare.astro';
   <section style="--h: 1">
     <div class="wrap split">
       <div class="col">
-        <h2>The materials pass</h2>
+        <h2>Hitch’s materials</h2>
         <p class="lead">A house weathered as a family of materials, from the photograph’s own light. The physical fit is still to come.</p>
       </div>
       <figure class="side"><img class="fill" src="/brand/house_materials_v44.jpg" alt="A house weathered as a family of materials" width="1600" height="900" loading="lazy" /></figure>
@@ -173,7 +200,8 @@ import Compare from '../components/Compare.astro';
     .chain img { height: 50svh; object-fit: cover; }
     .csplit { grid-template-columns: repeat(2, minmax(0, 1fr)); height: calc(100svh - 176px); align-content: start; }
     @media (max-width: 900px) {
-      .csplit { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 96px - 72px - 4px); align-content: space-between; --cw: min(100%, calc((100svh - 96px - 72px - 310px) * 675 / 899)); }
+      .csplit { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 96px - 72px - 4px); align-content: space-between; }
+      .figure-col { --cflex: none; --ch: calc(100svh - 96px - 72px - 330px); margin-top: var(--s4); }
       .csplit .side .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
     }
   }
@@ -190,7 +218,8 @@ import Compare from '../components/Compare.astro';
     .strip img { height: 120px; }
     .hero-text { align-content: start; padding-bottom: 0; }
     .film-in { min-height: calc(100svh - 88px - 48px); height: auto; }
-    .csplit { height: auto; --cw: 100%; }
+    .csplit { height: auto; }
+    .figure-col { --ch: 150vw; --ch-max: 70svh; }
     .film-in video { flex: 0 0 auto; height: auto; min-height: 0; aspect-ratio: 4 / 5; object-fit: cover; }
     .film-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
     .film-facts dt { font-size: var(--size-3); }

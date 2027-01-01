@@ -1,0 +1,33 @@
+gate: checking dist/index.html (software); this takes a few minutes on a CPU Chrome
+gate: 9 FAIL open
+  FAIL copy-headings    div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 "The camera comes f  [1440]
+       "The camera comes first" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: "Then the things, one cro", "The materials pass")
+       fix: name the thing in every heading: the product, a part, the place or a section noun
+  FAIL section-gaps     main#main > section.two-on-phone / main#main > section.moment-pc  [1440]
+       331px between these sections, +84% against the median 180px
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL section-gaps     main#main > section.moment-pc / main#main > section:nth-of-type(5)  [1440, 390]
+       1183px between these sections (never on one screen), +559% against the median 180px
+       fix: use one gap between sections (all within 25% of each other)
+  FAIL container-edges  section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 "The room, from the ph  [1440]
+       the h2 starts 636px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL split-pair       main#main > section.two-on-phone > div.wrap.split "Drag the handlevar e=document.getElemen  [1440]
+       the two columns of the split start 32px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)
+       fix: top-align both columns of the split (align-items: start)
+  FAIL no-visual        main#main > section.two-on-phone "The room, from the photograph"  [390]
+       no picture, effect or mock in this section; a feature section needs a visual
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  FAIL empty-area       main#main > section.two-on-phone "The room, from the photograph"  [390]
+       70% of the section is empty: 1072px of empty rows between its content, 2% beside content that covers under half the container, in its 1553px of rows (WARN over 35%, FAIL over 50%)
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  FAIL edge-left        section div.panel "HitchClick a part of the room.Ap"  [1440]
+       starts at x 841.3; the lines are 96 and the column starts
+       fix: start it on the .wrap left line
+  FAIL one-sided        section.two-on-phone section.two-on-phone "Drag the handlevar e=document.ge"  [1440]
+       its visuals end at x 708, short of the right line 1344
+       fix: let the row reach both .wrap edges
+  24 WARN (not blocking), first: flush div.wrap.hero-in > ul.strip > li:nth-of-; scroll-reveal main#main > section.moment-pc "How Hitch; pinned main#main > section.moment-pc > div.wrap; no-visual main#main > section.hero "Your agent can; cta main#main > section.moment-pc "How Hitch
+A FAIL you judge false: add {"check": "<id>", "target": "<its where, enough to name that one finding>", "reason": "<why, 12+ characters>"} to .taste-skill/waivers.json (one finding each, 5 at most, never for kit-edited or checker-gaming); it goes in your report. Never edit the kit's files or hide the page from the checker.
+GATE: FAIL 9 (round 2 of 3)
+exit 1

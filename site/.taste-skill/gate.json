@@ -1,0 +1,595 @@
+{
+ "start": "2027-01-01T18:09:09.985Z",
+ "round": 2,
+ "idle": 0,
+ "errors": 0,
+ "status": "fail",
+ "history": [
+  {
+   "at": "2027-01-01T22:21:52.892Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 5,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2027-01-01T22:27:33.395Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 9,
+   "round": 2,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "dist/index.html",
+  "url": null,
+  "root": "dist",
+  "kind": "software",
+  "category": "a Blender harness that builds a room from one photograph for any coding agent",
+  "primary": "Try it",
+  "rounds": 3,
+  "start": "2027-01-01T18:09:09.985Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "14e60d9861b05b67:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "14e60d9861b05b67",
+ "page": "dist/index.html",
+ "found": {
+  "fails": [
+   {
+    "check": "copy-headings",
+    "where": "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\"",
+    "msg": "\"The camera comes first\" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: \"Then the things, one cro\", \"The materials pass\")",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headings"
+    ],
+    "wheres": [
+     "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\""
+    ]
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#main > section.two-on-phone / main#main > section.moment-pc",
+    "msg": "331px between these sections, +84% against the median 180px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-gaps"
+    ],
+    "wheres": [
+     "main#main > section.two-on-phone / main#main > section.moment-pc"
+    ]
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#main > section.moment-pc / main#main > section:nth-of-type(5)",
+    "msg": "1183px between these sections (never on one screen), +559% against the median 180px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "section-gaps"
+    ],
+    "wheres": [
+     "main#main > section.moment-pc / main#main > section:nth-of-type(5)"
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\"",
+    "msg": "the h2 starts 636px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\""
+    ]
+   },
+   {
+    "check": "split-pair",
+    "where": "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\"",
+    "msg": "the two columns of the split start 32px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)",
+    "fix": "top-align both columns of the split (align-items: start)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "split-pair"
+    ],
+    "wheres": [
+     "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\""
+    ]
+   },
+   {
+    "check": "no-visual",
+    "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
+    "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "no-visual"
+    ],
+    "wheres": [
+     "main#main > section.two-on-phone \"The room, from the photograph\""
+    ]
+   },
+   {
+    "check": "empty-area",
+    "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
+    "msg": "70% of the section is empty: 1072px of empty rows between its content, 2% beside content that covers under half the container, in its 1553px of rows (WARN over 35%, FAIL over 50%)",
+    "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "empty-area"
+    ],
+    "wheres": [
+     "main#main > section.two-on-phone \"The room, from the photograph\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "section div.panel \"HitchClick a part of the room.Ap\"",
+    "msg": "starts at x 841.3; the lines are 96 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "section div.panel \"HitchClick a part of the room.Ap\""
+    ]
+   },
+   {
+    "check": "one-sided",
+    "where": "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\"",
+    "msg": "its visuals end at x 708, short of the right line 1344",
+    "fix": "let the row reach both .wrap edges",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "one-sided"
+    ],
+    "wheres": [
+     "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\""
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "flush",
+    "where": "div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img \"img: The stairwell photograph\"",
+    "msg": "its last line sits 24px above the rule on top of section.screen-film",
+    "fix": "give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "scroll-reveal",
+    "where": "main#main > section.moment-pc \"How Hitch reads a room The camera comes \"",
+    "msg": "starts \"border-left-color\" (0.3 s) the moment it is scrolled into view (an IntersectionObserver) on li.mo-pc__step:nth-of-type(1) (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)",
+    "fix": "show it at rest: no fade, rise or unmask when it is scrolled into view",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "pinned",
+    "where": "main#main > section.moment-pc > div.wrap.mo-pc__grid \"How Hitch reads a room The camera comes \"",
+    "msg": "held on screen for 1 screen of scroll (position: sticky) while the page moves on (inside a dealt moment's section, [data-moment]: expected on every kind, two moments at most, house rule; its still is judged under reduced motion)",
+    "fix": "let the section scroll with the page",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "no-visual",
+    "where": "main#main > section.hero \"Your agent can code. Now it can check th\"",
+    "msg": "pictures, effects and mocks cover 19% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cta",
+    "where": "main#main > section.moment-pc \"How Hitch reads a room\"",
+    "msg": "a section over 1.5 screens long with no link or button in it",
+    "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-headline",
+    "where": "h1#hero-h \"Your agent can code. Now it can check th\"",
+    "msg": "the h1 has 10 words (2 to 8 read at a glance)",
+    "fix": "put the category noun in the h1 (and who it is for, or where), in 2 to 8 words",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#main > section.hero / main#main > section.screen-film",
+    "msg": "121px between these sections, -33% against the median 180px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-length",
+    "where": "main#main > section.vs-sec \"Blender’s own MCP, or Hitch\"",
+    "msg": "1 section over 90 words a screen outside the UI mocks (\"Blender’s own MCP, or Hi\" 200); 44 words a screen across the page (485 words in 11 screens): a tech page says it in about 80 or fewer",
+    "fix": "cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-repeat",
+    "where": "div.wrap > ol.chain > li:nth-of-type(1) > img \"photo.jpg\"",
+    "msg": "the photograph photo.jpg is shown 2 times on the page: a picture the visitor has already seen",
+    "fix": "show each photograph once: a different picture of what this section names, or none",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-repeat",
+    "where": "div.wrap > ol.chain > li:nth-of-type(3) > img \"render.jpg\"",
+    "msg": "the photograph render.jpg is shown 3 times on the page: a picture the visitor has already seen",
+    "fix": "show each photograph once: a different picture of what this section names, or none",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "empty-area",
+    "where": "main#main > section.hero \"Your agent can code. Now it can check th\"",
+    "msg": "38% of the section is empty: 288px above its first content, in its 768px of rows (WARN over 35%, FAIL over 50%)",
+    "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "empty-area",
+    "where": "footer.closing \"Point at the room. Tell it what you want\"",
+    "msg": "35% of the section is empty: 112px above its first content, 16px of empty rows between its content, 192px under its last (a:nth-of-type(1)), in its 900px of rows (WARN over 35%, FAIL over 50%)",
+    "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "share-meta",
+    "where": "head",
+    "msg": "the head lacks og:title, og:description, og:image, twitter:card, theme-color: a shared link shows no picture or title of its own",
+    "fix": "copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "action-repeat",
+    "where": "header.nav.wrap > div.acts > a.btn:nth-of-type(2) \"try it\"",
+    "msg": "\"try it\" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it",
+    "fix": "show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "container-edges",
+    "where": "div.wrap.mo-pc__grid > div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) \"The camera comes firstTwo lines in the p\"",
+    "msg": "3 text blocks start on a left line at x 162, 66px from the container's left: text starts on the container's left, or on one split line (x 626, 732, 838) (also \"The room, in four numbersWhere t\", \"Then the things, one crop at a t\") (it is in a scroll scene: told as a WARN) (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "tap-size",
+    "where": "div.wrap > div.call > div.cta > a.more \"Send us the room\"",
+    "msg": "a 132x24px tap target: under the 44px a phone needs",
+    "fix": "make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box",
+    "widths": [
+     390,
+     320
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "no-visual",
+    "where": "main#main > section.vs-sec \"Blender’s own MCP, or Hitch\"",
+    "msg": "pictures, effects and mocks cover 21% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "cta",
+    "where": "main#main > section.vs-sec \"Blender’s own MCP, or Hitch\"",
+    "msg": "a section over 1.5 screens long with no link or button in it",
+    "fix": "add the action: a button in the hero, one on every priced item, one in the closing section",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#main > section:nth-of-type(10) / footer.closing",
+    "msg": "180px between these sections, +32% against the median 136px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-weight",
+    "where": "section:nth-of-type(5) > div.wrap.split > figure.side > img.fill \"house-wireframe.jpg\"",
+    "msg": "2 photographs are 3x or more wider than drawn on the phone, with no srcset: house-wireframe.jpg is 1600px (245 KB, lazy) for a 350px frame; on a phone it arrives late and its frame shows only its ground until then",
+    "fix": "give each photograph srcset and sizes (a 800px and a 1600px file), or a smaller file: the frame never shows empty",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-repeat",
+    "where": "ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > figure.mo-pc__visual > img \"photo.jpg\"",
+    "msg": "the photograph photo.jpg is shown 3 times on the page: a picture the visitor has already seen",
+    "fix": "show each photograph once: a different picture of what this section names, or none",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "empty-area",
+    "where": "main#main > section:nth-of-type(5) \"The mesh Hitch built\"",
+    "msg": "44% of the section is empty: 320px of empty rows between its content, in its 709px of rows (WARN over 35%, FAIL over 50%)",
+    "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "empty-area",
+    "where": "main#main > section:nth-of-type(9) \"The materials pass\"",
+    "msg": "44% of the section is empty: 320px of empty rows between its content, in its 709px of rows (WARN over 35%, FAIL over 50%)",
+    "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-stat-strip",
+    "msg": "stat strip x2",
+    "fix": "a strip only of figures the brief gives (a price, hours, a count); otherwise put each number in the sentence it proves, or leave it out (references/copy-tells.md)",
+    "widths": [],
+    "from": "copy",
+    "where": "copy x2: \"41 / 14 min / 4\"",
+    "exact": false
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 136,
+   "layout": 12
+  }
+ },
+ "open": [
+  {
+   "check": "copy-headings",
+   "where": "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\"",
+   "msg": "\"The camera comes first\" names no product, part, place or section (3 headings like it; at most one brand line per page) (and 2 more like it: \"Then the things, one cro\", \"The materials pass\")",
+   "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headings"
+   ],
+   "wheres": [
+    "div.mo-pc__text > ol.mo-pc__steps > li.mo-pc__step:nth-of-type(1) > h3 \"The camera comes first\""
+   ]
+  },
+  {
+   "check": "section-gaps",
+   "where": "main#main > section.two-on-phone / main#main > section.moment-pc",
+   "msg": "331px between these sections, +84% against the median 180px",
+   "fix": "use one gap between sections (all within 25% of each other)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-gaps"
+   ],
+   "wheres": [
+    "main#main > section.two-on-phone / main#main > section.moment-pc"
+   ]
+  },
+  {
+   "check": "section-gaps",
+   "where": "main#main > section.moment-pc / main#main > section:nth-of-type(5)",
+   "msg": "1183px between these sections (never on one screen), +559% against the median 180px",
+   "fix": "use one gap between sections (all within 25% of each other)",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "section-gaps"
+   ],
+   "wheres": [
+    "main#main > section.moment-pc / main#main > section:nth-of-type(5)"
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\"",
+   "msg": "the h2 starts 636px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "section.two-on-phone > div.wrap.split > div.col:nth-of-type(2) > h2 \"The room, from the photograph\""
+   ]
+  },
+  {
+   "check": "split-pair",
+   "where": "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\"",
+   "msg": "the two columns of the split start 32px apart at the top: a split's columns are top-aligned, 8px either way (SR-8)",
+   "fix": "top-align both columns of the split (align-items: start)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "split-pair"
+   ],
+   "wheres": [
+    "main#main > section.two-on-phone > div.wrap.split \"Drag the handlevar e=document.getElement\""
+   ]
+  },
+  {
+   "check": "no-visual",
+   "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
+   "msg": "no picture, effect or mock in this section; a feature section needs a visual",
+   "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "no-visual"
+   ],
+   "wheres": [
+    "main#main > section.two-on-phone \"The room, from the photograph\""
+   ]
+  },
+  {
+   "check": "empty-area",
+   "where": "main#main > section.two-on-phone \"The room, from the photograph\"",
+   "msg": "70% of the section is empty: 1072px of empty rows between its content, 2% beside content that covers under half the container, in its 1553px of rows (WARN over 35%, FAIL over 50%)",
+   "fix": "fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "empty-area"
+   ],
+   "wheres": [
+    "main#main > section.two-on-phone \"The room, from the photograph\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "section div.panel \"HitchClick a part of the room.Ap\"",
+   "msg": "starts at x 841.3; the lines are 96 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "section div.panel \"HitchClick a part of the room.Ap\""
+   ]
+  },
+  {
+   "check": "one-sided",
+   "where": "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\"",
+   "msg": "its visuals end at x 708, short of the right line 1344",
+   "fix": "let the row reach both .wrap edges",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "one-sided"
+   ],
+   "wheres": [
+    "section.two-on-phone section.two-on-phone \"Drag the handlevar e=document.ge\""
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 24,
+ "at": "2027-01-01T22:27:33.396Z"
+}

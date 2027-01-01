@@ -1,1 +1,21 @@
 gate: checking dist/index.html (software); this takes a few minutes on a CPU Chrome
+gate: 5 FAIL open
+  FAIL hero-enter       main#main > section.hero  [1440]
+       the hero does not enter on load: no data-enter on the hero and no head line setting html.m-enter (motion.md, The hero's entrance)
+       fix: put data-enter on the hero <section> and keep the head line from starter.html that sets html.m-enter
+  FAIL moment-none      (the page)  [1440]
+       a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)
+       fix: deal one (moments.mjs pick --page software) and mount it in its own section
+  FAIL edge-right       section.two-on-phone figure.compare  [1440]
+       ends at x 492.4; the right line is 1344
+       fix: end it on the .wrap right line
+  FAIL edge-left        section div.panel "HitchClick a part of the room.Ap"  [1440]
+       starts at x 857.6; the lines are 96 and the column starts
+       fix: start it on the .wrap left line
+  FAIL one-sided        section.two-on-phone section.two-on-phone "The room, from the photographDra"  [1440]
+       its visuals end at x 492.4, short of the right line 1344
+       fix: let the row reach both .wrap edges
+  24 WARN (not blocking), first: flush div.wrap.hero-in > ul.strip > li:nth-of-; no-visual main#main > section.hero "Your agent can; no-visual main#main > section.two-on-phone "The ro; copy-headline div.wrap.hero-in > div.hero-text > div.h; copy-headings section:nth-of-type(8) > div.wrap.split 
+A FAIL you judge false: add {"check": "<id>", "target": "<its where, enough to name that one finding>", "reason": "<why, 12+ characters>"} to .taste-skill/waivers.json (one finding each, 5 at most, never for kit-edited or checker-gaming); it goes in your report. Never edit the kit's files or hide the page from the checker.
+GATE: FAIL 5 (round 1 of 3)
+exit 1

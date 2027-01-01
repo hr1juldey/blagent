@@ -45,5 +45,14 @@
   --s1: .5rem; --s2: 1rem; --s3: 1.5rem; --s4: 2rem; --s5: 3rem; --s6: 4rem; --s7: 6rem; --s8: 8rem;
   --radius: 8px;
   --ease: cubic-bezier(.2,.8,.2,1);
+  /* the taste kit's own names (assets/motion, assets/moments read these) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+  --gutter: 24px; --nav: 64px; --nav-h: var(--nav);
+  --r-md: 12px; --r-lg: 20px;
+  --font-text: var(--sans); --font-display: var(--sans);
+  --ground-bg: var(--ground);
+  --t-body: 16px; --t-lead: 18px;
+  --m-in: 150ms; --m-out: 120ms; --m-press: 90ms; --m-image: 600ms; --m-image-out: 400ms;
+  --m-ease: var(--ease); --m-ease-enter: cubic-bezier(.22,1,.36,1); --m-ease-io: cubic-bezier(.65,0,.35,1);
   --t: .5s;
 }
