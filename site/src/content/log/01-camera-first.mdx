@@ -1,0 +1,36 @@
+---
+title: The camera comes first
+summary: 'Two lines in a photograph and the point where they meet. Everything Hitch does with a picture rests on that point.'
+order: 1
+date: 2027-01-01
+minutes: 5
+---
+import Scene from '../../components/Scene.astro';
+
+A model asked "where is the drum?" answers in pixels. Pixels are not metres. Before anything can stand in a room, the harness has to know where the camera stood: its lens, its height, and which row of the picture is the horizon. This is the first thing Hitch does, and the only part of reading a photograph it does with geometry instead of questions.
+
+## Two lines are enough
+
+In the world, the edge of a floor tile and the edge of a shelf can be parallel. In a photograph, parallel lines meet: at one point, the vanishing point. Hitch is given two such lines from the picture (today a person marks them; the lens and the height are the operator's numbers too). For the stairwell photograph they were a floor tile line, from pixel (612, 806) to (546, 710), and the shelf's edge, from (60, 202) to (168, 278). Extended, they cross at (325, 390). The row of that crossing, 390, is the horizon: the camera's eye level.
+
+<Scene kind="camera" />
+
+<figcaption>The two lines the run was given, and the point they meet at. The lens and the height were assumed; only the point came from the picture.</figcaption>
+
+The harness keeps the provenance of every number. Its own note for this photograph says it plainly: the back floor row was measured, the corner was a human's click, and the lens was assumed, because nothing in the picture fixes it. A tool that pretends otherwise builds a room that looks right and measures wrong.
+
+## Why a row is a distance
+
+Once the lens, the height and the horizon are known, the picture's geometry does the rest. A point on the floor sends a ray through the lens; where the ray meets the picture is its row. The further the point, the closer its row sits to the horizon. The relation is one line of arithmetic: distance equals lens times height, divided by the row's distance below the horizon.
+
+<Scene kind="pinhole" />
+
+<figcaption>Side view: the camera at height h, a point d away on the floor, and the row where its ray meets the picture.</figcaption>
+
+With a lens of 850 pixels and a camera 1.35 m high, a floor point at row 700 is 3.7 m away, and one at row 560 is 6.4 m away. The far edge of the floor, marked at row 625 on the room card, comes out at 4.88 m, which is exactly the depth the harness recorded for the back wall. The drum's base sits at row 677: 4.0 m from the camera. Its box is 111 pixels wide there, so it is about half a metre wide. Nothing was guessed; it was read.
+
+## Where this breaks, and what Hitch does about it
+
+A floor that slopes, a picture cropped so no far edge shows, a side wall out of frame: each takes away a line the camera needs. The harness does not paper over it. The room card asks for the far floor row and the corners first; when the lines it can see disagree with the card, it asks the person and never moves the room on its own. The wall it cannot see is declared assumed in the report, next to the walls it measured.
+
+That is the whole trick, and it is not a trick. The next article is about everything that comes after the camera: the small questions.

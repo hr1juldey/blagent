@@ -1,0 +1,16 @@
+---
+title: Any agent, local models too
+summary: 'The model points, the code builds, you approve. A cheap or local model is enough.'
+order: 5
+date: 2027-01-01
+minutes: 3
+---
+import Scene from '../../components/Scene.astro';
+
+Hitch does not care which model points. A coding-agent CLI under its own login, Hermes, or any OpenAI-compatible server on your own machine: each reads the cards and answers the small questions. When the answer is wrong, the check says so and the harness asks again; after two rounds it gives up and asks the human.
+
+<Scene kind="card" img="/brand/cards/q_pipe.jpg" alt="The locate card for the pipe: a gridded crop of the left side of the photograph" lines={['round 1   MISMATCH drawn at [10, 387, 137, 882]', '          but you pointed at [10, 376, 106, 734] (overlap 0.51)', 'round 2   the same', 'GAVE UP on pipe after 2 fix rounds, it needs the human', 'APPROVAL NEEDED']} />
+
+<figcaption>The moment a run stops: two rounds on the pipe, then it asks you.</figcaption>
+
+The full account is being written here: the three backends, how the approval pause reads the model's own confidence, what the six-case benchmark is for before a run starts, and why local models are the point rather than a limitation.

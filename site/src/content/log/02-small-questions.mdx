@@ -1,0 +1,16 @@
+---
+title: Small questions
+summary: 'The model never builds. It answers one small typed question at a time, on a crop with a grid.'
+order: 2
+date: 2027-01-01
+minutes: 3
+---
+import Scene from '../../components/Scene.astro';
+
+The agent's whole job is to point. The photograph is cut into six parts; each part is sent as a crop with a grid labelled in original pixels, and the question is small: *list what is here*. Then each thing gets its own card: *point at this, name it, say what it stands on*. The answer is a box, a name, an anchor, and how sure the model is. Code does everything else.
+
+<Scene kind="card" img="/brand/cards/q_blue_drum.jpg" alt="The locate card for the blue drum: a gridded crop around the drum" lines={['card  locate:blue_drum', 'Point at "blue_drum" (a barrel) near (314,482).', 'reply', '{"box": [314, 482, 425, 677], "label": "ASTRA", "on": "floor"}', 'ok locate:blue_drum']} />
+
+<figcaption>A real card from the acceptance run: the crop the agent saw, the question it was asked, the answer that came back.</figcaption>
+
+The full account is being written here: why the grid exists (weak vision reads coordinates off labelled lines, not off a bare picture), why the questions stay small, how the blind acceptance run replays recorded answers with no model at all, and why the confidence field is what the approval pause reads.

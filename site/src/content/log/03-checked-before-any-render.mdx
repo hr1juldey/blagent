@@ -1,0 +1,16 @@
+---
+title: Checked before any render
+summary: 'Every box is measured against the room and against the other boxes. Four findings, written as numbers.'
+order: 3
+date: 2027-01-01
+minutes: 3
+---
+import Scene from '../../components/Scene.astro';
+
+Nothing is built until the boxes agree with the room. A thing that leans too far into a wall, floats above its support, or stands outside the room is caught on the boxes themselves, before a single sample is rendered. The findings are numbers with a bar; the report keeps the ones that stay open.
+
+<Scene kind="lines" loop={10} lines={['pipe: NO_FIT 0.070 m against left_wall', 'pipe: PENETRATES 0.038 m against floor', 'basin: PENETRATES 0.023 m against white_cloth', 'white_cloth: NO_FIT 0.022 m against basin', '4 gate findings']} />
+
+<figcaption>The four gate findings of the acceptance run, as the harness printed them.</figcaption>
+
+The full account is being written here: what each code measures, what the five-millimetre bar is for, how a refusal becomes the next question instead of a silent nudge, and why the harness reports the findings it could not fix rather than hiding them.

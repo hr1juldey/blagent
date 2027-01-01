@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+const posts = (await getCollection('log')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Log: how Hitch works, and how it was built" description="The engineering log: six articles with the harness's own cards, lines and numbers, each with the loop it describes." path="/log">
+  <section class="wrap intro">
+    <h1>The engineering log.</h1>
+    <p class="sub">How Hitch works, article by article, with its own cards and numbers. Sixteen days run through them.</p>
+  </section>
+
+  <ol class="wrap list">
+    {posts.map((p) => (
+      <li>
+        <a href={`/log/${p.slug}`}>
+          <span class="num rope">{String(p.data.order).padStart(2, '0')}</span>
+          <span class="body"><h2>{p.data.title}</h2><p>{p.data.summary}</p></span>
+          <span class="num mute">{p.data.minutes} min</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+
+  <section class="wrap next">
+    <h2>Next: the add-on.</h2>
+    <p class="sub">Hitch inside Blender: point at something, say what you want, and it does it after you approve.</p>
+    <div class="mock" role="img" aria-label="A flat drawing of Blender with the Hitch panel: a cursor points at the crate, the words are typed, the card asks to approve">
+      <div class="viewport"><img src="/brand/render.jpg" alt="" width="675" height="899" />
+        <svg class="cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2 L2 20 L7 15 L11 23 L14 21 L10 13 L17 13 Z" fill="var(--rope)" /></svg>
+        <span class="sel num">crate</span>
+      </div>
+      <aside class="panel">
+        <img src="/brand/hitch_block_dark_icon.svg" alt="" width="28" height="28" /><strong>Hitch</strong>
+        <p class="num mute">Pointed at: the crate</p>
+        <p class="typed">move it under the window<span class="caret"></span></p>
+        <div class="q"><p>Floating 0. Penetrates 0. Build it?</p><button type="button" tabindex="-1">Approve</button></div>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .intro { padding-bottom: var(--s5); }
+  .sub { color: var(--ink-soft); font-size: var(--size-3); margin: var(--s2) auto 0; max-width: 40rem; }
+  .list { list-style: none; margin: 0; padding: 0 var(--pad); }
+  .list li { border-top: 1px solid var(--line); }
+  .list a { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; gap: var(--s3); align-items: start; padding: var(--s4) 0; text-decoration: none; color: inherit; max-width: 56rem; margin: 0 auto; }
+  .list a:hover h2 { text-decoration: underline; text-decoration-color: var(--rope); text-underline-offset: .18em; }
+  .list .num { font-size: var(--size-mono); }
+  .list h2 { font-size: var(--size-3); text-align: left; }
+  .list p { color: var(--ink-soft); font-size: var(--size-small); margin-top: var(--s1); text-align: left; }
+  .mute { color: var(--mute); font-size: var(--size-mono); }
+  .next { border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; }
+  .mock { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); max-width: 60rem; margin: var(--s5) auto 0; text-align: left; width: 100%; }
+  .viewport { position: relative; }
+  .viewport img { width: 100%; height: 100%; object-fit: cover; }
+  .cursor { position: absolute; left: 38%; top: 55%; width: 36px; height: 36px; }
+  .sel { position: absolute; left: 44%; top: 53%; background: var(--rope); color: var(--bg); padding: .15rem .5rem; border-radius: 4px; font-size: .8rem; }
+  .panel { background: var(--bg); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .7rem; font-size: var(--size-small); }
+  .panel strong { font-size: var(--size-3); margin-top: -1.6rem; margin-left: 2.2rem; }
+  .typed { font-size: var(--size-small); color: var(--ink); }
+  .caret { display: inline-block; width: 2px; height: 1em; background: var(--rope); margin-left: 2px; vertical-align: -2px; }
+  .q { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .8rem; display: grid; gap: .6rem; }
+  .q button { justify-self: start; padding: .6rem 1rem; }
+  @media (max-width: 760px) { .list a { grid-template-columns: minmax(0, 1fr); gap: var(--s1); } .list a > .num:first-child { grid-row: 1; } .mock { grid-template-columns: minmax(0, 1fr); } }
+</style>

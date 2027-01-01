@@ -1,0 +1,101 @@
+---
+// The loops, as parts: an article or a page drops one in with a kind. Each plays by itself and loops; with reduced
+// motion it stands still, complete. 'camera': the photograph's two lines and their vanishing point. 'pinhole': why a
+// row is a distance. 'lines': the harness's own words typed in order (pass lines). 'card': a real card image with the exchange.
+const { kind, lines = [], img, alt = '', loop = 10 } = Astro.props;
+const say = (l) => /^(reply|ok|\{|round|GAVE|APPROVAL|\d gate)/.test(l);
+---
+{kind === 'camera' && (
+  <svg class="scene" viewBox="0 0 640 480" role="img" aria-labelledby="s-cam">
+    <title id="s-cam">The photograph's own lines meet at one point; the horizon and the camera come from it; two rows become distances</title>
+    <image href="/brand/photo.jpg" x="0" y="0" width="361" height="480" preserveAspectRatio="xMidYMid slice" />
+    <rect x="361" y="0" width="279" height="480" fill="var(--bg)" />
+    <g class="lns" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round">
+      <path class="ln a" d="M327 430 L292 379" /><path class="ln b" d="M32 108 L90 148" />
+    </g>
+    <g class="ext" stroke="var(--rope)" stroke-width="1.5" stroke-dasharray="5 6" fill="none">
+      <path class="ex a" d="M292 379 L174 208" /><path class="ex b" d="M90 148 L174 208" />
+    </g>
+    <line class="hz" x1="0" y1="208" x2="361" y2="208" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 6" />
+    <circle class="vp" cx="174" cy="208" r="6" fill="var(--rope)" />
+    <g class="rows" stroke="var(--rope)" stroke-width="1.5">
+      <line class="rw r1" x1="0" y1="374" x2="361" y2="374" /><line class="rw r2" x1="0" y1="299" x2="361" y2="299" />
+    </g>
+    <g class="read" font-family="JetBrains Mono, monospace" font-size="17" fill="var(--ink)">
+      <text class="t1" x="382" y="96">vanishing point 325, 390</text>
+      <text class="t1b" x="382" y="120" fill="var(--mute)">from the two lines</text>
+      <text class="t2" x="382" y="160">lens 850 px</text>
+      <text class="t2b" x="382" y="184" fill="var(--mute)">assumed</text>
+      <text class="t3" x="382" y="224">height 1.35 m</text>
+      <text class="t3b" x="382" y="248" fill="var(--mute)">assumed</text>
+    </g>
+    <g class="dist" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--rope)">
+      <text class="d1" x="382" y="379">row 700 → 3.7 m</text>
+      <text class="d2" x="382" y="304">row 560 → 6.4 m</text>
+    </g>
+  </svg>
+)}
+{kind === 'pinhole' && (
+  <svg class="scene" viewBox="0 0 640 480" role="img" aria-labelledby="s-pin">
+    <title id="s-pin">A side view: the camera at height h, a point on the floor at distance d, the ray through the lens meeting the picture at a row below the horizon</title>
+    <rect x="0" y="0" width="640" height="480" fill="var(--bg)" />
+    <line x1="40" y1="400" x2="600" y2="400" stroke="var(--shade)" stroke-width="4" />
+    <line class="hz2" x1="80" y1="120" x2="600" y2="120" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 6" />
+    <rect x="86" y="110" width="8" height="290" fill="var(--ink)" />
+    <circle class="cam" cx="90" cy="120" r="8" fill="var(--rope)" />
+    <text x="104" y="116" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--ink)">the lens, height h</text>
+    <rect x="80" y="40" width="20" height="80" fill="none" stroke="var(--line)" stroke-width="2" />
+    <circle class="pt" cx="480" cy="400" r="7" fill="var(--rope)" />
+    <text class="lab" x="420" y="428" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--ink)">a point on the floor, d away</text>
+    <path class="ray" d="M480 400 L90 120" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round" />
+    <path class="ray2" d="M90 120 L102 62" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="6 5" />
+    <circle class="hit" cx="101" cy="60" r="6" fill="var(--ink)" />
+    <text class="lab2" x="118" y="56" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--ink)">its row in the picture</text>
+    <g class="formula" font-family="JetBrains Mono, monospace" font-size="18" fill="var(--ink)">
+      <text x="330" y="200">d = f × h ÷ (row − horizon)</text>
+      <text x="330" y="232" fill="var(--mute)">f 850 · h 1.35 · horizon 390</text>
+      <text x="330" y="264" fill="var(--rope)">row 700 → 3.7 m</text>
+    </g>
+  </svg>
+)}
+{kind === 'lines' && (
+  <div class="exchange solo"><p class="who">the run</p>{lines.map((l, i) => <p class={say(l) ? 'say' : ''} style={`--i:${i}; --loop:${loop}s`}>{l}</p>)}</div>
+)}
+{kind === 'card' && (
+  <div class="card2"><img src={img} alt={alt} width="600" height="600" loading="lazy" /><div class="exchange">{lines.map((l, i) => <p class={say(l) ? 'say' : ''} style={`--i:${i}; --loop:${loop}s`}>{l}</p>)}</div></div>
+)}
+
+<style>
+  .scene, .card2, .exchange.solo { width: 100%; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg); display: block; }
+  .scene { height: auto; }
+  .card2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--bg-deep); }
+  .card2 img { width: 100%; height: 100%; max-height: 600px; object-fit: contain; background: var(--bg-deep); }
+  .exchange { padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); justify-content: center; background: var(--bg); min-width: 0; text-align: left; }
+  .exchange.solo { max-width: 40rem; margin: 0 auto; }
+  .exchange .who { color: var(--mute); font-family: var(--mono); font-size: var(--size-mono); }
+  .exchange p { margin: 0; font-family: var(--mono); font-size: var(--size-mono); line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; opacity: 0; animation: appear var(--loop) var(--ease) infinite; animation-delay: calc(var(--i) * .35s); }
+  .exchange p.say { color: var(--rope); }
+  @keyframes appear { 0% { opacity: 0; } 6%, 92% { opacity: 1; } 100% { opacity: 0; } }
+  .ln { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 8s var(--ease) infinite; }
+  .ln.b { animation-delay: .4s; }
+  .ext path { opacity: 0; animation: appear2 8s var(--ease) infinite; }
+  .ex.a { animation-delay: 1.2s; } .ex.b { animation-delay: 1.5s; }
+  .hz, .vp { opacity: 0; animation: appear2 8s var(--ease) infinite; }
+  .hz { animation-delay: 1.8s; } .vp { animation-delay: 2.2s; }
+  .read text, .rows line, .dist text { opacity: 0; animation: appear2 8s var(--ease) infinite; }
+  .read .t1 { animation-delay: 2.4s; } .read .t1b { animation-delay: 2.6s; } .read .t2 { animation-delay: 3.0s; } .read .t2b { animation-delay: 3.2s; } .read .t3 { animation-delay: 3.6s; } .read .t3b { animation-delay: 3.8s; }
+  .rows .r1 { animation-delay: 4.0s; } .dist .d1 { animation-delay: 4.3s; } .rows .r2 { animation-delay: 4.8s; } .dist .d2 { animation-delay: 5.1s; }
+  @keyframes draw { 0% { stroke-dashoffset: 420; } 25% { stroke-dashoffset: 0; } 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes appear2 { 0% { opacity: 0; } 4%, 92% { opacity: 1; } 100% { opacity: 0; } }
+  .ray { stroke-dasharray: 440; stroke-dashoffset: 440; animation: draw2 9s var(--ease) infinite; }
+  .ray2 { stroke-dasharray: 70; stroke-dashoffset: 70; animation: draw2 9s var(--ease) infinite; animation-delay: 2.0s; }
+  .pt, .cam, .hz2 { opacity: 0; animation: appear3 9s var(--ease) infinite; }
+  .pt { animation-delay: .3s; } .cam { animation-delay: .6s; } .hz2 { animation-delay: .9s; }
+  .hit, .lab, .lab2, .formula text { opacity: 0; animation: appear3 9s var(--ease) infinite; }
+  .hit { animation-delay: 3.0s; } .lab { animation-delay: 1.2s; } .lab2 { animation-delay: 3.4s; }
+  .formula text:nth-child(1) { animation-delay: 4.0s; } .formula text:nth-child(2) { animation-delay: 4.6s; } .formula text:nth-child(3) { animation-delay: 5.4s; }
+  @keyframes draw2 { 0% { stroke-dashoffset: 440; } 30% { stroke-dashoffset: 0; } 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes appear3 { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ln, .ext path, .hz, .vp, .read text, .rows line, .dist text, .exchange p, .ray, .ray2, .pt, .cam, .hz2, .hit, .lab, .lab2, .formula text { animation: none; opacity: 1; stroke-dashoffset: 0; } }
+  @media (max-width: 760px) { .card2 { grid-template-columns: minmax(0, 1fr); } .card2 img { max-height: 420px; } }
+</style>
