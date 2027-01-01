@@ -36,26 +36,72 @@ const say = (l) => /^(reply|ok|\{|round|GAVE|APPROVAL|\d gate)/.test(l);
   </svg>
 )}
 {kind === 'pinhole' && (
-  <svg class="scene" viewBox="0 0 640 480" role="img" aria-labelledby="s-pin">
-    <title id="s-pin">A side view: the camera at height h, a point on the floor at distance d, the ray through the lens meeting the picture at a row below the horizon</title>
-    <rect x="0" y="0" width="640" height="480" fill="var(--bg)" />
-    <line x1="40" y1="400" x2="600" y2="400" stroke="var(--shade)" stroke-width="4" />
-    <line class="hz2" x1="80" y1="120" x2="600" y2="120" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 6" />
-    <rect x="86" y="110" width="8" height="290" fill="var(--ink)" />
-    <circle class="cam" cx="90" cy="120" r="8" fill="var(--rope)" />
-    <text x="104" y="116" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--ink)">the lens, height h</text>
-    <rect x="80" y="40" width="20" height="80" fill="none" stroke="var(--line)" stroke-width="2" />
-    <circle class="pt" cx="480" cy="400" r="7" fill="var(--rope)" />
-    <text class="lab" x="420" y="428" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--ink)">a point on the floor, d away</text>
-    <path class="ray" d="M480 400 L90 120" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round" />
-    <path class="ray2" d="M90 120 L102 62" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="6 5" />
-    <circle class="hit" cx="101" cy="60" r="6" fill="var(--ink)" />
-    <text class="lab2" x="118" y="56" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--ink)">its row in the picture</text>
-    <g class="formula" font-family="JetBrains Mono, monospace" font-size="18" fill="var(--ink)">
-      <text x="330" y="200">d = f × h ÷ (row − horizon)</text>
-      <text x="330" y="232" fill="var(--mute)">f 850 · h 1.35 · horizon 390</text>
-      <text x="330" y="264" fill="var(--rope)">row 700 → 3.7 m</text>
+  <svg class="scene" viewBox="0 0 640 360" role="img" aria-labelledby="s-pin">
+    <title id="s-pin">A side view: the camera at height h above the floor, two points on the floor at different distances, and where their rays cross the picture: the nearer point lands lower in the picture, the further one nearer the horizon</title>
+    <rect x="0" y="0" width="640" height="360" fill="var(--bg)" />
+    {/* the ground and the camera */}
+    <line x1="24" y1="300" x2="616" y2="300" stroke="var(--shade)" stroke-width="4" stroke-linecap="round" />
+    <line class="hh" x1="120" y1="300" x2="120" y2="120" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 5" />
+    <text class="lbl" x="128" y="262" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--mute)">h = 1.35 m</text>
+    <rect x="104" y="108" width="32" height="24" rx="4" fill="var(--ink)" />
+    <circle class="cam" cx="120" cy="120" r="5" fill="var(--rope)" />
+    <text class="lbl" x="88" y="98" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">the lens</text>
+    {/* the picture, in front of the lens: its horizon row and two rows */}
+    <line class="pic-plane" x1="170" y1="40" x2="170" y2="260" stroke="var(--ink)" stroke-width="2.5" />
+    <line class="hz2" x1="60" y1="120" x2="600" y2="120" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 6" />
+    <text class="lbl2" x="520" y="136" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--mute)">horizon</text>
+    <text class="lbl2" x="178" y="34" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">the picture</text>
+    {/* two floor points: near and far */}
+    <circle class="p2" cx="300" cy="300" r="6" fill="var(--rope)" />
+    <text class="l2" x="268" y="326" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">near, 2.4 m</text>
+    <circle class="p1" cx="480" cy="300" r="6" fill="var(--rope)" />
+    <text class="l1" x="448" y="326" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">far, 4.9 m</text>
+    {/* the rays, each crossing the picture at its row */}
+    <path class="ray r2" d="M300 300 L120 120" stroke="var(--rope)" stroke-width="2.5" fill="none" stroke-linecap="round" />
+    <path class="cross c2" d="M300 300 L170 170" stroke="var(--rope)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-dasharray="0" />
+    <path class="ray r1" d="M480 300 L120 120" stroke="var(--rope)" stroke-width="2.5" fill="none" stroke-linecap="round" />
+    <path class="cross c1" d="M480 300 L170 145" stroke="var(--rope)" stroke-width="2.5" fill="none" stroke-linecap="round" />
+    <circle class="hit h2" cx="170" cy="170" r="6" fill="var(--ink)" />
+    <circle class="hit h1" cx="170" cy="145" r="6" fill="var(--ink)" />
+    <text class="row rw2" x="182" y="176" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">row 700</text>
+    <text class="row rw1" x="182" y="150" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">row 560</text>
+    {/* the travelling light dot */}
+    <circle class="dot d2" r="4" fill="var(--ink)"><animateMotion class="am2" dur="12s" repeatCount="indefinite" path="M300 300 L120 120 L170 170" keyPoints="0;0;0.64;0.64;0.64;1;1" keyTimes="0;0.05;0.25;0.5;0.52;0.72;1" calcMode="linear" /></circle>
+    {/* the readout */}
+    <g class="pread" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--ink)">
+      <text class="f1" x="392" y="64">d = f · h ÷ (row − horizon)</text>
+      <text class="f2" x="392" y="88" fill="var(--mute)">f 850 px, h 1.35 m</text>
+      <text class="f3" x="392" y="112" fill="var(--mute)">horizon row 390</text>
+      <text class="o1" x="392" y="160" fill="var(--rope)">near, row 700 → 3.7 m</text>
+      <text class="o2" x="392" y="186" fill="var(--rope)">far, row 560 → 6.4 m</text>
+      <text class="o3" x="392" y="236" fill="var(--mute)">further away,</text>
+      <text class="o3" x="392" y="258" fill="var(--mute)">nearer the horizon</text>
     </g>
+  </svg>
+)}
+{kind === 'penetration' && (
+  <svg class="scene" viewBox="0 0 640 360" role="img" aria-labelledby="s-pen">
+    <title id="s-pen">A crate slides toward a wall; where it overlaps the wall is measured; past five millimetres it is refused and pushed back</title>
+    <rect x="0" y="0" width="640" height="360" fill="var(--bg)" />
+    <rect x="24" y="40" width="72" height="248" rx="4" fill="var(--shade)" />
+    <text x="30" y="312" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">left wall</text>
+    <line x1="96" y1="288" x2="616" y2="288" stroke="var(--shade)" stroke-width="3" stroke-linecap="round" />
+    {/* the crate: slides into the wall and is pushed back */}
+    <g class="crate">
+      <rect x="180" y="208" width="80" height="80" rx="3" fill="var(--ink)" />
+      <path d="M180 208 L260 288 M260 208 L180 288" stroke="var(--shade)" stroke-width="3" />
+    </g>
+    {/* the overlap, measured */}
+    <rect class="ovl" x="84" y="208" width="24" height="80" fill="var(--rope)" opacity="0" />
+    <line class="dim" x1="84" y1="196" x2="108" y2="196" stroke="var(--rope)" stroke-width="2" opacity="0" />
+    <text class="num1" x="120" y="200" font-family="JetBrains Mono, monospace" font-size="16" fill="var(--rope)">PENETRATES left_wall 0.12 m</text>
+    <text class="num0" x="120" y="200" font-family="JetBrains Mono, monospace" font-size="16" fill="var(--ink)">PENETRATES 0 · FLOATING 0</text>
+    {/* the bar */}
+    <text x="376" y="58" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--mute)">the bar: 0.005 m</text>
+    <line x1="376" y1="90" x2="596" y2="90" stroke="var(--shade)" stroke-width="6" stroke-linecap="round" opacity="0.35" />
+    <line class="bar" x1="376" y1="90" x2="376" y2="90" stroke="var(--rope)" stroke-width="6" stroke-linecap="round" />
+    <text class="verdict" x="376" y="124" font-family="JetBrains Mono, monospace" font-size="16" fill="var(--rope)">refused; nothing moves</text>
+    <text class="verdict2" x="376" y="124" font-family="JetBrains Mono, monospace" font-size="16" fill="var(--ink)">passes; it may be built</text>
   </svg>
 )}
 {kind === 'lines' && (
@@ -87,15 +133,29 @@ const say = (l) => /^(reply|ok|\{|round|GAVE|APPROVAL|\d gate)/.test(l);
   .rows .r1 { animation-delay: 4.0s; } .dist .d1 { animation-delay: 4.3s; } .rows .r2 { animation-delay: 4.8s; } .dist .d2 { animation-delay: 5.1s; }
   @keyframes draw { 0% { stroke-dashoffset: 420; } 25% { stroke-dashoffset: 0; } 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
   @keyframes appear2 { 0% { opacity: 0; } 4%, 92% { opacity: 1; } 100% { opacity: 0; } }
-  .ray { stroke-dasharray: 440; stroke-dashoffset: 440; animation: draw2 9s var(--ease) infinite; }
-  .ray2 { stroke-dasharray: 70; stroke-dashoffset: 70; animation: draw2 9s var(--ease) infinite; animation-delay: 2.0s; }
-  .pt, .cam, .hz2 { opacity: 0; animation: appear3 9s var(--ease) infinite; }
-  .pt { animation-delay: .3s; } .cam { animation-delay: .6s; } .hz2 { animation-delay: .9s; }
-  .hit, .lab, .lab2, .formula text { opacity: 0; animation: appear3 9s var(--ease) infinite; }
-  .hit { animation-delay: 3.0s; } .lab { animation-delay: 1.2s; } .lab2 { animation-delay: 3.4s; }
-  .formula text:nth-child(1) { animation-delay: 4.0s; } .formula text:nth-child(2) { animation-delay: 4.6s; } .formula text:nth-child(3) { animation-delay: 5.4s; }
-  @keyframes draw2 { 0% { stroke-dashoffset: 440; } 30% { stroke-dashoffset: 0; } 92% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-  @keyframes appear3 { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .ln, .ext path, .hz, .vp, .read text, .rows line, .dist text, .exchange p, .ray, .ray2, .pt, .cam, .hz2, .hit, .lab, .lab2, .formula text { animation: none; opacity: 1; stroke-dashoffset: 0; } }
+  .hh, .pic-plane, .hz2, .cam { opacity: 0; animation: appear4 12s var(--ease) infinite; }
+  .hh { animation-delay: .2s; } .cam { animation-delay: .5s; } .pic-plane { animation-delay: .8s; } .hz2 { animation-delay: 1.1s; }
+  .lbl, .lbl2 { opacity: 0; animation: appear4 12s var(--ease) infinite; }
+  .lbl { animation-delay: .7s; } .lbl2:nth-of-type(1) { animation-delay: 1.4s; }
+  .p2, .p1, .l2, .l1 { opacity: 0; animation: appear4 12s var(--ease) infinite; }
+  .p2, .l2 { animation-delay: 1.8s; } .p1, .l1 { animation-delay: 2.6s; }
+  .ray, .cross, .hit, .row { opacity: 0; animation: appear4 12s var(--ease) infinite; }
+  .r2 { animation-delay: 2.0s; } .c2 { animation-delay: 2.0s; } .h2 { animation-delay: 2.4s; } .rw2 { animation-delay: 2.6s; } .o1 { animation-delay: 2.9s; }
+  .r1 { animation-delay: 3.6s; } .c1 { animation-delay: 3.6s; } .h1 { animation-delay: 4.0s; } .rw1 { animation-delay: 4.2s; } .o2 { animation-delay: 4.5s; } .o3 { animation-delay: 5.2s; }
+  .dot { opacity: 0; animation: appear4 12s var(--ease) infinite; animation-delay: 1.9s; }
+  .pread text { opacity: 0; animation: appear4 12s var(--ease) infinite; }
+  .f1 { animation-delay: 1.5s; } .f2 { animation-delay: 1.7s; } .f3 { animation-delay: 1.9s; }
+  @keyframes appear4 { 0% { opacity: 0; } 3%, 94% { opacity: 1; } 100% { opacity: 0; } }
+  .crate { animation: slide 12s var(--ease) infinite; }
+  @keyframes slide { 0%, 21% { transform: translateX(0); } 35%, 62% { transform: translateX(-120px); } 75%, 100% { transform: translateX(0); } }
+  .ovl { animation: ovl 12s var(--ease) infinite; }
+  @keyframes ovl { 0%, 35% { opacity: 0; } 38%, 60% { opacity: .85; } 63%, 100% { opacity: 0; } }
+  .dim, .num1, .verdict { opacity: 0; animation: showRefused 12s var(--ease) infinite; }
+  .num0, .verdict2 { opacity: 0; animation: showPass 12s var(--ease) infinite; }
+  @keyframes showPass { 0%, 33% { opacity: 1; } 36%, 66% { opacity: 0; } 69%, 100% { opacity: 1; } }
+  @keyframes showRefused { 0%, 39% { opacity: 0; } 42%, 60% { opacity: 1; } 63%, 100% { opacity: 0; } }
+  .bar { animation: grow 12s var(--ease) infinite; }
+  @keyframes grow { 0%, 35% { transform: scaleX(0); } 40%, 60% { transform: scaleX(1); } 70%, 100% { transform: scaleX(0); } transform-origin: 376px 90px; }
+  @media (prefers-reduced-motion: reduce) { .ln, .ext path, .hz, .vp, .read text, .rows line, .dist text, .exchange p, .hh, .pic-plane, .hz2, .cam, .lbl, .lbl2, .p2, .p1, .l2, .l1, .ray, .cross, .hit, .row, .dot, .ovl, .dim, .num1, .num0, .verdict, .verdict2, .bar, .crate { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; } .dot, .ovl, .dim, .num1, .verdict { opacity: 0; } .num0, .verdict2 { opacity: 1; } }
   @media (max-width: 760px) { .card2 { grid-template-columns: minmax(0, 1fr); } .card2 img { max-height: 420px; } }
 </style>
