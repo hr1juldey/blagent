@@ -22,7 +22,7 @@ h1 { font-size: var(--size-1); }
 h2 { font-size: var(--size-2); }
 h3 { font-size: var(--size-3); }
 p { margin: 0; }
-.mute { color: var(--mute); }
+.mute { color: var(--ink-soft); }
 .mono { font-family: var(--mono); font-size: var(--size-mono); }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .rope { color: var(--rope); }

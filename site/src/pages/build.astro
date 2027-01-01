@@ -70,20 +70,20 @@ const cmds = [
 
 <style>
 
-  .sub { color: var(--mute); font-size: var(--size-3); margin: var(--s2) auto var(--s5); max-width: 40rem; }
+  .sub { color: var(--ink-soft); font-size: var(--size-3); margin: var(--s2) auto var(--s5); max-width: 40rem; }
   .cmds { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: .5rem; max-width: 52rem; text-align: left; }
   .cmds li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem 1rem; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; background: var(--bg-deep); }
   .cmds code { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); overflow-x: auto; white-space: nowrap; }
   .copy { padding: .5rem .9rem; font-size: .85rem; }
-  .note { grid-column: 1 / -1; color: var(--mute); font-size: var(--size-small); }
-  .fine { color: var(--mute); font-size: var(--size-small); margin: var(--s3) auto 0; max-width: 44rem; }
+  .note { grid-column: 1 / -1; color: var(--ink-soft); font-size: var(--size-small); }
+  .fine { color: var(--ink-soft); font-size: var(--size-small); margin: var(--s3) auto 0; max-width: 44rem; }
   .fine code, p code { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); background: var(--line); padding: .05rem .35rem; border-radius: 4px; }
-  .meas, .vers { list-style: none; margin: var(--s3) auto 0; padding: 0; display: grid; gap: var(--s2); color: var(--mute); font-size: var(--size-small); max-width: 40rem; text-align: center; }
+  .meas, .vers { list-style: none; margin: var(--s3) auto 0; padding: 0; display: grid; gap: var(--s2); color: var(--ink-soft); font-size: var(--size-small); max-width: 40rem; text-align: center; }
   .meas .num, .vers .num { display: block; color: var(--ink); margin-bottom: .2rem; }
   .vers .num.rope { color: var(--rope); }
   .stack { display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
   .send { display: flex; flex-direction: column; align-items: center; gap: var(--s2); max-width: 36rem; text-align: center; }
-  .send p { color: var(--mute); font-size: var(--size-small); }
+  .send p { color: var(--ink-soft); font-size: var(--size-small); }
   .send + .send { margin-top: var(--s5); }
   .need .sub { margin-bottom: 0; }
   @media (max-width: 760px) { .cmds code { white-space: normal; } }

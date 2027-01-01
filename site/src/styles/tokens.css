@@ -7,6 +7,7 @@
   --ink: #F2EDE1;
   --rope: #FF7A45;
   --mute: #C9C2B0;
+  --ink-soft: #DED8C9;   /* secondary text: 12.3:1 on the ground, where the mute grey read as green on green */
   --shade: #8F8A7C;
   --line: #2C403A;
   --fade: rgba(20,35,31,.85);
