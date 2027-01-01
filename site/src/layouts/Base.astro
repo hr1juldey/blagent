@@ -53,9 +53,9 @@ const tabs = [['Home', '/'], ['Checks', '/checks'], ['Journey', '/journey'], ['B
     .acts { margin-left: auto; display: flex; gap: 1rem; align-items: center; }
     .gh { font-size: var(--size-small); text-decoration: none; color: var(--mute); }
     .gh:hover { color: var(--ink); }
-    .foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gap); align-items: center; padding-top: 2rem; padding-bottom: 2.5rem; border-top: 1px solid var(--line); color: var(--mute); font-size: var(--size-small); }
+    .foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gap); align-items: center; padding: var(--s6) 0; border-top: 1px solid var(--line); color: var(--mute); font-size: var(--size-small); }
     .foot nav { display: flex; gap: 1.2rem; }
-    @media (max-width: 760px) { .nav { flex-wrap: wrap; } .acts { margin-left: 0; width: 100%; } .foot { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 760px) { .nav { flex-wrap: wrap; row-gap: .5rem; } .acts { margin-left: auto; width: auto; order: 1; } .gh { display: none; } .nav nav { order: 2; width: 100%; } .foot { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </body>
 </html>

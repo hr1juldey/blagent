@@ -32,15 +32,17 @@ import Base from '../layouts/Base.astro';
   <section class="wrap scene">
     <div class="stage frame">
       <svg viewBox="0 0 640 480" role="img" aria-labelledby="s2">
-        <title id="s2">A crop around the blue drum; a typed question; a typed answer; the box takes the rope</title>
-        <image href="/brand/photo.jpg" x="0" y="0" width="640" height="480" preserveAspectRatio="xMidYMid slice" />
+        <title id="s2">A crop around the blue drum; a typed question and a typed answer in the panel beside it; the box takes the rope</title>
+        <image href="/brand/photo.jpg" x="0" y="0" width="400" height="480" preserveAspectRatio="xMidYMid slice" />
+        <rect x="400" y="0" width="240" height="480" fill="var(--bg)" />
         <rect class="crop" x="150" y="250" width="150" height="170" fill="none" stroke="var(--ink)" stroke-width="2" />
         <rect class="crop ropebox" x="150" y="250" width="150" height="170" fill="none" stroke="var(--rope)" stroke-width="4" />
-        <g class="q" font-family="Space Grotesk, sans-serif" font-size="22" fill="var(--ink)">
-          <text x="330" y="300">what is this?</text>
+        <g class="q" font-family="Space Grotesk, sans-serif" font-size="21" fill="var(--ink)">
+          <text x="418" y="190">what is this?</text>
         </g>
-        <g class="a" font-family="JetBrains Mono, monospace" font-size="22" fill="var(--rope)">
-          <text x="330" y="340">a blue drum, 0.9 m tall</text>
+        <g class="a" font-family="JetBrains Mono, monospace" font-size="19" fill="var(--rope)">
+          <text x="418" y="240">a blue drum</text>
+          <text x="418" y="268">0.9 m tall</text>
         </g>
       </svg>
     </div>
@@ -80,13 +82,13 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <style>
-  .intro { padding-top: clamp(2.5rem, 7vw, 6rem); }
+
   .sub { color: var(--mute); font-size: var(--size-3); margin-top: 1rem; max-width: 40rem; }
   .scene { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); align-items: center; }
   .stage { aspect-ratio: 4 / 3; }
   .stage svg { width: 100%; height: 100%; }
   .cap .num { display: block; margin-bottom: .6rem; }
-  .cap p { color: var(--mute); font-size: var(--size-3); margin-top: .8rem; }
+  .cap p { color: var(--mute); font-size: var(--size-3); margin-top: var(--s2); }
   /* the loops: one timeline each, transform and opacity only */
   .ln { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 6s var(--ease) infinite; }
   .ln.b { animation-delay: .3s; } .ln.c { animation-delay: .6s; } .ln.d { animation-delay: .9s; }
@@ -106,7 +108,7 @@ import Base from '../layouts/Base.astro';
   @keyframes drop { 0%, 40% { transform: translateY(0); } 60%, 100% { transform: translateY(80px); } }
   @keyframes show3 { 0% { opacity: 0; } 8%, 45% { opacity: 1; } 60%, 100% { opacity: 0; } }
   @keyframes show4 { 0%, 60% { opacity: 0; } 75%, 100% { opacity: 1; } }
-  .card { aspect-ratio: auto; padding: 1.2rem 1.3rem; display: grid; gap: .9rem; background: var(--bg); max-width: 30rem; }
+  .card { aspect-ratio: auto; padding: 1.4rem 1.5rem; display: grid; gap: var(--s2); background: var(--bg); }
   .card img { border-radius: 8px; height: 220px; object-fit: cover; object-position: 50% 70%; }
   .card-head { display: flex; justify-content: space-between; }
   .ask { font-size: var(--size-3); }
