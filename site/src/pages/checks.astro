@@ -11,21 +11,31 @@ import Base from '../layouts/Base.astro';
   <section class="wrap scene">
     <div class="stage frame">
       <svg viewBox="0 0 640 480" role="img" aria-labelledby="s1">
-        <title id="s1">Lines of the photograph walk to one vanishing point; the horizon and the camera height appear</title>
-        <image href="/brand/photo.jpg" x="0" y="0" width="360" height="480" preserveAspectRatio="xMidYMid slice" />
-        <g class="lines" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round">
-          <path class="ln a" d="M150 480 L600 248" /><path class="ln b" d="M190 400 L600 248" /><path class="ln c" d="M240 290 L600 248" /><path class="ln d" d="M290 170 L600 248" />
+        <title id="s1">The photograph's own lines, the stair's stringer, a floor tile line and the wall base, meet at one point; the horizon row and the camera come from it; two rows of the picture become distances</title>
+        <image href="/brand/photo.jpg" x="0" y="0" width="361" height="480" preserveAspectRatio="xMidYMid slice" />
+        <rect x="361" y="0" width="279" height="480" fill="var(--bg)" />
+        <!-- the picture's own lines, each from a real edge to the vanishing point (photo pixels, scaled 0.534) -->
+        <g class="lines" stroke="var(--rope)" stroke-width="2.5" fill="none" stroke-linecap="round">
+          <path class="ln a" d="M315 224 L174 208" /><path class="ln b" d="M320 464 L174 208" /><path class="ln c" d="M331 320 L174 208" />
         </g>
-        <line class="hz" x1="360" y1="245" x2="640" y2="245" stroke="var(--ink)" stroke-width="2" stroke-dasharray="8 8" />
-        <circle class="vp" cx="600" cy="248" r="10" fill="var(--rope)" />
-        <g class="read num" font-family="JetBrains Mono, monospace" font-size="18" fill="var(--ink)">
-          <text x="380" y="60">vanishing point  850, 325</text>
-          <text x="380" y="88">horizon row  390</text>
-          <text x="380" y="116">camera height  1.35 m</text>
+        <line class="hz" x1="0" y1="208" x2="361" y2="208" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 6" />
+        <circle class="vp" cx="174" cy="208" r="6" fill="var(--rope)" />
+        <!-- two rows become distances: d = f·h / (row − horizon), f 850 px, h 1.35 m, horizon 390 -->
+        <g class="rows" stroke="var(--rope)" stroke-width="1.5">
+          <line class="rw r1" x1="0" y1="374" x2="361" y2="374" /><line class="rw r2" x1="0" y1="299" x2="361" y2="299" />
+        </g>
+        <g class="read" font-family="JetBrains Mono, monospace" font-size="17" fill="var(--ink)">
+          <text class="t1" x="382" y="120">lens 850 px</text>
+          <text class="t2" x="382" y="150">vanishing point 325, 390</text>
+          <text class="t3" x="382" y="180">camera height 1.35 m</text>
+        </g>
+        <g class="dist" font-family="JetBrains Mono, monospace" font-size="15" fill="var(--rope)">
+          <text class="d1" x="382" y="379">row 700 → 3.7 m</text>
+          <text class="d2" x="382" y="304">row 560 → 6.4 m</text>
         </g>
       </svg>
     </div>
-    <div class="cap"><span class="num rope">1</span><h2>Camera first.</h2><p>Lens, horizon and height from the photograph. Every row becomes a distance.</p></div>
+    <div class="cap"><span class="num rope">1</span><h2>Camera first.</h2><p>The picture's own lines meet at one point. That gives the lens, the horizon and the camera height. Then every row of the picture is a distance.</p></div>
   </section>
 
   <!-- 2. questions -->
@@ -90,10 +100,14 @@ import Base from '../layouts/Base.astro';
   .cap .num { display: block; margin-bottom: .6rem; }
   .cap p { color: var(--mute); font-size: var(--size-3); margin-top: var(--s2); }
   /* the loops: one timeline each, transform and opacity only */
-  .ln { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 6s var(--ease) infinite; }
-  .ln.b { animation-delay: .3s; } .ln.c { animation-delay: .6s; } .ln.d { animation-delay: .9s; }
-  .hz, .vp, .read { opacity: 0; animation: show 6s var(--ease) infinite; }
-  .hz { animation-delay: 1.6s; } .vp { animation-delay: 2.0s; } .read text:nth-child(1) { animation: show 6s var(--ease) infinite; animation-delay: 2.3s; } .read text:nth-child(2) { animation: show 6s var(--ease) infinite; animation-delay: 2.7s; } .read text:nth-child(3) { animation: show 6s var(--ease) infinite; animation-delay: 3.1s; }
+  .ln { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 8s var(--ease) infinite; }
+  .ln.b { animation-delay: .4s; } .ln.c { animation-delay: .8s; }
+  .hz, .vp { opacity: 0; animation: appear 8s var(--ease) infinite; }
+  .hz { animation-delay: 1.8s; } .vp { animation-delay: 2.2s; }
+  .read text, .rows line, .dist text { opacity: 0; animation: appear 8s var(--ease) infinite; }
+  @keyframes appear { 0% { opacity: 0; } 4%, 92% { opacity: 1; } 100% { opacity: 0; } }
+  .read .t1 { animation-delay: 2.6s; } .read .t2 { animation-delay: 3.0s; } .read .t3 { animation-delay: 3.4s; }
+  .rows .r1 { animation-delay: 4.0s; } .dist .d1 { animation-delay: 4.3s; } .rows .r2 { animation-delay: 4.8s; } .dist .d2 { animation-delay: 5.1s; }
   @keyframes draw { 0% { stroke-dashoffset: 420; } 25% { stroke-dashoffset: 0; } 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
   @keyframes show { 0%, 30% { opacity: 0; } 45%, 90% { opacity: 1; } 100% { opacity: 0; } }
   .crop { opacity: 0; animation: show2 7s var(--ease) infinite; }
