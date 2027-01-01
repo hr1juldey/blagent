@@ -1,0 +1,148 @@
+
+######## width 1440
+- overlap-text :: input#c-range
+    text: 
+    msg: lies over the text "Photograph" (figure#compare > span.chip.left)
+    fix: move the box off the text (or the text off the box)
+- copy-headings :: section.screen:nth-of-type(3) > div.wrap.mesh > div.col > h2
+    text: The mesh
+    msg: "The mesh" names no product, part, place or section (5 headings like it; at most one brand line per page) (and 4 more like it: "The add-on: point, tell,", "Local models", "Materials", "The alpha")
+    fix: name the thing in every heading: the product, a part, the place or a section noun
+- off-grid :: footer.foot.wrap > p.narrow
+    text: Hitch is MIT licensed. Blender is a trademark of
+    msg: left edge at 160px, 8px off the page margin at 168px (15 elements, like a.btn)
+    fix: move it onto the page margin, or the column edge its section uses
+- section-gaps :: main#main > section.hero / main#main > section.screen:nth-of-type(2)
+    text: 
+    msg: 114px between these sections, -63% against the median 307px
+    fix: use one gap between sections (all within 25% of each other)
+- section-gaps :: main#main > section.screen:nth-of-type(7) / main#main > section.screen:nth-of-ty
+    text: 
+    msg: 494px between these sections, +61% against the median 307px
+    fix: use one gap between sections (all within 25% of each other)
+- section-tile :: main#main > section.screen:nth-of-type(5)
+    text: Local models
+    msg: the section is 836px tall (0.93 screens at 1440x900), shorter than the screen: its tile (the screen from its top) shows 772px of it and 64px of the next section, its heading "Blender’s own MCP, or Hitch" on screen
+    fix: set every section after the hero to one screen or two (height: calc(var(--h,1) * 100vh)) and fit its content above --pad
+- empty-area :: main#main > section.screen:nth-of-type(2)
+    text: The room, from the photograph
+    msg: 62% of the section is empty: 16px above its first content, 16px under its last (label.handle), 59% beside content that covers under half the container, in its 740px of rows (WARN over 35%, FAIL over 50%)
+    fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or tw
+- section-height :: footer.foot.wrap
+    text: Hitch is MIT licensed. Blender is a trad
+    msg: the section is 173px tall (0.2 screens), 727px short of one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)
+    fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+- section-height :: main#main > section.screen.versus
+    text: Blender’s own MCP, or HitchFair question
+    msg: the section is 990px tall (1.1 screens), 90px over one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)
+    fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+- section-height :: main#main > section.screen:nth-of-type(2)
+    text: The room, from the photographPhotographR
+    msg: the section is 836px tall (0.9 screens), 64px short of one screen (900px): every section after the hero is one screen or two, 2px either way (and 5 more like it: "The meshThe same house w", "The add-on: point, tell,", "Local model
+    fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+- section-height :: footer.foot.wrap
+    text: Hitch is MIT licensed. Blender is a trad
+    msg: the section starts at 6906px, 294px above the screen grid (8 x 900px): sections start on whole screens (SR-2)
+    fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+- section-height :: main#main > section.screen.versus
+    text: Blender’s own MCP, or HitchFair question
+    msg: the section starts at 4244px, 256px above the screen grid (5 x 900px): sections start on whole screens (SR-2)
+    fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+- section-height :: main#main > section.screen:nth-of-type(8)
+    text: The alphaOne photograph, so the hidden s
+    msg: the section starts at 6070px, 230px above the screen grid (7 x 900px): sections start on whole screens (and 5 more like it: "Local modelsAny coding a", "MaterialsA house weather", "The add-on: point, tell,") (SR-2)
+    fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+- section-height :: main#main > section.screen.versus
+    text: Blender’s own MCP, or HitchFair question
+    msg: the section's content does not fit it: its lowest content ends 940px below its top, past 918px (the section less 72px of bottom padding) (SR-2)
+    fix: fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups
+- one-section :: section.screen.versus > div.wrap.vs > div.vscol > h2
+    text: Blender’s own MCP, or Hitch
+    msg: the screen at scroll 3600px (stride 4) shows 256px of section 6 and the heading of section 6 whole and the content of 2 sections, over 24px each beside section 5: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)
+    fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+- one-section :: main#main > section.screen:nth-of-type(8)
+    text: The alphaOne photograph, so the hidden s
+    msg: the screen at scroll 5400px (stride 6) shows 230px of section 8 beside section 7: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)
+    fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+- one-section :: main#main > section.screen:nth-of-type(5) > div.wrap > h2
+    text: Local models
+    msg: the screen at scroll 2700px (stride 3) shows 192px of section 5 and the heading of section 5 whole and the content of 2 sections, over 24px each beside section 4: a screen shows one section (another may peek 8px, 24px WARN) (and 1
+    fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+- container-edges :: header.nav.wrap
+    text: hitchHomeHow it worksThe logRun itGitHub
+    msg: the nav's content runs 168px from the left and 168px from the right (read from its outermost blocks: no .wrap): the page's container starts at 96px; the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (
+    fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a p
+- container-edges :: a.skip
+    text: Skip to content
+    msg: a <a> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (SR-6)
+    fix: build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing
+- container-edges :: footer.foot.wrap
+    text: Hitch is MIT licensed. Blender is a trad
+    msg: a <footer> at the top of the page, outside header.nav, main, footer.closing and nav.actionbar (and 2 more like it: "Your agent can code.Now ", "Hitch is MIT licensed. B") (SR-6)
+    fix: build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing
+- container-edges :: section.screen.versus > div.wrap.vs > figure.vscard > span.chip
+    text: the card, as the model sees it
+    msg: 1 text block starts on a left line at x 876, 780px from the container's left: text starts on the container's left, or on one split line (x 626, 732, 838) (SR-6)
+    fix: start the text on the container's left, or on the one split line every split shares
+- container-edges :: main#main > section.screen:nth-of-type(2) > div.wrap > h2
+    text: The room, from the photograph
+    msg: "The room, from the photograph" is set centred across 1104px, over half the 1248px container: text that wide is set left (SR-6)
+    fix: set the text left (text-align: start)
+- container-edges :: main#main > section.screen:nth-of-type(4) > div.wrap > h2
+    text: The add-on: point, tell, approve
+    msg: "The add-on: point, tell, approve" is set centred across 1104px, over half the 1248px container: text that wide is set left (and 2 more like it: "Local models", "Any coding agent, or a m") (SR-6)
+    fix: set the text left (text-align: start)
+- container-edges :: ol#log
+    text: What Hitch said, in order
+    msg: a box over half the container wide runs 208-1232px, not on the container's lines at 96-1344px (and 1 more like it: "A camera orbit around th") (SR-6)
+    fix: run the picture or box from the container's left line to its right line, or put it in a row or a split
+- row-lines :: section.screen.versus > div.wrap.vs > div.vscol > div.table
+    text: Agent straight to BlenderMCP, CLI Anythi
+    msg: a row of 2 items: its first item starts at 345px, its column's left line at 168px (2px either way) (SR-7)
+    fix: start the row's first item on the container's left line and end its last on the right line, every item one height
+- split-pair :: main#main > section.screen.versus > div.wrap.vs
+    text: Blender’s own MCP, or HitchFair question
+    msg: the two columns of the split start 213px apart at the top (centred on each other): a split's columns are top-aligned, 8px either way (SR-8)
+    fix: top-align both columns of the split (align-items: start)
+- split-pair :: main#main > section.screen:nth-of-type(7) > div.wrap.mesh
+    text: MaterialsA house weathered as a family o
+    msg: the two columns of the split start 103px apart at the top (centred on each other): a split's columns are top-aligned, 8px either way (SR-8)
+    fix: top-align both columns of the split (align-items: start)
+- split-pair :: main#main > section.screen:nth-of-type(8) > div.wrap.mesh
+    text: The alphaOne photograph, so the hidden s
+    msg: the two columns of the split start 54px apart at the top (centred on each other): a split's columns are top-aligned, 8px either way (and 1 more like it: "The meshThe same house w") (SR-8)
+    fix: top-align both columns of the split (align-items: start)
+- split-pair :: main#main > section.screen:nth-of-type(3) > div.wrap.mesh
+    text: The meshThe same house with every face d
+    msg: the split's columns are off the page's one pair of lines: its right column starts at x 665, on none of the split lines 626 (k=5), 732 (k=6), 838 (k=7) (SR-8)
+    fix: start every split's right column on one shared line (wrap.left + k x (width + 24) / 12, k 5, 6 or 7; 6 on a place page) 
+- split-pair :: main#main > section.screen:nth-of-type(3) > div.wrap.mesh
+    text: The meshThe same house with every face d
+    msg: the split does not run edge to edge on the container: its left column starts at 168px, the container's left at 96px; its right column ends at 1272px, the container's right at 1344px (SR-8)
+    fix: run the split from the container's left line to its right line
+
+######## width 390
+- off-viewport :: figure#compare
+    text: Photograph Rendered
+    msg: runs 48px off the right side of the screen
+    fix: keep it inside the screen at this width: let it shrink, wrap or stack
+- overlap-text :: input#c-range
+    text: 
+    msg: lies over the text "Photograph" (figure#compare > span.chip.left)
+    fix: move the box off the text (or the text off the box)
+- tap-size :: header.nav.wrap > a.brand
+    text: hitch
+    msg: a 82x30px tap target: 7px from the next one ("How it works"), so a thumb lands on the wrong one
+    fix: make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-he
+- cut-text :: main#main > section.screen:nth-of-type(2) > div.wrap > h2
+    text: The room, from the photograph
+    msg: cut 17px by the right edge of the screen (and 1 more like it: "Rendered")
+    fix: give the text room: no overflow clipping a line, no line past its box
+- section-gaps :: main#main > section.screen:nth-of-type(7) / main#main > section.screen:nth-of-ty
+    text: 
+    msg: 315px between these sections, +69% against the median 186px
+    fix: use one gap between sections (all within 25% of each other)
+- section-tile :: main#main > section.screen:nth-of-type(3)
+    text: The mesh
+    msg: the section is 780px tall (0.92 screens at 390x844), shorter than the screen: its tile (the screen from its top) shows 684px of it and 64px of the next section, its heading "The add-on: point, tell, appro" on screen
+    fix: set every section after the hero to one screen or two (height: calc(var(--h,1) * 100vh)) and fit its content above --pad

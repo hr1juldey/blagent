@@ -1,0 +1,159 @@
+consistency  /home/riju279/Documents/code/hitch-site/site/dist/index.html
+--quick: not checked: scroll-linked (stepping), scroll-reveal (the reveal walk; IntersectionObserver reveals are read), hover-spill, hidden-visual, loop-pause, forms, reduced-motion, the dead-IntersectionObserver walk (hidden content is read with scripts off and under reduced motion), hover-move. Still told: IntersectionObserver reveals (scroll-reveal), held sections (pinned) and CSS scroll timelines (scroll-linked); faults inside held or [data-big-scene] sections are WARNs
+
+1440x900  12 screens  1 FAIL  17 WARN
+  FAIL focus-visible   button#c-knot  "Compare handle: drag it, or use the left"
+       Tab stop 11, button "Compare handle: drag it, or use the left and right": the focus lands on something you cannot see
+       fix: keep the kit's ring (system.css :focus-visible, 2px in --action, there at once); a control that hides itself shows on focus
+  WARN flush           div.wrap.hero-in > ul.strip > li:nth-of-type(1) > img  "img: The stairwell photograph"
+       its last line sits 24px above the rule on top of section.screen-film  [1440-05-flush.jpg]
+       fix: give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)
+  WARN no-visual       main#main > section.hero  "Your agent can code. Now it can check th"
+       pictures, effects and mocks cover 19% of this section; a feature section needs a visual (about 25% or more)  [1440-01-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN no-visual       main#main > section:nth-of-type(3)  "The room, from the photograph"
+       pictures, effects and mocks cover 22% of this section; a feature section needs a visual (about 25% or more)  [1440-07-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN copy-headline   section.hero > div.wrap.hero-in > div.hero-text > h1  "Your agent can code. Now it can check th"
+       the h1 has 10 words (2 to 8 read at a glance)  [1440-02-copy-headline.jpg]
+       fix: put the category noun in the h1 (and who it is for, or where), in 2 to 8 words
+  WARN copy-headings   section:nth-of-type(8) > div.wrap.split > div.col > h2  "The materials pass"
+       "The materials pass" names no product, part, place or section (the one brand line a page may have)  [1440-12-copy-headings.jpg]
+       fix: name the thing in every heading: the product, a part, the place or a section noun
+  WARN section-gaps    main#main > section.hero / main#main > section.screen-film
+       121px between these sections, -30% against the median 174px  [1440-06-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(5) / main#main > section:nth-of-type(6)
+       230px between these sections, +32% against the median 174px  [1440-08-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN section-gaps    main#main > section:nth-of-type(9) / footer.closing
+       222px between these sections, +28% against the median 174px  [1440-13-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN copy-length     main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       1 section over 90 words a screen outside the UI mocks ("Blender’s own MCP, or Hi" 192); 43 words a screen across the page (388 words in 9 screens): a tech page says it in about 80 or fewer  [1440-11-copy-length.jpg]
+       fix: cut every section to its heading, one line and the product UI: the UI says the rest; no second paragraph, no list of feature sentences
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(1) > img  "photo.jpg"
+       the photograph photo.jpg is shown 2 times on the page: a picture the visitor has already seen  [1440-09-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    div.wrap > ol.chain > li:nth-of-type(3) > img  "render.jpg"
+       the photograph render.jpg is shown 2 times on the page: a picture the visitor has already seen  [1440-10-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN hero-enter      main#main > section.hero
+       the hero does not enter on load: no data-enter on the hero and no head line setting html.m-enter (motion.md, The hero's entrance)  [1440-03-hero-enter.jpg]
+       fix: put data-enter on the hero <section> and keep the head line from starter.html that sets html.m-enter
+  WARN moment-none     (the page)
+       a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)
+       fix: deal one (moments.mjs pick --page software) and mount it in its own section
+  WARN empty-area      main#main > section.hero  "Your agent can code. Now it can check th"
+       38% of the section is empty: 288px above its first content, in its 768px of rows (WARN over 35%, FAIL over 50%)  [1440-04-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      footer.closing  "Point at the room. Tell it what you want"
+       35% of the section is empty: 112px above its first content, 16px of empty rows between its content, 192px under its last (a:nth-of-type(1)), in its 900px of rows (WARN over 35%, FAIL over 50%)  [1440-14-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN share-meta      head
+       the head lacks og:title, og:description, og:image, twitter:card, theme-color: a shared link shows no picture or title of its own
+       fix: copy the head block of starter.html: og tags, twitter:card, the icon and theme-color (references/system.md, Head)
+  WARN action-repeat   header.nav.wrap > div.acts > a.btn:nth-of-type(2)  "try it"
+       "try it" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it  [1440-15-action-repeat.jpg]
+       fix: show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once
+
+390x844  14 screens  0 FAIL  12 WARN
+  WARN tap-size        div.wrap > div.call > div.cta > a.more  "Send us the room"
+       a 132x24px tap target: under the 44px a phone needs  [390-09-tap-size.jpg]
+       fix: make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box
+  WARN no-visual       main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       pictures, effects and mocks cover 24% of this section; a feature section needs a visual (about 25% or more)  [390-06-no-visual.jpg]
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  WARN cta             main#main > section:nth-of-type(6)  "Hitch runs with local models"
+       a section over 1.5 screens long with no link or button in it  [390-05-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN cta             main#main > section:nth-of-type(7)  "Blender’s own MCP, or Hitch"
+       a section over 1.5 screens long with no link or button in it  [390-07-cta.jpg]
+       fix: add the action: a button in the hero, one on every priced item, one in the closing section
+  WARN section-gaps    main#main > section:nth-of-type(9) / footer.closing
+       176px between these sections, +57% against the median 112px  [390-10-section-gaps.jpg]
+       fix: use one gap between sections (all within 25% of each other)
+  WARN photo-set       section:nth-of-type(9) > div.wrap.split > figure.side > img.fill  "stairs_close_v48.jpg"
+       8 photographs in more than one look: warm and cool photographs mixed (b* -5 to +18); the odd one out is stairs_close_v48.jpg  [390-11-photo-set.jpg]
+       fix: grade the photographs to one look (light, colour, warmth), or replace the odd one out
+  WARN photo-weight    section:nth-of-type(4) > div.wrap.split > figure.side > img.fill  "house-wireframe.jpg"
+       2 photographs are 3x or more wider than drawn on the phone, with no srcset: house-wireframe.jpg is 1600px (245 KB, lazy) for a 350px frame; on a phone it arrives late and its frame shows only its ground until then  [390-03-photo-weight.jpg]
+       fix: give each photograph srcset and sizes (a 800px and a 1600px file), or a smaller file: the frame never shows empty
+  WARN photo-repeat    figure#compare > img.under  "photo.jpg"
+       the photograph photo.jpg is shown 3 times on the page: a picture the visitor has already seen  [390-01-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN photo-repeat    figure#compare > img.over  "render.jpg"
+       the photograph render.jpg is shown 3 times on the page: a picture the visitor has already seen  [390-02-photo-repeat.jpg]
+       fix: show each photograph once: a different picture of what this section names, or none
+  WARN empty-area      main#main > section:nth-of-type(4)  "The mesh Hitch built"
+       48% of the section is empty: 352px of empty rows between its content, in its 733px of rows (WARN over 35%, FAIL over 50%)  [390-04-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      main#main > section:nth-of-type(8)  "The materials pass"
+       48% of the section is empty: 352px of empty rows between its content, in its 733px of rows (WARN over 35%, FAIL over 50%)  [390-08-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+  WARN empty-area      footer.closing  "Point at the room. Tell it what you want"
+       40% of the section is empty: 128px above its first content, 176px under its last (a:nth-of-type(3)), 4% beside content that covers under half the container, in its 844px of rows (WARN over 35%, FAIL over 50%)  [390-12-empty-area.jpg]
+       fix: fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)
+
+first screen at 1280, 1152, 1024, 896, 768  0 FAIL  0 WARN
+
+the page at 320x640, walked for what runs past the screen's edge  1 FAIL
+  FAIL collide         [320] header.nav.wrap  "Skip to content hitch Home How it works "
+       at the top of the page the fixed bar covers "Your agent can code. Now it can ": nothing scrolls it out from under the bar  [narrow-320-01-collide.jpg]
+       fix: on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons; pad the page under a fixed bar by the bar's height (top: the first section; end: the footer)
+  WARN tap-size        [320] div.wrap > div.call > div.cta > a.more  "Send us the room"
+       a 132x24px tap target: under the 44px a phone needs  [narrow-320-02-tap-size.jpg]
+       fix: make every link and control outside running text 44px tall on a phone: display: inline-flex; align-items: center; min-height: 44px (a footer list then needs no gap), a 44px small button, or a transparent ::before laid past the box
+
+checks
+  PASS assets                 PASS shader-lint            PASS gl-fallback            
+  PASS empty-visual           PASS hero-fill              WARN flush                  
+  PASS placeholder            PASS sample-label           PASS caption                
+  PASS credit-wall            PASS nav                    PASS nav-covers             
+  PASS spill                  PASS off-viewport           PASS fold-card              
+  SKIP hover-spill            PASS overlap-text           FAIL collide                
+  WARN tap-size               PASS row-gap                PASS cut-text               
+  PASS fold-cut               PASS marquee                SKIP scroll-linked          
+  SKIP scroll-reveal          PASS pinned                 SKIP loop-pause             
+  SKIP reduced-motion         PASS hidden-content         PASS webgl                  
+  WARN no-visual              PASS text-only              PASS card-visual            
+  SKIP hidden-visual          PASS card-family            PASS card-layout            
+  PASS nesting                PASS effect-repeat          PASS ui-fit                 
+  PASS ui-centre              PASS dark-ground            PASS button-styles          
+  PASS button-shape           PASS same-action            PASS button-picture         
+  WARN cta                    PASS pricing-tiers          WARN copy-headline          
+  PASS copy-fact              WARN copy-headings          PASS copy-buttons           
+  PASS copy-actions           PASS heading-scale          PASS stagger                
+  PASS top-stagger            PASS off-grid               PASS col-edge               
+  PASS right-edge             PASS centre-axis            PASS tilt                   
+  PASS contrast               PASS text-contrast          PASS body-size              
+  PASS busy-ground            WARN section-gaps           PASS proximity              
+  PASS hole                   PASS links                  SKIP forms                  
+  PASS photo-upscale          WARN photo-set              PASS photo-credit           
+  PASS nav-family             PASS nav-labels             PASS link-styles            
+  PASS heading-align          PASS label-centre           PASS fake-button            
+  PASS stranded-action        PASS orphan                 PASS unit-break             
+  PASS tab-wrap               PASS effects-fit            PASS fade-cut               
+  WARN photo-weight           WARN copy-length            PASS nav-current            
+  PASS progress-bar           WARN photo-repeat           PASS button-contrast        
+  PASS photo-print            PASS grounds                PASS split-align            
+  PASS fact-agree             PASS fold-action            PASS action-count           
+  PASS one-screen             SKIP hover                  SKIP hover-move             
+  PASS product-shown          PASS same-object            PASS font-load              
+  PASS visual-caption         PASS visual-empty           PASS effect-kind            
+  WARN hero-enter             WARN moment-none            PASS street-number          
+  PASS postcode               PASS coordinates            PASS company-number         
+  PASS phone-number           PASS hero-screen            PASS section-height         
+  PASS section-air            PASS one-section            PASS one-heading            
+  PASS container-edges        PASS row-lines              PASS split-pair             
+  PASS motion-layer           PASS count-text             PASS loop-cycle             
+  PASS section-tile           WARN empty-area             PASS a11y-name              
+  PASS img-alt                PASS field-label            PASS heading-order          
+  PASS tabindex               PASS focus-ring             FAIL focus-visible          
+  PASS focus-hidden           PASS skip-link              PASS menu-toggle            
+  PASS lang                   PASS page-meta              WARN share-meta             
+  WARN action-repeat          PASS map-link               PASS open-now               
+  PASS assumed                PASS run-on                 PASS form-fields            
+  PASS form-send              
+
+total  2 FAIL  30 WARN  (crops and report.json in /home/riju279/Documents/code/hitch-site/site/dist/.taste-skill/consistency)

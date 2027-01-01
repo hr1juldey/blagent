@@ -1,0 +1,165 @@
+
+## container-edges x32
+  [1440] main#main > section.wrap.nums
+     text: 41things placed14 minend to end, three i
+     msg: the content of section 4 runs 394px from the left and 394px from the right (read from its outermost blocks: no .wrap): t
+  [1440] main#main > section.wrap.versus
+     text: Why not just Blender’s own MCP?Fair ques
+     msg: the content of section 7 runs 208px from the left and 208px from the right (read from its outermost blocks: no .wrap): t
+  fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a des
+
+## section-height x27
+  [1440] footer.foot.wrap
+     text: Hitch is MIT licensed. Blender is a trad
+     msg: the section is 171px tall (0.2 screens), 729px short of one screen (900px): every section after the hero is one screen o
+  [1440] main#main > section.wrap.nums
+     text: 41things placed14 minend to end, three i
+     msg: the section is 333px tall (0.4 screens), 567px short of one screen (900px): every section after the hero is one screen o
+  fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split
+
+## row-lines x16
+  [1440] main#main > section.wrap.local > ol.chain
+     text: Your photoAny agentClaude Code, Codex, H
+     msg: a row of 2 items: its first item starts at 417px, the container's left line at 154px; its last item ends at 1023px, the 
+  [1440] main#main > section.wrap.versus > div.table
+     text: Agent straight to BlenderMCP, CLI Anythi
+     msg: a row of 2 items: its first item starts at 385px, the container's left line at 208px (2px either way) (SR-7)
+  fix: start the row's first item on the container's left line and end its last on the right line, every it
+
+## one-section x12
+  [1440] main#main > section.wrap.mesh:nth-of-type(3) > h2
+     text: A real mesh, not a picture.
+     msg: the screen at scroll 1800px (stride 2) shows 377px of section 3 and the heading of section 3 whole and the content of 2 
+  [1440] main#main > section.wrap.nums
+     text: 41things placed14 minend to end, three i
+     msg: the screen at scroll 3329px (the top of section 4) shows 333px of section 4 and the content of 2 sections, over 24px eac
+  fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+
+## cut-text x8
+  [1440] main#main > section.hero.wrap > div.cta > a.link
+     text: See how it works
+     msg: runs past the edge of its box main#main > section.hero.wrap > div.cta > a.link
+  [1440] main#main > section.wrap.ask > div.cta > a.link
+     text: Or send us the room
+     msg: runs past the edge of its box main#main > section.wrap.ask > div.cta > a.link
+  fix: give the text room: no overflow clipping a line, no line past its box
+
+## no-visual x8
+  [1440] main#main > section.wrap.nums
+     text: 41 things placed 14 min end to end, three in Ble
+     msg: no picture, effect or mock in this section; a feature section needs a visual
+  [1440] main#main > section.wrap.versus
+     text: Why not just Blender’s own MCP?
+     msg: no picture, effect or mock in this section; a feature section needs a visual
+  fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+
+## hero-screen x7
+  [1440] main#main > section.hero.wrap
+     text: Your agent can code.Now it can check the
+     msg: the hero ends at 1184px on a 900px screen, 284px below the fold: it ends at the fold, 1px either way (SR-1)
+  [820] main#main > section.hero.wrap
+     text: Your agent can code.Now it can check the
+     msg: the hero ends at 1011px on a 1180px screen, 169px above the fold: it ends at the fold, 1px either way (SR-1)
+  fix: make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorte
+
+## text-only x5
+  [1440] main#main > section.wrap.ask
+     text: It’s an alpha.
+     msg: the closing section is only text: no picture, icon, mock or effect in it
+  fix: give the section a visual: a photograph that fits, the real icons, or a UI fragment on a ground
+
+## contrast x5
+  [1440] figure#compare > figcaption > span:nth-of-type(1)
+     text: Photograph
+     msg: body text over a effect reads at 2.9:1 at its worst tenth (needs 4.5:1), on a busy ground (and 1 more like it: "Rendered
+  [1024] figure#compare > figcaption > span:nth-of-type(1)
+     text: Photograph
+     msg: body text over a effect reads at 3.0:1 at its worst tenth (needs 4.5:1), on a busy ground (and 1 more like it: "Rendered
+  fix: put the text on a calm part of the picture, or on a solid panel
+
+## section-air x3
+  [1440] main#main > section.wrap.nums
+     text: 41things placed14 minend to end, three i
+     msg: the content fills 24% of the section's height (80 of 333px): 55% or more (40% WARN) (SR-3)
+  [768] main#main > section.wrap.nums
+     text: 41things placed14 minend to end, three i
+     msg: the content fills 20.1% of the section's height (64 of 317px): 55% or more (40% WARN) (SR-3)
+  fix: fill the section to 55%: more content, a picture or a background layer, or merge it into the section
+
+## off-grid x3
+  [1024] footer.foot.wrap > p.narrow
+     text: Hitch is MIT licensed. Blender is a trademark of
+     msg: left edge at 56.5px, 15.5px off the page margin at 41px (8 elements)
+  [820] footer.foot.wrap > p.narrow
+     text: Hitch is MIT licensed. Blender is a trademark of
+     msg: left edge at 51.5px, 18.5px off the page margin at 33px (8 elements)
+  fix: move it onto the page margin, or the column edge its section uses
+
+## heading-scale x3
+  [820] main#main > section.wrap.nums > div:nth-of-type(1) > span.stat.num
+     text: 41
+     msg: the figure "41" is set at 32px, larger than the section headings (h2 25.6px); 2 more like it
+  fix: set figures at the h2 size or under: a stat reads as data, not as the heading
+
+## one-heading x3
+  [820] main#main > section.wrap.local > h2
+     text: Works with local models.
+     msg: headings of two sections show whole on one screen at 25 of 124 scroll positions (20.2%; at scroll 3150, 3200, 3250, 3300
+  [768] main#main > section.wrap.local > h2
+     text: Works with local models.
+     msg: headings of two sections show whole on one screen at 15 of 126 scroll positions (11.9%; at scroll 3200, 3250, 3300, 3350
+  fix: make the sections one screen tall so their headings sit a screen apart and two never share one
+
+## caption x2
+  [1440] main#main > section.wrap.local > p.sub
+     text: Bring any coding agent, or a model on your own m
+     msg: a line about the page, not the client: "not ours"
+  [1440] figure#compare > figcaption > span:nth-of-type(2)
+     text: Rendered
+     msg: a caption that explains the picture ("Rendered")
+  fix: no line under a picture: never how it was made, what it shows, what is missing or what will follow (
+
+## empty-area x2
+  [1440] main#main > section.wrap.ask
+     text: It’s an alpha.
+     msg: 69% of the section is empty: 71% beside content that covers under half the container, in its 283px of rows (WARN over 35
+  [1024] main#main > section.wrap.ask
+     text: It’s an alpha.
+     msg: 66% of the section is empty: 16px under its last (a.btn), 62% beside content that covers under half the container, in it
+  fix: fill the section: a picture or a second column beside the words, or more of its own content; the sec
+
+## copy-headings x1
+  [1440] main#main > section.wrap.mesh:nth-of-type(3) > h2
+     text: A real mesh, not a picture.
+     msg: "A real mesh, not a picture." names no product, part, place or section (4 headings like it; at most one brand line per p
+  fix: name the thing in every heading: the product, a part, the place or a section noun
+
+## visual-caption x1
+  [1440] figure#compare > figcaption
+     text: Photograph Rendered
+     msg: a figcaption under the picture photo.jpg: "Photograph Rendered"; no caption or description under any image, render or vi
+  fix: take the line away: no caption or description under, over or on any image, render or visual; a licen
+
+## section-tile x1
+  [1440] main#main > section.wrap:nth-of-type(5)
+     text: Point. Tell it. Approved.
+     msg: the section is 931px tall (1.03 screens at 1440x900), not one screen or two: the screen one screen on from its top (scro
+  fix: set every section after the hero to one screen or two (height: calc(var(--h,1) * 100vh)) and fit its
+
+## field-label x1
+  [1440] input#c-range
+     text: 
+     msg: a input[type=range] without a label you can see: only an aria-label names it
+  fix: put a <label for> with the field's name above it (references/system.md, Forms); a placeholder is no 
+
+## focus-ring x1
+  [1440] .part[data-astro-cid-trxcs2lc]:focus-visible
+     text: 
+     msg: ".part[data-astro-cid-trxcs2lc]:focus-visible" in index.c5H0S4Ef.css removes the focus outline and sets nothing in its p
+  fix: keep the kit's :focus-visible ring, or put a change of the same strength (a 2px line in --action) in
+
+## hero-fill x1
+  [820] main#main > section.wrap:nth-of-type(2)
+     text: One photograph. Same camera.
+     msg: the next section shows on the first screen: it starts at 1139px on a 1180px screen (the hero ends at 1011px)
+  fix: let the hero fill the first screen alone (min-height: 100svh, less above it): nothing of the next se

@@ -4,28 +4,37 @@
 <figure class="compare" id="compare">
   <img class="under" src="/brand/photo.jpg" width="675" height="899" alt="The stairwell photograph: one 675 by 899 JPEG" />
   <img class="over" src="/brand/render.jpg" width="675" height="899" alt="The scene built from it, rendered through the photograph's own camera" />
-  <div class="rope" id="c-rope" aria-hidden="true"><span class="knot"></span></div>
-  <input id="c-range" type="range" min="0" max="100" value="50" aria-label="Compare the photograph with the render" />
-  <figcaption><span>Photograph</span><span>Rendered</span></figcaption>
+  <div class="rope" id="c-rope" aria-hidden="true"></div>
+  <button class="knot" id="c-knot" type="button" aria-label="Compare handle: drag it, or use the left and right arrow keys"></button>
 </figure>
+<label class="handle" for="c-knot">Drag the handle</label>
 
 <style>
-  .compare { position: relative; margin: 0; max-width: 34rem; margin-inline: auto; aspect-ratio: 675 / 899; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
+  .compare { position: relative; margin: var(--s4) 0 0; width: min(100%, calc((100svh - 168px - 204px) * 675 / 899)); aspect-ratio: 675 / 899; max-width: 100%; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
   .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .over { clip-path: inset(0 50% 0 0); }
   .rope { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--rope); pointer-events: none; }
-  .knot { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -24px 0 0 -24px; border-radius: 50%; background: var(--rope); }
-  .knot::before, .knot::after { content: ''; position: absolute; top: 50%; width: 14px; height: 3px; background: var(--bg); }
+  .knot { position: absolute; left: calc(var(--x, 50%) - 23px); top: 50%; width: 46px; height: 46px; margin: -23px 0 0; border-radius: 50%; background: var(--rope); border: 0; padding: 0; cursor: ew-resize; }
+  .knot::before, .knot::after { content: ''; position: absolute; top: 50%; width: 14px; height: 3px; margin-top: -1.5px; background: var(--ground); }
   .knot::before { left: 8px; } .knot::after { right: 8px; }
-  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
-  figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: .7rem 1rem; font-size: var(--size-small); color: var(--ink); background: linear-gradient(to top, var(--fade), rgba(20,35,31,0)); }
+  .knot:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+  .handle { display: block; margin: var(--s2) 0 0; font: 400 12px/16px var(--mono); color: var(--muted); }
 </style>
 
 <script>
   const c = document.getElementById('compare');
   if (c) {
-    const r = document.getElementById('c-range'), over = c.querySelector('.over'), rope = document.getElementById('c-rope');
-    const set = () => { over.style.clipPath = `inset(0 ${100 - r.value}% 0 0)`; rope.style.left = r.value + '%'; };
-    r.addEventListener('input', set);
+    const over = c.querySelector('.over'), rope = document.getElementById('c-rope'), knot = document.getElementById('c-knot');
+    let x = 50;
+    const set = () => { over.style.clipPath = `inset(0 ${100 - x}% 0 0)`; rope.style.left = x + '%'; knot.style.setProperty('--x', x + '%'); };
+    const fromX = (e) => { const b = c.getBoundingClientRect(); x = Math.round(Math.min(100, Math.max(0, (e.clientX - b.left) / b.width * 100))); set(); };
+    c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); fromX(e); });
+    c.addEventListener('pointermove', (e) => { if (c.hasPointerCapture(e.pointerId)) fromX(e); });
+    knot.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 10 : 2;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { x = Math.max(0, x - step); set(); e.preventDefault(); }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { x = Math.min(100, x + step); set(); e.preventDefault(); }
+    });
+    set();
   }
 </script>

@@ -57,11 +57,11 @@
 </div>
 
 <style>
-  .demo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); text-align: left; max-width: 64rem; margin: 0 auto; }
-  .demo svg { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
+  .demo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); text-align: left; max-width: none; margin: var(--s3) 0 0; align-items: stretch; }
+  .demo svg { width: 100%; height: auto; max-height: calc(100svh - 230px); border-radius: var(--radius); border: 1px solid var(--line); }
   .part { cursor: pointer; }
   .part:hover .body, .part:focus-visible .body { filter: brightness(1.2); }
-  .part:focus-visible { outline: none; }
+  .part:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   .movable .body { transition: transform .9s var(--ease), width .9s var(--ease), height .9s var(--ease); transform-box: fill-box; transform-origin: center; }
   .extra { transition: opacity var(--t) var(--ease); }
   #rope { transition: opacity var(--t) var(--ease), x var(--t) var(--ease), y var(--t) var(--ease), width var(--t) var(--ease), height var(--t) var(--ease); }

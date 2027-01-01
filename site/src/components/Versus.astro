@@ -10,9 +10,11 @@ const rows = [
   ['How long it took us', 'Days, on our earlier attempts', 'Under an hour for the house; 14 minutes for the stairwell'],
 ];
 ---
-<section class="wrap versus">
-  <h2>Why not just Blender’s own MCP?</h2>
-  <p class="sub">Fair question. Here is what changes when the same agent goes through Hitch.</p>
+<section style="--h: 1">
+  <div class="wrap vs">
+  <div class="vscol">
+    <h2>Blender’s own MCP, or Hitch</h2>
+    <p class="lead">Fair question. Here is what changes when the same agent goes through Hitch.</p>
   <div class="table" role="table" aria-label="A coding agent driving Blender directly, against driving it through Hitch">
     <div class="head direct" role="columnheader">Agent straight to Blender<span>MCP, CLI Anything, the Python API</span></div>
     <div class="head hitch" role="columnheader">Agent through Hitch<span>the same Blender, the same agent</span></div>
@@ -24,22 +26,31 @@ const rows = [
       </>
     ))}
   </div>
-  <p class="fine">If your task is code by nature (a rig, a simulation, a one-off shape), use the Python API directly. Hitch is for a room or a place you have a photograph of.</p>
+  <p class="fine">Code by nature (a rig, a simulation, a one-off shape): use the Python API directly. Hitch is for a room you have a photograph of.</p>
+  </div>
+  <figure class="vscard"><img src="/brand/cards/q_blue_drum.jpg" alt="A card as the model sees it: a zoomed crop of the drum with a labelled grid" width="600" height="600" loading="lazy" /></figure>
+  </div>
 </section>
 
 <style>
-  .versus { display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
-  .sub { color: var(--ink-soft); font-size: var(--size-3); margin: var(--s2) auto var(--s4); max-width: 40rem; }
-  .table { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); max-width: 64rem; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-align: left; }
+  .vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; height: calc(100svh - 176px); }
+  .vscol { min-width: 0; max-height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+  .table { flex: 1; min-height: 0; }
+  .lead { font-size: 1.125rem; line-height: 1.4; color: var(--muted); margin: var(--s2) 0 var(--s3); }
+  .vscol h2, .vscol .lead { text-align: start; margin-left: 0; margin-right: 0; }
+  .vscard { margin: 0; height: 100%; }
+  .vscard img { width: 100%; height: calc(100svh - 176px); object-fit: contain; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+  @media (max-width: 960px) { .vs { grid-template-columns: minmax(0, 1fr); height: auto; } .vscard { height: auto; } .vscard img { height: auto; } }
+  .table { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); max-width: none; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-align: left; }
   .head { padding: var(--s2) var(--s3); font-size: var(--size-3); font-weight: 500; display: flex; flex-direction: column; gap: .2rem; }
   .head span { font-weight: 400; font-size: var(--size-small); color: var(--ink-soft); }
   .head.direct { grid-column: 2; background: var(--bg-deep); }
   .head.hitch { grid-column: 3; background: var(--bg-deep); color: var(--rope); }
   .head.hitch span { color: var(--ink-soft); }
-  .k, .a, .b { padding: var(--s2) var(--s3); font-size: var(--size-small); line-height: 1.45; border-top: 1px solid var(--line); }
+  .k, .a, .b { padding: .4rem var(--s3); font-size: .78rem; line-height: 1.45; border-top: 1px solid var(--line); }
   .k { color: var(--ink-soft); font-family: var(--mono); font-size: var(--size-mono); align-self: center; }
   .b { color: var(--ink); }
   .a { color: var(--ink-soft); }
-  .fine { color: var(--ink-soft); font-size: var(--size-small); margin: var(--s3) auto 0; max-width: 40rem; text-align: center; }
+  .fine { color: var(--ink-soft); font-size: var(--size-small); margin: var(--s3) 0 0; max-width: 40rem; text-align: start; }
   @media (max-width: 760px) { .table { grid-template-columns: minmax(0, 1fr); } .head.direct, .head.hitch { grid-column: auto; } .k { border-top: 0; padding-bottom: 0; } }
 </style>
