@@ -104,6 +104,38 @@ const say = (l) => /^(reply|ok|\{|round|GAVE|APPROVAL|\d gate)/.test(l);
     <text class="verdict2" x="376" y="124" font-family="JetBrains Mono, monospace" font-size="16" fill="var(--ink)">passes; it may be built</text>
   </svg>
 )}
+{kind === 'bridge' && (
+  <svg class="scene" viewBox="0 0 640 360" role="img" aria-labelledby="s-br">
+    <title id="s-br">On the left the words a model answers: a box in pixels and what the thing stands on. On the right what the room needs: a crate on the floor at a measured distance from the camera</title>
+    <rect x="0" y="0" width="640" height="360" fill="var(--bg)" />
+    <rect x="24" y="40" width="250" height="280" rx="10" fill="var(--bg-deep)" stroke="var(--line)" />
+    <text x="40" y="68" font-family="JetBrains Mono, monospace" font-size="13" fill="var(--mute)">what the model says</text>
+    <g class="json" font-family="JetBrains Mono, monospace" font-size="14" fill="var(--ink)">
+      <text class="j1" x="40" y="104">&#123;"box": [314, 482,</text>
+      <text class="j2" x="40" y="128">        425, 677],</text>
+      <text class="j3" x="40" y="152"> "label": "ASTRA",</text>
+      <text class="j4" x="40" y="176"> "on": "floor"&#125;</text>
+    </g>
+    <text class="px" x="40" y="222" font-family="JetBrains Mono, monospace" font-size="13" fill="var(--mute)">pixels, a name, an anchor</text>
+    <text class="px2" x="40" y="244" font-family="JetBrains Mono, monospace" font-size="13" fill="var(--mute)">no size, no distance, no up</text>
+    <path class="arrow" d="M284 180 H356" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round" />
+    <path class="arrow2" d="M346 170 L356 180 L346 190" stroke="var(--rope)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <text class="bridge" x="286" y="164" font-family="JetBrains Mono, monospace" font-size="12" fill="var(--rope)">the camera</text>
+    <rect x="366" y="40" width="250" height="280" rx="10" fill="var(--bg-deep)" stroke="var(--line)" />
+    <text x="382" y="68" font-family="JetBrains Mono, monospace" font-size="13" fill="var(--mute)">what the room needs</text>
+    <line x1="382" y1="270" x2="600" y2="270" stroke="var(--shade)" stroke-width="3" stroke-linecap="round" />
+    <circle class="cam" cx="396" cy="150" r="5" fill="var(--rope)" />
+    <text class="h" x="382" y="136" font-family="JetBrains Mono, monospace" font-size="12" fill="var(--mute)">camera, 1.35 m up</text>
+    <g class="floor-crate">
+      <rect x="500" y="210" width="60" height="60" rx="3" fill="var(--ink)" />
+      <path d="M500 210 L560 270 M560 210 L500 270" stroke="var(--shade)" stroke-width="3" />
+    </g>
+    <line class="dline" x1="396" y1="286" x2="530" y2="286" stroke="var(--rope)" stroke-width="2" stroke-dasharray="5 5" />
+    <text class="d" x="432" y="306" font-family="JetBrains Mono, monospace" font-size="13" fill="var(--rope)">4.0 m from the camera</text>
+    <text class="m" x="382" y="204" font-family="JetBrains Mono, monospace" font-size="13" fill="var(--mute)">0.5 m wide,</text>
+    <text class="m2" x="382" y="222" font-family="JetBrains Mono, monospace" font-size="13" fill="var(--mute)">on the floor</text>
+  </svg>
+)}
 {kind === 'lines' && (
   <div class="exchange solo"><p class="who">the run</p>{lines.map((l, i) => <p class={say(l) ? 'say' : ''} style={`--i:${i}; --loop:${loop}s`}>{l}</p>)}</div>
 )}
@@ -146,6 +178,15 @@ const say = (l) => /^(reply|ok|\{|round|GAVE|APPROVAL|\d gate)/.test(l);
   .pread text { opacity: 0; animation: appear4 12s var(--ease) infinite; }
   .f1 { animation-delay: 1.5s; } .f2 { animation-delay: 1.7s; } .f3 { animation-delay: 1.9s; }
   @keyframes appear4 { 0% { opacity: 0; } 3%, 94% { opacity: 1; } 100% { opacity: 0; } }
+  .json text { opacity: 0; animation: appear6 10s var(--ease) infinite; }
+  .j1 { animation-delay: .4s; } .j2 { animation-delay: .8s; } .j3 { animation-delay: 1.2s; } .j4 { animation-delay: 1.6s; }
+  .px, .px2 { opacity: 0; animation: appear6 10s var(--ease) infinite; } .px { animation-delay: 2.0s; } .px2 { animation-delay: 2.3s; }
+  .arrow, .arrow2, .bridge { opacity: 0; animation: appear6 10s var(--ease) infinite; } .bridge { animation-delay: 2.8s; } .arrow { animation-delay: 3.0s; } .arrow2 { animation-delay: 3.4s; }
+  .cam, .h { opacity: 0; animation: appear6 10s var(--ease) infinite; } .cam { animation-delay: 3.8s; } .h { animation-delay: 4.0s; }
+  .floor-crate { opacity: 0; animation: dropIn 10s var(--ease) infinite; }
+  @keyframes dropIn { 0%, 44% { opacity: 0; transform: translateY(-40px); } 46% { opacity: 1; } 56%, 94% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(0); } }
+  .dline, .d, .m, .m2 { opacity: 0; animation: appear6 10s var(--ease) infinite; } .dline { animation-delay: 5.6s; } .d { animation-delay: 5.9s; } .m { animation-delay: 6.3s; } .m2 { animation-delay: 6.6s; }
+  @keyframes appear6 { 0% { opacity: 0; } 4%, 94% { opacity: 1; } 100% { opacity: 0; } }
   .crate { animation: slide 12s var(--ease) infinite; }
   @keyframes slide { 0%, 21% { transform: translateX(0); } 35%, 62% { transform: translateX(-120px); } 75%, 100% { transform: translateX(0); } }
   .ovl { animation: ovl 12s var(--ease) infinite; }
@@ -156,6 +197,6 @@ const say = (l) => /^(reply|ok|\{|round|GAVE|APPROVAL|\d gate)/.test(l);
   @keyframes showRefused { 0%, 39% { opacity: 0; } 42%, 60% { opacity: 1; } 63%, 100% { opacity: 0; } }
   .bar { animation: grow 12s var(--ease) infinite; }
   @keyframes grow { 0%, 35% { transform: scaleX(0); } 40%, 60% { transform: scaleX(1); } 70%, 100% { transform: scaleX(0); } transform-origin: 376px 90px; }
-  @media (prefers-reduced-motion: reduce) { .ln, .ext path, .hz, .vp, .read text, .rows line, .dist text, .exchange p, .hh, .pic-plane, .hz2, .cam, .lbl, .lbl2, .p2, .p1, .l2, .l1, .ray, .cross, .hit, .row, .dot, .ovl, .dim, .num1, .num0, .verdict, .verdict2, .bar, .crate { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; } .dot, .ovl, .dim, .num1, .verdict { opacity: 0; } .num0, .verdict2 { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .json text, .px, .px2, .arrow, .arrow2, .bridge, .cam, .h, .floor-crate, .dline, .d, .m, .m2, .ln, .ext path, .hz, .vp, .read text, .rows line, .dist text, .exchange p, .hh, .pic-plane, .hz2, .cam, .lbl, .lbl2, .p2, .p1, .l2, .l1, .ray, .cross, .hit, .row, .dot, .ovl, .dim, .num1, .num0, .verdict, .verdict2, .bar, .crate { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; } .dot, .ovl, .dim, .num1, .verdict { opacity: 0; } .num0, .verdict2 { opacity: 1; } }
   @media (max-width: 760px) { .card2 { grid-template-columns: minmax(0, 1fr); } .card2 img { max-height: 420px; } }
 </style>

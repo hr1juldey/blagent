@@ -1,0 +1,34 @@
+---
+title: Small cards for small models
+summary: "How Hitch keeps a model's context small enough that a weak or local one can do the job: one crop, one question, one answer, and state the harness holds instead of the model."
+order: 8
+date: 2027-01-01
+minutes: 6
+---
+import Scene from '../../components/Scene.astro';
+
+Most agent failures on a 3D task are context failures before they are reasoning failures. The model is shown the whole scene, or a full-resolution render, or a long transcript of what it tried before, and it loses the thread. Hitch was built around the opposite bet: a weak model can do a hard job if every question is small and the harness remembers everything else.
+
+## One crop, one question
+
+The photograph is never sent whole after the first card. It is cut into six parts, and a part is sent only when the model is asked to list what is in it. Each thing then gets its own card: a crop around it, zoomed, with a grid whose lines are labelled in the original pixel coordinates, and one sentence: *point at "blue_drum" (a barrel) near (314, 482)*. The grid exists because weak vision reads a coordinate off a labelled line and not off a bare picture; the crop exists because a model that sees 65,000 pixels of stairwell answers worse than one that sees a drum.
+
+<Scene kind="card" img="/brand/cards/q_blue_drum.jpg" alt="The locate card for the blue drum: a zoomed crop with a labelled grid" lines={['card  locate:blue_drum', 'Point at "blue_drum" (a barrel) near (314,482).', 'Fields: box; label; on (what it rests on); conf (0..1)', 'reply', '{"box": [314, 482, 425, 677], "label": "ASTRA", "on": "floor"}', 'ok locate:blue_drum']} />
+
+<figcaption>A whole question, as the model sees it: a crop, a grid, one sentence. The answer is one JSON object.</figcaption>
+
+## The harness holds the state
+
+Nothing the model answered is ever asked for twice. The inventory card says *list objects in this crop not already listed*, and carries the list; the locate cards carry the anchors that already exist, so an `on` is a real id. The project's state, forty-one items, their boxes, their anchors, the fixes pending, lives in a file the harness owns. The model's context at any moment is one card: a few hundred tokens, an image it can actually read.
+
+The same rule shapes the fixes. When a box is wrong, the model is not shown the history of the run. It is shown the item, the finding in one sentence, and the same crop with the grid. Two rounds are allowed. If the second round does not settle it, the run stops and the card goes to a person, with both boxes drawn and their overlap in the message: *drawn at [10, 387, 137, 882] but you pointed at [10, 376, 106, 734] (overlap 0.51)*.
+
+## How it fails, and how it passes
+
+It fails in the way the pipe did: a long thin thing against a cluttered wall, a model that keeps pointing at the wall. The harness does not rescue that with a bigger model in the loop; it stops, and asks, and the finding stays in the report as what it was. That is the design working: the failure is small, visible, and ends in a question instead of a wrong room.
+
+It passes in a way that surprised us. The acceptance run replays the recorded answers with no model at all, and builds the room in fourteen minutes: forty-one things, four gate findings left open and reported. And when a real model does sit in the loop, a local one with no vision of its own can be given the crop through a file tool and still answer, because the question is small enough to survive a weak reader. A six-case benchmark runs before a project's first card and must pass every case every repeat, so a model that cannot read the grid is refused before it costs an afternoon.
+
+## What this costs
+
+Small cards mean many cards: forty-one things are forty-one questions, and a run is minutes, not seconds. Small answers mean the model never improvises a scene, which is the point. And the confidence the model attaches to each answer is read by the approval pause: a build that rests on an identity under 0.55, or on a fix still pending, stops and says so. A weak model is not hidden by this design. It is measured by it, and the person sees the measurement.

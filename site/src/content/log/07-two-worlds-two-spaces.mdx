@@ -1,0 +1,32 @@
+---
+title: Two worlds, two spaces
+summary: 'A coding agent lives in text: names, boxes in pixels, JSON. A room lives in metres, supports and occlusion. Hitch is the bridge between the two, and this is where it holds and where it creaks.'
+order: 7
+date: 2027-01-01
+minutes: 6
+---
+import Scene from '../../components/Scene.astro';
+
+The hardest problem in this project was never Blender. It was that a coding agent and a room speak different languages, and neither can learn the other's.
+
+Ask a model where the drum is and it answers the only way it can: a box in pixels, a name, and an anchor written as a word. That answer is complete in the agent's world. It says nothing a room needs: how wide the drum is, how far it stands from the camera, whether it is upright, what holds it up, what it hides. A model that then "builds the room" by writing Python is translating between the two spaces in its head, every time, and nothing checks the translation.
+
+<Scene kind="bridge" />
+
+<figcaption>Left: the whole of the model's answer. Right: what the room needed. The camera and the anchors do the translating, in code.</figcaption>
+
+## The bridge, in four pieces
+
+**The camera turns rows into distances.** Once the lens, the horizon and the height are known, the bottom row of a box is a point on the floor at a measured distance, and the box's width in pixels becomes a width in metres. The drum's base at row 677 is 4.0 m away; 111 pixels there are half a metre. The model never has to know this.
+
+**Anchors turn words into support.** The model's answer carries an `on`: `floor`, `left_wall`, `back_wall`, or the id of another thing. In the harness, `on` is a graph: a bucket on a drum, a cloth on a line, a line on a wall. Things are built after their anchors, and a thing whose anchor is not there yet is a question, not a guess.
+
+**Boxes are checked as geometry, and the result is turned back into words.** Every box is measured against the room and against every other box. A finding is a number: 3.8 cm into the floor, 7 cm off the left wall. The number goes back to the model as a sentence it can act on, in a fix card: *this is wrong, send the corrected item, or ask the human*. The model keeps working in words; the room keeps its geometry.
+
+**The person's eyes close the loop.** When two rounds of fixes do not settle a box, the run stops. The card, the crop and the two boxes, the one the model pointed and the one the harness drew, go to the human. That pause is not a fallback; it is the honest statement that some translations need a person.
+
+## Where it creaks
+
+Thin and see-through things defeat the box. A cloth on a line has no front face to point at; a window with a shutter behind it reads as one thing or two depending on the light. Hidden sides are assumed, and the report says so, but the assumption is still there. Materials are the weakest bridge of all: today they are colour with the light divided out, not a physical fit, and the wear on a surface is not yet read from the picture. These are open, and the next articles say what is being done about each.
+
+The point of the whole design is that the model is never asked to hold the room in its head. It is asked small questions in its own language, and code does the translating, with the person watching the joints.
