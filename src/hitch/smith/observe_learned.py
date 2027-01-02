@@ -16,6 +16,7 @@ its own world frame otherwise, and the scale it carries is the ratio over the ov
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import shutil
 import sys
@@ -338,13 +339,23 @@ def _manifest(root, entry=None, key=None):
     return m
 
 
-def run(root, frames, weights=WEIGHTS, device="cuda", chunk=24, overlap=4, scale="umeyama", by="points",
+def chunking(chunk=None, overlap=None):
+    """The chunking in one place: arguments, then HITCH_CHUNK / HITCH_OVERLAP, then the measured defaults
+    (32 views with 8 shared: 6.7 GB, 5.7 s a chunk on the room, 2 Jan 2027). 64 with 16 shared is the
+    owner's choice for the room run; about 7.5 to 8.5 GB expected."""
+    chunk = int(chunk or os.environ.get("HITCH_CHUNK") or 32)
+    overlap = int(overlap or os.environ.get("HITCH_OVERLAP") or max(4, chunk // 4))
+    return chunk, overlap
+
+
+def run(root, frames, weights=WEIGHTS, device="cuda", chunk=None, overlap=None, scale="umeyama", by="points",
         trim=0.2, close=True, smooth_window=11, minibatch=None, log=print):
     """frames: [{name, t, path}] in video order. Chunks share `overlap` frames with the last."""
     import cv2
     import torch
     from mapanything.models import MapAnything
     from mapanything.utils.image import load_images
+    chunk, overlap = chunking(chunk, overlap)
 
     t0 = time.time()
     model = MapAnything.from_pretrained(weights).to(device)
@@ -358,7 +369,7 @@ def run(root, frames, weights=WEIGHTS, device="cuda", chunk=24, overlap=4, scale
         img0 = proc[0]["img"]
         hp, wp = (img0.shape[0], img0.shape[1]) if img0.shape[-1] <= 4 else (img0.shape[-2], img0.shape[-1])
         raw0 = cv2.imread(frames[0]["path"]); sx, sy = raw0.shape[1] / wp, raw0.shape[0] / hp
-        cache = pathlib.Path(root) / "chunks"; cache.mkdir(parents=True, exist_ok=True)
+        cache = pathlib.Path(root) / "chunks" / f"c{chunk}_o{overlap}"; cache.mkdir(parents=True, exist_ok=True)   # a cache a chunking
         cfile = cache / f"{i:05d}.npz"
         if cfile.exists():                      # the 12-minute inference happens once; alignment is seconds
             z = np.load(cfile)
@@ -426,8 +437,8 @@ def main(argv=None):
         description="MAP-Anything over a frames manifest: cameras.json and points.npz in ROOT (OSA's convention).")
     ap.add_argument("root")
     ap.add_argument("frames", nargs="?", default=None, help="frames.json (default ROOT/frames.json)")
-    ap.add_argument("--chunk", type=int, default=24)
-    ap.add_argument("--overlap", type=int, default=4)
+    ap.add_argument("--chunk", type=int, default=None, help="views a chunk (HITCH_CHUNK; default 32)")
+    ap.add_argument("--overlap", type=int, default=None, help="shared views between chunks (HITCH_OVERLAP; default a quarter of the chunk)")
     ap.add_argument("--scale", default="metric", choices=["metric", "umeyama"])
     ap.add_argument("--by", default="points", choices=["points", "centres"])
     ap.add_argument("--device", default="cuda")

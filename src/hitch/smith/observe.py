@@ -156,12 +156,15 @@ def main(argv=None, runner=None, keeper=None):
     ap.add_argument("video")
     ap.add_argument("--fps", type=int, default=10)
     ap.add_argument("--out", default=None, help="default out/observe/<video stem>")
-    ap.add_argument("--scale", default="metric", choices=["metric", "umeyama"])
-    ap.add_argument("--chunk", type=int, default=24)
-    ap.add_argument("--overlap", type=int, default=4)
+    ap.add_argument("--scale", default="umeyama", choices=["metric", "umeyama"],
+                    help="umeyama fits each chunk's scale (measured on the room: the model's metric scale wanders 0.13 to 1.07 a chunk)")
+    ap.add_argument("--chunk", type=int, default=None, help="views a chunk (HITCH_CHUNK; default 32, measured 6.7 GB)")
+    ap.add_argument("--overlap", type=int, default=None, help="shared views (HITCH_OVERLAP; default a quarter of the chunk)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--no-close", action="store_true")
     a = ap.parse_args(argv)
+    from .observe_learned import chunking           # the chunking in one place (arguments, environment, measured default)
+    a.chunk, a.overlap = chunking(a.chunk, a.overlap)
     video = pathlib.Path(a.video)
     if not video.exists():
         print(f"observe: no such video {video}", file=sys.stderr)

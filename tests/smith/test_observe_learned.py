@@ -204,3 +204,11 @@ def test_observation_gates_read_the_per_frame_residual_report():
          "chunk_alignment": [{"chunk": 1, "residual_m": [0.01, 0.02, 0.01, 0.9, 0.01, 0.02, 0.01, 0.02]}]}
     row = [r for r in ol.gates(d) if r["check"] == "overlap_residual"][0]
     assert row["ok"] and row["value"] == pytest.approx(0.015)    # a per-frame median: one wild frame does not carry it
+
+
+def test_chunking_reads_arguments_then_the_environment_then_the_measured_default(monkeypatch):
+    monkeypatch.delenv("HITCH_CHUNK", raising=False); monkeypatch.delenv("HITCH_OVERLAP", raising=False)
+    assert ol.chunking() == (32, 8)                                   # measured on the room, 2 Jan 2027
+    assert ol.chunking(64) == (64, 16) and ol.chunking(64, 12) == (64, 12)
+    monkeypatch.setenv("HITCH_CHUNK", "48"); monkeypatch.setenv("HITCH_OVERLAP", "10")
+    assert ol.chunking() == (48, 10) and ol.chunking(64) == (64, 10)  # arguments win over the environment

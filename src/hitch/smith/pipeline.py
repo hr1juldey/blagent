@@ -121,7 +121,7 @@ def learned_under_keeper(k, fallback_solve, run_dir, weights=None, tenant='mapan
         status, error = 'ok', None
         try:
             fr = [{'name': f['name'], 't': float(f['t']), 'path': str(Path(root) / 'raw' / f['name'])} for f in frames]
-            out = ol.run(root, fr, weights=weights or ol.WEIGHTS, log=k.say)
+            out = ol.run(root, fr, weights=weights or ol.WEIGHTS, log=k.say, minibatch=1)   # the chunking: ol.chunking (arguments, HITCH_CHUNK, the measured default)
         except Exception as e:
             tb = traceback.format_exc()
             status, error = 'failed', f'{card.classify(tb, 1)}: {type(e).__name__}: {str(e)[:300]}'
