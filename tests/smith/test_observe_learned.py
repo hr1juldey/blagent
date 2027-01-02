@@ -114,6 +114,23 @@ def test_close_loop_moves_the_end_and_leaves_the_start(tmp_path):
 
 
 
+def test_smooth_removes_jitter_and_keeps_rotations_orthonormal():
+    rng = np.random.default_rng(4)
+    views = []
+    for i in range(60):
+        c2w = np.eye(4)
+        c2w[:3, 3] = [0.1 * i, rng.normal(0, 0.02), 0.0]
+        c2w[:3, :3] = _rot([0, 0, 1], rng.normal(0, 0.5))
+        views.append({"name": f"{i}", "c2w": c2w})
+    before = np.std([v["c2w"][1, 3] for v in views])
+    out = ol.smooth(views, window=11)
+    after = np.std([v["c2w"][1, 3] for v in out[5:-5]])
+    assert after < 0.6 * before                                  # SG(11, 2) keeps about 43 percent of white noise
+    R = np.array(out[30]["c2w"])[:3, :3]
+    assert np.allclose(R @ R.T, np.eye(3), atol=1e-9) and np.isclose(np.linalg.det(R), 1.0)
+    assert np.isclose(out[30]["c2w"][0, 3], 3.0, atol=0.01)       # the path itself is kept
+
+
 def test_to_osa_writes_cameras_and_points(tmp_path):
     import cv2
     frames = []
@@ -176,3 +193,14 @@ def test_observation_gates_mark_a_loop_the_ends_never_closed_as_not_applicable()
     row = [r for r in ol.gates(d) if r["check"] == "loop"][0]
     assert row["ok"] and row.get("na")
     assert all(r["ok"] for r in ol.gates(_diag()))      # no loop key at all: the same NA row, still ok
+
+
+def test_observation_gates_read_the_per_frame_residual_report():
+    d = {"registered": 100, "total": 100, "trajectory_jumps": [],
+         "chunk_alignment": [{"chunk": 1, "residual_m": [0.01] * 8}, {"chunk": 2, "residual_m": [0.9] * 8}]}
+    row = [r for r in ol.gates(d) if r["check"] == "overlap_residual"][0]
+    assert not row["ok"] and row["chunk"] == 2 and row["value"] == pytest.approx(0.9)
+    d = {"registered": 100, "total": 100, "trajectory_jumps": [],
+         "chunk_alignment": [{"chunk": 1, "residual_m": [0.01, 0.02, 0.01, 0.9, 0.01, 0.02, 0.01, 0.02]}]}
+    row = [r for r in ol.gates(d) if r["check"] == "overlap_residual"][0]
+    assert row["ok"] and row["value"] == pytest.approx(0.015)    # a per-frame median: one wild frame does not carry it

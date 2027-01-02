@@ -171,11 +171,19 @@ def gates(diag):
     """
     rows = []
     align = diag.get("chunk_alignment") or []
+
+    def _chunk_median(r):
+        v = r.get("median")
+        if v is None:
+            per_frame = r.get("residual_m")
+            v = float(np.median(per_frame)) if per_frame else None
+        return v
+
     if align:
-        worst = max(align, key=lambda r: r.get("median", 0))
-        rows.append({"cls": "obs", "check": "overlap_residual", "value": worst.get("median"),
+        worst = max(align, key=lambda r: _chunk_median(r) or 0)
+        rows.append({"cls": "obs", "check": "overlap_residual", "value": _chunk_median(worst),
                      "limit": OVERLAP_RESIDUAL_MAX_M, "unit": "m", "chunk": worst.get("chunk"),
-                     "ok": worst.get("median", 9e9) <= OVERLAP_RESIDUAL_MAX_M})
+                     "ok": (_chunk_median(worst) or 9e9) <= OVERLAP_RESIDUAL_MAX_M})
     jumps = diag.get("trajectory_jumps") or []
     steps = max(int(diag.get("registered", 0)) - 1, 1)
     share = len(jumps) / steps
@@ -226,6 +234,39 @@ def stitch(chunks, overlap=4, scale="umeyama", by="points", trim=0.2):
     return out, report
 
 
+def smooth(views, window=11, poly=2):
+    """Remove the model's single-frame pose jitter (81 jumps at 10 fps on the room, 2 Jan 2027).
+
+    Camera centres: Savitzky-Golay along the path. Rotations: the quaternion mean over the same
+    window, renormalised. Points are left alone (they are per-frame geometry, not the path).
+    """
+    from scipy.signal import savgol_filter
+    from scipy.spatial.transform import Rotation as Rot
+    C = np.array([np.array(v["c2w"], float)[:3, 3] for v in views])
+    n = len(views)
+    w = min(window, n if n % 2 else n - 1)
+    if w >= 5:
+        Cs = savgol_filter(C, w, poly, axis=0)
+    else:
+        Cs = C
+    q = Rot.from_matrix(np.array([np.array(v["c2w"], float)[:3, :3] for v in views])).as_quat()
+    qs = q.copy()
+    h = w // 2
+    for i in range(n):
+        lo, hi = max(0, i - h), min(n, i + h + 1)
+        win = q[lo:hi]
+        win = win * np.sign(win @ win[h if lo == 0 else min(i - lo, len(win) - 1)])[:, None]   # one hemisphere
+        m = win.mean(0)
+        qs[i] = m / np.linalg.norm(m)
+    Rs = Rot.from_quat(qs).as_matrix()
+    for i, v in enumerate(views):
+        m = np.array(v["c2w"], float)
+        m[:3, :3] = Rs[i]
+        m[:3, 3] = Cs[i]
+        v["c2w"] = m
+    return views
+
+
 def to_osa(root, views_pred, frames, points_step=8, points_every=1):
     """Write cameras.json and points.npz from [{name, t, c2w, K, depth, pts, rgb}] (stitched).
 
@@ -242,19 +283,21 @@ def to_osa(root, views_pred, frames, points_step=8, points_every=1):
         v = byname.get(f["name"])
         if v is None:
             continue
-        img = cv2.imread(str(pathlib.Path(f["path"])))
-        if img is None:
-            continue
-        h, w = img.shape[:2]
-        W, H = w, h
-        if K is None:
-            K = np.array(v["K"], float)
-            K[0, 2], K[1, 2] = w / 2, h / 2
         dst = root / "frames" / f["name"]
         if pathlib.Path(f["path"]).resolve() != dst.resolve():   # the one-command flow extracts straight into frames/
             shutil.copyfile(f["path"], dst)
+        need_pts = v.get("pts") is not None and (len(views) + 1) % points_every == 0
+        if W is None or need_pts:                                # the frame is read once, and only for its colours
+            img = cv2.imread(str(dst))
+            if img is None:
+                continue
+            h, w = img.shape[:2]
+            W, H = w, h
+        if K is None:
+            K = np.array(v["K"], float)
+            K[0, 2], K[1, 2] = w / 2, h / 2
         views.append({"name": f["name"], "t": f["t"], "c2w": np.asarray(v["c2w"], float).tolist()})
-        if v.get("pts") is not None and len(views) % points_every == 0:
+        if need_pts:
             p = np.asarray(v["pts"], float)       # at the model's own grid, not the image's
             hp, wp = p.shape[:2]
             rr = ((np.arange(hp) + .5) * h / hp).astype(int).clip(0, h - 1)
@@ -295,8 +338,8 @@ def _manifest(root, entry=None, key=None):
     return m
 
 
-def run(root, frames, weights=WEIGHTS, device="cuda", chunk=24, overlap=4, scale="metric", by="points",
-        trim=0.2, close=True, minibatch=None, log=print):
+def run(root, frames, weights=WEIGHTS, device="cuda", chunk=24, overlap=4, scale="umeyama", by="points",
+        trim=0.2, close=True, smooth_window=11, minibatch=None, log=print):
     """frames: [{name, t, path}] in video order. Chunks share `overlap` frames with the last."""
     import cv2
     import torch
@@ -366,8 +409,8 @@ def run(root, frames, weights=WEIGHTS, device="cuda", chunk=24, overlap=4, scale
         log(f"loop: gap {gap_before:.3f} m (not closed)")
     else:
         log("loop: the ends do not overlap")
-    out = to_osa(root, allv, frames, points_step=2, points_every=3)
-    out["diagnostics"].update(chunk_alignment=report, scale_mode=scale, align_by=by,
+    out = to_osa(root, smooth(allv, smooth_window) if smooth_window else allv, frames, points_step=8, points_every=4)
+    out["diagnostics"].update(chunk_alignment=report, scale_mode=scale, align_by=by, smooth_window=smooth_window,
                               loop={"before_m": gap_before, "after_m": gap_after, "closed": bool(loop and close and gap_after is not None)},
                               seconds=round(time.time() - t0, 1))
     pathlib.Path(root, "cameras.json").write_text(json.dumps(out, indent=1))
