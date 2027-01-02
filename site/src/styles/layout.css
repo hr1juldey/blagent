@@ -90,10 +90,11 @@ body { line-height: 1.6; }
   .stats dt { font-size: 1.5rem; }
 }
 
-/* closing call: sized by its content */
-html body .closing { height: auto; display: block; padding-block: var(--space-section); }
-html body .closing .wrap { height: auto; padding-top: 0; gap: 4rem; }
-html body .call h2 { font-size: var(--size-1); line-height: 1.08; }
+/* footer */
+.foot { border-top: 1px solid var(--line); padding-block: 3rem; color: var(--ink-soft); font-size: .9375rem; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: .75rem 0; }
+.foot .fine { font-size: .8125rem; }
+
 
 /* how it works: picture left, explanation right, one pair per step */
 @media (min-width: 900px) {

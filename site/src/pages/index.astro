@@ -2,64 +2,80 @@
 import Base from '../layouts/Base.astro';
 import Compare from '../components/Compare.astro';
 import Breaks from '../components/Breaks.astro';
-import Demo from '../components/Demo.astro';
-import Versus from '../components/Versus.astro';
+import { getPosts, pad } from '../lib/log';
+import { REPO } from '../consts';
+import '../styles/home.css';
 
-const steps = [
-  { href: '/checks/#s1', img: '/brand/photo.jpg', title: '1. The camera', text: 'Two lines and the point where they meet. From that point, each row of the picture is a distance.' },
-  { href: '/checks/#s2', img: '/brand/cards/q_room.jpg', title: '2. The room', text: 'Where the floor ends, where the walls stand, whether there is a ceiling.' },
-  { href: '/checks/#s3', img: '/brand/cards/card_part1.jpg', title: '3. The things', text: 'Six crops, one small question each: what is here?' },
+const posts = (await getPosts()).filter((p) => !p.data.draft).slice(0, 3);
+const strip = [
+  { img: '/brand/photo.jpg', k: 'you give', t: 'one photograph', href: '#see' },
+  { img: '/brand/cards/q_blue_drum.jpg', k: 'agent answers', t: 'small questions', href: '#see' },
+  { img: '/brand/render.jpg', k: 'you approve', t: 'a Blender scene', href: '#see' },
 ];
 ---
 <Base title="Hitch: any coding agent, real 3D" description="Hitch ties any coding agent to Blender. One photograph becomes a room you approve, with every placement checked. Works with local models." path="/">
-  <section aria-labelledby="hero-h">
-    <div class="wrap">
-      <div class="hero-grid">
-        <div>
-          <h1 id="hero-h">Your agent can code. <span class="rope">Now it can check the room.</span></h1>
-          <p class="lead">One photograph becomes a room in Blender, every placement checked, nothing built until you say so.</p>
-          <div class="cta"><a class="btn" href="/build">Try it</a><a class="btn ghost" href="/checks">See how it works</a></div>
-        </div>
-        <div><Compare /></div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
-      <header class="sh"><h2>How Hitch reads a room</h2><p>The model points. Code measures and builds.</p></header>
-      <dl class="stats">
-        <div><dt>41</dt><dd>things placed</dd></div>
-        <div><dt>14 min</dt><dd>end to end, three in Blender</dd></div>
-        <div><dt>4</dt><dd>checks still open, and reported</dd></div>
-      </dl>
-      <ol class="cards">
-        {steps.map((s) => (<li><a href={s.href}><img src={s.img} alt="" loading="lazy" /><h3>{s.title}</h3><p>{s.text}</p></a></li>))}
+  <div class="home">
+    <header class="top">
+      <p class="label">Open source, MIT. Works with local models.</p>
+      <h1>Your agent can code. <span class="rope">Now it can check the room.</span></h1>
+      <p class="lede">Hitch turns one photograph into a Blender scene, checks every placement, and builds only when you say so.</p>
+      <div class="cta"><a class="btn" href="/build">Run the alpha</a><a class="btn ghost" href="#see">See it work</a></div>
+      <ol class="strip">
+        {strip.map((s) => (<li><a href={s.href}><img src={s.img} alt="" /><span><b>{s.k}</b> {s.t}</span></a></li>))}
       </ol>
-    </div>
-  </section>
+      <p class="facts">41 things placed · 14 min end to end · 4 checks still open, and reported · <span>a replay of recorded answers, no model</span></p>
+    </header>
 
-  <section><div class="wrap"><Breaks /></div></section>
-
-  <section>
-    <div class="wrap">
-      <header class="sh"><h2>What it builds</h2><p>A house weathered as a family of materials.</p></header>
-      <video class="film" src="/brand/house.mp4" poster="/brand/house-poster.jpg" muted loop playsinline controls preload="none" aria-label="A camera orbit around the house Hitch built"></video>
-      <div class="gallery" style="margin-top: 1.5rem">
-        <figure><img src="/brand/house-wireframe.jpg" alt="The house as a wireframe" /><figcaption>The mesh, every face drawn.</figcaption></figure>
-        <figure><img src="/brand/house_materials_v44.jpg" alt="The house with its materials" /><figcaption>Timber, stone, tile and wet ground.</figcaption></figure>
-        <figure><img src="/brand/stairs_close_v48.jpg" alt="The stair at four metres" /><figcaption>The stair at four metres.</figcaption></figure>
-        <figure><img src="/brand/stairs_foot_moss_v48.jpg" alt="The foot of the stair" /><figcaption>Moss is placed only where the sun is blocked.</figcaption></figure>
+    <section id="see">
+      <p class="label">§ 01 · see it work</p>
+      <h2>The agent points. Code does the measuring.</h2>
+      <p>These are lines from one run on a stairwell.</p>
+      <div class="talk">
+        <p class="who">hitch asks</p><pre>Point at "blue_drum" (a barrel) near (314,482).</pre>
+        <p class="who">the agent answers</p><pre>{`{"box": [314, 482, 425, 677], "label": "ASTRA", "on": "floor"}`}</pre>
+        <p class="who">hitch checks, before any render</p><pre class="warn">{`pipe: NO_FIT 0.070 m against left_wall
+pipe: PENETRATES 0.038 m against floor
+basin: PENETRATES 0.023 m against white_cloth`}</pre>
+        <p class="who">and when it cannot settle it</p><pre class="warn">{`GAVE UP on pipe after 2 fix rounds, it needs the human
+APPROVAL NEEDED`}</pre>
       </div>
-    </div>
-  </section>
+      <div class="cmp"><Compare /></div>
+      <a class="next" href="/checks">How does one photograph give depth? →</a>
+    </section>
 
-  <section><div class="wrap"><Versus /></div></section>
+    <section>
+      <p class="label">§ 02 · try to break it</p>
+      <Breaks />
+    </section>
 
-  <section>
-    <div class="wrap">
-      <header class="sh"><h2>Coming next: the add-on</h2><p>Point, say what you want, approve. This is a toy of the idea, not a shipped feature.</p></header>
-      <Demo />
-    </div>
-  </section>
+    <section>
+      <p class="label">§ 03 · what you get</p>
+      <h2>A harness, not another model.</h2>
+      <ul class="get">
+        <li><b>Your agent.</b> A coding agent CLI under its own login, or any OpenAI-compatible server.</li>
+        <li><b>Camera from the picture.</b> Rows of pixels become distances.</li>
+        <li><b>Errors as numbers.</b> Floating, penetrating, outside the room, not matching the photo.</li>
+        <li><b>Your veto.</b> Nothing is built until you approve.</li>
+        <li><b>A .blend file.</b> Open the result in Blender and carry on.</li>
+        <li><b>Materials that age.</b> Grain, grime, dust, rot, slime and algae from recipes.</li>
+      </ul>
+      <figure><img src="/brand/house_materials_v44.jpg" alt="A weathered timber and stone house built with Hitch" /><figcaption>Timber, stone, tile and wet ground, weathered as one family.</figcaption></figure>
+    </section>
+
+    <section>
+      <p class="label">§ 04 · how it was made</p>
+      <h2>The hard parts, written down.</h2>
+      <ol class="posts">
+        {posts.map((p) => (<li><a href={`/log/${p.id}/`}><span>{pad(p.data.order)}</span><b>{p.data.title}</b><small>{p.data.summary}</small></a></li>))}
+      </ol>
+      <a class="next" href="/log">Read the whole log →</a>
+    </section>
+
+    <section class="end">
+      <p class="label">§ 05 · your turn</p>
+      <h2>Bring a room that might break it.</h2>
+      <p>It is an alpha. One photograph means hidden sides are assumed, and thin or see-through things are hard. Issues are public, so send only a photo you are happy to show.</p>
+      <div class="cta"><a class="btn" href="/build">Run the alpha</a><a class="btn ghost" href={`${REPO}/issues/new`}>Send us your room</a></div>
+    </section>
+  </div>
 </Base>

@@ -18,7 +18,7 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
   <link rel="alternate" type="application/rss+xml" title="Hitch engineering log" href="/rss.xml" />
   <link rel="icon" href="/brand/hitch_block_favicon.svg" type="image/svg+xml" />
 </head>
-<body class:list={[{ screens: path === '/' }]}>
+<body class:list={[{ screens: false }]}>
   <header class="nav wrap">
     <a class="skip" href="#main">Skip to content</a>
     <a class="brand" href="/" aria-label="Hitch, home"><img src="/brand/hitch_block_dark_icon.svg" alt="" width="32" height="32" /><span>hitch</span></a>
@@ -27,28 +27,17 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
     </nav>
     <div class="acts">
       <a class="gh" href={REPO}>GitHub</a>
-      <a class="btn" href="/build">Try it</a>
+      <a class="btn" href="/build">Run the alpha</a>
     </div>
   </header>
   <main id="main">
     <slot />
   </main>
-  <footer class="closing">
+  <footer class="foot">
     <div class="wrap">
-      <div class="call">
-        <h2>Point at the room.<br />Tell it what you want.<br />Approve.</h2>
-        <div class="cta"><a class="btn" href="/build">Try it</a><a class="more" href={REPO + '/issues'}>Send us the room</a></div>
-        <img class="callimg" src="/brand/house-poster.jpg" alt="The house Hitch built from a photograph, at dusk" width="1280" height="720" loading="lazy" />
-      </div>
-      <div class="legal">
-        <p>Hitch is MIT licensed. Blender is a trademark of the Blender Foundation; Hitch is an independent project.</p>
-        <nav aria-label="Footer">
-          <span class="footmark" aria-hidden="true"><img src="/brand/hitch_block_dark_icon.svg" alt="" width="32" height="32" /></span>
-          <a href={REPO}>Code</a>
-          <a href={REPO + '/issues'}>Report a hitch</a>
-          <a href="/build">Send us your room</a>
-        </nav>
-      </div>
+      <p><strong>hitch</strong> · Any coding agent. Real 3D.</p>
+      <nav aria-label="Footer"><a href={REPO}>Code</a><a href="/checks">How it works</a><a href="/log">Log</a><a href="/build">Run it</a><a href={REPO + '/issues'}>Report a hitch</a></nav>
+      <p class="fine">MIT licensed. Blender is a trademark of the Blender Foundation; Hitch is an independent project.</p>
     </div>
   </footer>
   <style>
