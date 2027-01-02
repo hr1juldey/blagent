@@ -41,3 +41,8 @@ docs/design/refs/*.png
 runs/evidence/*/*
 !runs/evidence/*/notes.md
 !runs/evidence/*/contact.png
+
+# the card keeper's runtime files (src/hitch/smith/card.py): the lease and its lock are never evidence
+runs/.card.json
+runs/.card.lock
+runs/.card.json.*.tmp
