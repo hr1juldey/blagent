@@ -1,36 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 675 899" width="675" height="899">
-<desc>One-point perspective grid for /brand/photo.jpg, from the run calibration: f 850 px, vanishing point (325, 390), camera height 1.35 m. Rows = the floor at 2.5, 3, 4, 5, 6, 8, 12 m.</desc>
-<rect width="675" height="899" fill="none"/>
-<line x1="0" y1="390" x2="675" y2="390" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1.5" stroke-dasharray="10 8"/>
-<line x1="325" y1="390" x2="2643.2" y2="1011.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="2403.5" y2="1590.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="2022.1" y2="2087.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="1525.0" y2="2468.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="946.2" y2="2708.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="325.0" y2="2790.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-296.2" y2="2708.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-875.0" y2="2468.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-1372.1" y2="2087.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-1753.5" y2="1590.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-1993.2" y2="1011.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-2075.0" y2="390.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-1993.2" y2="-231.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-1753.5" y2="-810.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-1372.1" y2="-1307.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-875.0" y2="-1688.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="-296.2" y2="-1928.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="325.0" y2="-2010.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="946.2" y2="-1928.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="1525.0" y2="-1688.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="2022.1" y2="-1307.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="2403.5" y2="-810.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="325" y1="390" x2="2643.2" y2="-231.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
-<line x1="0" y1="849.0" x2="675" y2="849.0" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 2.5 m</title></line>
-<line x1="0" y1="772.5" x2="675" y2="772.5" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 3 m</title></line>
-<line x1="0" y1="676.9" x2="675" y2="676.9" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 4 m</title></line>
-<line x1="0" y1="619.5" x2="675" y2="619.5" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 5 m</title></line>
-<line x1="0" y1="581.2" x2="675" y2="581.2" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 6 m</title></line>
-<line x1="0" y1="533.4" x2="675" y2="533.4" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 8 m</title></line>
-<line x1="0" y1="485.6" x2="675" y2="485.6" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 12 m</title></line>
-<circle cx="325" cy="390" r="9" fill="none" stroke="#F2EDE1" stroke-width="1.5"/>
-</svg>
+<desc>One-point perspective grid for /brand/photo.jpg, from the run calibration: f 850 px, vanishing point (325, 390), camera height 1.35 m. Floor radials to the bottom edge; rows = the floor at 2.5, 3, 4, 6, 12 m. Lay it over the photograph at 675 x 899 with the photograph dimmed to about 70 percent.</desc>
+<g fill="none" stroke="#06100D" stroke-width="6" stroke-opacity=".85" stroke-linecap="round">
+<path d="M325 390L-900 899"/>
+<path d="M325 390L-650 899"/>
+<path d="M325 390L-400 899"/>
+<path d="M325 390L-150 899"/>
+<path d="M325 390L100 899"/>
+<path d="M325 390L350 899"/>
+<path d="M325 390L600 899"/>
+<path d="M325 390L850 899"/>
+<path d="M325 390L1100 899"/>
+<path d="M325 390L1350 899"/>
+<path d="M0 849.0H675"/>
+<path d="M0 772.5H675"/>
+<path d="M0 676.9H675"/>
+<path d="M0 581.2H675"/>
+<path d="M0 485.6H675"/>
+</g><g fill="none" stroke="#FFFFFF" stroke-width="2">
+<path d="M325 390L-900 899"/>
+<path d="M325 390L-650 899"/>
+<path d="M325 390L-400 899"/>
+<path d="M325 390L-150 899"/>
+<path d="M325 390L100 899"/>
+<path d="M325 390L350 899"/>
+<path d="M325 390L600 899"/>
+<path d="M325 390L850 899"/>
+<path d="M325 390L1100 899"/>
+<path d="M325 390L1350 899"/>
+<path d="M0 849.0H675"/>
+<path d="M0 772.5H675"/>
+<path d="M0 676.9H675"/>
+<path d="M0 581.2H675"/>
+<path d="M0 485.6H675"/>
+</g><path d="M0 390H675" fill="none" stroke="#FF7A45" stroke-width="4" stroke-dasharray="14 8"/>
+<circle cx="325" cy="390" r="10" fill="#FF7A45" stroke="#06100D" stroke-width="4"/>
+<g>
+<rect x="12" y="360" width="82" height="26" rx="6" fill="#06100D" fill-opacity=".9"/><text x="53" y="379" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-weight="600" font-size="16" text-anchor="middle">horizon</text>
+<rect x="583" y="836.0" width="78" height="26" rx="6" fill="#06100D" fill-opacity=".9"/><text x="622" y="855.0" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-weight="600" font-size="16" text-anchor="middle">2.5 m</text>
+<rect x="583" y="759.5" width="78" height="26" rx="6" fill="#06100D" fill-opacity=".9"/><text x="622" y="778.5" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-weight="600" font-size="16" text-anchor="middle">3 m</text>
+<rect x="583" y="663.9" width="78" height="26" rx="6" fill="#06100D" fill-opacity=".9"/><text x="622" y="682.9" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-weight="600" font-size="16" text-anchor="middle">4 m</text>
+<rect x="583" y="568.2" width="78" height="26" rx="6" fill="#06100D" fill-opacity=".9"/><text x="622" y="587.2" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-weight="600" font-size="16" text-anchor="middle">6 m</text>
+<rect x="583" y="472.6" width="78" height="26" rx="6" fill="#06100D" fill-opacity=".9"/><text x="622" y="491.6" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-weight="600" font-size="16" text-anchor="middle">12 m</text>
+</g></svg>

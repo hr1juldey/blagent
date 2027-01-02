@@ -1,48 +1,56 @@
 ---
-// The same stairwell photograph, plain and with a one-point perspective grid. No writing on the picture (owner, 2 Jan 2027).
-// The grid is drawn from the run's own calibration (26 December 2026, out/accept): focal length 850 px, vanishing point (325, 390),
-// camera height 1.35 m. The radials run to the vanishing point; the rows are the floor at true depths, v = vy + f * h / z.
+// The same stairwell photograph, plain and with a one-point perspective grid. The grid is drawn from the run's own calibration
+// (26 December 2026, out/accept): focal length 850 px, vanishing point (325, 390), camera height 1.35 m.
+// Legibility (owner, 2 Jan 2027, after the reference page): the photograph dims under the grid, every line has a dark casing
+// under its white stroke, the floor's radials only, the horizon in the accent, the distances in small boxes at the edge.
 // Which grid fits which scene: one point when a wall faces the camera (this room), two when a corner faces it (the house),
 // three when the view looks steeply up or down. The assets and the construction: docs/site/grids/.
 const f = 850, h = 1.35, vx = 325, vy = 390;
 const W = 675, H = 899;
-const depths = [2.5, 3, 4, 5, 6, 8, 12];
+const depths = [2.5, 3, 4, 6, 12];
 const rowV = (z: number) => vy + (f * h) / z;
-const R = 2400;
-const radials: Array<[number, number, number, number]> = [];
-for (let a = 15; a < 360; a += 15) {
-  const t = (a * Math.PI) / 180;
-  radials.push([vx, vy, vx + R * Math.cos(t), vy + R * Math.sin(t)]);
-}
+// the floor's radials: from the vanishing point to the bottom edge, ten of them, spread across the width
+const feet = [-900, -650, -400, -150, 100, 350, 600, 850, 1100, 1350];
+const labels = depths.map((z) => ({ z, v: rowV(z) }));
 ---
 
 <figure class="measured" data-mode="grid">
   <img src="/brand/photo.jpg" width={W} height={H} alt="The stairwell photograph" />
   <svg class="lines" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-    <line class="horizon" x1="0" y1={vy} x2={W} y2={vy} />
-    {radials.map(([x1, y1, x2, y2]) => <line class="radial" x1={x1} y1={y1} x2={x2} y2={y2} />)}
-    {depths.map((z) => <line class="row" x1="0" y1={rowV(z)} x2={W} y2={rowV(z)} data-z={z} />)}
-    <circle class="ring" cx={vx} cy={vy} r="9" />
+    <g class="casing" fill="none" stroke="#06100D" stroke-width="6" stroke-opacity=".85" stroke-linecap="round">
+      {feet.map((x) => <path d={`M${vx} ${vy}L${x} ${H}`} />)}
+      {labels.map((l) => <path d={`M0 ${l.v.toFixed(1)}H${W}`} />)}
+    </g>
+    <g class="ink" fill="none" stroke="#FFFFFF" stroke-width="2">
+      {feet.map((x) => <path d={`M${vx} ${vy}L${x} ${H}`} />)}
+      {labels.map((l) => <path d={`M0 ${l.v.toFixed(1)}H${W}`} />)}
+    </g>
+    <path class="horizon" d={`M0 ${vy}H${W}`} fill="none" stroke="#FF7A45" stroke-width="4" stroke-dasharray="14 8" />
+    <circle cx={vx} cy={vy} r="10" fill="#FF7A45" stroke="#06100D" stroke-width="4" />
+    <g class="lab">
+      <rect x="12" y={vy - 30} width="82" height="26" rx="6" /><text x="53" y={vy - 11}>horizon</text>
+      {labels.map((l) => (<>
+        <rect x={W - 92} y={l.v - 13} width="78" height="26" rx="6" /><text x={W - 53} y={l.v + 6}>{l.z} m</text>
+      </>))}
+    </g>
   </svg>
   <div class="modes" role="group" aria-label="The photograph, plain and with the grid">
-    <button type="button" data-set="plain" aria-pressed="false">The photograph</button>
-    <button type="button" data-set="grid" aria-pressed="true">With the grid</button>
+    <button type="button" data-set="plain" aria-pressed="false">Photograph</button>
+    <button type="button" data-set="grid" aria-pressed="true">Measured</button>
   </div>
 </figure>
 
 <style>
   /* sized by its height on a desktop (the photograph keeps its own ratio, so the drawn grid stays on its rows); by its width on a phone */
   .measured { position: relative; margin: 0 auto; aspect-ratio: 675 / 899; height: min(calc(100svh - var(--nav) - 7rem), 44rem); max-width: 100%; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
-  .measured img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .measured img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter 500ms var(--ease); }
+  .measured[data-mode='grid'] img { filter: brightness(.72) saturate(.9); }
   .lines { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 500ms var(--ease); }
-  .lines line, .lines circle { fill: none; stroke: rgba(242, 237, 225, .78); vector-effect: non-scaling-stroke; }
-  .lines .horizon { stroke-width: 1.5; stroke-dasharray: 10 8; }
-  .lines .radial { stroke-width: .75; opacity: .55; }
-  .lines .row { stroke-width: 1; opacity: .9; }
-  .lines .ring { stroke-width: 1.5; }
   .measured[data-mode='plain'] .lines { opacity: 0; }
-  .modes { position: absolute; left: 12px; bottom: 12px; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: rgba(20,35,31,.86); backdrop-filter: blur(6px); }
-  .modes button { font: 500 13px/1 var(--sans); color: var(--muted); background: transparent; border: 0; padding: 10px 14px; cursor: pointer; transition: background 200ms var(--ease), color 200ms var(--ease); }
+  .lines .lab rect { fill: #06100D; fill-opacity: .9; }
+  .lines .lab text { fill: #FFFFFF; font: 600 16px var(--mono); text-anchor: middle; }
+  .modes { position: absolute; left: 12px; bottom: 12px; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: rgba(6,16,13,.9); backdrop-filter: blur(6px); }
+  .modes button { font: 500 14px/1 var(--sans); color: var(--muted); background: transparent; border: 0; padding: 11px 16px; cursor: pointer; transition: background 200ms var(--ease), color 200ms var(--ease); }
   .modes button[aria-pressed='true'] { color: var(--ground); background: var(--accent); }
   .modes button:focus-visible { outline: 2px solid var(--text); outline-offset: -3px; }
   @media (max-width: 900px) { .measured { width: 100%; height: auto; max-width: 26rem; } }
