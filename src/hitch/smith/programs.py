@@ -34,9 +34,38 @@ def run_program(path, footage, out, timeout: int = 900, cwd=None) -> dict:
             'stdout': p.stdout[-2000:], 'stderr': p.stderr[-2000:]}
 
 
-def score(kind: str, pred, truth) -> float:
-    """trajectory: ATE_RMSE after centering (the camera's origin is unknown); depth: AbsRel; masks: mean IoU."""
+def _align_ate(pred, truth):
+    """Similarity alignment (rotation, scale, translation; Umeyama) of a 2-D path onto the truth's principal
+    plane. Returns the centred ATE_RMSE, the truth's path length and their ratio (the unit-free reading)."""
+    p = np.asarray(pred, float).reshape(len(pred), -1)[:, :2]
+    t = np.asarray(truth, float).reshape(len(truth), -1)
+    n = min(len(p), len(t))
+    p, t = p[:n] - p[:n].mean(0), t[:n] - t[:n].mean(0)
+    # the truth's principal plane: its two largest-variance directions
+    _, _, vt = np.linalg.svd(t, full_matrices=False)
+    t2 = t @ vt[:2].T
+    # Umeyama: p -> t2
+    cp, ct = p.mean(0), t2.mean(0)
+    pc, tc = p - cp, t2 - ct
+    cov = tc.T @ pc / n
+    u, s, vth = np.linalg.svd(cov)
+    d = np.sign(np.linalg.det(u @ vth))
+    D = np.diag([1, d])
+    r = u @ D @ vth
+    var = (pc ** 2).sum() / n
+    scale = s @ np.diag([1, d]).diagonal() / var if var > 0 else 1.0
+    aligned = scale * pc @ r.T + ct
+    ate = float(np.sqrt(((aligned - t2) ** 2).sum(1).mean()))
+    length = float(np.linalg.norm(np.diff(t2, axis=0), axis=1).sum())
+    return {'ate': ate, 'path_length': length, 'relative': ate / length if length else float('inf')}
+
+
+def score(kind: str, pred, truth):
+    """trajectory: ATE after centring (same frame) or, with a 3-D truth, after similarity alignment onto its
+    principal plane (a dict: ate, path_length, relative); depth: AbsRel; masks: mean IoU."""
     if kind == 'trajectory':
+        if np.asarray(truth).reshape(len(truth), -1).shape[1] >= 3:
+            return _align_ate(pred, truth)
         p, t = np.asarray(pred, float).reshape(len(pred), -1), np.asarray(truth, float).reshape(len(truth), -1)
         n = min(len(p), len(t))
         p, t = p[:n] - p[:n].mean(0), t[:n] - t[:n].mean(0)

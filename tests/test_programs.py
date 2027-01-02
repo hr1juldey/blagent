@@ -75,3 +75,13 @@ def test_a_program_step_writes_a_ledger_row(tmp_path):
     prog.write_text(LK_PROGRAM)
     row = programs.step('trajectory', prog, footage=d, out=tmp_path / 'o', truth=np.array([0, 2, 4], float), timeout=60)
     assert row['step'] == 'program' and row['kind'] == 'trajectory' and 'score' in row and row['seconds'] >= 0
+
+
+def test_trajectory_score_survives_a_similarity_change_of_frame():
+    truth = np.stack([np.cos(np.linspace(0, 6, 40)), np.sin(np.linspace(0, 6, 40)), np.full(40, 0.5)], 1)   # planar in x, y
+    ang = 0.7
+    pred = np.stack([np.cos(ang) * truth[:, 0] - np.sin(ang) * truth[:, 1], np.sin(ang) * truth[:, 0] + np.cos(ang) * truth[:, 1]], 1) * 3.5 + 17
+    r = programs.score('trajectory', pred, truth)
+    assert r['ate'] < 1e-6 and 0 < r['path_length'] and r['relative'] < 1e-6
+    bad = programs.score('trajectory', pred[::-1].copy(), truth)
+    assert bad['relative'] > 0.1
