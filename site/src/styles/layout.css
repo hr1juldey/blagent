@@ -93,7 +93,7 @@ body { line-height: 1.6; }
 /* footer */
 .foot { border-top: 1px solid var(--line); padding-block: 3rem; color: var(--ink-soft); font-size: .9375rem; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: .75rem 0; }
-.foot .fine { font-size: .8125rem; }
+.foot .fine { font-size: .875rem; }
 
 
 /* how it works: picture left, explanation right, one pair per step */
