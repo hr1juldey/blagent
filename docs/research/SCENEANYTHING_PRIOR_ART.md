@@ -191,7 +191,82 @@ What it says for us: the camera and depth stage of a SceneAnything-style run is 
 code (it beat DROID-SLAM and a depth foundation model on small sets), and the loop the owner described (measure,
 look, revise) is the published method.
 
-## 5. What this means for Hitch (gap map)
+## 5. MatDuet (Stanford, UCSD, NVIDIA; ICLR 2027; arXiv 2612.49288; github.com/iamNCJ/MatDuet, AGPL-3.0)
+
+Zeng, Yang, Zhang, Hašan, Agrawala. An image or a text description becomes an EDITABLE procedural Blender material:
+a Python program that builds a shader node graph with labelled parameter nodes. Same group as SceneAnything
+(Hašan; VideoNeuMat is Bowen Xue's). Read: README, run_material.py, runtime/refine.py, templates/first.md,
+contract_check.py, score.py, videoneu_rig.py (grep level for the last three).
+- The idea (README l. 31-36): a highlight in a photo may be albedo or a reflection; watching what moves when the
+  light changes tells them apart. A video model (VideoNeuMat, a Wan I2V fine-tune) is used as a virtual
+  gonioreflectometer: an 81-frame clip, frames 0-39 a frontal camera with an orbiting light, 40-80 an orbiting
+  camera under a fixed overhead light. MatDuet samples six frontal relightings (0, 7, 13, 20, 26, 33) to fit
+  appearance and six oblique views (40, 47, 53, 60, 67, 73) to check relief; the oblique score is reported and
+  never gates (first.md l. 26: "relief painted on instead of displaced matches the six frontal lights and fails
+  the views").
+- The loop (run_material.py l. 67-100): up to 6 rounds; each round the writer (a coding-agent CLI: Codex or Claude
+  Code, one fresh session, a 45-minute hard cut) writes or revises /task/output/shader.py; the verifier (verify.sh
+  -> refine.py -> score.py) refits, scores and writes verdict.md for the next round; the best valid shader is kept
+  (best_shader.py, the lowest mean six-light LPIPS); stop when passed.
+- The writer's round discipline (first.md l. 7-23): FIRST write a complete renderable shader, THEN iterate; copy
+  the last rendering version to shader_prev.py after every clean render; at most 3 render+measure passes a round;
+  renders one at a time; never end a round on a shader that fails to render (restore shader_prev.py). "Round 1
+  sets the pattern family and every later round is downstream of it."
+- The contract (contract_check.py): a node whitelist (l. 23), imports only bpy and math (l. 45), forbidden calls
+  exec/eval/open/__import__/compile/getattr/setattr/globals/locals (l. 46), forbidden bpy attributes ops/context/
+  data/app (l. 47), a node budget warning at 60; parameter nodes p_<name> of type Value/RGB/CombineXYZ created by a
+  direct nodes.new, labelled "PARAM <name>", wired into their sockets; ONE main_params() closure inside
+  shader_material, plain literals only, called as the last statement; at least 3 parameters, warn above 16
+  (l. 59-66). A degenerate render fails: grayscale stddev above 0.5 and above a quarter of the reference's
+  stddev (l. 53-55), checked at 192 px and 16 samples. "No LLM involved" (l. 4).
+- The fit (refine.py): the writer's shader is graded; diff-bpy (github.com/iamNCJ/diff-bpy, AGPL-3.0: "Differentiable
+  Blender shader graphs in PyTorch with parameter fitting and write-back") traces the graph and fits ONLY the
+  main_params literals by gradients (1000 steps at 128 px by default, l. 129-130); both candidates are rendered in
+  Cycles under the same six lights; the refined one is adopted only if eligible and strictly lower in LPIPS, by an
+  atomic replace with rollback (l. 186-206). Unsupported nodes end the fit and the writer's shader is scored as is.
+- The score (score.py): mean LPIPS (AlexNet, compare size 256) over the six lights; objective for the fit is
+  multi-scale VGG19 Gram features plus a 16 x 16 colour target; passed = contract clean and LPIPS <= 0.05
+  (MA_TARGET_PRIMARY); a graded reward falls from the threshold to zero at 2.5x the threshold; the visual critic
+  (one turn, all reference/render pairs, the photo when supplied) runs only when the round did not pass; the
+  verdict carries the history (score.py l. 66-95, 163-215).
+- The rig (videoneu_rig.py): phase 1 the light orbits at radius 4, height 6, theta = 2 pi i / 39; phase 2 the
+  camera orbits at radius 4, height 6, FOV 30, light overhead; the plane is subdivided (max 12) with displacement
+  method BOTH so a Displacement node moves the surface; light energy is a measured table per engine.
+- Results (README l. 261-266): MatSynth 0.3195 against 0.4323 (VIGA, BlenderAlchemy), Blender 0.3399 against
+  0.3900 (VLMaterial), Substance 0.3234 against 0.4086, real images 0.4110 against 0.4533: LPIPS 9.3 to 26.1
+  percent below the strongest baseline on each dataset. Paper runs: Claude Code with Opus 5 at xhigh effort.
+- What it means for Hitch: our material line fits parameters by a black-box search (mat_net's SPSA loop) against
+  one photograph whose light is divided out; MatDuet gets many lighting observations from one photo through a
+  video model and fits by gradients through Blender itself, and its acceptance is a number with a contract.
+  Adoptable: the shader contract and the degenerate-render test, the six-light scoring rig as a check for any
+  material we author, the round discipline (renderable first, known-good copy, bounded passes), diff-bpy as the
+  fitting engine. Heavy: VideoNeuMat (a Wan I2V model) to make clips from photos; real footage with light change
+  can serve instead where it exists. Licence: AGPL, run as a separate tool.
+
+## 5bis. The OSA owner loop in code (pipeline.py l. 522-612; llm.py)
+- `reconstruct()`: plan; if state.json exists, resume scene and history; else coarse proxies, author the
+  environment components first, then the rest, fit lighting, save "001-initial". Loop while time is left and
+  revisions remain: evaluate (renders, audits) -> report table and sheet -> the owner names defects (component,
+  instruction, physical_correction) or asks for a lighting refit, or is satisfied -> author_many per component
+  -> check(parent, cand) (comparative findings) -> judge(parent, cand): lost if any view group's verdict is
+  below zero; accepted = not lost and (all physical corrections or the original group won) -> save the scene
+  tagged accepted or kept. finish(): manifest, scene.blend and .glb, comparison.png, the generators, report.json
+  with usage per role, minutes, proxies left, the history; accepted generators go to the library; a curator
+  step distills lessons (when, lesson, evidence) if time remains.
+- `ask_until(llm, role, system, prompt, images, parse, tries=3)` (llm.py l. 120-130): one request, a parse
+  function that raises on a bad shape (an unknown component id is refused inside the prompt's own parser),
+  up to three tries; the backend counts calls and tokens per role. This is the whole of their "agent session":
+  one bounded request per step with a check and a retry; the effort is not varied (our table adds that).
+- `Library` (library.py): generators/<family>/<run>__<id>.py plus a json record (family, run, accepted_in,
+  brief, params), added only for accepted components of a run with at least one accepted revision; lessons.json
+  with id, run, when, lesson, evidence.
+- The kit (kit.py 549 lines; the API is listed in the prompts): ctx.material, box, gable, prism, cylinder, lathe,
+  blob, mesh, copy, surface (weathered: stains, crevice dirt, damp foot, rain streaks), leaf_material, glass,
+  rounded_box, hewn, wall with real openings, window, roof_tiles, paving, tree, shrub, ivy, grass, raw_mesh, key;
+  requirements in the prompt: closed labelled meshes, dimensions in parameters, everything touches its support,
+  PBR only, muted albedo (stone and plaster 0.2-0.6, foliage 0.03-0.15), "aim for a photograph, not a diagram".
+
+## 6. What this means for Hitch (gap map)
 
 They solve cameras, and the paper is explicit about it: SceneAnything takes cameras, depth and Gaussians from Lyra 2
 (VIPE and Depth Anything 3 as prior or fallback) and from SfM on masked frames (COLMAP/GLOMAP), then validates them
@@ -231,7 +306,7 @@ gates, and a local-first design. Code Vision Model says a coding agent can beat 
 and MViDA on metric depth on small sets: the camera and depth stage of a SceneAnything-style run is within reach
 of a local agent writing code, which is Hitch's own thesis.
 
-## 6. Build order (each step killable in a day)
+## 7. Build order (each step killable in a day; superseded by docs/design/HITCH_HERMES_PLAN.md section 6)
 1. Port OSA's judge.py into hitch.smith as the blind judge (both orders, controls, sign test, early stop) and run
    it on the house cards; compare its verdicts with the current single-order judge. One day, no model cost beyond
    the judge calls.
@@ -247,7 +322,7 @@ of a local agent writing code, which is Hitch's own thesis.
    (direct agents LPIPS 0.66/0.69 against 0.51 with a harness, 30 scenes), and "coding agents are state-of-the-art
    CV models" is the published form of the seeing claim. Cite SceneAnything, Code Vision Model, No Blender Bench.
 
-## 7. Open items
+## 8. Open items
 - SceneAnything's own release (harness, instructions verbatim, libraries, 100 scenes): watch for it; when it
   lands, prefer it to OSA for reproducing the paper, as OSA itself says.
 - Both benchmark papers judge with models (GPT-6.3 Astra, Gemini 3.5 Flash), not humans; their test sets are
