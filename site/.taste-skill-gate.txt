@@ -1,0 +1,2 @@
+gate: build started for dist/index.html (software), 3 rounds; finish with: node "/home/riju279/.agents/skills/design-taste-frontend/scripts/gate.mjs"
+exit 0

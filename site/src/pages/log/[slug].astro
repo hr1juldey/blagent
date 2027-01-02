@@ -1,13 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getPosts, pad, type Post } from '../../lib/log';
+import '../../styles/prose.css';
 export async function getStaticPaths() {
-  const posts = await getCollection('log');
+  const posts = await getPosts();
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
-const { post } = Astro.props;
+const { post } = Astro.props as { post: Post };
 const { Content } = await render(post);
-const all = (await getCollection('log')).sort((a, b) => a.data.order - b.data.order);
+const all = await getPosts();
 const i = all.findIndex((p) => p.id === post.id);
 const prev = all[i - 1], next = all[i + 1];
 const date = post.data.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -15,7 +17,7 @@ const date = post.data.date.toLocaleDateString('en-GB', { day: 'numeric', month:
 <Base title={`${post.data.title} · Hitch log`} description={post.data.summary} path="/log">
   <article class="wrap post">
     <header class="head">
-      <p class="num rope">Log {String(post.data.order).padStart(2, '0')}</p>
+      <p class="num rope">{post.data.part} · {pad(post.data.order)} of {pad(all.length)}</p>
       <h1>{post.data.title}</h1>
       <p class="sub">{post.data.summary}</p>
       <p class="num mute">{date} · {post.data.minutes} min</p>
@@ -24,8 +26,8 @@ const date = post.data.date.toLocaleDateString('en-GB', { day: 'numeric', month:
       <Content />
     </div>
     <nav class="pager" aria-label="Articles">
-      {prev && <a class="prev" href={`/log/${prev.slug}`}><span class="num">previous</span>{prev.data.title}</a>}
-      {next && <a class="next" href={`/log/${next.slug}`}><span class="num">next</span>{next.data.title}</a>}
+      {prev && <a class="prev" href={`/log/${prev.id}`}><span class="num">previous</span>{prev.data.title}</a>}
+      {next && <a class="next" href={`/log/${next.id}`}><span class="num">next</span>{next.data.title}</a>}
     </nav>
   </article>
 </Base>
@@ -36,19 +38,6 @@ const date = post.data.date.toLocaleDateString('en-GB', { day: 'numeric', month:
   .head h1 { font-size: var(--size-2); margin-top: var(--s2); }
   .sub { color: var(--ink-soft); font-size: var(--size-3); }
   .mute { color: var(--mute); }
-  .prose { max-width: 42rem; margin-top: var(--s6); text-align: left; font-size: var(--size-body); line-height: 1.65; }
-  .prose :global(h2) { font-size: var(--size-3); margin-top: var(--s6); text-align: left; }
-  .prose :global(p) { margin-top: var(--s3); }
-  .prose :global(p), .prose :global(li) { color: var(--ink-soft); }
-  .prose :global(strong), .prose :global(a) { color: var(--ink); }
-  .prose :global(figure) { margin: var(--s5) 0; }
-  .prose :global(figcaption) { color: var(--mute); font-size: var(--size-small); margin-top: var(--s2); text-align: center; }
-  .prose :global(pre), .prose :global(code) { font-family: var(--mono); font-size: var(--size-mono); }
-  .prose :global(pre) { background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); overflow-x: auto; line-height: 1.5; }
-  .prose :global(p code) { background: var(--line); padding: .05rem .35rem; border-radius: 4px; color: var(--ink); }
-  .prose :global(table) { width: 100%; border-collapse: collapse; font-size: var(--size-small); margin-top: var(--s3); }
-  .prose :global(th), .prose :global(td) { border-top: 1px solid var(--line); padding: var(--s2) var(--s2) var(--s2) 0; text-align: left; vertical-align: top; }
-  .prose :global(blockquote) { border-left: 3px solid var(--rope); margin: var(--s4) 0; padding-left: var(--s3); color: var(--ink); }
   .pager { display: flex; justify-content: space-between; gap: var(--gap); max-width: 42rem; width: 100%; margin-top: var(--s7); border-top: 1px solid var(--line); padding-top: var(--s4); text-align: left; }
   .pager a { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; max-width: 48%; }
   .pager .next { text-align: right; margin-left: auto; }

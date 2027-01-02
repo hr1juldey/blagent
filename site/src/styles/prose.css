@@ -1,0 +1,14 @@
+/* Article typography. Used by the log. */
+.prose { max-width: 42rem; margin-top: var(--s6); text-align: left; font-size: var(--size-body); line-height: 1.65; }
+.prose h2 { font-size: var(--size-3); margin-top: var(--s6); text-align: left; }
+.prose p { margin-top: var(--s3); }
+.prose p, .prose li { color: var(--ink-soft); }
+.prose strong, .prose a { color: var(--ink); }
+.prose figure { margin: var(--s5) 0; }
+.prose figcaption { color: var(--mute); font-size: var(--size-small); margin-top: var(--s2); text-align: center; }
+.prose pre, .prose code { font-family: var(--mono); font-size: var(--size-mono); }
+.prose pre { background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); overflow-x: auto; line-height: 1.5; }
+.prose p code { background: var(--line); padding: .05rem .35rem; border-radius: 4px; color: var(--ink); }
+.prose table { width: 100%; border-collapse: collapse; font-size: var(--size-small); margin-top: var(--s3); }
+.prose th, .prose td { border-top: 1px solid var(--line); padding: var(--s2) var(--s2) var(--s2) 0; text-align: left; vertical-align: top; }
+.prose blockquote { border-left: 3px solid var(--rope); margin: var(--s4) 0; padding-left: var(--s3); color: var(--ink); }

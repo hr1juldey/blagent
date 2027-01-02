@@ -36,3 +36,7 @@ docs/design/refs/*.png
 
 # a one-off Blender scratch script at the root is not a test
 /test_teeth.py
+
+# the taste gate's chrome profile and build state
+site/.taste-skill/
+site/.astro/

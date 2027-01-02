@@ -6,7 +6,7 @@ const rows = [
   ['How it knows where things are', 'Looks at a render and tries again', 'Reads the camera off the photograph; every row is a distance'],
   ['How errors are found', 'By eye, in the render, after the fact', 'As numbers, before any render: floating, penetrating, outside the room'],
   ['Who decides', 'The agent, alone', 'You. It stops and asks when it can’t tell'],
-  ['Which model it needs', 'A strong one, or it falls apart', 'A cheap or local one is enough; the stairwell ran with no model at all'],
+  ['Which model it needs', 'Whatever model you already use; we have not measured which ones manage', 'A cheap or local one is enough; the stairwell ran with no model at all'],
   ['How long it took us', 'Days, on our earlier attempts', 'Under an hour for the house; 14 minutes for the stairwell'],
 ];
 ---
@@ -39,7 +39,7 @@ const rows = [
   .vscol { min-width: 0; max-height: 100%; overflow: hidden; display: flex; flex-direction: column; }
   .vscol h2, .vscol .lead { text-align: start; margin-left: 0; margin-right: 0; }
   .lead { font-size: 1.125rem; line-height: 1.4; color: var(--muted); margin: var(--s2) 0 var(--s3); }
-  .table { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 0; max-width: none; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-align: left; }
+  .table { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; flex: none; min-height: 0; max-width: none; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-align: left; }
   .head { padding: var(--s2) var(--s2) var(--s2) 0; font-size: var(--size-3); font-weight: 500; display: flex; flex-direction: column; gap: .2rem; }
   .head span { font-weight: 400; font-size: var(--size-small); color: var(--ink-soft); }
   .head.khead { grid-column: 1; color: var(--muted); }

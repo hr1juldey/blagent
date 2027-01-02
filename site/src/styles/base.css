@@ -27,16 +27,16 @@ p { margin: 0; }
 .mono { font-family: var(--mono); font-size: var(--size-mono); }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .rope { color: var(--rope); }
-main > section { height: calc(var(--h, 1) * 100svh); display: grid; align-content: start; padding: var(--padt, 96px) 0 var(--padb, 24px); border-top: 1px solid var(--line); overflow: hidden; }
-  main > section.hero { --padt: 128px; border-top: 0; }
+body.screens main > section { height: calc(var(--h, 1) * 100svh); display: grid; align-content: start; padding: var(--padt, 96px) 0 var(--padb, 24px); border-top: 1px solid var(--line); overflow: hidden; }
+  body.screens main > section.hero { --padt: 128px; border-top: 0; }
 section h1, section h2, section h3, .sub, .lede, .lead, .cap { text-align: start; margin-left: 0; margin-right: 0; }
 .cta { justify-content: flex-start; }
 figure { margin: 0; }
 main > section:first-of-type { border-top: 0; }
   @media (max-width: 760px) { .wrap { max-width: calc(100% - 40px); }
-    main > section { height: auto; min-height: calc(var(--hm, 1) * 100svh); --padt: 88px; --padb: 48px; } main > section.hero { --padt: 112px; }
-    main > section > .wrap { display: flex; flex-direction: column; justify-content: space-between; min-height: calc(var(--hm, 1) * 100svh - 88px - 48px); }
-    main > section > .wrap.split, main > section > .wrap.vs { display: grid; align-content: space-between; } }
+    body.screens main > section { height: auto; min-height: calc(var(--hm, 1) * 100svh); --padt: 88px; --padb: 48px; } main > section.hero { --padt: 112px; }
+    body.screens main > section > .wrap { display: flex; flex-direction: column; justify-content: space-between; min-height: calc(var(--hm, 1) * 100svh - 88px - 48px); }
+    body.screens main > section > .wrap.split, body.screens main > section > .wrap.vs { display: grid; align-content: space-between; } }
 
 .grid { display: grid; gap: var(--gap); }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -48,3 +48,7 @@ main > section:first-of-type { border-top: 0; }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 .skip { position: fixed; left: 1.25rem; top: .5rem; transform: translateY(-160%); background: var(--ink); color: var(--bg); padding: .6rem 1rem; border-radius: 6px; z-index: 30; }
 .skip:focus { transform: none; }
+
+/* Reading pages flow naturally; only the home page is built as screens. */
+body:not(.screens) main > section { padding: var(--s6) 0; }
+body:not(.screens) main > section:first-child { padding-top: calc(var(--nav) + var(--s6)); }

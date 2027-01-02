@@ -1,232 +1,65 @@
 ---
 import Base from '../layouts/Base.astro';
+import Compare from '../components/Compare.astro';
+import Breaks from '../components/Breaks.astro';
 import Demo from '../components/Demo.astro';
 import Versus from '../components/Versus.astro';
-import Compare from '../components/Compare.astro';
+
+const steps = [
+  { href: '/checks/#s1', img: '/brand/photo.jpg', title: '1. The camera', text: 'Two lines and the point where they meet. From that point, each row of the picture is a distance.' },
+  { href: '/checks/#s2', img: '/brand/cards/q_room.jpg', title: '2. The room', text: 'Where the floor ends, where the walls stand, whether there is a ceiling.' },
+  { href: '/checks/#s3', img: '/brand/cards/card_part1.jpg', title: '3. The things', text: 'Six crops, one small question each: what is here?' },
+];
 ---
 <Base title="Hitch: any coding agent, real 3D" description="Hitch ties any coding agent to Blender. One photograph becomes a room you approve, with every placement checked. Works with local models." path="/">
-  <!-- 1. the hero: one sentence, one button, one strip -->
-  <section class="hero" style="--h: 1" data-enter aria-labelledby="hero-h">
-    <div class="wrap hero-in">
-      <div class="hero-text">
-        <div class="hero-copy">
-        <h1 id="hero-h">Your agent can code.<br />Now it can check the room.</h1>
-        <p class="lede">One photograph becomes a room in Blender, every placement checked, nothing built until you say so.</p>
-        <div class="cta">
-          <a class="btn" href="/build">Try it</a>
-          <a class="more" href="/checks">See how it works</a>
+  <section aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <h1 id="hero-h">Your agent can code. <span class="rope">Now it can check the room.</span></h1>
+          <p class="lead">One photograph becomes a room in Blender, every placement checked, nothing built until you say so.</p>
+          <div class="cta"><a class="btn" href="/build">Try it</a><a class="btn ghost" href="/checks">See how it works</a></div>
         </div>
-        </div>
-        <img class="heropic" data-enter-media src="/brand/house-poster.jpg" alt="The house Hitch built from a photograph, at dusk" width="1280" height="720" />
+        <div><Compare /></div>
       </div>
-      <ul class="strip" aria-label="The photograph, the wire, the room">
-        <li><img src="/brand/photo.jpg" alt="The stairwell photograph" width="675" height="899" /></li>
-        <li><img src="/brand/house-wireframe.jpg" alt="The house as a wire" width="1600" height="900" /></li>
-        <li><img src="/brand/render.jpg" alt="The room built from the photograph" width="675" height="899" /></li>
-        <li><img src="/brand/house_materials_v44.jpg" alt="The house with its materials" width="1600" height="900" /></li>
-        <li><img src="/brand/stairs_close_v48.jpg" alt="The stair at four metres" width="960" height="540" /></li>
-        <li><img src="/brand/stairs_foot_moss_v48.jpg" alt="Moss at the foot of the stair" width="960" height="540" /></li>
-      </ul>
     </div>
   </section>
 
-  <!-- 2. the film -->
-  <section class="screen-film" style="--h: 1">
-    <div class="wrap film-in">
-      <video src="/brand/house.mp4" poster="/brand/house-poster.jpg" autoplay muted loop playsinline controls tabindex="-1" width="1280" height="720" aria-label="A camera orbit around the house Hitch built from a photograph, through a day cycle, three times over"></video>
-      <dl class="facts film-facts">
-        <div><dt class="num">41</dt><dd>things placed</dd></div>
-        <div><dt class="num">14 min</dt><dd>end to end, three in Blender</dd></div>
-        <div><dt class="num pending">4</dt><dd>checks still open, and reported</dd></div>
+  <section>
+    <div class="wrap">
+      <header class="sh"><h2>How Hitch reads a room</h2><p>The model points. Code measures and builds.</p></header>
+      <dl class="stats">
+        <div><dt>41</dt><dd>things placed</dd></div>
+        <div><dt>14 min</dt><dd>end to end, three in Blender</dd></div>
+        <div><dt>4</dt><dd>checks still open, and reported</dd></div>
       </dl>
-    </div>
-  </section>
-
-  <!-- 2. the proof: drag the photograph away -->
-  <section class="two-on-phone">
-    <div class="wrap split csplit">
-      <div class="col">
-        <h2>The room, from the photograph</h2>
-        <p class="lead">Drag the handle. The room on the right was built from the picture on the left, through the same camera.</p>
-        <dl class="facts">
-          <div><dt class="num">41</dt><dd>things placed</dd></div>
-          <div><dt class="num">14 min</dt><dd>end to end, three in Blender</dd></div>
-          <div><dt class="num pending">4</dt><dd>checks still open, and reported</dd></div>
-        </dl>
-      </div>
-      <div class="col figure-col">
-        <Compare />
-      </div>
-    </div>
-  </section>
-
-
-  <!-- the dealt moment (pinned-chapters): how Hitch reads a room, three steps, one frame -->
-  <section class="moment-pc" data-moment="pinned-chapters" aria-labelledby="read-h">
-    <div class="wrap mo-pc__grid">
-      <div class="mo-pc__text">
-        <h2 id="read-h">How Hitch reads a room</h2>
-        <ol class="mo-pc__steps">
-          <li class="mo-pc__step">
-            <h3>The camera</h3>
-            <p>Two lines in the photograph and the point where they meet. From that one point, every row of the picture is a distance.</p>
-            <figure class="mo-pc__visual"><img src="/brand/photo.jpg" alt="The stairwell photograph" width="675" height="899" loading="lazy" /></figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>The room’s four numbers</h3>
-            <p>Where the floor ends, where the walls stand, whether there is a ceiling. The model answers in one line; the harness holds the numbers.</p>
-            <figure class="mo-pc__visual"><img src="/brand/cards/q_room.jpg" alt="The room card: the whole photograph with a labelled grid" width="600" height="600" loading="lazy" /></figure>
-          </li>
-          <li class="mo-pc__step">
-            <h3>The six crops</h3>
-            <p>The photograph is cut into six parts. One small question a part: what is here? Forty-one answers make the room.</p>
-            <figure class="mo-pc__visual"><img src="/brand/cards/card_part1.jpg" alt="The first part of the photograph with a labelled grid" width="600" height="600" loading="lazy" /></figure>
-          </li>
-        </ol>
-      </div>
-      <div class="mo-pc__visuals frame"></div>
-    </div>
-  </section>
-  <!-- 3. the mesh -->
-  <section style="--h: 1">
-    <div class="wrap split">
-      <div class="col">
-        <h2>The mesh Hitch built</h2>
-        <p class="lead">The same house with every face drawn as a wire. Nothing on this page came out of an image model.</p>
-      </div>
-      <figure class="side"><img class="fill" src="/brand/house-wireframe.jpg" alt="The house with every face drawn as a wire over a gridded terrain" width="1600" height="900" loading="lazy" /></figure>
-    </div>
-  </section>
-
-  <!-- 4. the demo: point, tell, approve; a refusal is real -->
-  <section style="--h: 1">
-    <div class="wrap">
-      <h2>How the Hitch add-on works</h2>
-      <Demo />
-    </div>
-  </section>
-
-  <!-- 5. local models -->
-  <section style="--h: 1">
-    <div class="wrap">
-      <h2>Hitch runs with local models</h2>
-      <p class="lead">Any coding agent, or a model on your own machine.</p>
-      <ol class="chain">
-        <li><img src="/brand/photo.jpg" alt="The photograph" width="675" height="899" /></li>
-        <li class="box"><strong>Any agent</strong><span>Claude Code, Codex, Hermes,<br />or a local server</span></li>
-        <li><img src="/brand/render.jpg" alt="The room built in Blender from the photograph" width="675" height="899" /></li>
+      <ol class="cards">
+        {steps.map((s) => (<li><a href={s.href}><img src={s.img} alt="" loading="lazy" /><h3>{s.title}</h3><p>{s.text}</p></a></li>))}
       </ol>
     </div>
   </section>
 
-  <!-- 6. why not the API directly -->
-  <Versus />
+  <section><div class="wrap"><Breaks /></div></section>
 
-  <!-- 7. materials -->
-  <section style="--h: 1">
-    <div class="wrap split">
-      <div class="col">
-        <h2>Hitch’s materials</h2>
-        <p class="lead">A house weathered as a family of materials, from the photograph’s own light. The physical fit is still to come.</p>
+  <section>
+    <div class="wrap">
+      <header class="sh"><h2>What it builds</h2><p>A house weathered as a family of materials.</p></header>
+      <video class="film" src="/brand/house.mp4" poster="/brand/house-poster.jpg" muted loop playsinline controls preload="none" aria-label="A camera orbit around the house Hitch built"></video>
+      <div class="gallery" style="margin-top: 1.5rem">
+        <figure><img src="/brand/house-wireframe.jpg" alt="The house as a wireframe" /><figcaption>The mesh, every face drawn.</figcaption></figure>
+        <figure><img src="/brand/house_materials_v44.jpg" alt="The house with its materials" /><figcaption>Timber, stone, tile and wet ground.</figcaption></figure>
+        <figure><img src="/brand/stairs_close_v48.jpg" alt="The stair at four metres" /><figcaption>The stair at four metres.</figcaption></figure>
+        <figure><img src="/brand/stairs_foot_moss_v48.jpg" alt="The foot of the stair" /><figcaption>Moss is placed only where the sun is blocked.</figcaption></figure>
       </div>
-      <figure class="side"><img class="fill" src="/brand/house_materials_v44.jpg" alt="A house weathered as a family of materials" width="1600" height="900" loading="lazy" /></figure>
     </div>
   </section>
 
-  <!-- 8. the alpha, and the ask -->
-  <section style="--h: 1">
-    <div class="wrap split">
-      <div class="col">
-        <h2>Hitch today: the alpha</h2>
-        <ul class="list">
-          <li>One photograph, so the hidden sides are guessed.</li>
-          <li>Thin and see-through things are the hard ones.</li>
-          <li>Materials are colour today.</li>
-        </ul>
-        <div class="cta">
-          <a class="btn" href="/build">Try it</a>
-          <a class="more" href="https://github.com/hr1juldey/hitch/issues">Send us the room</a>
-        </div>
-      </div>
-      <figure class="side"><img class="fill" src="/brand/render.jpg" alt="The room built in Blender from the photograph" width="675" height="899" loading="lazy" /></figure>
+  <section><div class="wrap"><Versus /></div></section>
+
+  <section>
+    <div class="wrap">
+      <header class="sh"><h2>Coming next: the add-on</h2><p>Point, say what you want, approve. This is a toy of the idea, not a shipped feature.</p></header>
+      <Demo />
     </div>
   </section>
 </Base>
-
-<style>
-  .hero a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .hero-in { display: grid; grid-template-rows: minmax(0, 1fr) 96px; height: calc(100svh - 128px - 24px); }
-  .hero-text { display: grid; align-content: end; gap: 0; padding-bottom: var(--s5); }
-  .hero-text h1 { font-size: clamp(2.8rem, 5.6vw, 5.5rem); line-height: 1; }
-  .heropic { display: none; }
-  .strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; height: 96px; }
-  .strip li { min-width: 0; }
-  .strip img { width: 100%; height: 96px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
-  .film-in { height: calc(100svh - 176px); overflow: hidden; }
-  .film-in video { width: 100%; max-width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--line); }
-  .lede { font-size: 1.25rem; line-height: 1.4; color: var(--muted); max-width: 36rem; margin-top: var(--s2); }
-  .cta { display: flex; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s3); align-items: center; }
-  .more { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--size-small); color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  .more:hover { color: var(--text); border-color: var(--text); }
-  .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; height: calc(100svh - 176px); }
-  .split .col { display: flex; flex-direction: column; min-width: 0; }
-  .lead { font-size: 1.25rem; line-height: 1.4; color: var(--muted); margin-top: var(--s2); max-width: 32rem; }
-  .side { margin: 0; min-width: 0; min-height: 0; }
-  .fill { width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
-  .facts { margin: 0; padding: 0; display: grid; gap: var(--s4); }
-  .film-facts { display: none; }
-  .facts div { display: flex; flex-direction: column; gap: .2rem; }
-  .facts dt { font-size: var(--size-2); line-height: 1.1; color: var(--text); }
-  .facts dd { margin: 0; font: 400 12px/16px var(--mono); color: var(--muted); }
-  .pending { color: var(--pending); }
-  .list { margin: var(--s3) 0 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.5; color: var(--muted); display: grid; gap: var(--s2); }
-  .chain { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: stretch; height: calc(100svh - 330px); }
-  .chain li { min-height: 0; }
-  .chain img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
-  .box { position: relative; border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.3rem; background: var(--surface); display: flex; flex-direction: column; justify-content: center; gap: .4rem; }
-  .box::before, .box::after { content: ''; position: absolute; top: 50%; height: 2px; width: 24px; background: var(--accent-fill); }
-  .box::before { left: -24px; } .box::after { right: -24px; }
-  .box strong { font-size: 1.25rem; font-weight: 600; }
-  .box span { color: var(--muted); font-family: var(--mono); font-size: var(--size-mono); }
-  @media (max-width: 1100px) {
-    .hero-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 96px; height: calc(100svh - 128px - 24px); }
-    .hero-text { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-content: stretch; padding-bottom: 0; align-items: start; }
-    .hero-text h1 { font-size: clamp(2.2rem, 4.6vw, 3.2rem); }
-    .split .fill { height: 100%; object-fit: cover; }
-    .heropic { display: block; width: 100%; height: calc(100svh - 128px - 96px - 24px); object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
-    .strip { grid-column: 1 / -1; grid-row: 2; }
-    .film-in { height: calc(100svh - 96px - 76px); }
-    .film-in video { height: 100%; object-fit: cover; }
-    .chain img { height: 50svh; object-fit: cover; }
-    .csplit { grid-template-columns: repeat(2, minmax(0, 1fr)); height: calc(100svh - 176px); align-content: start; }
-    @media (max-width: 900px) {
-      .csplit { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 96px - 72px - 4px); align-content: space-between; }
-      .figure-col { --cflex: none; --ch: calc(100svh - 96px - 72px - 330px); margin-top: var(--s4); }
-      .csplit .side .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
-    }
-  }
-  @media (max-width: 760px) {
-    .two-on-phone { --hm: 2; }
-    section.hero { height: 100svh; }
-    .hero-in { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: calc(100svh - 112px - 48px); min-height: 0; }
-    .heropic { display: none; }
-    .hero-text { grid-template-columns: minmax(0, 1fr); }
-    .strip { grid-column: 1; grid-row: 2; }
-    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
-    .strip li { display: none; }
-    .strip li:nth-child(1), .strip li:nth-child(3) { display: block; }
-    .strip img { height: 120px; }
-    .hero-text { align-content: start; padding-bottom: 0; }
-    .film-in { min-height: calc(100svh - 88px - 48px); height: auto; }
-    .csplit { height: auto; }
-    .figure-col { --ch: 150vw; --ch-max: 70svh; }
-    .film-in video { flex: 0 0 auto; height: auto; min-height: 0; aspect-ratio: 4 / 5; object-fit: cover; }
-    .film-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s3); }
-    .film-facts dt { font-size: var(--size-3); }
-    .chain img { height: 24svh; }
-    .split { grid-template-columns: minmax(0, 1fr); height: auto; }
-    .side { height: auto; }
-    .fill { height: auto; max-height: 46svh; object-fit: cover; }
-    .chain { grid-template-columns: minmax(0, 1fr); height: auto; }
-  }
-</style>

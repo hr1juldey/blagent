@@ -1,4 +1,5 @@
 minimumReleaseAgeExclude:
+  - '@fontsource-variable/jetbrains-mono@6.0.3'
   - '@astrojs/internal-helpers@0.14.2'
   - '@astrojs/runtime@0.1.9'
   - '@astrojs/vite-plugin-astro@0.1.10'

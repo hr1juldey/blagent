@@ -1,25 +1,32 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getCollection } from 'astro:content';
-const posts = (await getCollection('log')).sort((a, b) => a.data.order - b.data.order);
+import { getPosts, pad } from '../../lib/log';
+import { PARTS } from '../../consts';
+const posts = await getPosts();
+const parts = PARTS.map((name) => ({ name, posts: posts.filter((p) => p.data.part === name) })).filter((g) => g.posts.length);
 ---
-<Base title="Log: how Hitch works, and how it was built" description="The engineering log: six articles with the harness's own cards, lines and numbers, each with the loop it describes." path="/log">
+<Base title="Log: how Hitch works, and how it was built" description="The engineering log: how Hitch works and how it was made, one problem at a time." path="/log">
   <section class="wrap intro">
     <h1>The engineering log.</h1>
-    <p class="sub">How Hitch works, article by article, with its own cards and numbers. Sixteen days run through them.</p>
+    <p class="sub">How Hitch was made, one problem at a time. {posts.length} articles. <a href="/rss.xml">Follow by RSS</a>.</p>
   </section>
 
-  <ol class="wrap list">
-    {posts.map((p) => (
+  {parts.map((g) => (
+    <Fragment>
+      <h2 class="wrap part">{g.name}</h2>
+      <ol class="wrap list">
+    {g.posts.map((p) => (
       <li>
-        <a href={`/log/${p.slug}`}>
-          <span class="num rope">{String(p.data.order).padStart(2, '0')}</span>
-          <span class="body"><h2>{p.data.title}</h2><p>{p.data.summary}</p></span>
+        <a href={`/log/${p.id}/`}>
+          <span class="num rope">{pad(p.data.order)}</span>
+          <span class="body"><h3>{p.data.title}{p.data.draft && " (draft)"}</h3><p>{p.data.summary}</p></span>
           <span class="num mute">{p.data.minutes} min</span>
         </a>
       </li>
     ))}
   </ol>
+    </Fragment>
+  ))}
 
   <section class="wrap next">
     <h2>Next: the add-on.</h2>
@@ -45,9 +52,10 @@ const posts = (await getCollection('log')).sort((a, b) => a.data.order - b.data.
   .list { list-style: none; margin: 0; padding: 0 var(--pad); }
   .list li { border-top: 1px solid var(--line); }
   .list a { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; gap: var(--s3); align-items: start; padding: var(--s4) 0; text-decoration: none; color: inherit; max-width: 56rem; margin: 0 auto; }
-  .list a:hover h2 { text-decoration: underline; text-decoration-color: var(--rope); text-underline-offset: .18em; }
+  .list a:hover h3 { text-decoration: underline; text-decoration-color: var(--rope); text-underline-offset: .18em; }
   .list .num { font-size: var(--size-mono); }
-  .list h2 { font-size: var(--size-3); text-align: left; }
+  .part { font-size: var(--size-small); color: var(--rope); margin-top: var(--s5); margin-bottom: var(--s2); max-width: 56rem; }
+  .list h3 { font-size: var(--size-3); text-align: left; }
   .list p { color: var(--ink-soft); font-size: var(--size-small); margin-top: var(--s1); text-align: left; }
   .mute { color: var(--mute); font-size: var(--size-mono); }
   .next { border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; }

@@ -1,0 +1,114 @@
+gate: checking dist/index.html (software); this takes a few minutes on a CPU Chrome
+gate: 36 FAIL open
+  FAIL fold-cut         div.wrap > dl.stats > div:nth-of-type(1) > dt "41"  [1440]
+       a 40px line is sliced by the bottom of the first screen (25px of it below the fold)
+       fix: size the hero so the heading ends above the fold, or starts below it
+  FAIL fold-cut         div.wrap > dl.stats > div:nth-of-type(2) > dt "14 min"  [1440]
+       a 40px line is sliced by the bottom of the first screen (25px of it below the fold)
+       fix: size the hero so the heading ends above the fold, or starts below it
+  FAIL fold-cut         div.wrap > dl.stats > div:nth-of-type(3) > dt "4"  [1440]
+       a 40px line is sliced by the bottom of the first screen (25px of it below the fold)
+       fix: size the hero so the heading ends above the fold, or starts below it
+  FAIL no-visual        main#main > section:nth-of-type(5) "Blender’s own MCP, or Hitch"  [1440, 390]
+       no picture, effect or mock in this section; a feature section needs a visual
+       fix: give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits
+  FAIL top-stagger      main#main > section:nth-of-type(1) > div.wrap > div.hero-grid "Your agent can code. Now it  [1440]
+       2 boxes side by side start at different heights (+141, +0px)
+       fix: align the tops of the boxes in the row (one floor, one ceiling)
+  FAIL visual-caption   div.wrap > div.gallery > figure:nth-of-type(1) > figcaption "The mesh, every face drawn."  [1440]
+       a figcaption under the picture house-wireframe.jpg: "The mesh, every face drawn."; no caption or description under any image, render or visual (house rule)
+       fix: take the line away: no caption or description under, over or on any image, render or visual; a licence credit goes in one footer line
+  FAIL visual-caption   div.wrap > div.gallery > figure:nth-of-type(2) > figcaption "Timber, stone, tile and wet g  [1440]
+       a figcaption under the picture house_materials_v44.jpg: "Timber, stone, tile and wet ground."; no caption or description under any image, render or visual (house rule)
+       fix: take the line away: no caption or description under, over or on any image, render or visual; a licence credit goes in one footer line
+  FAIL visual-caption   div.wrap > div.gallery > figure:nth-of-type(3) > figcaption "The stair at four metres."  [1440]
+       a figcaption under the picture stairs_close_v48.jpg: "The stair at four metres."; no caption or description under any image, render or visual (house rule)
+       fix: take the line away: no caption or description under, over or on any image, render or visual; a licence credit goes in one footer line
+  FAIL visual-caption   div.wrap > div.gallery > figure:nth-of-type(4) > figcaption "Moss is placed only where the  [1440]
+       a figcaption under the picture stairs_foot_moss_v48.jpg: "Moss is placed only where the sun is blo..."; no caption or description under any image, render or visual (house rule)
+       fix: take the line away: no caption or description under, over or on any image, render or visual; a licence credit goes in one footer line
+  FAIL moment-none      (the page)  [1440]
+       a software page (--type) deals no moment: every kind carries one, two on a long page (moments.md)
+       fix: deal one (moments.mjs pick --page software) and mount it in its own section
+  FAIL hero-screen      main#main > section:nth-of-type(1) "Your agent can code. Now it can check th"  [1440]
+       the hero ends at 1064px on a 900px screen, 164px below the fold: it ends at the fold, 1px either way (SR-1)
+       fix: make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter
+  FAIL section-height   main#main > section:nth-of-type(3) "Where Hitch says noDrag the crate, or fo"  [1440]
+       the section is 1085px tall (1.2 screens), 185px over one screen (900px): every section after the hero is one screen or two, 2px either way (SR-2)
+       fix: set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit
+  FAIL section-height   footer.closing "Point at the room.Tell it what you want."  [1440]
+       the section starts at 6517px, 217px below the screen grid (7 x 900px): sections start on whole screens (SR-2)
+       fix: make every section above it exactly one or two screens tall, so this one starts on a whole screen
+  FAIL one-section      main#main > section:nth-of-type(5) "Blender’s own MCP, or HitchFair question"  [1440]
+       the screen at scroll 5400px (stride 6) shows 173px of section 5 and the content of 2 sections, over 24px each beside section 6: a screen shows one section (another may peek 8px, 24px WARN) (SR-4)
+       fix: make each section exactly one screen or two, so a screen shows one section and no neighbour peeks
+  FAIL container-edges  header.nav.wrap "Skip to contenthitchHomeHow it worksThe "  [1440]
+       the nav's content runs 144px from the left and 144px from the right (read from its outermost blocks: no .wrap): the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges  main#main > section:nth-of-type(1) "Your agent can code. Now it can check th"  [1440]
+       the content of section 1 runs 144px from the left and 144px from the right: the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (SR-6)
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges  main#main > section:nth-of-type(2) "How Hitch reads a roomThe model points. "  [1440]
+       the content of section 2 runs 144px from the left and 144px from the right: the margin is 64-120px at 1440px (one container, equal margins, 2px either way) (and 5 more like it: "Where Hitch says noDrag ", "What it builds
+       fix: use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone
+  FAIL container-edges  main#main > section:nth-of-type(1) > div.wrap "Your agent can code. Now it can check th"  [1440]
+       the hero's .wrap holds 2 children, 0 of them .hero-text: one .hero-text and at most one strip (SR-6)
+       fix: build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing
+  FAIL container-edges  div.wrap > div.hero-grid > div:nth-of-type(2) > label.handle "Drag the handle"  [1440]
+       1 text block starts on a left line at x 1015, 871px from the container's left: text starts on the container's left, or on one split line (x 634, 732, 830) (SR-6)
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges  div.wrap > div.breaks > ul > li:nth-of-type(1) "Hidden sides are assumed from one photog"  [1440]
+       3 text blocks start on a left line at x 184, 40px from the container's left: text starts on the container's left, or on one split line (x 634, 732, 830) (also "Thin, overlapping and see-throug", "Heavy scenes render slow
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL container-edges  div.vscol > div.table > div.head.khead > span "two agents, one room, six questions"  [1440]
+       1 text block starts on a left line at x 161, 17px from the container's left: text starts on the container's left, or on one split line (x 634, 732, 830) (SR-6)
+       fix: start the text on the container's left, or on the one split line every split shares
+  FAIL collide          header.nav.wrap "Skip to content hitch Home How it works "  [320]
+       at the top of the page the fixed bar covers "Your agent can code. Now it can ": nothing scrolls it out from under the bar
+       fix: on a phone nothing lies on anything else: let the section grow with its content (min-height for its screens, never a fixed height; --hm: 2 when it needs two) or cut what it holds; keep pictures and cards off the buttons;
+  FAIL edge-left        section figure.compare  [1440]
+       starts at x 842.7; the lines are 144 and the column starts
+       fix: start it on the .wrap left line
+  FAIL screen-short     section section "How Hitch reads a roomThe model "  [1440]
+       742px tall; one screen under the nav is 900px
+       fix: make the section one full screen (--h: 1, layout-v4.md section 2)
+  FAIL screen-height    section section "How Hitch reads a roomThe model "  [1440]
+       742px, 0.82 screens; a section is exactly one or two (--h)
+       fix: make the section exactly one or two screens (--h: 1 or 2)
+  FAIL neighbour        section section "How Hitch reads a roomThe model "  [1440, 390]
+       framed, 45px of section section "Where Hitch says noDrag the crat" shows
+       fix: keep the next section's heading and picture out of this screen
+  FAIL screen-height    section section "Where Hitch says noDrag the crat"  [1440, 390]
+       1085px, 1.21 screens; a section is exactly one or two (--h)
+       fix: make the section exactly one or two screens (--h: 1 or 2)
+  FAIL screen-height    section section "What it buildsA house weathered "  [1440]
+       1759px, 1.95 screens; a section is exactly one or two (--h)
+       fix: make the section exactly one or two screens (--h: 1 or 2)
+  FAIL screen-height    section section "Blender’s own MCP, or HitchFair "  [1440]
+       987px, 1.10 screens; a section is exactly one or two (--h)
+       fix: make the section exactly one or two screens (--h: 1 or 2)
+  FAIL screen-short     section section "Coming next: the add-onPoint, sa"  [1440, 390]
+       880px tall; one screen under the nav is 900px
+       fix: make the section one full screen (--h: 1, layout-v4.md section 2)
+  FAIL screen-height    section section "Coming next: the add-onPoint, sa"  [1440, 390]
+       880px, 0.98 screens; a section is exactly one or two (--h)
+       fix: make the section exactly one or two screens (--h: 1 or 2)
+  FAIL neighbour        section section "Coming next: the add-onPoint, sa"  [1440, 390]
+       framed, 20px of the footer shows
+       fix: keep the next section's heading and picture out of this screen
+  FAIL hero-fold        section section "Your agent can code. Now it can "  [1440, 390]
+       ends at y 1064, past the fold (900): 1.18 screens tall
+       fix: the hero fills the first screen alone, its button inside it
+  FAIL screen-short     section section "Where Hitch says noDrag the crat"  [390]
+       837px tall; one screen under the nav is 844px
+       fix: make the section one full screen (--h: 1, layout-v4.md section 2)
+  FAIL neighbour        section section "What it buildsA house weathered "  [390]
+       framed, 78px of section section "Blender’s own MCP, or HitchFair " shows
+       fix: keep the next section's heading and picture out of this screen
+  FAIL neighbour        section section "Blender’s own MCP, or HitchFair "  [390]
+       framed, 88px of section section "Coming next: the add-onPoint, sa" shows
+       fix: keep the next section's heading and picture out of this screen
+  20 WARN (not blocking), first: caption div.wrap > div.gallery > figure:nth-of-t; no-visual main#main > section:nth-of-type(1) "Your; cta main#main > section:nth-of-type(4) "What; copy-headline h1#hero-h "Your agent can code. Now it c; copy-headings section:nth-of-type(6) > div.wrap > head
+A FAIL you judge false: add {"check": "<id>", "target": "<its where, enough to name that one finding>", "reason": "<why, 12+ characters>"} to .taste-skill/waivers.json (one finding each, 5 at most, never for kit-edited or checker-gaming); it goes in your report. Never edit the kit's files or hide the page from the checker.
+GATE: FAIL 36 (round 1 of 3)
+exit 1

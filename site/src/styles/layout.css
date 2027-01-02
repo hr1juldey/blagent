@@ -1,0 +1,115 @@
+/* One layout system: container, type scale, vertical rhythm. Loaded last.
+   #main is used so these win over component-scoped rules. */
+:root {
+  --container: 72rem;
+  --space-section: clamp(4rem, 8vw, 7rem);
+  --size-1: clamp(2.5rem, 5vw, 4rem);
+  --size-2: clamp(1.75rem, 3.2vw, 2.5rem);
+  --size-3: 1.375rem;
+  --size-body: 1.0625rem;
+  --size-small: .9375rem;
+  --size-mono: .875rem;
+}
+body { line-height: 1.6; }
+.wrap, #main .wrap { width: min(var(--container), 100% - 3rem); max-width: none; margin-inline: auto; padding-inline: 0; }
+
+/* rhythm: every section is as tall as its content */
+#main > section { height: auto; min-height: 0; overflow: visible; display: block; padding-block: var(--space-section); border-top: 1px solid var(--line); }
+#main > section:first-child { border-top: 0; padding-top: calc(var(--nav) + clamp(2.5rem, 6vw, 5rem)); }
+
+/* section header: title and lead share one left edge */
+#main h1, #main h2, #main h3 { text-align: left; }
+#main .sh { max-width: 44rem; margin-bottom: 3rem; }
+#main .sh p, #main .lead { color: var(--ink-soft); font-size: 1.1875rem; line-height: 1.55; margin: 1rem 0 0; max-width: 36rem; }
+
+/* intro blocks and lists on the other pages */
+#main .intro, #main .intro.wrap { text-align: left; }
+#main .intro .sub { margin: 1rem 0 0; max-width: 40rem; text-align: left; }
+#main .list.wrap { padding-inline: 0; }
+#main .list a, #main .part { max-width: none; margin-inline: 0; }
+#main .list h3 { font-size: 1.25rem; }
+#main .list p { font-size: 1rem; max-width: 44rem; }
+#main > .part { width: min(var(--container), 100% - 3rem); margin: 3rem auto .75rem; }
+#main .need, #main .stack, #main .layout { text-align: left; align-items: flex-start; justify-items: start; }
+#main .need > *, #main .stack > *, #main .layout > *, #main .stack dl, #main .stack dd, #main .stack dt, #main .stack li { text-align: left; margin-left: 0; margin-right: 0; }
+#main .cap { max-width: 44rem; }
+#main .cap p { text-align: left; margin-left: 0; max-width: 36rem; }
+#main .post .head { text-align: left; width: min(42rem, 100%); }
+#main .post .prose { width: min(42rem, 100%); }
+#main .next.wrap { align-items: flex-start; }
+
+/* home blocks */
+/* the hero's two columns are the container's two halves, so the picture starts on a line */
+#main .hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: center; }
+#main .hero-grid h1 { font-size: var(--size-1); line-height: 1.05; }
+#main .cta { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; align-items: center; }
+#main .compare { height: min(66svh, calc(100svh - 64px - 144px - 48px)); flex: none; aspect-ratio: auto; width: 100%; max-height: none; margin: 0; }
+#main .handle { text-align: left; }
+/* the numbers open the reading, under its title */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0 0 2.5rem; padding: 1.5rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stats dt { font: 600 2.5rem/1.1 var(--mono); }
+.stats dd { margin: .25rem 0 0; color: var(--ink-soft); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; list-style: none; padding: 0; margin: 0; }
+.cards a { display: block; color: inherit; text-decoration: none; }
+.cards a:hover h3, .cards a:focus-visible h3 { color: var(--accent); }
+.cards a img { transition: border-color var(--t) var(--ease); }
+.cards a:hover img { border-color: var(--accent); }
+.cards img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: 1rem; }
+.cards p, .gallery figcaption { color: var(--ink-soft); font-size: var(--size-small); margin-top: .5rem; }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.gallery img, .film { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
+#main .breaks { max-width: none; margin: 0; }
+
+/* components that assumed a full screen height */
+#main .demo { height: auto; margin-top: 0; }
+#main .demo > svg { height: auto; }
+#main .vs { display: block; height: auto; }
+#main .vscol { max-height: none; overflow: visible; }
+#main .vscard { display: none; }
+#main .table { flex: none; }
+/* the table's three columns are the container's thirds; the text of each column sits on its line */
+#main .table { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+#main .k, #main .a, #main .b { font-size: var(--size-body); padding: .875rem 0; }
+#main .head { padding: 1rem 0; }
+#main .k, #main .head.khead { padding-right: 1rem; }
+#main .a, #main .b, #main .head.direct, #main .head.hitch { border-left: 1px solid var(--line); padding-left: 1rem; }
+#main .b, #main .head.hitch { background: var(--bg-deep); }
+
+@media (max-width: 900px) {
+  #main .hero-grid, .cards, .gallery { grid-template-columns: minmax(0, 1fr); }
+  #main .hero-grid { gap: 2.5rem; }
+  #main .compare { height: 42svh; }
+  #main .table { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  #main .a, #main .b, #main .head.direct, #main .head.hitch { border-left: 0; padding-left: 0; }
+  #main .k, #main .head.khead { padding-right: 0; }
+  #main .demo, #main .table { grid-template-columns: minmax(0, 1fr); }
+  #main .head.direct, #main .head.hitch { grid-column: auto; }
+  .stats { gap: 1rem; }
+  .stats dt { font-size: 1.5rem; }
+}
+
+/* closing call: sized by its content */
+html body .closing { height: auto; display: block; padding-block: var(--space-section); }
+html body .closing .wrap { height: auto; padding-top: 0; gap: 4rem; }
+html body .call h2 { font-size: var(--size-1); line-height: 1.08; }
+
+/* how it works: picture left, explanation right, one pair per step */
+@media (min-width: 900px) {
+  #main > section.scene > .wrap, #main > section.scene.wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3rem; align-items: center; }
+  #main .scene .cap { margin: 0; align-items: flex-start; }
+}
+#main .scene .cap, #main .scene .cap > * { text-align: left; margin-left: 0; margin-right: 0; }
+
+/* one left edge everywhere */
+#main .next .sub, #main .next h2 { margin-left: 0; margin-right: 0; text-align: left; }
+#main .next .mock { margin: 2rem 0 0; max-width: none; }
+#main > section > .cmds, #main > section.wrap > ol, #main > section.wrap > ul:not(.list), #main > section.wrap > .fine, #main > section.wrap > p { margin-left: 0; margin-right: 0; max-width: 52rem; text-align: left; }
+#main > section.wrap.stack, #main > section.wrap.stack > div { display: grid; justify-items: start; text-align: left; gap: 1rem; }
+#main > section.wrap.stack:has(> div) { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 3rem; }
+#main > section.wrap.stack > div > * { margin: 0; text-align: left; }
+#main section.vs-sec { padding: 0; border: 0; }
+#main .wrap .wrap { width: 100%; }
+#main .cmds .note, #main .stack dd, #main .fine, #main .table .head span { font-size: var(--size-small); }
+#main .breaks ul { font-size: 1rem; }
+/* the phone nav takes two rows */
+@media (max-width: 760px) { #main > section:first-child { padding-top: 7rem; } #main .compare { height: 32svh; } #main .hero-grid { gap: 1.5rem; } #main .cta { margin-top: 1.25rem; } #main .sh { margin-bottom: 2rem; } }

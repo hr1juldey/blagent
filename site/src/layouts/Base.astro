@@ -1,6 +1,10 @@
 ---
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/tokens.css';
 import '../styles/base.css';
+import '../styles/layout.css';
+import { REPO } from '../consts';
 const { title, description, path = '/' } = Astro.props;
 const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], ['Run it', '/build']];
 ---
@@ -11,28 +15,18 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>{title}</title>
   <meta name="description" content={description} />
+  <link rel="alternate" type="application/rss+xml" title="Hitch engineering log" href="/rss.xml" />
   <link rel="icon" href="/brand/hitch_block_favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/motion/motion.css" />
-  <!-- the hero's entrance (taste kit, references/motion.md): set before the first paint, after the stylesheets -->
-  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-  <!-- moments (taste kit): the guard, then one preload for the core, its lib and the dealt moment -->
-  <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-  <link rel="modulepreload" href="/assets/moments/moments.js" />
-  <link rel="modulepreload" href="/assets/moments/lib.js" />
-  <link rel="modulepreload" href="/assets/moments/pinned-chapters/moment.js" />
 </head>
-<body>
+<body class:list={[{ screens: path === '/' }]}>
   <header class="nav wrap">
     <a class="skip" href="#main">Skip to content</a>
-    <a class="brand" href="/" aria-label="Hitch, home"><svg class="mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M4.5 27V21.5H11V15.5H18V9.5H24.5V4.5H27.5V27Z"/></svg><span>hitch</span></a>
+    <a class="brand" href="/" aria-label="Hitch, home"><img src="/brand/hitch_block_dark_icon.svg" alt="" width="32" height="32" /><span>hitch</span></a>
     <nav aria-label="Pages">
       {tabs.map(([label, href]) => <a class="tab" href={href} aria-current={href === path ? 'page' : undefined}>{label}</a>)}
     </nav>
     <div class="acts">
-      <a class="gh" href="https://github.com/hr1juldey/hitch">GitHub</a>
+      <a class="gh" href={REPO}>GitHub</a>
       <a class="btn" href="/build">Try it</a>
     </div>
   </header>
@@ -43,15 +37,15 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
     <div class="wrap">
       <div class="call">
         <h2>Point at the room.<br />Tell it what you want.<br />Approve.</h2>
-        <div class="cta"><a class="btn" href="/build">Try it</a><a class="more" href="https://github.com/hr1juldey/hitch/issues">Send us the room</a></div>
+        <div class="cta"><a class="btn" href="/build">Try it</a><a class="more" href={REPO + '/issues'}>Send us the room</a></div>
         <img class="callimg" src="/brand/house-poster.jpg" alt="The house Hitch built from a photograph, at dusk" width="1280" height="720" loading="lazy" />
       </div>
       <div class="legal">
         <p>Hitch is MIT licensed. Blender is a trademark of the Blender Foundation; Hitch is an independent project.</p>
         <nav aria-label="Footer">
-          <span class="footmark" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" d="M4.5 27V21.5H11V15.5H18V9.5H24.5V4.5H27.5V27Z"/></svg></span>
-          <a href="https://github.com/hr1juldey/hitch">Code</a>
-          <a href="https://github.com/hr1juldey/hitch/issues">Report a hitch</a>
+          <span class="footmark" aria-hidden="true"><img src="/brand/hitch_block_dark_icon.svg" alt="" width="32" height="32" /></span>
+          <a href={REPO}>Code</a>
+          <a href={REPO + '/issues'}>Report a hitch</a>
           <a href="/build">Send us your room</a>
         </nav>
       </div>
@@ -61,9 +55,9 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
     html, body { overflow-x: clip; }
     a:focus-visible, button:focus-visible { outline: 2px solid var(--rope); outline-offset: 3px; border-radius: 4px; }
     a:active, button:active { transform: translateY(1px) scale(.98); }
-    .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 10; background: rgba(15,17,21,.92); backdrop-filter: blur(8px); display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem); height: 64px; border-bottom: 1px solid var(--line); }
+    .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 10; background: rgba(20,35,31,.92); backdrop-filter: blur(8px); display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem); height: 64px; border-bottom: 1px solid var(--line); }
     .brand { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; color: var(--accent-fill); text-decoration: none; }
-    .brand svg { width: 30px; height: 30px; }
+    .brand img { width: 34px; height: 34px; }
     .brand span { font: 600 1.25rem/1 var(--sans); color: var(--text); letter-spacing: -.01em; }
     nav { display: flex; gap: clamp(.9rem, 2vw, 1.6rem); flex-wrap: wrap; }
     .tab { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--size-small); text-decoration: none; color: var(--ink-soft); padding: 0 .1rem; border-bottom: 2px solid transparent; transition: color var(--t) var(--ease), border-color var(--t) var(--ease); }
@@ -86,9 +80,8 @@ const tabs = [['Home', '/'], ['How it works', '/checks'], ['The log', '/log'], [
     .legal p { margin: 0; max-width: none; }
     .legal nav { display: flex; gap: 1.2rem; }
     .legal nav a { display: inline-flex; align-items: center; min-height: 44px; }
+    @media (max-width: 380px) { .tab { font-size: .8125rem; } nav { gap: .75rem; } .brand span { font-size: 1.05rem; } }
     @media (max-width: 760px) { .nav { height: auto; flex-wrap: wrap; row-gap: 0; padding-top: .4rem; } .acts { margin-left: auto; width: auto; order: 1; } .gh { display: none; } .nav nav { order: 2; width: 100%; } .legal { grid-template-columns: minmax(0, 1fr); } }
   </style>
-  <script type="module" src="/assets/moments/moments.js"></script>
-  <script type="module" src="/assets/motion/motion.js"></script>
 </body>
 </html>

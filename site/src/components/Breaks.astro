@@ -1,0 +1,64 @@
+---
+// Where Hitch says no. A flat toy of three of the checks, then the limits of the alpha.
+---
+<div class="breaks">
+  <h2>Where Hitch says no</h2>
+  <p class="lead">Drag the crate, or focus it and use the arrow keys. This is a flat illustration of three checks, not the harness.</p>
+  <div class="bar"><p id="say" role="status">FLOATING: nothing is holding it up.</p><button type="button" id="go" disabled>Approve and build</button></div>
+  <svg class="room" id="r" viewBox="0 0 800 400" aria-label="Room with a table and a movable crate">
+<path d="M40 20V360H760V20" fill="none" stroke="var(--muted)" stroke-width="10"/><path d="M470 250H660V268H642V355H626V268H504V355H488V268H470Z" fill="var(--shade)"/>
+<g id="box" tabindex="0" role="button" aria-label="Crate. Use arrow keys to move."><rect width="90" height="90" rx="3" fill="var(--rope)"/><path d="M8 8L82 82M82 8L8 82" stroke="var(--ground)" stroke-width="5"/></g></svg>
+  <ul><li>Hidden sides are assumed from one photograph.</li><li>Thin, overlapping and see-through things are hard.</li><li>Heavy scenes render slowly.</li></ul>
+</div>
+
+<style>
+  .breaks { max-width: 60rem; margin: 0 auto; display: grid; gap: var(--s3); }
+  .bar { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: space-between; align-items: center; }
+  #say { font-family: var(--mono); font-size: var(--size-mono); color: var(--rope); }
+  #say.ok { color: var(--pass); }
+  .room { width: 100%; height: auto; max-height: 55svh; background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; }
+  #box { cursor: grab; }
+  #box:focus-visible rect { stroke: var(--text); stroke-width: 5; }
+  ul { color: var(--ink-soft); font-size: var(--size-small); list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+  li { padding-left: 1.1rem; text-indent: -1.1rem; }
+  li::before { content: ''; display: inline-block; width: .45rem; height: .45rem; margin: 0 .65rem .35rem 0; border-radius: 50%; background: var(--rope); }
+</style>
+
+<script>
+  const $ = <T extends Element>(q: string) => document.querySelector(q) as unknown as T;
+  const room = $<SVGSVGElement>('#r'), box = $<SVGGElement>('#box'), say = $<HTMLElement>('#say'), go = $<HTMLButtonElement>('#go');
+  let x = 150, y = 120;
+  let grab: { dx: number; dy: number } | null = null;
+
+  const overlaps = (l: number, r: number, t: number, b: number) => x < r && x + 90 > l && y < b && y + 90 > t;
+  function verdict(): string | null {
+    const foot = y + 90;
+    if (x < 45 || x + 90 > 755 || foot > 355.5) return 'OUTSIDE_ROOM: the crate is through a wall or the floor.';
+    if (overlaps(470, 660, 250, 268) || overlaps(488, 504, 268, 355) || overlaps(626, 642, 268, 355)) return 'PENETRATES: the crate is inside the table.';
+    const onFloor = Math.abs(foot - 355) < 6, onTable = Math.abs(foot - 250) < 6 && x + 45 > 470 && x + 45 < 660;
+    return onFloor || onTable ? null : 'FLOATING: nothing is holding it up.';
+  }
+  function move(nx: number, ny: number) {
+    x = Math.max(0, Math.min(710, nx));
+    y = Math.max(0, Math.min(310, ny));
+    if (Math.abs(y - 265) < 8) y = 265;
+    if (Math.abs(y - 160) < 8) y = 160;
+    box.setAttribute('transform', `translate(${x} ${y})`);
+    const v = verdict();
+    say.textContent = v ?? 'PASS: supported and clear. Your turn to approve.';
+    say.classList.toggle('ok', !v);
+    go.disabled = !!v;
+    go.textContent = 'Approve and build';
+  }
+  const point = (e: PointerEvent) => new DOMPoint(e.clientX, e.clientY).matrixTransform(room.getScreenCTM()!.inverse());
+  box.addEventListener('pointerdown', (e) => { const p = point(e); grab = { dx: p.x - x, dy: p.y - y }; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', (e) => { if (grab) { const p = point(e); move(p.x - grab.dx, p.y - grab.dy); } });
+  for (const name of ['pointerup', 'pointercancel']) box.addEventListener(name, () => (grab = null));
+  box.addEventListener('keydown', (e) => {
+    const step: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+    const d = step[e.key];
+    if (d) { e.preventDefault(); move(x + d[0], y + d[1]); }
+  });
+  go.addEventListener('click', () => (go.textContent = 'Approved (demo only)'));
+  move(x, y);
+</script>
