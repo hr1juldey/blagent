@@ -71,8 +71,8 @@ def test_a_passing_sam3_step_takes_the_card_writes_instances_and_safe(tmp_path, 
     code = pipeline.main(['v.mp4', '-o', str(run / 'osa'), '--provider', 'openai'], keeper=k)
     assert code == 0
     acq = [c for c in k.calls if c[0] == 'acquire']
-    assert acq == [('acquire', 'magnitude', 11500, 'gpu'), ('acquire', 'sam3', 9000, 'gpu'),
-                   ('acquire', 'magnitude', 11500, 'gpu')], 'the card: magnitude for the run, sam3 for its step, back'
+    assert acq == [('acquire', 'magnitude', None, 'gpu'), ('acquire', 'sam3', 9000, 'gpu'),
+                   ('acquire', 'magnitude', None, 'gpu')], 'the card: magnitude for the run, sam3 for its step, back'
     assert k.calls[-2:] == [('safe',), ('release', 'magnitude')], 'the stance, then the release at the end'
     rows = ledger.rows(run / 'ledger.jsonl', strict=True)
     assert [r['step'] for r in rows] == ['observe.sam3', 'pipeline.osa']
@@ -116,3 +116,24 @@ def test_a_card_busy_refusal_is_a_crash_class_row_and_no_safe(tmp_path, monkeypa
     with pytest.raises(card.CardBusy):
         wrapped(run / 'osa', {'views': []}, [])
     assert len(ledger.rows(run / 'ledger.jsonl')) == 1, 'the step itself writes no row when refused the card'
+
+
+def test_text_prompts_are_added_in_chunks_of_six_on_the_same_session(tmp_path):
+    calls = []
+
+    class Proc:
+        def add_text_prompt(self, sess, text):
+            calls.append(list(text) if isinstance(text, list) else [text])
+
+    original = Proc.add_text_prompt
+    pipeline.chunk_text_prompts(Proc, size=6)
+    try:
+        p, s = Proc(), object()
+        texts = [f'prompt {i}' for i in range(24)]
+        p.add_text_prompt(s, texts)
+        assert [len(c) for c in calls] == [6, 6, 6, 6]
+        assert sum(calls, []) == texts
+        p.add_text_prompt(s, 'one')
+        assert calls[-1] == ['one']
+    finally:
+        Proc.add_text_prompt = original

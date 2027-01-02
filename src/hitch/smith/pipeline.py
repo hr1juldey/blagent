@@ -19,7 +19,8 @@ from pathlib import Path
 from hitch.smith import card, ledger
 
 SAM3_MB = 9000
-MAG_MB = 11500
+PROMPT_CHUNK = 6                                   # SAM 3 detection masks per call (see chunk_text_prompts)
+MAG_MB = None                                        # the tenant's own figure (config/tenants.yaml: measured, not guessed)
 
 
 def run_dir_of(argv) -> Path:
@@ -85,6 +86,23 @@ def sam3_under_keeper(k, sam3, run_dir, attempt=1):
     return wrapped
 
 
+def chunk_text_prompts(proc_cls, size: int = 6):
+    """SAM 3's text-conditioned detection allocates one mask per (prompt, instance) at 1008 x 1008 fp32 = 4.07 MB
+    on the first frame: 24 church prompts with dozens of instances each asked for one block of 4.42 GB on 2 Jan 2027
+    (six attempts in runs/evidence/2027-01-02-T2-osa-church-local/notes.md). The vocabulary is added to the SAME
+    session in chunks of `size` prompts, so the block is a quarter and OSA's track merging by (owner, id) sees the
+    union. Nothing in transformers or OSA is changed: the class attribute is wrapped for this process."""
+    original = proc_cls.add_text_prompt
+
+    def chunked(self, sess, text):
+        texts = list(text) if isinstance(text, (list, tuple)) else [text]
+        for i in range(0, len(texts), size):
+            original(self, sess, texts[i:i + size])
+
+    proc_cls.add_text_prompt = chunked
+    return original
+
+
 def main(argv=None, keeper=None) -> int:
     """OSA's CLI with its SAM 3 step under the keeper. The card is magnitude's for the whole run (the model calls are
     its GPU use): acquired at the start by rule, released at the end after the safe stance. Exit code: OSA's."""
@@ -100,6 +118,11 @@ def main(argv=None, keeper=None) -> int:
         raise
     import osa.segment as seg
     seg.sam3 = sam3_under_keeper(k, seg.sam3, run_dir)    # OSA's pipeline calls segment.sam3 through the module
+    try:
+        from transformers import Sam3VideoProcessor
+        chunk_text_prompts(Sam3VideoProcessor, size=PROMPT_CHUNK)
+    except Exception:                                     # no transformers here (tests): nothing to chunk
+        pass
     from osa.cli import main as osa_main
     t0 = time.time()
     status, error = 'ok', None
