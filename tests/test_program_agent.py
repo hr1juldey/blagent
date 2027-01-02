@@ -70,3 +70,13 @@ def test_a_stuck_loop_is_nudged_then_stopped():
     assert r['turns'] == 6 and r['done'] is False and r['stopped_by'] == 'repeats'
     nudges = [m for m in r['messages'] if m['role'] == 'user' and isinstance(m['content'], str) and 'three forms' in m['content']]
     assert len(nudges) == 1
+
+
+def test_resume_continues_the_saved_conversation():
+    first = Scripted(['echo one'] * 3)
+    r1 = pa.loop(first.chat, 'model', 'instruction', FakeShell(), max_turns=3)
+    second = Scripted(['echo two', 'DONE'])
+    sh = FakeShell()
+    r2 = pa.loop(second.chat, 'model', None, sh, max_turns=5, messages=r1['messages'])
+    assert r2['done'] and r2['turns'] == 2 and sh.ran == ['echo two']
+    assert r2['messages'][:2 * len(r1['messages'])] == r1['messages']      # the old conversation came along

@@ -77,8 +77,8 @@ def parse_tool_call(reply: str):
     return name, (rest.strip() if rest.strip() else head.strip())      # NAME>value, or the value alone
 
 
-def loop(chat, model: str, text: str, shell, max_turns: int = 40, system: str = RULE, **kw) -> dict:
-    messages = [{'role': 'system', 'content': system}, {'role': 'user', 'content': text}]
+def loop(chat, model: str, text, shell, max_turns: int = 40, system: str = RULE, messages=None, **kw) -> dict:
+    messages = messages if messages is not None else [{'role': 'system', 'content': system}, {'role': 'user', 'content': text}]
     turns, done, usage = 0, False, {}
     seen, repeats = None, 0
     for _ in range(max_turns):
@@ -150,8 +150,11 @@ if __name__ == '__main__':
     ap.add_argument('--model', default='hf:magnitudedev/Qwen4-35B-A3B-Magnitude/EQ2/Qwen4-35B-A3B-EQ2-00001-of-00002.gguf')
     ap.add_argument('--max-turns', type=int, default=40)
     ap.add_argument('--truth', type=Path)
+    ap.add_argument('--resume', type=Path, help='a transcript.json of an earlier run: continue its conversation')
+    ap.add_argument('--effort', default='medium', help='reasoning effort for the program kind (effort table: author level)')
     a = ap.parse_args()
     frames = sorted(a.footage.glob('*.png'))
+    a.footage, a.work = a.footage.resolve(), a.work.resolve()        # the shell's cwd is the work dir: absolute paths only
     import cv2
     h, w = cv2.imread(str(frames[0])).shape[:2]
     a.work.mkdir(parents=True, exist_ok=True)
@@ -167,7 +170,14 @@ if __name__ == '__main__':
     text = instruction(a.kind, len(frames), (w, h), a.footage, a.work / programs.ARTIFACTS[a.kind],
                        extra='Previews: ' + ', '.join(str(p) for p in previews))
     client, t0 = MagnitudeClient(), time.time()
-    r = loop(client.chat, a.model, text, Shell(a.work, a.work / 'commands.jsonl'), a.max_turns)
+    shell = Shell(a.work, a.work / 'commands.jsonl')
+    if a.resume:
+        old = json.loads(a.resume.read_text())
+        r = loop(client.chat, a.model, None, shell, a.max_turns, messages=old['messages'], effort=a.effort)
+        r['resumed_from'] = str(a.resume)
+        r['turns_before'] = old.get('turns', 0)
+    else:
+        r = loop(client.chat, a.model, text, shell, a.max_turns, effort=a.effort)
     r['seconds'] = round(time.time() - t0, 1)
     (a.work / 'transcript.json').write_text(json.dumps(r, indent=1))
     print(json.dumps({k: v for k, v in r.items() if k != 'messages'}, indent=1))
