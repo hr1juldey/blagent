@@ -155,7 +155,15 @@ if __name__ == '__main__':
     import cv2
     h, w = cv2.imread(str(frames[0])).shape[:2]
     a.work.mkdir(parents=True, exist_ok=True)
-    previews = [frames[i] for i in np.linspace(0, len(frames) - 1, 4).astype(int)]
+    (a.work / 'previews').mkdir(exist_ok=True)
+    previews = []
+    for i in np.linspace(0, len(frames) - 1, 4).astype(int):          # small previews: four full frames cost 115K tokens
+        im = cv2.imread(str(frames[i]))
+        h, w = im.shape[:2]
+        small = cv2.resize(im, (int(w * 512 / h), 512), interpolation=cv2.INTER_AREA)
+        p = a.work / 'previews' / frames[i].name
+        cv2.imwrite(str(p), small)
+        previews.append(p)
     text = instruction(a.kind, len(frames), (w, h), a.footage, a.work / programs.ARTIFACTS[a.kind],
                        extra='Previews: ' + ', '.join(str(p) for p in previews))
     client, t0 = MagnitudeClient(), time.time()
