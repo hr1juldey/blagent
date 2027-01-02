@@ -74,7 +74,17 @@ def mirage_segment(root, cams, prompts, min_share=0.0003, conf=0.3, max_objects=
     import osa.segment as seg
     root = Path(root)
     if vision is None:
-        import cactus
+        try:
+            import cactus
+        except ImportError:                                  # OSA's venv has no cactus: the step runs in Hitch's venv
+            import subprocess, sys
+            out = root / 'mirage_readings.json'
+            if out.exists():
+                out.unlink()
+            subprocess.run(['uv', 'run', '--project', '/home/riju279/Documents/code/blagent', 'python', '-m',
+                            'hitch.smith.segment_mirage', str(root)], check=True, cwd=str(root),
+                           env={'PATH': '/home/riju279/.local/bin:/usr/local/bin:/usr/bin:/bin', 'HOME': str(Path.home())})
+            return json.loads(out.read_text())
         vision = cactus.Mirage()
     names = [v['name'] for v in cams['views']]
     area = None
@@ -115,4 +125,7 @@ if __name__ == '__main__':
     cams = json.loads((root / 'cameras.json').read_text())
     from hitch.smith.probe import vocabulary
     t0 = time.time()
-    print(json.dumps(mirage_segment(root, cams, vocabulary(root)), indent=1), 'seconds', round(time.time() - t0, 1))
+    r = mirage_segment(root, cams, vocabulary(root))
+    r['seconds'] = round(time.time() - t0, 1)
+    (root / 'mirage_readings.json').write_text(json.dumps(r, indent=1))
+    print(json.dumps(r, indent=1))
