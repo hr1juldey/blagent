@@ -10,7 +10,7 @@
 .home h2 { font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.1; margin: 0 0 1rem; max-width: 32rem; letter-spacing: -.01em; }
 .home .lede, .home .one { font-size: 1.1875rem; line-height: 1.55; color: var(--muted); margin: 0; max-width: 34rem; }
 .home .rope { color: var(--accent); }
-.home figcaption { font-size: .875rem; line-height: 1.5; color: var(--muted); margin-top: .75rem; max-width: 34rem; }
+.home figcaption { font-size: 1rem; line-height: 1.5; color: var(--muted); margin-top: .85rem; max-width: 40rem; }
 .home figcaption b { color: var(--ink); font-weight: 600; }
 .home .fine { display: block; margin-top: .4rem; font-size: .8125rem; color: var(--shade); }
 
@@ -25,25 +25,17 @@
 .gnpair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem; align-items: start; margin-bottom: 1.5rem; }
 .gn { margin: 0; }
 .gnmakes { margin: 0; }
-.gnmakes video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-deep); }
+.gnmakes video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-deep); }
 .stills { list-style: none; padding: 0; margin: 0 0 3rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
 .stills img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); border: 1px solid var(--line); }
-.stills p { margin: .5rem 0 0; font-size: .875rem; line-height: 1.5; color: var(--muted); }
+.stills p { margin: .6rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--muted); }
 .gridnote { margin: 1.25rem 0 0; font: 400 13px/1.55 var(--mono); color: var(--muted); max-width: 26rem; }
-.gn img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
-.two { font-size: 1.1875rem; line-height: 1.55; color: var(--muted); margin: 0 0 1.5rem; max-width: 34rem; }
-.failures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
-.fail { margin: 0; }
-.wall { background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.wallhead { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 1rem; border-bottom: 1px solid var(--line); font: 500 13px/1.3 var(--mono); color: var(--muted); }
-.wallhead .count { color: var(--ink); }
-.wall pre { margin: 0; padding: 1rem; font: 400 12.5px/1.65 var(--mono); color: var(--muted); overflow: hidden; max-height: 32rem; tab-size: 4; }
-.eye { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); }
-.eye img { display: block; width: 100%; height: 20rem; object-fit: cover; object-position: 50% 60%; }
-.verdicts { padding: 1rem 1.25rem 1.25rem; display: grid; gap: .5rem; }
-.verdicts .q { margin: 0; font: 500 1rem/1.4 var(--sans); color: var(--ink); }
-.verdicts .byeye { margin: 0; font: 400 1.0625rem/1.4 var(--sans); color: var(--shade); }
-.verdicts .measured { margin: .25rem 0 0; font: 500 .9375rem/1.6 var(--mono); color: var(--accent); }
+.gn img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
+.answer { margin: 0 0 2.5rem; }
+.answer p { font-size: 1.1875rem; line-height: 1.55; color: var(--muted); margin: 0 0 .75rem; max-width: 38rem; }
+.answer p:first-child { color: var(--ink); }
+.answer p:last-child { margin-bottom: 0; }
+.one.gap { margin: 3rem 0 1.5rem; }
 .punch { margin: 2.5rem 0 0; font-size: 1.375rem; line-height: 1.3; font-weight: 600; color: var(--ink); }
 
 @media (max-width: 1100px) {
@@ -51,7 +43,7 @@
 }
 @media (max-width: 900px) {
   .hero { padding-top: calc(var(--nav) + 1.5rem); padding-bottom: 3rem; }
-  .hero-grid, .failures, .gnpair { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid, .gnpair { grid-template-columns: minmax(0, 1fr); }
   .stills { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .stills img { aspect-ratio: 16 / 9; }
   .hero-grid { gap: 1.75rem; }
@@ -60,5 +52,4 @@
 }
 @media (max-width: 760px) {
   .hero { padding-top: 7rem; }
-  .eye img { height: 16rem; }
 }

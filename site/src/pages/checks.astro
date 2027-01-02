@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import CardStage from '../components/CardStage.astro';
 // Every card below is the real one from the acceptance run of 26 December 2026 (out/accept): the image the agent saw,
 // the words it was asked, the words that came back, as the harness wrote them.
 const lines1 = ['card  room', 'Describe the room shell. back_floor_row: row where the far wall meets the floor. left_wall / right_wall: one point [u,v] where that side wall meets the floor. ceiling: [v,v] or "none".'];
@@ -9,12 +10,21 @@ const lines3 = ['card  inventory', 'Part 1 of 6 of the photo. List objects in th
 const lines4 = ['card  locate:blue_drum', 'Point at "blue_drum" (a barrel) near (314,482).', 'reply', '{"box": [314, 482, 425, 677], "label": "ASTRA", "on": "floor"}', 'ok locate:blue_drum'];
 const lines5 = ['pipe: NO_FIT 0.070 m against left_wall', 'pipe: PENETRATES 0.038 m against floor', 'basin: PENETRATES 0.023 m against white_cloth', 'white_cloth: NO_FIT 0.022 m against basin', '4 gate findings'];
 const lines6 = ['round 1   MISMATCH drawn at [10, 387, 137, 882]', '          but you pointed at [10, 376, 106, 734] (overlap 0.51)', 'round 2   the same', 'GAVE UP on pipe after 2 fix rounds, it needs the human', 'APPROVAL NEEDED'];
+// The cards, with what the harness measured drawn on each in the photograph's own pixels. The mapping of a card
+// (x = x0 + u * su, y = y0 + v * sv) was measured from each card's own grid lines (2 January 2027, card_grids.py).
+// link: which line of the exchange lights which thing on the card, and the other way round.
+const room = { vp: [325, 390] as [number, number], floorRow: 625, walls: [[155, 625], [640, 838]] as Array<[number, number]> };
 const cards = [
-  { n: '2', h: 'The room, in numbers.', img: '/brand/cards/q_room.jpg', alt: 'The room card: the whole photograph with a labelled grid', lines: [...lines1, ...lines2], loop: 12, p: 'First it measures the room. Four numbers come back: where the floor ends, where the walls stand.', gloss: 'In plain words: where does the far wall meet the floor, where do the side walls hit the floor, and is there a ceiling?' },
-  { n: '3', h: 'This part has these things.', img: '/brand/cards/card_part1.jpg', alt: 'The first part of the photograph with a labelled grid: the shelf, the bag, the pipe, the cloths on the line', lines: lines3, loop: 14, p: 'Then it cuts the picture into six parts and asks, part by part: what is here? Twelve things in the first part, forty-one in all.', gloss: 'In plain words: one small piece of the photo at a time; list what is in it, skipping what is already listed.' },
-  { n: '4', h: 'Point at the drum.', img: '/brand/cards/q_blue_drum.jpg', alt: 'The locate card for the blue drum: a gridded crop around the drum', lines: lines4, loop: 10, p: 'Each thing gets one small question: point at it, name it, say what it stands on. The model answers. It never builds.', gloss: 'In plain words: here is a zoomed crop with a grid; send back one box, a name, and what it stands on.' },
-  { n: '5', h: 'Caught before any render.', img: '/brand/photo.jpg', alt: 'The photograph', lines: lines5, loop: 10, p: 'Before anything is built, the boxes are checked against each other. The pipe leans too far into the wall; the basin cuts the cloth. Four findings, written down.', gloss: 'In plain words: four numbers say what is wrong, and by how much, before anything is built.' },
-  { n: '6', h: 'It asks you.', img: '/brand/cards/q_pipe.jpg', alt: 'The locate card for the pipe: a gridded crop of the left side of the photograph', lines: lines6, loop: 10, p: 'When it cannot decide, it stops and asks you. Nothing is built until you answer.', gloss: 'In plain words: two tries did not settle it; a person decides, and nothing moves until then.' },
+  { n: '2', h: 'The room, in numbers.', p: 'First it measures the room. Four numbers come back: where the floor ends, where the walls stand.', gloss: 'In plain words: where does the far wall meet the floor, where do the side walls hit the floor, and is there a ceiling?',
+    stage: { img: '/brand/cards/q_room.jpg', alt: 'The room card: the whole photograph with a labelled grid, the floor and the walls drawn on it', w: 672, h: 896, x0: -2, su: 0.9956, y0: -3, sv: 0.9967, lines: [...lines1, ...lines2], link: { 3: ['floor', 'wallL', 'wallR', 'horizon'] }, room } },
+  { n: '3', h: 'This part has these things.', p: 'Then it cuts the picture into six parts and asks, part by part: what is here? Twelve things in the first part, forty-one in all.', gloss: 'In plain words: one small piece of the photo at a time; list what is in it, skipping what is already listed. Move over the card: the grid it refers to is the photograph\'s own.',
+    stage: { img: '/brand/cards/card_part1.jpg', alt: 'The first part of the photograph with its labelled grid: the shelf, the bag, the pipe, the cloths on the line', w: 896, h: 805, x0: -2, su: 2.38, y0: -1, sv: 2.38, lines: lines3, grid: [50, 350, 50, 300] as [number, number, number, number] } },
+  { n: '4', h: 'Point at the drum.', p: 'Each thing gets one small question: point at it, name it, say what it stands on. The model answers. It never builds.', gloss: 'In plain words: here is a zoomed crop with a grid; send back one box, a name, and what it stands on. The box it sent is drawn on the card.',
+    stage: { img: '/brand/cards/q_blue_drum.jpg', alt: 'The locate card for the blue drum: a gridded crop around the drum, the box the model sent drawn on it', w: 895, h: 895, x0: -293, su: 2.36, y0: -690, sv: 2.36, lines: lines4, link: { 1: ['drum'], 3: ['drum'] }, boxes: [{ id: 'drum', coords: [314, 482, 425, 677] as [number, number, number, number], label: 'blue_drum · on the floor' }] } },
+  { n: '5', h: 'Caught before any render.', p: 'Before anything is built, the boxes are checked against each other and against the room. The pipe leans too far into the wall and goes through the floor; the basin cuts the cloth. Four findings, written down.', gloss: 'In plain words: drag the handle. On the right, the pipe\'s box reaches below the floor\'s far edge and past the left wall; the numbers say by how much, before anything is built.',
+    stage: { img: '/brand/photo.jpg', alt: 'The photograph; on the right of the handle, the pipe boxed in red below the floor line, the floor and the walls of the room drawn in', w: 675, h: 899, x0: 0, su: 1, y0: 0, sv: 1, lines: lines5, link: { 0: ['pipe', 'wallL'], 1: ['pipe', 'floor'], 4: ['pipe', 'floor', 'wallL', 'wallR'] }, room, wiper: true, boxes: [{ id: 'pipe', coords: [10, 376, 106, 734] as [number, number, number, number], label: 'pipe', tone: 'fail' as const }] } },
+  { n: '6', h: 'It asks you.', p: 'When it cannot decide, it stops and asks you. Nothing is built until you answer.', gloss: 'In plain words: the harness drew one box for the pipe, the model pointed at another; two tries did not settle it; a person decides, and nothing moves until then. Hover the lines.',
+    stage: { img: '/brand/cards/q_pipe.jpg', alt: 'The locate card for the pipe: a gridded crop of the left side of the photograph, with the two boxes that did not match', w: 483, h: 896, x0: -1.5, su: 1.5, y0: -136, sv: 1.5, lines: lines6, link: { 0: ['drawn'], 1: ['pointed'], 2: ['drawn', 'pointed'] }, boxes: [{ id: 'drawn', coords: [10, 387, 137, 882] as [number, number, number, number], label: 'drawn at', tone: 'plain' as const }, { id: 'pointed', coords: [10, 376, 106, 734] as [number, number, number, number], label: 'you pointed at', tone: 'fail' as const }] } },
 ];
 ---
 <Base title="Checks: how Hitch reads a room" description="The real cards from one run: the photograph, the questions, the answers, the findings, the moment it asks you." path="/checks">
@@ -70,12 +80,8 @@ const cards = [
 
   {cards.map((s) => (
     <section class="wrap scene" id={`s${s.n}`}>
-      <div class="stage card2 frame">
-        <img src={s.img} alt={s.alt} width="600" height="600" loading="lazy" />
-        <span class="tag"><b class="num">{s.n}</b>the card, as the model sees it</span>
-        <div class="exchange" aria-label={`The exchange: ${s.h}`}>
-          {s.lines.map((l) => <p class={/^(reply|ok|\{|round|GAVE|APPROVAL)/.test(l) ? 'say' : ''}>{l}</p>)}
-        </div>
+      <div class="stagewide frame">
+        <CardStage {...s.stage} step={s.n} tag={`${s.n} · the card, as the model sees it`} />
       </div>
       <div class="cap"><span class="num rope">{s.n}</span><h2>{s.h}</h2><p>{s.p}</p><p class="gloss">{s.gloss}</p></div>
     </section>
@@ -83,20 +89,6 @@ const cards = [
 </Base>
 
 <script>
-  // one line at a time is bright: the eye always has one place to be
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('.exchange').forEach((ex) => {
-    const lines = [...ex.querySelectorAll('p')];
-    if (calm || lines.length < 2) { lines.forEach((l) => l.classList.add('cur')); return; }
-    let i = -1;
-    const step = () => {
-      i += 1;
-      if (i >= lines.length) { i = 0; lines.forEach((l) => l.classList.remove('past', 'cur')); }
-      lines.forEach((l, k) => { l.classList.toggle('cur', k === i); l.classList.toggle('past', k < i); });
-      setTimeout(step, i === lines.length - 1 ? 3600 : 1500);
-    };
-    step();
-  });
   // the rail says which step is on the screen
   const rail = document.querySelector('.rail');
   if (rail) {
@@ -112,10 +104,15 @@ const cards = [
 <style>
   .intro { padding-bottom: var(--s5); }
   .sub { color: var(--ink-soft); font-size: var(--size-3); margin: var(--s2) auto 0; max-width: 40rem; }
+  /* one column a step: the card with its exchange beside it, the explanation under it (the old two-column split left the card 644 wide) */
   .scene { display: flex; flex-direction: column; gap: var(--s5); }
-  .stage { max-width: 60rem; width: 100%; margin: 0 auto; }
+  .stage, .stagewide, .cap { width: 100%; margin: 0 auto; }
+  .stage { max-width: 60rem; }
+  .stagewide { max-width: 72rem; }
   .stage svg { width: 100%; height: auto; }
-  .cap { max-width: 60rem; width: 100%; margin: 0 auto; }
+  .cap { max-width: 72rem; }
+  .cap p, .cap .answer { margin-left: 0; max-width: 40rem; }
+  .cap h2 { max-width: 40rem; }
   .cap .num, .cap .num.rope { display: block; margin-bottom: var(--s2); font-size: 2.6rem; font-weight: 600; line-height: 1; }
   .cap .answer { font-family: var(--mono); font-size: var(--size-mono); color: var(--ink); background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2) var(--s3); max-width: 40rem; }
   .cap p.gloss { color: var(--mute); font-size: var(--size-small); margin-top: var(--s1); }

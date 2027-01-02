@@ -1,0 +1,178 @@
+---
+// A card as the model sees it, with the things the harness measured drawn on it in the photograph's own coordinates,
+// and the exchange beside it. Hovering a line lights what it refers to on the card; hovering a box lights its lines.
+// The cards carry the photograph's grid (labels every 50 px), so a box given in photograph pixels is placed by
+// x = x0 + u * su, y = y0 + v * sv, with (x0, su, y0, sv) measured from each card's own grid lines (2 Jan 2027).
+interface Box { id: string; coords: [number, number, number, number]; label: string; tone?: 'fail' | 'ok' | 'plain'; dash?: boolean }
+interface Props {
+  img: string; alt: string; w: number; h: number; x0: number; su: number; y0: number; sv: number;
+  boxes?: Box[]; lines: string[]; link?: Record<number, string[]>;
+  room?: { vp: [number, number]; floorRow: number; walls: Array<[number, number]> };
+  grid?: [number, number, number, number]; // u from, u to, v from, v to, every 50
+  tag: string; wiper?: boolean; step: string;
+}
+const { img, alt, w, h, x0, su, y0, sv, boxes = [], lines, link = {}, room, grid, tag, wiper = false, step } = Astro.props;
+const X = (u: number) => x0 + u * su;
+const Y = (v: number) => y0 + v * sv;
+const R = 4000;
+// the wall-floor junction lines: from the vanishing point through the point the model gave, to the card's bottom
+const junction = (p: [number, number]) => {
+  const [vx, vy] = room!.vp; const dx = p[0] - vx, dy = p[1] - vy;
+  const t = dy === 0 ? 0 : (h * 2 - Y(vy)) / (dy * sv);
+  return `M${X(vx).toFixed(1)} ${Y(vy).toFixed(1)}L${(X(vx) + dx * su * t).toFixed(1)} ${(h * 2).toFixed(1)}`;
+};
+const vLines: number[] = []; const hLines: number[] = [];
+if (grid) { for (let u = grid[0]; u <= grid[1]; u += 50) vLines.push(u); for (let v = grid[2]; v <= grid[3]; v += 50) hLines.push(v); }
+const isSay = (l: string) => /^(reply|ok|\{|round|GAVE|APPROVAL)/.test(l);
+---
+
+<div class="cs" data-step={step} data-wiper={wiper ? '1' : '0'} data-x0={x0} data-su={su} data-y0={y0} data-sv={sv}>
+  <div class="pic" style={`aspect-ratio: ${w} / ${h}`}>
+    <img class="base" src={img} alt={alt} width={w} height={h} loading="lazy" />
+    <div class="over" aria-hidden="true">
+      <img src={img} alt="" width={w} height={h} />
+      <svg class="lay" viewBox={`0 0 ${w} ${h}`}>
+        {room && (
+          <g class="room">
+            <path class="ln case" data-id="floor" d={`M0 ${Y(room.floorRow).toFixed(1)}H${w}`} />
+            <path class="ln ink" data-id="floor" d={`M0 ${Y(room.floorRow).toFixed(1)}H${w}`} />
+            {room.walls.map((p, i) => (<>
+              <path class="ln case" data-id={i === 0 ? 'wallL' : 'wallR'} d={junction(p)} />
+              <path class="ln ink" data-id={i === 0 ? 'wallL' : 'wallR'} d={junction(p)} />
+            </>))}
+            <path class="ln case hz" data-id="horizon" d={`M0 ${Y(room.vp[1]).toFixed(1)}H${w}`} />
+            <path class="ln ink hz" data-id="horizon" d={`M0 ${Y(room.vp[1]).toFixed(1)}H${w}`} />
+            <circle class="vp" data-id="vp" cx={X(room.vp[0])} cy={Y(room.vp[1])} r="9" />
+          </g>
+        )}
+        {grid && (
+          <g class="gridlines">
+            {vLines.map((u) => <line class="gl" x1={X(u)} y1="0" x2={X(u)} y2={h} />)}
+            {hLines.map((v) => <line class="gl" x1="0" y1={Y(v)} x2={w} y2={Y(v)} />)}
+          </g>
+        )}
+        {boxes.map((b) => (
+          <g class="box" data-id={b.id} data-tone={b.tone ?? 'plain'} tabindex="0" role="button" aria-label={b.label}>
+            <rect class="case" x={X(b.coords[0])} y={Y(b.coords[1])} width={X(b.coords[2]) - X(b.coords[0])} height={Y(b.coords[3]) - Y(b.coords[1])} />
+            <rect class="ink" x={X(b.coords[0])} y={Y(b.coords[1])} width={X(b.coords[2]) - X(b.coords[0])} height={Y(b.coords[3]) - Y(b.coords[1])} />
+            <rect class="tagbg" x={X(b.coords[0])} y={Math.max(4, Y(b.coords[1]) - 34)} width={b.label.length * 10.5 + 20} height="28" rx="6" />
+            <text class="tagt" x={X(b.coords[0]) + 10} y={Math.max(24, Y(b.coords[1]) - 14)}>{b.label}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
+    <div class="rope" aria-hidden="true"></div>
+    <button class="knot" type="button" aria-label="Drag: the photograph, and the same photograph with what the checks found"></button>
+    <span class="tag">{tag}</span>
+    <span class="cellread" aria-hidden="true"></span>
+  </div>
+  <div class="exchange" aria-label="The exchange">
+    {lines.map((l, i) => <p class:list={[{ say: isSay(l) }, { cur: i === 0 }]} data-link={(link[i] ?? []).join(' ')}>{l}</p>)}
+  </div>
+</div>
+
+<style>
+  .cs { display: flex; align-items: stretch; background: var(--bg-deep); border-radius: var(--radius); overflow: hidden; }
+  /* the card keeps its whole shape (never cropped): its height is set, its width follows its own ratio; the exchange takes the rest */
+  .pic { position: relative; overflow: hidden; background: var(--bg-deep); flex: none; height: min(640px, 72svh); margin-inline: auto; }
+  .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pic .base { position: absolute; inset: 0; }
+  .over { position: absolute; inset: 0; }
+  .cs[data-wiper='0'] .over { clip-path: none !important; }
+  .cs[data-wiper='1'] .over { clip-path: inset(0 0 0 50%); }
+  .over img { filter: brightness(.78); }
+  .lay { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ln { fill: none; stroke-linecap: round; }
+  .ln.case { stroke: #06100D; stroke-width: 6; stroke-opacity: .85; }
+  .ln.ink { stroke: #FFFFFF; stroke-width: 2; transition: stroke 150ms var(--ease), stroke-width 150ms var(--ease); }
+  .ln.ink.hz { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 14 8; }
+  .vp { fill: var(--accent); stroke: #06100D; stroke-width: 3; transition: r 150ms var(--ease); }
+  .gridlines .gl { stroke: #FFFFFF; stroke-opacity: .22; stroke-width: 1; }
+  .box .case { fill: none; stroke: #06100D; stroke-width: 7; stroke-opacity: .85; }
+  .box .ink { fill: none; stroke: var(--accent); stroke-width: 2.5; transition: stroke-width 150ms var(--ease); }
+  .box .ink:hover, .box:hover .ink, .box:focus-visible .ink { stroke-width: 4; }
+  .box:focus-visible { outline: none; }
+  .box[data-tone='fail'] .ink { stroke: var(--fail); }
+  .box[data-tone='ok'] .ink { stroke: var(--pass); }
+  .box .tagbg { fill: #06100D; fill-opacity: .9; }
+  .box .tagt { fill: #FFFFFF; font: 600 17px var(--mono); }
+  .rope { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: var(--accent); pointer-events: none; }
+  .knot { position: absolute; left: calc(50% - 23px); top: 50%; width: 46px; height: 46px; margin: -23px 0 0; border-radius: 50%; background: var(--accent); border: 0; padding: 0; cursor: ew-resize; }
+  .knot::before, .knot::after { content: ''; position: absolute; top: 50%; width: 14px; height: 3px; margin-top: -1.5px; background: var(--ground); }
+  .knot::before { left: 8px; } .knot::after { right: 8px; }
+  .cs[data-wiper='0'] .rope, .cs[data-wiper='0'] .knot { display: none; }
+  .tag { position: absolute; left: 12px; top: 12px; font: 500 13px/1.3 var(--mono); color: var(--text); background: rgba(6,16,13,.88); border: 1px solid var(--line); padding: .35rem .65rem; border-radius: 6px; }
+  .cellread { position: absolute; right: 12px; top: 12px; font: 500 14px/1.3 var(--mono); color: var(--ink); background: rgba(6,16,13,.88); border: 1px solid var(--line); padding: .35rem .65rem; border-radius: 6px; opacity: 0; transition: opacity 150ms var(--ease); pointer-events: none; }
+  .cellread.on { opacity: 1; }
+  .exchange { flex: 1; min-width: 0; padding: 1.5rem 2rem; display: flex; flex-direction: column; gap: .9rem; justify-content: center; background: var(--bg); }
+  .exchange p { margin: 0; font-family: var(--mono); font-size: 1.0625rem; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; opacity: .5; transition: opacity .45s var(--ease), color .45s var(--ease); padding-left: .8rem; border-left: 2px solid transparent; cursor: default; }
+  .exchange p.cur { opacity: 1; border-left-color: var(--accent-fill); }
+  .exchange p.say.cur { color: var(--accent); }
+  .exchange p.past { opacity: .6; }
+  .exchange p.hot { opacity: 1; border-left-color: var(--accent-fill); }
+  .ln.hot { stroke: var(--accent); stroke-width: 4; }
+  .vp.hot { r: 13; }
+  @media (max-width: 900px) { .cs { flex-direction: column; } .pic { height: auto; width: 100%; max-height: none; } }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.cs')) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ex = root.querySelector<HTMLElement>('.exchange')!;
+    const lines = [...ex.querySelectorAll<HTMLElement>('p')];
+    // one line at a time is current, but every line stays readable; hovering takes over
+    let i = 0; let timer: number | undefined;
+    const show = (k: number) => { i = k; lines.forEach((l, j) => { l.classList.toggle('cur', j === k); l.classList.toggle('past', j < k); }); };
+    const run = () => { show(i); timer = window.setTimeout(() => { i = (i + 1) % lines.length; run(); }, i === lines.length - 1 ? 3600 : 2200); };
+    if (!calm && lines.length > 1) run(); else lines.forEach((l) => l.classList.add('cur'));
+    const mark = <T extends Element>(els: T[], on: boolean) => els.forEach((e) => e.classList.toggle('hot', on));
+    const linked = (ids: string[]) => ids.flatMap((id) => [...root.querySelectorAll(`[data-id="${id}"]`)]);
+    for (const l of lines) {
+      const ids = (l.dataset.link ?? '').split(' ').filter(Boolean);
+      if (!ids.length) continue;
+      l.addEventListener('pointerenter', () => { if (timer) window.clearTimeout(timer); mark(linked(ids), true); });
+      l.addEventListener('pointerleave', () => { mark(linked(ids), false); run(); });
+    }
+    for (const b of root.querySelectorAll<SVGGElement>('.box, .ln, .vp')) {
+      const id = b.dataset.id; if (!id) continue;
+      const back = lines.filter((l) => (l.dataset.link ?? '').split(' ').includes(id));
+      const on = () => { if (timer) window.clearTimeout(timer); mark([b, ...root.querySelectorAll(`[data-id="${id}"]`)], true); mark(back, true); };
+      const off = () => { mark([b, ...root.querySelectorAll(`[data-id="${id}"]`)], false); mark(back, false); run(); };
+      b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', off);
+      if (b.classList.contains('box')) { b.addEventListener('focus', on); b.addEventListener('blur', off); }
+    }
+    // the wiper
+    const pic = root.querySelector<HTMLElement>('.pic')!;
+    const over = root.querySelector<HTMLElement>('.over')!;
+    const rope = root.querySelector<HTMLElement>('.rope')!;
+    const knot = root.querySelector<HTMLButtonElement>('.knot');
+    if (root.dataset.wiper === '1' && knot) {
+      let x = 50;
+      const set = () => { over.style.clipPath = `inset(0 0 0 ${x}%)`; rope.style.left = x + '%'; knot.style.left = `calc(${x}% - 23px)`; };
+      const fromX = (e: PointerEvent) => { const b = pic.getBoundingClientRect(); x = Math.round(Math.min(100, Math.max(0, ((e.clientX - b.left) / b.width) * 100))); set(); };
+      pic.addEventListener('pointerdown', (e) => { pic.setPointerCapture(e.pointerId); fromX(e); });
+      pic.addEventListener('pointermove', (e) => { if (pic.hasPointerCapture(e.pointerId)) fromX(e); });
+      knot.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 10 : 2;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { x = Math.max(0, x - step); set(); e.preventDefault(); }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { x = Math.min(100, x + step); set(); e.preventDefault(); }
+      });
+      set();
+    }
+    // the grid readout: which cell of the photograph's grid the pointer is over
+    const read = root.querySelector<HTMLElement>('.cellread');
+    const svg = root.querySelector<SVGSVGElement>('.lay');
+    if (read && svg && root.querySelector('.gridlines')) {
+      const vb = svg.viewBox.baseVal;
+      const x0 = Number(root.dataset.x0), su = Number(root.dataset.su), y0 = Number(root.dataset.y0), sv = Number(root.dataset.sv);
+      pic.addEventListener('pointermove', (e) => {
+        const b = pic.getBoundingClientRect();
+        const px = ((e.clientX - b.left) / b.width) * vb.width, py = ((e.clientY - b.top) / b.height) * vb.height;
+        const u = Math.floor((px - x0) / su / 50) * 50, v = Math.floor((py - y0) / sv / 50) * 50;
+        read.textContent = `u ${u} to ${u + 50} · v ${v} to ${v + 50}`;
+        read.classList.add('on');
+      });
+      pic.addEventListener('pointerleave', () => read.classList.remove('on'));
+    }
+  }
+</script>

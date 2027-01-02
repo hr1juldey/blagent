@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import MeasuredPhoto from '../components/MeasuredPhoto.astro';
-import { apiExcerpt } from '../content/apiExcerpt';
+import SeenBox from '../components/SeenBox.astro';
 import '../styles/home.css';
 
 // Home, built from docs/site/MESSAGE.md. Two screens so far (owner, 2 January 2027: screens 1 and 2 first, shown before the rest):
@@ -28,7 +28,13 @@ import '../styles/home.css';
     <section id="problem" class="screen">
       <p class="label">01 · the problem</p>
       <h2>Why can't your agent already do this?</h2>
-      <p class="one">By hand it is slow. You know. And the real work looks like this.</p>
+      <div class="answer">
+        <p>It can see the room. It names the drum, the pipe, the stair, and says where each one is in the picture.</p>
+        <p>But it sees a flat picture. In its tokens there is no depth, no scale, no perspective. It cannot say how far the drum is, or whether the pipe goes through the floor.</p>
+        <p>Research is starting to give models a native sense of 3D (N3D-VLM, December 2025; VLM3, May 2026). None of it is in the coding agent you can run today.</p>
+      </div>
+      <SeenBox />
+      <p class="one gap">And the real work, the part that takes days by hand, looks like this.</p>
       <div class="gnpair">
         <figure class="gn">
           <img src="/brand/geonode-terrain.png" alt="The Terrain node group in Blender's Geometry Nodes editor: thousands of nodes and links across the whole editor" width="1268" height="996" loading="eager" />
@@ -36,7 +42,7 @@ import '../styles/home.css';
         </figure>
         <figure class="gnmakes">
           <video src="/brand/green-iron-park.mp4" muted loop autoplay playsinline controls preload="metadata" aria-label="The scene the node groups make: the camera moves from the whole ground to under the floor of the house"></video>
-          <figcaption>What it makes. The same scene from the whole ground to under the floor: the house on its piers, the stair, the stones on the ground.</figcaption>
+          <figcaption>What it makes: the same scene from the whole ground to under the floor.</figcaption>
         </figure>
       </div>
       <ol class="stills">
@@ -44,31 +50,7 @@ import '../styles/home.css';
         <li><img src="/brand/green-iron-park-12.jpg" alt="The house over the stream: roof, windows, plank walls" width="960" height="540" loading="lazy" /><p>Twelve seconds in. The house over the stream: roof, windows, plank walls.</p></li>
         <li><img src="/brand/green-iron-park-27.jpg" alt="Under the floor: the piers, the stair, the planks" width="960" height="540" loading="lazy" /><p>Twenty-seven seconds in. Under the floor: the piers, the stair, the planks.</p></li>
       </ol>
-      <p class="two">The two ways out both miss the same thing: the seeing.</p>
-
-      <div class="failures">
-        <figure class="fail">
-          <div class="wall">
-            <div class="wallhead"><span>stairs_asset.py</span><span class="count">13,456 tokens</span></div>
-            <pre>{apiExcerpt.join('\n')}</pre>
-          </div>
-          <figcaption><b>Give it the API.</b> One stair, written by script. Every line is a token, every mistake another run.<span class="fine">A real excerpt of our own earlier attempt: 29 of 418 lines, the whole file 13,456 tokens, counted with cl100k.</span></figcaption>
-        </figure>
-
-        <figure class="fail">
-          <div class="eye">
-            <img src="/brand/render.jpg" alt="The stairwell scene built from the photograph, rendered through the same camera" width="675" height="899" />
-            <div class="verdicts">
-              <p class="q">Is the pipe through the wall?</p>
-              <p class="byeye">Looks right.</p>
-              <p class="measured">pipe: PENETRATES 0.038 m against floor<br />pipe: NO_FIT 0.070 m against left_wall</p>
-            </div>
-          </div>
-          <figcaption><b>Give it eyes on the render.</b> It guesses, after the fact. The number was there before any render.</figcaption>
-        </figure>
-      </div>
-
-      <p class="punch">More to type, not more to see.</p>
+      <p class="punch">So what sits in between?</p>
     </section>
   </div>
 </Base>

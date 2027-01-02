@@ -15,7 +15,10 @@ body { line-height: 1.6; }
 
 /* rhythm: every section is as tall as its content */
 #main > section { height: auto; min-height: 0; overflow: visible; display: block; padding-block: var(--space-section); border-top: 1px solid var(--line); }
-#main > section:first-child { border-top: 0; padding-top: calc(var(--nav) + clamp(2.5rem, 6vw, 5rem)); min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+#main > section:first-child { border-top: 0; padding-top: calc(var(--nav) + clamp(2rem, 4vw, 3rem)); }
+/* the intro of a page is a title, not a screen: the first content shows on the first screen (owner, 2 Jan 2027: a blank screen first tells nobody to scroll) */
+#main .intro { padding-bottom: 1.5rem; }
+#main .intro h1 { margin: 0; }
 
 /* section header: title and lead share one left edge */
 #main h1, #main h2, #main h3 { text-align: left; }
@@ -98,7 +101,6 @@ body { line-height: 1.6; }
 
 /* how it works: picture left, explanation right, one pair per step */
 @media (min-width: 900px) {
-  #main > section.scene > .wrap, #main > section.scene.wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3rem; align-items: center; }
   #main .scene .cap { margin: 0; align-items: flex-start; }
 }
 #main .scene .cap, #main .scene .cap > * { text-align: left; margin-left: 0; margin-right: 0; }

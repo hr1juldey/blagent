@@ -1,0 +1,88 @@
+---
+// What the model gave for the drum (the acceptance run, 26 December 2026): a box in pixels, a name, an anchor.
+// What Hitch makes of it with the camera (focal 850 px, vanishing point (325, 390), camera height 1.35 m):
+// the floor under the box's bottom row is a distance; the box's pixel size at that distance is a size in metres.
+const f = 850, h = 1.35, vx = 325, vy = 390;
+const box = [314, 482, 425, 677] as const; // left, top, right, bottom: photograph pixels
+const z = (f * h) / (box[3] - vy); // metres to the floor under the bottom row
+const heightM = ((box[3] - box[1]) * z) / f;
+const widthM = ((box[2] - box[0]) * z) / f;
+const fmt = (m: number) => m.toFixed(2);
+---
+
+<div class="seen-wrap">
+  <figure class="seen" id="seen">
+    <img src="/brand/photo.jpg" width="675" height="899" alt="The stairwell photograph with the drum boxed as the model boxed it" />
+    <svg class="lines" viewBox="0 0 675 899" aria-hidden="true">
+      <path class="case" d={`M0 ${vy}H675`} />
+      <path class="ink horizon" d={`M0 ${vy}H675`} />
+      <path class="case" d="M0 625H675" />
+      <path class="ink floor" d="M0 625H675" />
+      <g class="box" tabindex="0" role="button" aria-label="The drum, as the model boxed it: box 314, 482, 425, 677; label ASTRA; on the floor">
+        <rect class="case" x={box[0]} y={box[1]} width={box[2] - box[0]} height={box[3] - box[1]} />
+        <rect class="ink" x={box[0]} y={box[1]} width={box[2] - box[0]} height={box[3] - box[1]} />
+        <rect class="tagbg" x={box[0]} y={box[1] - 34} width="150" height="28" rx="6" />
+        <text class="tag" x={box[0] + 10} y={box[1] - 14}>blue_drum</text>
+      </g>
+    </svg>
+  </figure>
+  <div class="readout" id="readout" aria-live="polite">
+    <div class="col">
+      <p class="k">what the model says</p>
+      <pre>"box": [314, 482, 425, 677]
+"label": "ASTRA"
+"on": "floor"</pre>
+      <p class="fine">Pixels, a name, an anchor. No size, no distance, no up.</p>
+    </div>
+    <div class="col made">
+      <p class="k">what Hitch makes of it</p>
+      <ul>
+        <li>the box's bottom row, 677, is the floor <b>{fmt(z)} m</b> from the camera</li>
+        <li>195 pixels tall at that distance: <b>{fmt(heightM)} m</b></li>
+        <li>111 pixels wide: <b>{fmt(widthM)} m</b></li>
+        <li>"on": "floor" becomes a check: its bottom row against the floor's row there. It stands.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<style>
+  .seen-wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.5rem; align-items: start; }
+  .seen { position: relative; margin: 0; aspect-ratio: 675 / 899; max-height: 40rem; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
+  .seen img { display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(.78); }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lines .case { fill: none; stroke: #06100D; stroke-width: 7; stroke-opacity: .85; stroke-linecap: round; }
+  .lines .ink { fill: none; stroke: #FFFFFF; stroke-width: 2; }
+  .lines .ink.horizon { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 14 8; }
+  .lines .ink.floor { stroke-width: 1.5; opacity: .9; }
+  .lines .box .ink { stroke: var(--accent); stroke-width: 2.5; transition: stroke-width 150ms var(--ease); }
+  .lines .box:hover .ink, .lines .box:focus-visible .ink, .seen-wrap.hot .lines .box .ink { stroke-width: 4; }
+  .lines .box:focus-visible { outline: none; }
+  .lines .tagbg { fill: #06100D; fill-opacity: .9; }
+  .lines .tag { fill: #FFFFFF; font: 600 17px var(--mono); }
+  .readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; padding-top: .25rem; }
+  .readout .k { margin: 0 0 .75rem; font: 400 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .readout pre { margin: 0; font: 500 1rem/1.7 var(--mono); color: var(--ink); background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); padding: .875rem 1rem; white-space: pre-wrap; }
+  .readout .fine { margin: .75rem 0 0; font-size: .9375rem; line-height: 1.5; color: var(--muted); }
+  .readout ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+  .readout li { font-size: 1.0625rem; line-height: 1.5; color: var(--ink); padding-left: 1.1rem; position: relative; transition: color 150ms var(--ease); }
+  .readout li::before { content: ''; position: absolute; left: 0; top: .6em; width: .45rem; height: .45rem; border-radius: 50%; background: var(--shade); transition: background 150ms var(--ease); }
+  .readout li b { font-family: var(--mono); font-weight: 600; }
+  .seen-wrap.hot .made li { color: var(--accent); }
+  .seen-wrap.hot .made li::before { background: var(--accent); }
+  @media (max-width: 900px) { .seen-wrap { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .seen { max-width: 24rem; margin-inline: auto; } .readout { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; } }
+</style>
+
+<script>
+  const wrap = document.querySelector('.seen-wrap');
+  const box = document.querySelector('.seen .box');
+  if (wrap && box) {
+    const on = () => wrap.classList.add('hot');
+    const off = () => wrap.classList.remove('hot');
+    box.addEventListener('pointerenter', on);
+    box.addEventListener('pointerleave', off);
+    box.addEventListener('focus', on);
+    box.addEventListener('blur', off);
+    box.addEventListener('click', () => wrap.classList.toggle('hot'));
+  }
+</script>
