@@ -1,0 +1,2 @@
+| date | tier | input | engine | minutes | out tokens | readings | accepted | kept | proxies left | findings | evidence |
+| 2027-01-02 16:01 | T0 | village | osa-replay | 2.5 | 20 | cameras=40/40 at 0.54 px (OSA replay, recorded replies) sun=210/40 vs truth 215/42 iou=ground 0.962 houses 0.919-0.94 fountain 0.895 cart 0.683 trees 0.68-0.81 judge=wins 11 losses 0 ties 1 of 16 planned api=none (recorded replies) box=16 threads, bpy 5.3.1, python 3.13 | 1 | 0 | 0 | 0 | runs/evidence/2027-01-02-T0-osa-replay/pytest-tmp/test_replay0/run |
