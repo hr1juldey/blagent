@@ -1,0 +1,18 @@
+cd ~/Documents/code/OpenSceneAnything && env -u PYTHONPATH .venv/bin/python -m osa.cli \
+  /home/riju279/Documents/code/blagent/runs/evidence/2027-01-02-T2-osa-church-local/input/church.mp4 \
+  -o /home/riju279/Documents/code/blagent/runs/evidence/2027-01-02-T2-osa-church-local/osa \
+  --provider openai --base-url http://127.0.0.1:10100/inference/v1 \
+  --model hf:magnitudedev/Qwen4-35B-A3B-Magnitude/EQ2/Qwen4-35B-A3B-EQ2-00001-of-00002.gguf \
+  --judge agent --budget-minutes 60 --max-revisions 2
+# input: the left half (original footage) of the project page's in_sacred_heart_church_comparison.mp4, 1280x720, 425 frames, 14.2 s
+# Magnitude: systemd unit, model default reasoningEffort low (OSA sends no effort parameter); SAM 3 gated weights via the owner's hf login
+Saturday 02 January 2027 04:07:12 PM IST
+
+# attempt 2 (16:08): CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=8 -> SAM 3 and bpy on CPU; the card stays Magnitude's
+# (attempt 1 stopped by hand at 16:08 before SAM 3: the model was resident on the card and SAM 3 would have hit OOM)
+# attempt 2 stopped by hand at 17:24 after 66 min: SAM 3 on the CPU (6 cores, 10 GB) had not finished 128 frames.
+# attempt 3: the same folder resumed through ~/.hermes/cache/scratch/osa_handoff.py (SAM 3 on the GPU; Magnitude
+# restarted before and awaited ready after). Measured on Room.mp4 at 17:20: SAM 3 on the GPU took 63 s.
+# attempt 3 (17:28): SAM 3 on the GPU ran 201 s then CUDA out of memory (700 MB wanted, 157 MB free; no other
+# tenant: SAM 3's own session on 128 frames of 1280x720 outgrew the 11.6 GB card). Handoff itself worked: card
+# free in 7 s, Magnitude back ready in 3 s. attempt 4: 64 frames (the keeper's OOM rule, applied by hand).
