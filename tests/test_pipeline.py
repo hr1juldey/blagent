@@ -4,6 +4,7 @@ import json
 import sys
 import types
 
+import numpy as np
 import pytest
 
 from hitch.smith import ledger, pipeline
@@ -161,3 +162,46 @@ def test_sam3_under_keeper_merges_extra_readings_into_its_row(tmp_path, monkeypa
     row = json.loads((run_dir / 'ledger.jsonl').read_text().splitlines()[-1])
     assert row['step'] == 'observe.sam3' and row['status'] == 'ok' and row['attempt'] == 2
     assert row['readings']['lever'] == 'allocator' and row['readings']['prompt_chunk'] == 6
+
+
+def test_the_learned_observation_takes_the_card_writes_osa_files_and_a_row(tmp_path, monkeypatch):
+    """the owner's ruling of 2 Jan 2027: COLMAP retired; the learned observation is osa.cameras.solve under the keeper."""
+    from hitch.smith import observe_learned as ol
+    k = FakeKeeper()
+    seen = {}
+
+    def fake_run(root, frames, weights=None, log=None, **kw):
+        seen['frames'], seen['weights'] = frames, weights
+        return {'W': 4, 'H': 4, 'K': np.eye(3).tolist(), 'views': [], 'metric': True,
+                'diagnostics': {'registered': 3, 'trajectory_jumps': ['b'],
+                                'chunk_alignment': [{'median': 0.01, 'max': 0.2}, {'median': 0.02, 'max': 0.1}],
+                                'loop': {'before_m': None}}}
+    monkeypatch.setattr(ol, 'run', fake_run)
+    run = tmp_path / '2027-01-02-T3-room-osa'; run.mkdir()
+    (run / 'osa' / 'raw').mkdir(parents=True)
+    wrapped = pipeline.learned_under_keeper(k, lambda *a, **kw: 'colmap', run, weights='/w')
+    out = wrapped(run / 'osa', [{'name': '00000.png', 't': 0.0}, {'name': '00001.png', 't': 0.1}, {'name': '00002.png', 't': 0.2}])
+    assert out['diagnostics']['registered'] == 3
+    assert ('acquire', 'mapanything', 8000, 'gpu') in k.calls and ('release', 'mapanything') in k.calls
+    assert seen['weights'] == '/w' and seen['frames'][1]['path'].endswith('raw/00001.png') and seen['frames'][1]['t'] == 0.1
+    rows = ledger.rows(run / 'ledger.jsonl', strict=True)
+    assert [r['step'] for r in rows] == ['observe.learned'] and rows[0]['status'] == 'ok' and rows[0]['gpu'] is True
+    rd = rows[0]['readings']
+    assert rd['frames'] == 3 and rd['registered'] == 3 and rd['residual_median_m'] == 0.02 and rd['residual_max_m'] == 0.2
+    assert rd['jumps'] == 1 and rd['loop'] == {'before_m': None}
+
+
+def test_a_failing_learned_observation_is_classed_and_released(tmp_path, monkeypatch):
+    from hitch.smith import observe_learned as ol
+    k = FakeKeeper()
+    run = tmp_path / 'run'; run.mkdir()
+
+    def boom(*a, **kw):
+        raise RuntimeError('CUDA out of memory')
+    monkeypatch.setattr(ol, 'run', boom)
+    wrapped = pipeline.learned_under_keeper(k, lambda *a, **kw: 'colmap', run)
+    with pytest.raises(RuntimeError):
+        wrapped(run / 'osa', [{'name': 'x.png', 't': 0.0}])
+    assert ('release', 'mapanything') in k.calls
+    rows = ledger.rows(run / 'ledger.jsonl', strict=True)
+    assert rows[0]['status'] == 'failed' and 'oom' in rows[0]['error']

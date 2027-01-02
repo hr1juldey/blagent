@@ -106,14 +106,54 @@ def chunk_text_prompts(proc_cls, size: int = 6):
     return original
 
 
+def learned_under_keeper(k, fallback_solve, run_dir, weights=None, tenant='mapanything', mb=8000):
+    """the wrapped osa.cameras.solve: the learned observation (MAP-Anything) in OSA's own cameras.json
+    convention, under the keeper (owner, 2 Jan 2027: COLMAP is retired as the observation; "align it
+    with point cloud alignment"; nothing about a room's size in the code). One ledger row either way.
+    HITCH_CAMERAS=colmap keeps OSA's own solve (the fallback)."""
+    from hitch.smith import observe_learned as ol
+    run_dir = Path(run_dir)
+
+    def wrapped(root, frames, mask_dir=None, min_parallax=30.0, focal=None, seed=0):
+        t0 = time.time()
+        lease = k.acquire(tenant, mb, need='gpu')
+        k.say(f'the learned observation loads on {len(frames)} frames')
+        status, error = 'ok', None
+        try:
+            fr = [{'name': f['name'], 't': float(f['t']), 'path': str(Path(root) / 'raw' / f['name'])} for f in frames]
+            out = ol.run(root, fr, weights=weights or ol.WEIGHTS, log=k.say)
+        except Exception as e:
+            tb = traceback.format_exc()
+            status, error = 'failed', f'{card.classify(tb, 1)}: {type(e).__name__}: {str(e)[:300]}'
+            raise
+        finally:
+            _empty_cuda_cache()
+            k.release(lease)
+            d = (out.get('diagnostics') if status == 'ok' else None) or {}
+            al = d.get('chunk_alignment') or []
+            res = sorted(a.get('median', 0) for a in al)
+            ledger.append(run_dir / 'ledger.jsonl',
+                          ledger.row(run_dir.name, 'observe.learned', tenant, actor='hitch', status=status,
+                                     seconds=round(time.time() - t0, 1), gpu=lease.gpu, error=error,
+                                     readings={'frames': len(frames), 'registered': d.get('registered'),
+                                               'residual_median_m': res[len(res) // 2] if res else None,
+                                               'residual_max_m': max((a.get('max', 0) for a in al), default=None),
+                                               'jumps': len(d.get('trajectory_jumps') or []), 'loop': d.get('loop')}))
+        return out
+    return wrapped
+
+
 def main(argv=None, keeper=None) -> int:
-    """OSA's CLI with its SAM 3 step under the keeper. The card is magnitude's for the whole run (the model calls are
-    its GPU use): acquired at the start by rule, released at the end after the safe stance. Exit code: OSA's."""
+    """OSA's CLI with its observation steps under the keeper. The card is magnitude's for the whole run
+    (the model calls are its GPU use) unless HITCH_MODEL_GPU=0 (a remote endpoint), acquired at the
+    start by rule, released at the end after the safe stance. Exit code: OSA's."""
     argv = sys.argv[1:] if argv is None else list(argv)
     run_dir = run_dir_of(argv)
     k = keeper or card.KEEPER
+    model_on_card = os.environ.get('HITCH_MODEL_GPU', '1') == '1'
     try:
-        lease = k.acquire('magnitude', MAG_MB, need='gpu')
+        lease = k.acquire('magnitude' if model_on_card else 'pipeline', MAG_MB,
+                          need='gpu' if model_on_card else 'cpu')
     except card.CardBusy as e:                              # the card is the owner's: a row for the human, nothing runs
         ledger.append(run_dir / 'ledger.jsonl',
                       ledger.row(run_dir.name, 'card.acquire', 'card', actor='hitch', status='needs-decision',
@@ -133,6 +173,13 @@ def main(argv=None, keeper=None) -> int:
         except Exception:                                     # no transformers here (tests): nothing to chunk
             pass
     from osa.cli import main as osa_main
+    if os.environ.get('HITCH_CAMERAS', 'mapanything') != 'colmap':   # the learned observation; colmap is the fallback
+        try:
+            import osa.cameras as cam
+            local = Path('/home/riju279/Documents/code/OpenSceneAnything/weights/map-anything')
+            cam.solve = learned_under_keeper(k, cam.solve, run_dir, weights=str(local) if (local / 'config.json').exists() else None)
+        except ImportError:                                    # no cameras module here (tests): nothing to wrap
+            pass
     t0 = time.time()
     status, error = 'ok', None
     try:
