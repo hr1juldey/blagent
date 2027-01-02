@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "bpy==5.3.1",
+    "cactus-compute>=4.4.4",
     "numpy>=2.5.5",
     "opencv-python-headless>=5.1.0.95",
     "pillow>=13.0.0",

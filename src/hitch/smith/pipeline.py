@@ -51,7 +51,7 @@ def _instances(root) -> int:
         return 0
 
 
-def sam3_under_keeper(k, sam3, run_dir, attempt=1):
+def sam3_under_keeper(k, sam3, run_dir, attempt=1, extra=None):
     """the wrapped osa.segment.sam3: acquire('sam3'), run, empty the cache, release, safe(); one ledger row either
     way (actor hitch: OSA's code under our rule); the exception, when there is one, is re-raised for OSA to see.
     After the stance the card is taken back for magnitude (OSA's next model calls), held by main() until the end"""
@@ -73,6 +73,8 @@ def sam3_under_keeper(k, sam3, run_dir, attempt=1):
             k.release(lease)
             readings = {'frames': len((cams or {}).get('views', [])), 'seconds': round(time.time() - t0, 1),
                         'gpu': lease.gpu}
+            if extra:
+                readings.update(extra)
             if status == 'ok':
                 readings['instances'] = _instances(root)
             s = k.safe()

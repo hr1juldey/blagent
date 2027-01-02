@@ -137,3 +137,26 @@ def test_text_prompts_are_added_in_chunks_of_six_on_the_same_session(tmp_path):
         assert calls[-1] == ['one']
     finally:
         Proc.add_text_prompt = original
+
+
+def test_sam3_under_keeper_merges_extra_readings_into_its_row(tmp_path, monkeypatch):
+    import time as _t
+    from hitch.smith import card
+
+    class K:
+        def __init__(self): self.rows = []
+        def say(self, t): pass
+        def acquire(self, tenant, mb=None, need='gpu'):
+            return card.Lease(tenant=tenant, pid=1, since='2027-01-02T00:00:00Z', mb=mb or 0, gpu=(need == 'gpu'),
+                              path=tmp_path / 'lease.json')
+        def release(self, lease): pass
+        def safe(self): return {'safe': True}
+
+    def ok(root, cams, prompts, *a, **kw):
+        pass
+    run_dir = tmp_path / 'run'; run_dir.mkdir()
+    w = pipeline.sam3_under_keeper(K(), ok, run_dir, attempt=2, extra={'lever': 'allocator', 'prompt_chunk': 6})
+    w(tmp_path, {'views': []}, [])
+    row = json.loads((run_dir / 'ledger.jsonl').read_text().splitlines()[-1])
+    assert row['step'] == 'observe.sam3' and row['status'] == 'ok' and row['attempt'] == 2
+    assert row['readings']['lever'] == 'allocator' and row['readings']['prompt_chunk'] == 6
