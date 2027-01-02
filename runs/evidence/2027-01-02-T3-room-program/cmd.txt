@@ -1,0 +1,4 @@
+# input: ~/Downloads/Room.mp4 (the owner's own room, mapped fully by hand, 576x1280 portrait, 30 fps, 6539 frames, 218 s)
+# frames: ffmpeg -vf "fps=4,scale=-2:960" -> 872 png frames of 432x960
+# run: cd ~/Documents/code/blagent && env -u PYTHONPATH .venv/bin/python -m hitch.smith.program_agent trajectory --footage <E>/frames --work <E>/work --max-turns 40
+# model: Qwen4 35B-A3B EQ2 on Magnitude, effort low, 4096 max tokens a turn; the agent writes a program (classical ops only)
