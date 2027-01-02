@@ -34,8 +34,8 @@ def instruction(kind: str, frames: int, size, footage: str, artifact: str, extra
     return (f"Task: recover the {kind} of this footage.\nFootage: {frames} frames of {size[0]}x{size[1]} pixels in "
             f"{footage} (png, sorted by name); the previews in {footage}/../ are only a few evenly spaced frames.\n"
             f"Deliverable: write {artifact} ({what}). Then check it loads and has the right length, and reply DONE.\n"
-            f"Use pyramidal Lucas-Kanade or phase correlation for motion, splines for smoothing, dynamic programming "
-            f"for boundaries; write the scene's values you measure into the program.\n"
+            f"Use only classical operations: pyramidal Lucas-Kanade or phase correlation for motion, splines for "
+            f"smoothing, dynamic programming for boundaries; write the scene's values you measure into the program.\n"
             f"To see a picture reply LOOK <path>; when the artifact is written and checked reply DONE.\n{extra}").strip()
 
 
