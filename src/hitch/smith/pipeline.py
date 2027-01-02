@@ -11,6 +11,7 @@ Usage (OSA's venv, the same arguments as osa.cli):
 Exit code: OSA's. A failed step is a ledger row with its class (oom | 503 | timeout | crash) from the keeper.
 """
 import json
+import os
 import sys
 import time
 import traceback
@@ -51,7 +52,7 @@ def _instances(root) -> int:
         return 0
 
 
-def sam3_under_keeper(k, sam3, run_dir, attempt=1, extra=None):
+def sam3_under_keeper(k, sam3, run_dir, attempt=1, extra=None, tenant='sam3', mb=SAM3_MB, need='gpu'):
     """the wrapped osa.segment.sam3: acquire('sam3'), run, empty the cache, release, safe(); one ledger row either
     way (actor hitch: OSA's code under our rule); the exception, when there is one, is re-raised for OSA to see.
     After the stance the card is taken back for magnitude (OSA's next model calls), held by main() until the end"""
@@ -59,7 +60,7 @@ def sam3_under_keeper(k, sam3, run_dir, attempt=1, extra=None):
 
     def wrapped(root, cams, prompts, *a, **kw):
         t0 = time.time()
-        lease = k.acquire('sam3', SAM3_MB, need='gpu')
+        lease = k.acquire(tenant, mb, need=need)
         k.say(f'SAM 3 loads on {len((cams or {}).get("views", []))} frames')
         status, error = 'ok', None
         try:
@@ -119,12 +120,18 @@ def main(argv=None, keeper=None) -> int:
                                  gpu=True, error=f'card busy: {e}'))
         raise
     import osa.segment as seg
-    seg.sam3 = sam3_under_keeper(k, seg.sam3, run_dir)    # OSA's pipeline calls segment.sam3 through the module
-    try:
-        from transformers import Sam3VideoProcessor
-        chunk_text_prompts(Sam3VideoProcessor, size=PROMPT_CHUNK)
-    except Exception:                                     # no transformers here (tests): nothing to chunk
-        pass
+    segmenter = os.environ.get('HITCH_SEGMENTER', 'mirage')   # measured 2 Jan: SAM 3's video model does not fit a 12 GB
+    if segmenter == 'mirage':                                 # card on a scene with many objects; Mirage (CPU, 22 MB) does
+        from hitch.smith import segment_mirage
+        seg.sam3 = sam3_under_keeper(k, segment_mirage.mirage_segment, run_dir, tenant='colmap', mb=0, need='cpu',
+                                     extra={'segmenter': 'mirage'})
+    else:
+        seg.sam3 = sam3_under_keeper(k, seg.sam3, run_dir, extra={'segmenter': 'sam3'})   # OSA's pipeline calls segment.sam3 through the module
+        try:
+            from transformers import Sam3VideoProcessor
+            chunk_text_prompts(Sam3VideoProcessor, size=PROMPT_CHUNK)
+        except Exception:                                     # no transformers here (tests): nothing to chunk
+            pass
     from osa.cli import main as osa_main
     t0 = time.time()
     status, error = 'ok', None

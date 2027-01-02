@@ -51,6 +51,7 @@ def _osa_fake(monkeypatch, fail=None):
         return 0
     cli.main = main
     osa.segment, osa.cli = seg, cli
+    monkeypatch.setenv('HITCH_SEGMENTER', 'sam3')            # these tests drive OSA's own sam3 seam; Mirage is tested apart
     monkeypatch.setitem(sys.modules, 'osa', osa)
     monkeypatch.setitem(sys.modules, 'osa.segment', seg)
     monkeypatch.setitem(sys.modules, 'osa.cli', cli)
