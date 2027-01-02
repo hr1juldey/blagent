@@ -1,48 +1,45 @@
 ---
-// The same stairwell photograph, two readings. The lines are the run's own calibration (26 December 2026, out/accept):
-// focal length 850 px, vanishing point (325, 390), camera height 1.35 m. A row v of the picture is a distance
-// z = f * h / (v - vy): the far wall's floor line at row 625 is 4.9 m, row 700 is 3.7 m, the stair's first step at row 783 is 2.9 m.
+// The same stairwell photograph, plain and with a one-point perspective grid. No writing on the picture (owner, 2 Jan 2027).
+// The grid is drawn from the run's own calibration (26 December 2026, out/accept): focal length 850 px, vanishing point (325, 390),
+// camera height 1.35 m. The radials run to the vanishing point; the rows are the floor at true depths, v = vy + f * h / z.
+// Which grid fits which scene: one point when a wall faces the camera (this room), two when a corner faces it (the house),
+// three when the view looks steeply up or down. The assets and the construction: docs/site/grids/.
 const f = 850, h = 1.35, vx = 325, vy = 390;
-const z = (v: number) => (f * h) / (v - vy);
-const rows = [
-  { v: 625, what: 'the far wall meets the floor' },
-  { v: 700, what: '' },
-  { v: 783, what: 'the first step' },
-];
+const W = 675, H = 899;
+const depths = [2.5, 3, 4, 5, 6, 8, 12];
+const rowV = (z: number) => vy + (f * h) / z;
+const R = 2400;
+const radials: Array<[number, number, number, number]> = [];
+for (let a = 15; a < 360; a += 15) {
+  const t = (a * Math.PI) / 180;
+  radials.push([vx, vy, vx + R * Math.cos(t), vy + R * Math.sin(t)]);
+}
 ---
 
-<figure class="measured" data-mode="measured">
-  <img src="/brand/photo.jpg" width="675" height="899" alt="The stairwell photograph" />
-  <svg class="lines" viewBox="0 0 675 899" aria-hidden="true">
-    <line class="horizon" x1="0" y1={vy} x2="675" y2={vy} />
-    {rows.map((r) => <line class="row" x1="0" y1={r.v} x2="675" y2={r.v} />)}
-    <g class="vp">
-      <circle class="ring" cx={vx} cy={vy} r="22" />
-      <line x1={vx - 14} y1={vy} x2={vx + 14} y2={vy} />
-      <line x1={vx} y1={vy - 14} x2={vx} y2={vy + 14} />
-    </g>
-    <text class="t" x={vx + 30} y={vy - 10}>vanishing point</text>
-    <text class="t" x="12" y={625 - 8}>row 625 · the far wall · {z(625).toFixed(1)} m</text>
-    <text class="t" x="12" y={700 - 8}>row 700 · {z(700).toFixed(1)} m</text>
-    <text class="t" x="12" y={783 - 8}>row 783 · the first step · {z(783).toFixed(1)} m</text>
+<figure class="measured" data-mode="grid">
+  <img src="/brand/photo.jpg" width={W} height={H} alt="The stairwell photograph" />
+  <svg class="lines" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <line class="horizon" x1="0" y1={vy} x2={W} y2={vy} />
+    {radials.map(([x1, y1, x2, y2]) => <line class="radial" x1={x1} y1={y1} x2={x2} y2={y2} />)}
+    {depths.map((z) => <line class="row" x1="0" y1={rowV(z)} x2={W} y2={rowV(z)} data-z={z} />)}
+    <circle class="ring" cx={vx} cy={vy} r="9" />
   </svg>
-  <div class="modes" role="group" aria-label="Two readings of the photograph">
-    <button type="button" data-set="plain" aria-pressed="false">What the model gets</button>
-    <button type="button" data-set="measured" aria-pressed="true">What Hitch measures</button>
+  <div class="modes" role="group" aria-label="The photograph, plain and with the grid">
+    <button type="button" data-set="plain" aria-pressed="false">The photograph</button>
+    <button type="button" data-set="grid" aria-pressed="true">With the grid</button>
   </div>
 </figure>
 
 <style>
-  /* sized by its height on a desktop (the photograph keeps its own ratio, so the drawn lines stay on their rows); by its width on a phone */
+  /* sized by its height on a desktop (the photograph keeps its own ratio, so the drawn grid stays on its rows); by its width on a phone */
   .measured { position: relative; margin: 0 auto; aspect-ratio: 675 / 899; height: min(calc(100svh - var(--nav) - 7rem), 44rem); max-width: 100%; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--bg-deep); }
   .measured img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .lines { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 500ms var(--ease); }
-  .lines line, .lines circle { fill: none; stroke: var(--accent); vector-effect: non-scaling-stroke; }
-  .lines .horizon { stroke-width: 1.5; stroke-dasharray: 10 8; opacity: .9; }
-  .lines .row { stroke-width: 1.25; opacity: .85; }
-  .lines .vp line { stroke-width: 2.5; }
+  .lines line, .lines circle { fill: none; stroke: rgba(242, 237, 225, .78); vector-effect: non-scaling-stroke; }
+  .lines .horizon { stroke-width: 1.5; stroke-dasharray: 10 8; }
+  .lines .radial { stroke-width: .75; opacity: .55; }
+  .lines .row { stroke-width: 1; opacity: .9; }
   .lines .ring { stroke-width: 1.5; }
-  .lines .t { fill: var(--accent); font: 600 17px var(--mono); paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round; }
   .measured[data-mode='plain'] .lines { opacity: 0; }
   .modes { position: absolute; left: 12px; bottom: 12px; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: rgba(20,35,31,.86); backdrop-filter: blur(6px); }
   .modes button { font: 500 13px/1 var(--sans); color: var(--muted); background: transparent; border: 0; padding: 10px 14px; cursor: pointer; transition: background 200ms var(--ease), color 200ms var(--ease); }
@@ -56,7 +53,7 @@ const rows = [
   if (fig) {
     for (const b of fig.querySelectorAll<HTMLButtonElement>('.modes button')) {
       b.addEventListener('click', () => {
-        fig.setAttribute('data-mode', b.dataset.set ?? 'measured');
+        fig.setAttribute('data-mode', b.dataset.set ?? 'grid');
         for (const o of fig.querySelectorAll<HTMLButtonElement>('.modes button')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
       });
     }

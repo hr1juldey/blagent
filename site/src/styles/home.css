@@ -21,8 +21,15 @@
 
 /* screen 2: the problem */
 .screen { padding-block: 6rem 7rem; border-top: 1px solid var(--line); scroll-margin-top: var(--nav); }
-.mountain { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; align-items: start; margin-bottom: 3rem; }
+.one { margin-bottom: 2rem; }
+.gnpair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem; align-items: start; margin-bottom: 1.5rem; }
 .gn { margin: 0; }
+.gnmakes { margin: 0; }
+.gnmakes video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-deep); }
+.stills { list-style: none; padding: 0; margin: 0 0 3rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.stills img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); border: 1px solid var(--line); }
+.stills p { margin: .5rem 0 0; font-size: .875rem; line-height: 1.5; color: var(--muted); }
+.gridnote { margin: 1.25rem 0 0; font: 400 13px/1.55 var(--mono); color: var(--muted); max-width: 26rem; }
 .gn img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
 .two { font-size: 1.1875rem; line-height: 1.55; color: var(--muted); margin: 0 0 1.5rem; max-width: 34rem; }
 .failures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
@@ -44,8 +51,9 @@
 }
 @media (max-width: 900px) {
   .hero { padding-top: calc(var(--nav) + 1.5rem); padding-bottom: 3rem; }
-  .hero-grid, .failures, .mountain { grid-template-columns: minmax(0, 1fr); }
-  .mountain { gap: 1.5rem; }
+  .hero-grid, .failures, .gnpair { grid-template-columns: minmax(0, 1fr); }
+  .stills { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .stills img { aspect-ratio: 16 / 9; }
   .hero-grid { gap: 1.75rem; }
   .hero-text { order: 2; }
   .screen { padding-block: 4rem 5rem; }

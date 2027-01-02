@@ -20,6 +20,7 @@ import '../styles/home.css';
             <a class="btn" href="#problem">See why your agent can't</a>
             <a class="btn ghost" href="/build">Run the alpha</a>
           </div>
+          <p class="gridnote">A one-point grid from the run's own calibration: focal 850 px, vanishing point at (325, 390), the camera 1.35 m high. The rows are the floor at 2.5, 3, 4, 5, 6, 8 and 12 metres.</p>
         </div>
       </div>
     </header>
@@ -27,15 +28,22 @@ import '../styles/home.css';
     <section id="problem" class="screen">
       <p class="label">01 · the problem</p>
       <h2>Why can't your agent already do this?</h2>
-      <div class="mountain">
-        <div>
-          <p class="one">By hand it is slow. You know. And the real work looks like this.</p>
-        </div>
+      <p class="one">By hand it is slow. You know. And the real work looks like this.</p>
+      <div class="gnpair">
         <figure class="gn">
           <img src="/brand/geonode-terrain.png" alt="The Terrain node group in Blender's Geometry Nodes editor: thousands of nodes and links across the whole editor" width="1268" height="996" loading="eager" />
-          <figcaption>One terrain. The node group holds 3,197 nodes, 6,050 with its erosion group. The house file holds 18 such groups, 8,612 nodes, and 27 material trees with 3,156 more.<span class="fine">Counted in the file on 2 January 2027.</span></figcaption>
+          <figcaption>The node group behind the ground: 3,197 nodes, 6,050 with its erosion group. The house file holds 18 such groups, 8,612 nodes, and 27 material trees with 3,156 more.<span class="fine">Counted in the file on 2 January 2027.</span></figcaption>
+        </figure>
+        <figure class="gnmakes">
+          <video src="/brand/green-iron-park.mp4" muted loop autoplay playsinline controls preload="metadata" aria-label="The scene the node groups make: the camera moves from the whole ground to under the floor of the house"></video>
+          <figcaption>What it makes. The same scene from the whole ground to under the floor: the house on its piers, the stair, the stones on the ground.</figcaption>
         </figure>
       </div>
+      <ol class="stills">
+        <li><img src="/brand/green-iron-park-0_9.jpg" alt="The whole ground: the house on its piers, hills, stones scattered over the ground" width="960" height="540" loading="lazy" /><p>The whole ground. The stones on it are instances: 467,625 in the file.</p></li>
+        <li><img src="/brand/green-iron-park-12.jpg" alt="The house over the stream: roof, windows, plank walls" width="960" height="540" loading="lazy" /><p>Twelve seconds in. The house over the stream: roof, windows, plank walls.</p></li>
+        <li><img src="/brand/green-iron-park-27.jpg" alt="Under the floor: the piers, the stair, the planks" width="960" height="540" loading="lazy" /><p>Twenty-seven seconds in. Under the floor: the piers, the stair, the planks.</p></li>
+      </ol>
       <p class="two">The two ways out both miss the same thing: the seeing.</p>
 
       <div class="failures">

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 675 899" width="675" height="899">
+<desc>One-point perspective grid for /brand/photo.jpg, from the run calibration: f 850 px, vanishing point (325, 390), camera height 1.35 m. Rows = the floor at 2.5, 3, 4, 5, 6, 8, 12 m.</desc>
+<rect width="675" height="899" fill="none"/>
+<line x1="0" y1="390" x2="675" y2="390" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1.5" stroke-dasharray="10 8"/>
+<line x1="325" y1="390" x2="2643.2" y2="1011.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="2403.5" y2="1590.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="2022.1" y2="2087.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="1525.0" y2="2468.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="946.2" y2="2708.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="325.0" y2="2790.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-296.2" y2="2708.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-875.0" y2="2468.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-1372.1" y2="2087.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-1753.5" y2="1590.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-1993.2" y2="1011.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-2075.0" y2="390.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-1993.2" y2="-231.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-1753.5" y2="-810.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-1372.1" y2="-1307.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-875.0" y2="-1688.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="-296.2" y2="-1928.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="325.0" y2="-2010.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="946.2" y2="-1928.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="1525.0" y2="-1688.5" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="2022.1" y2="-1307.1" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="2403.5" y2="-810.0" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="325" y1="390" x2="2643.2" y2="-231.2" stroke="#F2EDE1" stroke-opacity=".55" stroke-width=".75"/>
+<line x1="0" y1="849.0" x2="675" y2="849.0" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 2.5 m</title></line>
+<line x1="0" y1="772.5" x2="675" y2="772.5" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 3 m</title></line>
+<line x1="0" y1="676.9" x2="675" y2="676.9" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 4 m</title></line>
+<line x1="0" y1="619.5" x2="675" y2="619.5" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 5 m</title></line>
+<line x1="0" y1="581.2" x2="675" y2="581.2" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 6 m</title></line>
+<line x1="0" y1="533.4" x2="675" y2="533.4" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 8 m</title></line>
+<line x1="0" y1="485.6" x2="675" y2="485.6" stroke="#F2EDE1" stroke-opacity=".9" stroke-width="1"><title>floor at 12 m</title></line>
+<circle cx="325" cy="390" r="9" fill="none" stroke="#F2EDE1" stroke-width="1.5"/>
+</svg>
