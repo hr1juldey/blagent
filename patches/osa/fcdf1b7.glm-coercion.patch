@@ -1,0 +1,80 @@
+diff --git a/osa/blender/worker.py b/osa/blender/worker.py
+index fece071..1f44a71 100644
+--- a/osa/blender/worker.py
++++ b/osa/blender/worker.py
+@@ -5,7 +5,7 @@
+ 
+ Only depends on bpy and numpy, so any recent Blender can run it.
+ """
+-import importlib.util, json, math, os, random, sys, time, traceback
++import importlib.util, json, math, os, random, re, sys, time, traceback
+ import bpy
+ import bmesh     # needs bpy loaded first
+ import numpy as np
+@@ -223,13 +223,25 @@ def build(scene_spec):
+     return errors
+ 
+ 
++def num(v):
++    """hitch patch 0003: authors write "40 W", "1.0 m" or 40; bpy wants floats."""
++    if isinstance(v, (int, float)):
++        return float(v)
++    m = re.findall(r"-?\d+(?:\.\d+)?", str(v))
++    return float(m[0]) if m else 0.0
++
++
+ def lighting(spec):
+     for o in [o for o in bpy.context.scene.objects if o.type == "LIGHT" and o.get("rig")]:
+         bpy.data.objects.remove(o)
+ 
+     def lamp(name, kind, strength, color):
+         d = bpy.data.lights.new(name, kind)
+-        d.energy, d.color = strength, color
++        d.energy = num(strength)
++        try:
++            d.color = [num(c) for c in color] if hasattr(color, "__iter__") else (num(color), num(color), num(color))
++        except TypeError:
++            d.color = (1, 1, 1)
+         o = bpy.data.objects.new(name, d)
+         o["rig"], o["label"] = True, name
+         bpy.context.scene.collection.objects.link(o)
+@@ -238,15 +250,16 @@ def lighting(spec):
+     s = spec.get("sun")
+     if s:
+         o = lamp("Sun", "SUN", s.get("strength", 3.0), s.get("color", [1, 0.95, 0.88]))
+-        o.data.angle = math.radians(s.get("angle_deg", 0.6))
++        o.data.angle = math.radians(num(s.get("angle_deg", 0.6)))          # hitch patch 0003
+         o.rotation_euler = sun_dir(s["azimuth_deg"], s["elevation_deg"]).to_track_quat("Z", "Y").to_euler()
+     for i, l in enumerate(spec.get("lamps", [])):
+-        o = lamp(l.get("name", f"Lamp.{i}"), l.get("type", "POINT"), l.get("strength", 100), l.get("color", [1, 1, 1]))
+-        o.location = l["location"]
++        o = lamp(l.get("name", f"Lamp.{i}"), str(l.get("type", "POINT")).upper(), l.get("strength", 100), l.get("color", [1, 1, 1]))   # hitch patch 0001: authors write "sun"; bpy 5.3 takes only the upper-case enum
++        if "location" in l:                      # hitch patch 0002: a lamp with no location (a whole-room sun) stays at the origin
++            o.location = [num(v) for v in l["location"]]                # hitch patch 0003
+         if "target" in l:
+-            o.rotation_euler = (Vector(l["location"]) - Vector(l["target"])).to_track_quat("Z", "Y").to_euler()
++            o.rotation_euler = (Vector([num(v) for v in l["location"]]) - Vector([num(v) for v in l["target"]])).to_track_quat("Z", "Y").to_euler()   # hitch patch 0003
+         if o.data.type == "AREA":
+-            o.data.size = l.get("size", 1.0)
++            o.data.size = num(l.get("size", 1.0))                        # hitch patch 0003
+     sky = spec.get("sky", {})
+     w = bpy.data.worlds.new("Sky")
+     bpy.context.scene.world = w
+@@ -254,7 +267,7 @@ def lighting(spec):
+     nt = w.node_tree
+     bg = next(n for n in nt.nodes if n.type == "BACKGROUND")
+     zen, hor = sky.get("zenith", [0.25, 0.45, 0.85]), sky.get("horizon", [0.75, 0.85, 0.95])
+-    bg.inputs[1].default_value = sky.get("strength", 1.0)
++    bg.inputs[1].default_value = num(sky.get("strength", 1.0))            # hitch patch 0003
+     if sky.get("physical") and s:       # atmospheric scattering that follows the sun; the disc is the Sun lamp
+         t = nt.nodes.new("ShaderNodeTexSky")
+         try:
+@@ -262,7 +275,7 @@ def lighting(spec):
+         except TypeError:
+             t.sky_type = "NISHITA"      # Blender 4
+         t.sun_disc = False
+-        t.sun_elevation, t.sun_rotation = math.radians(s["elevation_deg"]), math.radians(90 - s["azimuth_deg"])
++        t.sun_elevation, t.sun_rotation = math.radians(num(s["elevation_deg"])), math.radians(90 - num(s["azimuth_deg"]))   # hitch patch 0003
+         nt.links.new(t.outputs[0], bg.inputs[0])
+         bg.inputs[1].default_value = sky.get("strength", 1.0) * 0.12
+         return
