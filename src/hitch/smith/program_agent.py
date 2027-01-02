@@ -36,7 +36,10 @@ def instruction(kind: str, frames: int, size, footage: str, artifact: str, extra
             f"Deliverable: write {artifact} ({what}). Then check it loads and has the right length, and reply DONE.\n"
             f"Use only classical operations: pyramidal Lucas-Kanade or phase correlation for motion, splines for "
             f"smoothing, dynamic programming for boundaries; write the scene's values you measure into the program.\n"
-            f"To see a picture reply LOOK <path>; when the artifact is written and checked reply DONE.\n{extra}").strip()
+            f"To see a picture reply LOOK <path>; when the artifact is written and checked reply DONE.\n"
+            f"Your check when no reference exists: warp frame t+1 by your predicted step (both signs) and compare the mean "
+            f"absolute gray difference with the unwarped one on a central crop; the share of that change your path "
+            f"explains is your score. Report it in your last command's output before DONE.\n{extra}").strip()
 
 
 class Shell:

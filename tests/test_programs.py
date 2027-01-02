@@ -85,3 +85,12 @@ def test_trajectory_score_survives_a_similarity_change_of_frame():
     assert r['ate'] < 1e-6 and 0 < r['path_length'] and r['relative'] < 1e-6
     bad = programs.score('trajectory', pred[::-1].copy(), truth)
     assert bad['relative'] > 0.1
+
+
+def test_self_score_is_high_for_the_true_path_and_low_for_a_wrong_one(tmp_path):
+    shifts = [int(round(5 * i)) for i in range(12)]
+    d = textured_frames(tmp_path, shifts)
+    good = programs.self_score(np.array(shifts, float).reshape(-1, 1), d)
+    assert good['explained'] > 0.9 and good['helps'] == 1.0
+    bad = programs.self_score(np.zeros((12, 1)), d)
+    assert bad['explained'] <= 0.0 and bad['helps'] == 0.0

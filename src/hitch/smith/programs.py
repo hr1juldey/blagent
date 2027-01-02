@@ -104,3 +104,34 @@ if __name__ == '__main__':
     a = ap.parse_args()
     truth = np.load(a.truth, allow_pickle=False) if a.truth else None
     print(json.dumps(step(a.kind, a.program, a.footage, a.out, truth, a.timeout), indent=1))
+
+
+def self_score(trajectory, footage, margin: int = 80, stride: int = 1) -> dict:
+    """The validation a program path has when no reference exists (Room.mp4, 2 Jan 2027): warp frame t+1 by the
+    predicted step and compare the mean absolute gray difference with the unwarped one, on a central crop.
+    explained = 1 - warped / unwarped; helps = the share of frames where the warp lowers the difference."""
+    import cv2
+    files = sorted(Path(footage).glob('*.png'))[::stride]
+    tr = np.asarray(trajectory, float).reshape(-1, 2) if np.asarray(trajectory).ndim == 2 and np.asarray(trajectory).shape[1] >= 2 \
+        else np.hstack([np.asarray(trajectory, float).reshape(-1, 1), np.zeros((len(trajectory), 1))])
+    steps = np.diff(tr, axis=0)
+    raw, exp, signs = [], [], []
+    for i, (a, b) in enumerate(zip(files, files[1:])):
+        if i >= len(steps):
+            break
+        ga = cv2.imread(str(a), 0).astype(np.float32)
+        gb = cv2.imread(str(b), 0).astype(np.float32)
+        h, w = ga.shape
+        m = min(margin, h // 4, w // 4)
+        bw = cv2.warpAffine(gb, np.float32([[1, 0, -steps[i, 0]], [0, 1, -steps[i, 1]]]), (w, h))
+        bw2 = cv2.warpAffine(gb, np.float32([[1, 0, steps[i, 0]], [0, 1, steps[i, 1]]]), (w, h))   # the other sign convention
+        raw.append(np.abs(ga[m:h - m, m:w - m] - gb[m:h - m, m:w - m]).mean())
+        e1 = np.abs(ga[m:h - m, m:w - m] - bw[m:h - m, m:w - m]).mean()
+        e2 = np.abs(ga[m:h - m, m:w - m] - bw2[m:h - m, m:w - m]).mean()
+        signs.append(1 if e2 < e1 else 0)
+        exp.append(min(e1, e2))
+    raw, exp, signs = np.array(raw), np.array(exp), np.array(signs, bool)
+    return {'frames': int(len(raw)), 'unwarped': float(raw.mean()), 'warped': float(exp.mean()),
+            'explained': float(1 - exp.mean() / raw.mean()) if raw.mean() else 0.0,
+            'helps': float((exp < raw).mean()) if len(raw) else 0.0,
+            'sign_flips': int((signs[1:] != signs[:-1]).sum()) if len(signs) > 1 else 0}
