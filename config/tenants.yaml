@@ -1,0 +1,32 @@
+# The card's tenants (docs/design/HITCH_HERMES_SPEC.md section 4.1). Read by src/hitch/smith/card.py through
+# hitch.scene.mini_yaml (no PyYAML in this project): nested maps, flow lists, no anchors.
+#   mb: the GPU memory the tenant needs (0: CPU or detected only)   evict: the command that makes it let go of the
+#   card (a restart unloads a model; a stop ends a service)   ready: the probe that answers HTTP 200 when it serves
+#   never_evict: nobody's code may run its evict command (the owner's Blender)
+magnitude:
+  mb: 11500
+  evict: ["systemctl", "--user", "restart", "magnitude"]
+  ready: http://127.0.0.1:10100/inference/v1/models
+  keep_alive_min: 15
+  never_evict: false
+sam3:
+  mb: 9000
+  evict: []
+  ready: null
+  never_evict: false          # in-process; exits with the step
+comfyui:
+  mb: 7000
+  evict: ["systemctl", "--user", "stop", "comfyui"]
+  ready: http://127.0.0.1:8188/system_stats
+  start: ["systemctl", "--user", "start", "comfyui"]
+  never_evict: false
+colmap:
+  mb: 0
+  evict: []
+  ready: null
+  never_evict: false          # CPU
+blender-owner:
+  mb: 0
+  evict: []
+  ready: null
+  never_evict: true           # detected by the process name "blender"; never evicted, never signalled
