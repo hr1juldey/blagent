@@ -26,6 +26,11 @@ colmap:
   evict: []
   ready: null
   never_evict: false          # CPU
+mapanything:
+  mb: 7000                    # measured 2 Jan 2027: 32 views a chunk at minibatch_size=1 = 6.7 GiB (6860 MiB)
+  evict: []                   # a subprocess of the observe command; it lets go when it exits
+  ready: null
+  never_evict: false          # CPU
 blender-owner:
   mb: 0
   evict: []
