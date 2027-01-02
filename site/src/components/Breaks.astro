@@ -19,9 +19,9 @@
   .room { width: 100%; height: auto; max-height: 55svh; background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; }
   #box { cursor: grab; }
   #box:focus-visible rect { stroke: var(--text); stroke-width: 5; }
-  ul { color: var(--ink-soft); font-size: var(--size-small); list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
-  li { padding-left: 1.1rem; text-indent: -1.1rem; }
-  li::before { content: ''; display: inline-block; width: .45rem; height: .45rem; margin: 0 .65rem .35rem 0; border-radius: 50%; background: var(--rope); }
+  ul { color: var(--ink-soft); font-size: var(--size-small); list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  li { color: var(--ink); }
+  li::before { content: ''; display: inline-block; width: .45rem; height: .45rem; margin-right: .65rem; border-radius: 50%; background: var(--rope); vertical-align: middle; }
 </style>
 
 <script>

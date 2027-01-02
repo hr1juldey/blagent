@@ -15,7 +15,7 @@ body { line-height: 1.6; }
 
 /* rhythm: every section is as tall as its content */
 #main > section { height: auto; min-height: 0; overflow: visible; display: block; padding-block: var(--space-section); border-top: 1px solid var(--line); }
-#main > section:first-child { border-top: 0; padding-top: calc(var(--nav) + clamp(2.5rem, 6vw, 5rem)); }
+#main > section:first-child { border-top: 0; padding-top: calc(var(--nav) + clamp(2.5rem, 6vw, 5rem)); min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 
 /* section header: title and lead share one left edge */
 #main h1, #main h2, #main h3 { text-align: left; }
@@ -40,13 +40,14 @@ body { line-height: 1.6; }
 
 /* home blocks */
 /* the hero's two columns are the container's two halves, so the picture starts on a line */
-#main .hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: center; }
+#main .hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+#main .hero-grid > div:first-child { padding-top: 1rem; }
 #main .hero-grid h1 { font-size: var(--size-1); line-height: 1.05; }
 #main .cta { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; align-items: center; }
 #main .compare { height: min(66svh, calc(100svh - 64px - 144px - 48px)); flex: none; aspect-ratio: auto; width: 100%; max-height: none; margin: 0; }
 #main .handle { text-align: left; }
 /* the numbers open the reading, under its title */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0 0 2.5rem; padding: 1.5rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0 0 2.5rem; padding: 0; }
 .stats dt { font: 600 2.5rem/1.1 var(--mono); }
 .stats dd { margin: .25rem 0 0; color: var(--ink-soft); }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; list-style: none; padding: 0; margin: 0; }
@@ -66,6 +67,7 @@ body { line-height: 1.6; }
 #main .vs { display: block; height: auto; }
 #main .vscol { max-height: none; overflow: visible; }
 #main .vscard { display: none; }
+@media (min-width: 1200px) { #main .vs { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; height: auto; align-items: start; } #main .vscard { display: block; height: auto; } #main .vscard img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; } #main .k, #main .a, #main .b { font-size: var(--size-small); } }
 #main .table { flex: none; }
 /* the table's three columns are the container's thirds; the text of each column sits on its line */
 #main .table { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
