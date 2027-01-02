@@ -419,3 +419,32 @@ def line(rows):
     return (f'{len(rows)} gate findings: ' + (', '.join(f'{k} {c[k]}' for k in CODES if c[k]) or 'none')
             + (f'; placement {extra}' if extra else '') + (f'; room {room}' if room else '')
             + f' (box source {", ".join(sorted({r["source"] for r in rows})) or "-"}; bar {SKIN * 1000:.0f} mm)')
+
+
+# ---- comparative checks (SceneAnything, arXiv 2611.25340 l. 1007-1020): a candidate may not have more findings
+# of a kind than its parent; tracked-mask IoU may fall by at most MOTION_DROP; physical corrections are retained
+# with their findings (the judge's lost view groups are applied by the caller, not here).
+MOTION_DROP = 0.005
+
+
+def _kind(row):
+    return f"{row.get('cls')}:{row.get('code')}"
+
+
+def compare(parent, cand, motion=None, physical=False):
+    """parent, cand: lists of finding rows (Failure.row() dicts or anything with cls and code).
+    motion: (parent IoU, candidate IoU) of the tracked masks, if measured. physical: every defect in this
+    revision was declared a physical correction by the owner. Pure function; it edits nothing."""
+    from collections import Counter
+    cp, cc = Counter(_kind(r) for r in parent), Counter(_kind(r) for r in cand)
+    kinds = {k: [cp.get(k, 0), cc.get(k, 0)] for k in sorted(set(cp) | set(cc))}
+    worse = {k: v for k, v in kinds.items() if v[1] > v[0]}
+    drop = None
+    if motion is not None:
+        drop = round(float(motion[0]) - float(motion[1]), 6)
+    blocked_findings = bool(worse)
+    blocked_motion = drop is not None and drop > MOTION_DROP
+    blocked = blocked_motion or (blocked_findings and not physical)
+    return dict(blocked=blocked, blocked_by_findings=blocked_findings, blocked_by_motion=blocked_motion,
+                worse=worse, kinds=kinds, motion_drop=drop,
+                retained='physical' if (physical and blocked_findings and not blocked) else None)
