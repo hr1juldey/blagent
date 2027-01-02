@@ -60,9 +60,27 @@ class Shell:
         return p.read_bytes() if p.is_file() else None
 
 
+def parse_tool_call(reply: str):
+    """Qwen's native tool-call syntax written as text: <tool_call><function=NAME><parameter=VALUE>...
+    The model emits it although no tool was declared (seen 2 Jan 2027 on Room.mp4: 37 identical LOOK calls).
+    Returns (name, value) or None."""
+    import re
+    m = re.search(r'<function=([\w.-]+)\s*>', reply)
+    if not m or '<tool_call>' not in reply:
+        return None
+    name = m.group(1)
+    p = re.search(r'<parameter=(.*?)</parameter>', reply, re.S)
+    if not p:
+        return name, ''
+    body = p.group(1).strip()
+    head, _, rest = body.partition('>')
+    return name, (rest.strip() if rest.strip() else head.strip())      # NAME>value, or the value alone
+
+
 def loop(chat, model: str, text: str, shell, max_turns: int = 40, system: str = RULE, **kw) -> dict:
     messages = [{'role': 'system', 'content': system}, {'role': 'user', 'content': text}]
     turns, done, usage = 0, False, {}
+    seen, repeats = None, 0
     for _ in range(max_turns):
         reply, u = chat(messages, model=model, **kw)
         turns += 1
@@ -70,6 +88,22 @@ def loop(chat, model: str, text: str, shell, max_turns: int = 40, system: str = 
             if isinstance(v, (int, float)):
                 usage[k] = usage.get(k, 0) + v
         reply = (reply or '').strip()
+        repeats = repeats + 1 if reply == seen else 0
+        seen = reply
+        if repeats == 2:                                      # the same reply three times: a nudge, once
+            messages += [{'role': 'assistant', 'content': reply},
+                         {'role': 'user', 'content': 'That is not one of the three forms. Reply with exactly one '
+                                                    'shell command on one line (no tool_call tags), or LOOK <path>, or DONE.'}]
+            continue
+        if repeats >= 5:
+            break
+        call = parse_tool_call(reply)
+        if call:
+            name, value = call
+            if 'look' in name.lower() or value.lower().endswith(('.png', '.jpg', '.jpeg')):
+                reply = 'LOOK ' + value
+            else:
+                reply = value
         if reply == 'DONE':
             done = True
             break
@@ -86,7 +120,7 @@ def loop(chat, model: str, text: str, shell, max_turns: int = 40, system: str = 
             if isinstance(answer, tuple):                 # (exit code, text) from a shell
                 answer = answer[1]
         messages += [{'role': 'assistant', 'content': reply}, {'role': 'user', 'content': answer}]
-    return {'turns': turns, 'done': done, 'messages': messages, **usage}
+    return {'turns': turns, 'done': done, 'messages': messages, 'stopped_by': 'repeats' if repeats >= 5 else None, **usage}
 
 
 class MagnitudeClient:
