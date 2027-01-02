@@ -12,7 +12,7 @@ class Scripted:
     def chat(self, messages, **kw):
         self.calls += 1
         self.seen.append([m['role'] for m in messages])
-        return self.replies.pop(0), {'completion_tokens': 10 * self.calls}
+        return self.replies.pop(0), {'completion_tokens': 10 * self.calls, 'completion_tokens_details': {'reasoning': 3}}
 
 
 class FakeShell:

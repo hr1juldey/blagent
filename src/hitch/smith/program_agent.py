@@ -67,7 +67,8 @@ def loop(chat, model: str, text: str, shell, max_turns: int = 40, system: str = 
         reply, u = chat(messages, model=model, **kw)
         turns += 1
         for k, v in (u or {}).items():
-            usage[k] = usage.get(k, 0) + (v or 0)
+            if isinstance(v, (int, float)):
+                usage[k] = usage.get(k, 0) + v
         reply = (reply or '').strip()
         if reply == 'DONE':
             done = True
