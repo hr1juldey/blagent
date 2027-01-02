@@ -1,0 +1,35 @@
+# Videos 2 to 4: one command per video (readiness, no footage on disk yet)
+
+# The lake circuit (video 2) first, then the two more of the owner's footage (videos 3, 4).
+# As of 2 Jan 2027 22:20 IST no video 2-4 exists on this box (Room.mp4 is video 1); the
+# commands below are the runbook — the run lands in this folder's sibling, named by date.
+
+# --- the one command per video (Hitch's venv, from the repo root) ---
+cd ~/Documents/code/blagent
+env -u PYTHONPATH uv run python -m hitch.smith.observe <VIDEO> --fps 10 \
+  --out runs/evidence/<YYYY-MM-DD>-<name>-observe
+
+# video 2, the lake circuit (example, once the clip is on disk):
+env -u PYTHONPATH uv run python -m hitch.smith.observe ~/Downloads/Lake.mp4 --fps 10 \
+  --out runs/evidence/2027-01-03-lake-observe
+
+# videos 3 and 4: the same command, each with its own --out folder.
+
+# --- overnight run (30 min of video = about 1.4-1.9 h on the card; 900 chunks x 5.5-7.5 s,
+# measured on the room solve) ---
+nohup env -u PYTHONPATH uv run python -m hitch.smith.observe <VIDEO> --fps 10 \
+  --out runs/evidence/<date>-<name>-observe > <out>/observe.log 2>&1 &
+
+# --- reading the result ---
+# ONE line on stdout: "observe: PATH HELD ..." or "PATH BROKE — <cause>"; numbers in <out>/gate.json.
+# Exit code 0 = held, 1 = broke. Verdict layers (observe.py, named constants, provisional):
+#   residual max <= 0.05 m per chunk, loop gap after closing <= 0.10 m, jumps = 0.
+# On a closed loop the LOOP GAP is the main gate. If the line prints "loop None", the loop
+# pass found no overlap between the ends: on the lake that is a FAILING read (the ends were
+# shot from the same spot), re-check the footage before touching any threshold.
+
+# --- prerequisites ---
+# ffmpeg on PATH; OpenSceneAnything's venv with mapanything + weights (installed, 4.6 GB);
+# the card free (the mapanything lease acquires 7000 MB and evicts Magnitude by rule; the
+# release takes the safe stance). A rerun after an alignment change skips frame extraction
+# (frames.json) and reuses the chunk cache (out/chunks), costing seconds.
