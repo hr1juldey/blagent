@@ -1,18 +1,19 @@
 /* Home: one reading column, numbered sections, the first screen carries the proof. */
-.home { --col: 44rem; --wide: 64rem; }
+.home { --col: 44rem; --wide: 64rem; --hero: 90rem; }
 .home > * { width: min(var(--col), 100% - 3rem); margin-inline: auto; }
 .home .label { font: 400 .8125rem/1.4 var(--mono); color: var(--rope); margin: 0 0 .75rem; }
 .home h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1.06; }
 .home h2 { font-size: clamp(1.625rem, 3vw, 2.125rem); line-height: 1.15; margin: 0 0 1rem; }
 .home p { color: var(--ink-soft); }
-#main .home .top { width: min(var(--wide), 100% - 3rem); text-align: center; padding-top: calc(var(--nav) + 2rem); padding-bottom: 3rem; }
+/* the first screen is the widest thing on the page: the three pictures are 40 percent larger than before (owner, 2 Jan 2027) */
+#main .home .top { width: min(var(--hero), 100% - 3rem); text-align: center; padding-top: calc(var(--nav) + 2rem); padding-bottom: 2rem; }
 #main .home .top h1 { text-align: center; max-width: 50rem; margin-inline: auto; }
 .home .lede { font-size: 1.1875rem; max-width: 36rem; margin: .875rem auto 0; }
 .home .cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
 .home .top .cta { justify-content: center; }
 .strip { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .strip a { text-decoration: none; display: block; }
-.strip img { width: 100%; height: clamp(8rem, 26svh, 17rem); object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
+.strip img { width: 100%; height: clamp(8rem, 36svh, 23rem); object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
 .strip a:hover img { border-color: var(--rope); }
 .strip span { display: block; margin-top: .5rem; font-size: .9375rem; color: var(--ink-soft); }
 .strip b { display: block; font: 400 .8125rem var(--mono); color: var(--rope); }
@@ -46,13 +47,18 @@
   #main .home .top h1 { text-align: left; }
   .home .lede { margin-inline: 0; }
   .home .top .cta { justify-content: flex-start; }
-  .strip { gap: .5rem; }
-  .strip img { height: 7rem; }
+  /* a phone cannot hold three 40-percent-larger pictures across: the strip becomes a row to swipe, each picture 44 percent of the width */
+  .strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 44%; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .25rem; }
+  .strip li { scroll-snap-align: start; }
+  .strip img { height: auto; aspect-ratio: 1; }
   .strip span { font-size: .8125rem; }
   .strip b { font-size: .75rem; }
   .proof { grid-template-columns: minmax(0, 1fr); width: 100%; left: 0; margin-left: 0; gap: 0; }
   .home .cmp { margin: 0 0 2.5rem; }
 }
+/* a short screen (a laptop at 800 or 768 tall): the pictures give back a little so the facts line stays above the fold */
+@media (max-height: 820px) and (min-width: 761px) { .strip img { height: 34svh; } #main .home .top { padding-bottom: 1.5rem; } }
+@media (max-height: 780px) and (min-width: 761px) { .strip img { height: 32svh; } #main .home .top { padding-top: calc(var(--nav) + 1.5rem); padding-bottom: 1rem; } }
 #main .home .top h1 span { display: block; }
 #main .home .top .lede { text-align: center; }
 #main .home .breaks .lead { margin-top: 0; font-size: 1.0625rem; }
