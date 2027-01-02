@@ -16,6 +16,8 @@ import time
 from pathlib import Path
 import numpy as np
 
+from hitch.smith import ledger
+
 ARTIFACTS = {'trajectory': 'trajectory.npy', 'depth': 'depth.npy', 'masks': 'masks.npz'}
 
 
@@ -80,16 +82,18 @@ def score(kind: str, pred, truth):
 
 
 def step(kind: str, path, footage, out, truth=None, timeout: int = 900) -> dict:
-    """One ledger row for a program step: the kind, seconds, exit code, the score when a truth is given."""
+    """One ledger row for a program step: the kind, seconds, exit code, the score when a truth is given. The line:
+    the actor is qwen4-local (the program writer, spec section 6) and the status is read from the exit code."""
     r = run_program(path, footage, out, timeout)
     row = {'step': 'program', 'kind': kind, 'seconds': r['seconds'], 'exit_code': r['exit_code'],
-           'program': str(path), 'artifact': r['artifact']}
+           'program': str(path), 'artifact': r['artifact'],
+           'actor': 'qwen4-local', 'status': 'ok' if r['exit_code'] == 0 else 'failed'}
     if r['exit_code'] == 0 and r['artifact'] is not None and truth is not None:
         a = np.load(r['artifact'], allow_pickle=False)
         row['score'] = round(score(kind, a, truth), 5)
     if r['exit_code'] != 0:
         row['error'] = r['stderr'][-300:]
-    return row
+    return ledger.validate(row)
 
 
 if __name__ == '__main__':
