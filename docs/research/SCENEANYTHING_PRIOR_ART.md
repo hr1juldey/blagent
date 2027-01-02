@@ -193,6 +193,14 @@ look, revise) is the published method.
 
 ## 5. What this means for Hitch (gap map)
 
+They solve cameras, and the paper is explicit about it: SceneAnything takes cameras, depth and Gaussians from Lyra 2
+(VIPE and Depth Anything 3 as prior or fallback) and from SfM on masked frames (COLMAP/GLOMAP), then validates them
+with geometric diagnostics before anything is built (l. 157-166, 669-693). OpenSceneAnything runs COLMAP plus its own
+pivoting-camera solver (a church pan: 60 of 60 frames at 0.76 px where COLMAP alone kept 43 of 120). What the point
+clouds are used for: masks are located in 3D (points vote for masks, planes are fitted, rays hit measured planes,
+l. 203-215); the geometry itself is then AUTHORED by the generators, not meshed from the cloud. Hitch's geosolve is
+the same stage for one still photo.
+
 Hitch already has (src/hitch/smith, src/hitch/scene, read 2 Jan): geosolve (a photo's camera), silhouette IoU,
 placement gates that are REPORT-ONLY (gates.py), a part library of 17 families (capabilities/), materials with
 de-lighting (matlight, matclaim), weathering as processes (scene/grounding.py), a render-and-judge loop
