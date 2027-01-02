@@ -30,3 +30,10 @@ the frames (relative paths against a different cwd; fixed: absolute paths now).
 
 Reference: COLMAP (pycolmap 4.2, OSA's venv) on every 7th frame, 125 frames: see colmap.log; the score is the
 similarity-aligned ATE relative to the reference path length (programs.score with a 3-D truth).
+
+COLMAP reference (17:10): pycolmap 4.2, SIFT, sequential matching, all 872 frames at 4 fps: 2 of 872 registered
+(0.254 px, 85 points). Sparse sampling (every 7th frame, 125 frames, exhaustive): 6 of 125. COLMAP does not hold
+this footage at 4 fps: white walls, a fast handheld pan, motion blur. Consequences: (1) OSA's observe step
+(cameras.solve = COLMAP) would fail on Room.mp4 as sampled; (2) the program's trajectory has no COLMAP reference;
+its validation must come from the frames (photometric residual of the warp it implies) or from denser sampling
+(30 fps, sequential: hours on CPU, not run). The program path is the only camera path this footage has so far.
