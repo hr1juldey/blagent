@@ -322,10 +322,19 @@ class Keeper:
                         raise CardBusy(str(e))
                     if free < mb:
                         # the card is short with nobody's lease: the evictable tenants that are up let go
+                        evicted = 0
                         for name, cfg in self.tenants.items():
-                            if name != tenant and cfg.get('evict') and not cfg.get('never_evict') \
+                            if cfg.get('evict') and not cfg.get('never_evict') \
                                     and (name == 'magnitude' or self.ready(name)):
-                                self.evict(name)
+                                self.evict(name)                # the acquirer's own idle model too: a clean card
+                                evicted += 1
+                        if not evicted and not self.blender_running():
+                            raise CardBusy(f'the card is short for {tenant}: free {free} MB < {mb} MB, nothing to evict'
+                                           f' (total {self.memory()[1]} MB)')
+                        if self.memory()[0] < mb and not self.blender_running() \
+                                and not [h for h in self.holders() if h[1] >= 500 and 'magnitude' not in h[0].lower()]:
+                            raise CardBusy(f'the card cannot hold {tenant}: free {self.memory()[0]} MB of '
+                                           f'{self.memory()[1]} MB after every eviction, {mb} MB wanted')
                         try:
                             self._await(lambda: self.memory()[0] >= mb, self.ready_timeout, f'free >= {mb} MB')
                         except CardError as e:

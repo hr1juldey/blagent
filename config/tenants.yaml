@@ -4,7 +4,8 @@
 #   card (a restart unloads a model; a stop ends a service)   ready: the probe that answers HTTP 200 when it serves
 #   never_evict: nobody's code may run its evict command (the owner's Blender)
 magnitude:
-  mb: 11500
+  mb: 10600                   # measured 2 Jan 2027: 10292 to 10562 MiB on the card during the church's model calls;
+                               # the spec's 11500 is above what this 12 GB card ever shows free (about 11400 with the desktop)
   evict: ["systemctl", "--user", "restart", "magnitude"]
   ready: http://127.0.0.1:10100/inference/v1/models
   keep_alive_min: 15

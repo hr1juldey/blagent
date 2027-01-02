@@ -250,6 +250,16 @@ def test_t8_need_either_picks_the_gpu_when_free(box):
     assert k.box['mag_state'].read_text() == '0'
 
 
+def test_t8b_an_acquiring_tenant_evicts_its_own_idle_model(box):
+    """magnitude's model sits on the card under keep-alive with no lease; magnitude itself asks for the card: its
+    idle model is unloaded (restart), the card is verified free, then the lease is taken (a run starts clean)"""
+    k = box
+    k.tenants['magnitude']['mb'] = 10600                 # measured on this box (free tops at about 11400)
+    lease = k.acquire('magnitude', need='gpu')
+    assert lease.tenant == 'magnitude' and lease.gpu is True and lease.mb == 10600
+    assert k.box['mag_state'].read_text() == '1', 'restarted (unloaded) by its own acquire'
+    assert k.memory()[0] >= 10600 and json.loads(k.lease_path.read_text())['tenant'] == 'magnitude'
+
 def test_t9_the_lease_file_is_atomic_under_concurrent_writers(box):
     k = box
     writer = r'''
@@ -292,7 +302,7 @@ def test_t10_status_without_a_lease(box):
 def test_the_tenants_file_parses_to_the_spec_and_the_blender_is_detected_by_name():
     t = card.load_tenants()
     assert set(t) == {'magnitude', 'sam3', 'comfyui', 'colmap', 'blender-owner'}
-    assert t['magnitude']['mb'] == 11500 and t['magnitude']['evict'] == ['systemctl', '--user', 'restart', 'magnitude']
+    assert t['magnitude']['mb'] == 10600 and t['magnitude']['evict'] == ['systemctl', '--user', 'restart', 'magnitude']
     assert t['magnitude']['ready'] == 'http://127.0.0.1:10100/inference/v1/models'
     assert t['sam3'] == {'mb': 9000, 'evict': [], 'ready': None, 'never_evict': False}
     assert t['comfyui']['start'] == ['systemctl', '--user', 'start', 'comfyui']
