@@ -143,6 +143,33 @@ def learned_under_keeper(k, fallback_solve, run_dir, weights=None, tenant='mapan
     return wrapped
 
 
+def inline_config_file(argv, run_dir) -> list:
+    """OSA's --config takes a JSON FILE path, and the one-command law (owner, 2 Jan 2027) records the
+    config inline: attempt ma-1 of 2027-01-02-T3-room-osa died on FileNotFoundError for the literal JSON.
+    An inline JSON object is written beside the run's ledger (config.inline.json) and OSA gets the path;
+    anything that is not a JSON object (a real path) passes through untouched."""
+    argv = list(argv)
+    for i, a in enumerate(argv):
+        val = None
+        if a == '--config' and i + 1 < len(argv):
+            val = argv[i + 1]
+        elif a.startswith('--config='):
+            val = a.split('=', 1)[1]
+        if val is not None and val.lstrip().startswith('{'):
+            try:
+                json.loads(val)
+            except json.JSONDecodeError:
+                continue                       # not an inline JSON object: OSA judges it as a path
+            p = Path(run_dir) / 'config.inline.json'
+            p.write_text(val)
+            if a == '--config':
+                argv[i + 1] = str(p)
+            else:
+                argv[i] = f'--config={p}'
+            return argv
+    return argv
+
+
 def main(argv=None, keeper=None) -> int:
     """OSA's CLI with its observation steps under the keeper. The card is magnitude's for the whole run
     (the model calls are its GPU use) unless HITCH_MODEL_GPU=0 (a remote endpoint), acquired at the
@@ -183,7 +210,7 @@ def main(argv=None, keeper=None) -> int:
     t0 = time.time()
     status, error = 'ok', None
     try:
-        code = osa_main(argv)
+        code = osa_main(inline_config_file(argv, run_dir))
         return int(code or 0)
     except SystemExit as e:
         status = 'ok' if (e.code in (None, 0)) else 'failed'

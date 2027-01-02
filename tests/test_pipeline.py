@@ -164,6 +164,20 @@ def test_sam3_under_keeper_merges_extra_readings_into_its_row(tmp_path, monkeypa
     assert row['readings']['lever'] == 'allocator' and row['readings']['prompt_chunk'] == 6
 
 
+def test_an_inline_json_config_reaches_osa_as_a_file(tmp_path, monkeypatch):
+    """attempt ma-1 of 2027-01-02-T3-room-osa died on it: OSA's --config takes a JSON FILE path, and the
+    one-command law records the config inline. The launcher writes an inline JSON object beside the run's
+    ledger (config.inline.json) and hands OSA the path; a real path passes through untouched."""
+    _osa_fake(monkeypatch)
+    run = tmp_path / 'room'
+    (run / 'osa').mkdir(parents=True)
+    inline = '{"fps": 10, "max_frames": 3000, "width": 576}'
+    code = pipeline.main(['v.mp4', '-o', str(run / 'osa'), '--config', inline, '--provider', 'openai'], keeper=FakeKeeper())
+    assert code == 0
+    cfg = run / 'config.inline.json'
+    assert cfg.exists() and json.loads(cfg.read_text()) == json.loads(inline), 'the inline config lands in the run folder'
+
+
 def test_the_learned_observation_takes_the_card_writes_osa_files_and_a_row(tmp_path, monkeypatch):
     """the owner's ruling of 2 Jan 2027: COLMAP retired; the learned observation is osa.cameras.solve under the keeper."""
     from hitch.smith import observe_learned as ol
