@@ -1,66 +1,56 @@
-/* Home: one reading column, numbered sections, the first screen carries the proof. */
-.home { --col: 44rem; --wide: 64rem; --hero: 90rem; }
-.home > * { width: min(var(--col), 100% - 3rem); margin-inline: auto; }
-.home .label { font: 400 .8125rem/1.4 var(--mono); color: var(--rope); margin: 0 0 .75rem; }
-.home h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1.06; }
-.home h2 { font-size: clamp(1.625rem, 3vw, 2.125rem); line-height: 1.15; margin: 0 0 1rem; }
-.home p { color: var(--ink-soft); }
-/* the first screen is the widest thing on the page: the three pictures are 40 percent larger than before (owner, 2 Jan 2027) */
-#main .home .top { width: min(var(--hero), 100% - 3rem); text-align: center; padding-top: calc(var(--nav) + 2rem); padding-bottom: 2rem; }
-#main .home .top h1 { text-align: center; max-width: 50rem; margin-inline: auto; }
-.home .lede { font-size: 1.1875rem; max-width: 36rem; margin: .875rem auto 0; }
-.home .cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
-.home .top .cta { justify-content: center; }
-.strip { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-.strip a { text-decoration: none; display: block; }
-.strip img { width: 100%; height: clamp(8rem, 36svh, 23rem); object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); }
-.strip a:hover img { border-color: var(--rope); }
-.strip span { display: block; margin-top: .5rem; font-size: .9375rem; color: var(--ink-soft); }
-.strip b { display: block; font: 400 .8125rem var(--mono); color: var(--rope); }
-.home .facts { font: 400 .875rem/1.6 var(--mono); margin-top: 1.5rem; color: var(--ink); }
-.home .facts span { color: var(--ink-soft); }
-#main .home > section { padding-block: 4.5rem; border-top: 1px solid var(--line); scroll-margin-top: var(--nav); }
-/* the proof: the lines and the picture side by side from 1100px, stacked below; the pair starts at the heading's left edge and reaches the wide container's right edge */
-.proof { display: grid; grid-template-columns: minmax(0, 26rem) 26rem; gap: 2rem; align-items: start; width: 54rem; max-width: none; }
-@media (max-width: 1100px) { .proof { grid-template-columns: minmax(0, 1fr); width: auto; gap: 0; } .home .cmp { max-width: 26rem; } }
-.talk { margin: 1.5rem 0 2.5rem; border-left: 2px solid var(--line); padding-left: 1.25rem; }
-.talk .who { font: 400 .8125rem var(--mono); margin: 1.25rem 0 .375rem; }
-.talk pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 .9375rem/1.7 var(--mono); background: var(--bg-deep); border-radius: var(--radius); padding: .875rem 1rem; }
-.talk pre.warn { color: var(--rope); }
-.home .cmp { margin: 1.5rem 0 2.5rem; }
-#main .home .cmp .compare { height: auto; aspect-ratio: 675 / 899; }
-.home .cmp .handle { text-align: left; }
-.home .next { display: inline-block; margin-top: 2rem; font-weight: 700; color: var(--rope); }
-#main .home .breaks { max-width: none; }
-.get { list-style: none; padding: 0; margin: 0 0 2rem; }
-.get li { padding: .875rem 0; border-top: 1px solid var(--line); color: var(--ink-soft); }
-.get b { color: var(--ink); }
-.home .film { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--bg-deep); border-radius: var(--radius); border: 1px solid var(--line); }
-.home .filmcap { font-size: .875rem; color: var(--ink-soft); margin-top: .5rem; }
-.posts { list-style: none; padding: 0; margin: 0; }
-.posts a { display: grid; grid-template-columns: 3rem 1fr; padding: 1rem 0; border-top: 1px solid var(--line); text-decoration: none; }
-.posts span { grid-row: span 2; font-family: var(--mono); color: var(--rope); }
-.posts small { font-size: .9375rem; color: var(--ink-soft); }
-.posts a:hover b { text-decoration: underline; text-decoration-color: var(--rope); }
-@media (max-width: 760px) {
-  #main .home .top { text-align: left; padding-top: 8rem; }
-  #main .home .top h1 { text-align: left; }
-  .home .lede { margin-inline: 0; }
-  .home .top .cta { justify-content: flex-start; }
-  /* a phone cannot hold three 40-percent-larger pictures across: the strip becomes a row to swipe, each picture 44 percent of the width */
-  .strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 44%; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .25rem; }
-  .strip li { scroll-snap-align: start; }
-  .strip img { height: auto; aspect-ratio: 1; }
-  .strip span { font-size: .8125rem; }
-  .strip b { font-size: .75rem; }
-  .proof { grid-template-columns: minmax(0, 1fr); width: 100%; left: 0; margin-left: 0; gap: 0; }
-  .home .cmp { margin: 0 0 2.5rem; }
+/* Home, from the message (docs/site/MESSAGE.md).
+   Three sizes a screen: the question 44, the answer line 19, the caption 13 mono. One accent a screen. Set left.
+   Tight inside a unit (heading to artifact, artifact to caption); loose between screens. */
+.home { --wide: 72rem; }
+.home > * { width: min(var(--wide), 100% - 3rem); margin-inline: auto; }
+
+/* the sizes */
+.home .label { font: 400 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin: 0 0 1rem; }
+.home h1 { font-size: clamp(2.5rem, 4.4vw, 3.5rem); line-height: 1.05; margin: 0 0 1rem; letter-spacing: -.01em; }
+.home h2 { font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.1; margin: 0 0 1rem; max-width: 32rem; letter-spacing: -.01em; }
+.home .lede, .home .one { font-size: 1.1875rem; line-height: 1.55; color: var(--muted); margin: 0; max-width: 34rem; }
+.home .rope { color: var(--accent); }
+.home figcaption { font-size: .875rem; line-height: 1.5; color: var(--muted); margin-top: .75rem; max-width: 34rem; }
+.home figcaption b { color: var(--ink); font-weight: 600; }
+.home .fine { display: block; margin-top: .4rem; font-size: .8125rem; color: var(--shade); }
+
+/* screen 1: the thesis as one picture, read two ways */
+.hero { padding-top: calc(var(--nav) + 2.5rem); padding-bottom: 4.5rem; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 4rem; align-items: center; }
+.hero-text .cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+
+/* screen 2: the problem */
+.screen { padding-block: 6rem 7rem; border-top: 1px solid var(--line); scroll-margin-top: var(--nav); }
+.mountain { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; align-items: start; margin-bottom: 3rem; }
+.gn { margin: 0; }
+.gn img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); }
+.two { font-size: 1.1875rem; line-height: 1.55; color: var(--muted); margin: 0 0 1.5rem; max-width: 34rem; }
+.failures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
+.fail { margin: 0; }
+.wall { background: var(--bg-deep); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.wallhead { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 1rem; border-bottom: 1px solid var(--line); font: 500 13px/1.3 var(--mono); color: var(--muted); }
+.wallhead .count { color: var(--ink); }
+.wall pre { margin: 0; padding: 1rem; font: 400 12.5px/1.65 var(--mono); color: var(--muted); overflow: hidden; max-height: 32rem; tab-size: 4; }
+.eye { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); }
+.eye img { display: block; width: 100%; height: 20rem; object-fit: cover; object-position: 50% 60%; }
+.verdicts { padding: 1rem 1.25rem 1.25rem; display: grid; gap: .5rem; }
+.verdicts .q { margin: 0; font: 500 1rem/1.4 var(--sans); color: var(--ink); }
+.verdicts .byeye { margin: 0; font: 400 1.0625rem/1.4 var(--sans); color: var(--shade); }
+.verdicts .measured { margin: .25rem 0 0; font: 500 .9375rem/1.6 var(--mono); color: var(--accent); }
+.punch { margin: 2.5rem 0 0; font-size: 1.375rem; line-height: 1.3; font-weight: 600; color: var(--ink); }
+
+@media (max-width: 1100px) {
+  .hero-grid { gap: 2.5rem; }
 }
-/* a short screen (a laptop at 800 or 768 tall): the pictures give back a little so the facts line stays above the fold */
-@media (max-height: 820px) and (min-width: 761px) { .strip img { height: 34svh; } #main .home .top { padding-bottom: 1.5rem; } }
-@media (max-height: 780px) and (min-width: 761px) { .strip img { height: 32svh; } #main .home .top { padding-top: calc(var(--nav) + 1.5rem); padding-bottom: 1rem; } }
-#main .home .top h1 span { display: block; }
-#main .home .top .lede { text-align: center; }
-#main .home .breaks .lead { margin-top: 0; font-size: 1.0625rem; }
-.home .breaks ul { padding-left: 1.1rem; display: block; }
-@media (max-width: 760px) { #main .home .top .lede { text-align: left; } }
+@media (max-width: 900px) {
+  .hero { padding-top: calc(var(--nav) + 1.5rem); padding-bottom: 3rem; }
+  .hero-grid, .failures, .mountain { grid-template-columns: minmax(0, 1fr); }
+  .mountain { gap: 1.5rem; }
+  .hero-grid { gap: 1.75rem; }
+  .hero-text { order: 2; }
+  .screen { padding-block: 4rem 5rem; }
+}
+@media (max-width: 760px) {
+  .hero { padding-top: 7rem; }
+  .eye img { height: 16rem; }
+}

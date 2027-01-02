@@ -1,84 +1,66 @@
 ---
 import Base from '../layouts/Base.astro';
-import Compare from '../components/Compare.astro';
-import Breaks from '../components/Breaks.astro';
-import { getPosts, pad } from '../lib/log';
-import { REPO } from '../consts';
+import MeasuredPhoto from '../components/MeasuredPhoto.astro';
+import { apiExcerpt } from '../content/apiExcerpt';
 import '../styles/home.css';
 
-const posts = (await getPosts()).filter((p) => !p.data.draft).slice(0, 3);
-const strip = [
-  { img: '/brand/photo.jpg', k: 'you give', t: 'one photograph', href: '#see' },
-  { img: '/brand/cards/q_blue_drum.jpg', k: 'agent answers', t: 'small questions', href: '#see' },
-  { img: '/brand/render.jpg', k: 'you approve', t: 'a Blender scene', href: '#see' },
-];
+// Home, built from docs/site/MESSAGE.md. Two screens so far (owner, 2 January 2027: screens 1 and 2 first, shown before the rest):
+// screen 1 the thesis as one picture read two ways; screen 2 the problem as the two ways out that both miss the seeing.
 ---
-<Base title="Hitch: any coding agent, real 3D" description="Hitch ties any coding agent to Blender. One photograph becomes a room you approve, with every placement checked. Works with local models." path="/">
+<Base title="Hitch: any coding agent, real 3D" description="Hitch sits between your coding agent and Blender. It measures the room, so the model only has to point. Fewer tokens a scene, fewer iterations a fix." path="/">
   <div class="home">
-    <header class="top">
-      <p class="label">Open source, MIT. Works with local models.</p>
-      <h1>Your agent can code. <span class="rope">Now it can check the room.</span></h1>
-      <p class="lede">Hitch turns one photograph into a Blender scene, checks every placement, and builds only when you say so.</p>
-      <div class="cta"><a class="btn" href="/build">Run the alpha</a><a class="btn ghost" href="#see">See it work</a></div>
-      <ol class="strip">
-        {strip.map((s) => (<li><a href={s.href}><img src={s.img} alt="" /><span><b>{s.k}</b> {s.t}</span></a></li>))}
-      </ol>
-      <p class="facts">41 things placed · 14 min end to end · 4 checks still open, and reported · <span>a replay of recorded answers, no model</span></p>
+    <header class="hero">
+      <div class="hero-grid">
+        <MeasuredPhoto />
+        <div class="hero-text">
+          <p class="label">Open source · MIT · any coding agent, or a local model</p>
+          <h1>Your agent can code.<br /><span class="rope">Now it can see the room.</span></h1>
+          <p class="lede">Hitch measures the room, so your model only has to point. Fewer tokens a scene, fewer iterations a fix.</p>
+          <div class="cta">
+            <a class="btn" href="#problem">See why your agent can't</a>
+            <a class="btn ghost" href="/build">Run the alpha</a>
+          </div>
+        </div>
+      </div>
     </header>
 
-    <section id="see">
-      <p class="label">§ 01 · see it work</p>
-      <h2>The agent points. Code does the measuring.</h2>
-      <p>These are lines from one run on a stairwell.</p>
-      <div class="proof">
-      <div class="talk">
-        <p class="who">hitch asks</p><pre>Point at "blue_drum" (a barrel) near (314,482).</pre>
-        <p class="who">the agent answers</p><pre>{`{"box": [314, 482, 425, 677], "label": "ASTRA", "on": "floor"}`}</pre>
-        <p class="who">hitch checks, before any render</p><pre class="warn">{`pipe: NO_FIT 0.070 m against left_wall
-pipe: PENETRATES 0.038 m against floor
-basin: PENETRATES 0.023 m against white_cloth`}</pre>
-        <p class="who">and when it cannot settle it</p><pre class="warn">{`GAVE UP on pipe after 2 fix rounds, it needs the human
-APPROVAL NEEDED`}</pre>
+    <section id="problem" class="screen">
+      <p class="label">01 · the problem</p>
+      <h2>Why can't your agent already do this?</h2>
+      <div class="mountain">
+        <div>
+          <p class="one">By hand it is slow. You know. And the real work looks like this.</p>
+        </div>
+        <figure class="gn">
+          <img src="/brand/geonode-terrain.png" alt="The Terrain node group in Blender's Geometry Nodes editor: thousands of nodes and links across the whole editor" width="1268" height="996" loading="eager" />
+          <figcaption>One terrain. The node group holds 3,197 nodes, 6,050 with its erosion group. The house file holds 18 such groups, 8,612 nodes, and 27 material trees with 3,156 more.<span class="fine">Counted in the file on 2 January 2027.</span></figcaption>
+        </figure>
       </div>
-      <div class="cmp"><Compare /></div>
+      <p class="two">The two ways out both miss the same thing: the seeing.</p>
+
+      <div class="failures">
+        <figure class="fail">
+          <div class="wall">
+            <div class="wallhead"><span>stairs_asset.py</span><span class="count">13,456 tokens</span></div>
+            <pre>{apiExcerpt.join('\n')}</pre>
+          </div>
+          <figcaption><b>Give it the API.</b> One stair, written by script. Every line is a token, every mistake another run.<span class="fine">A real excerpt of our own earlier attempt: 29 of 418 lines, the whole file 13,456 tokens, counted with cl100k.</span></figcaption>
+        </figure>
+
+        <figure class="fail">
+          <div class="eye">
+            <img src="/brand/render.jpg" alt="The stairwell scene built from the photograph, rendered through the same camera" width="675" height="899" />
+            <div class="verdicts">
+              <p class="q">Is the pipe through the wall?</p>
+              <p class="byeye">Looks right.</p>
+              <p class="measured">pipe: PENETRATES 0.038 m against floor<br />pipe: NO_FIT 0.070 m against left_wall</p>
+            </div>
+          </div>
+          <figcaption><b>Give it eyes on the render.</b> It guesses, after the fact. The number was there before any render.</figcaption>
+        </figure>
       </div>
-      <a class="next" href="/checks">How does one photograph give depth? →</a>
-    </section>
 
-    <section>
-      <p class="label">§ 02 · try to break it</p>
-      <Breaks />
-    </section>
-
-    <section>
-      <p class="label">§ 03 · what you get</p>
-      <h2>A harness, not another model.</h2>
-      <ul class="get">
-        <li><b>Your agent.</b> A coding agent CLI under its own login, or any OpenAI-compatible server.</li>
-        <li><b>Camera from the picture.</b> Rows of pixels become distances.</li>
-        <li><b>Errors as numbers.</b> Floating, penetrating, outside the room, not matching the photo.</li>
-        <li><b>Your veto.</b> Nothing is built until you approve.</li>
-        <li><b>A .blend file.</b> Open the result in Blender and carry on.</li>
-        <li><b>Materials that age.</b> Grain, grime, dust, rot, slime and algae from recipes.</li>
-      </ul>
-      <video class="film" src="/brand/house.mp4" poster="/brand/house-poster.jpg" muted loop playsinline controls preload="none" aria-label="A camera orbit around the house Hitch built from a photograph"></video>
-      <p class="filmcap">Timber, stone, tile and wet ground, weathered as one family. The film is a camera orbit around the house; the sound is off until you turn it on.</p>
-    </section>
-
-    <section>
-      <p class="label">§ 04 · how it was made</p>
-      <h2>The hard parts, written down.</h2>
-      <ol class="posts">
-        {posts.map((p) => (<li><a href={`/log/${p.id}/`}><span>{pad(p.data.order)}</span><b>{p.data.title}</b><small>{p.data.summary}</small></a></li>))}
-      </ol>
-      <a class="next" href="/log">Read the whole log →</a>
-    </section>
-
-    <section class="end">
-      <p class="label">§ 05 · your turn</p>
-      <h2>Bring a room that might break it.</h2>
-      <p>It is an alpha. One photograph means hidden sides are assumed, and thin or see-through things are hard. Issues are public, so send only a photo you are happy to show.</p>
-      <div class="cta"><a class="btn" href="/build">Run the alpha</a><a class="btn ghost" href={`${REPO}/issues/new`}>Send us your room</a></div>
+      <p class="punch">More to type, not more to see.</p>
     </section>
   </div>
 </Base>
