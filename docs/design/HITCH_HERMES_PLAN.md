@@ -83,13 +83,30 @@ clip with ground truth, then on their three real clips, then on Munshi Ghat.
   of known straight structures, parallax, per-shot consistency) before anything is built.
 - Level of detail from image measurements (OSA lod.py thresholds as the starting values), decided per family with
   a reason written in the ledger.
-- Materials: two roads. (a) From footage: de-lighting under the fitted sun and sky, albedo checked between lit and
-  shaded pixels, wear read from the photograph by the grounding processes (Hitch's own). (b) MatDuet's road when a
-  surface needs a procedural shader: an observation clip (six relightings and six oblique views; VideoNeuMat from
-  a photo, or real footage that already shows light change), a shader written under MatDuet's contract, parameters
-  fitted by diff-bpy (differentiable Blender node graphs), acceptance by mean six-light LPIPS at or under 0.05 with
-  the oblique views as a secondary score that never gates. MatDuet's results: LPIPS 9.3 to 26.1 percent below the
-  strongest baselines on four datasets. Licence AGPL-3.0: run it as a tool, link nothing into Hitch's code.
+- Materials, with NO video model (owner, 2 Jan 2027: "I cannot have a video model in our system"; revised): the
+  real footage is the gonioreflectometer. Light changes across frames because the camera moves and shadows move;
+  the sun and sky are fitted first (SceneAnything's own material path, l. 308-323), then albedo is estimated under
+  that illumination and checked between lit and shaded pixels of the same surface; wear is read from the frames by
+  the grounding processes. The fit engine is diff-bpy (gradients through the Blender node graph, parameters only,
+  MatDuet's refine.py rule: adopt only if strictly better, atomically). The shader contract and the round
+  discipline come from MatDuet unchanged (renderable first, known-good copy, bounded passes, the degenerate-render
+  test). The six-light rig stays as a PLAUSIBILITY check with no reference image: the material is rendered under
+  six lights and six oblique views and a judge (kind judge) says whether it still reads as the same material; no
+  LPIPS target, because we have no relighted reference and will not generate one with a video model.
+- Why not the video model: it buys exactly one thing, relighted observations of a surface from one photo, so that
+  albedo can be told from reflection. Our footage already contains that information wherever the camera moved
+  through changing light; where it does not (one photo, flat light), the material stays underdetermined and is
+  marked so in the ledger rather than invented by a generative model.
+- Where Ideogram is allowed to cheat (image generation through ComfyUI, the `comfy-ideogram` skill):
+  (1) inferred surfaces: for every surface never filmed (SceneAnything marks them inferred), one plausible
+  reference still per surface, marked inferred, run through the same material path as if it were a photograph;
+  (2) material-class samples when the footage has no close-up of a material (a tileable sample of the class and
+  period: lime-washed plaster, Kolkata, weathered), used as the PATTERN reference for the author, never as the
+  light reference; (3) concept frames for the owner's plan of unseen sides (helps the brief; marked inferred).
+  Not allowed as a relighting set: a locked seed does not make an image model simulate a light; the pattern drifts
+  between generations. If the owner wants it measured: a one-hour test on a stone sample (six generations, pattern
+  consistency after low-frequency removal against a real clip) before any use; expectation: usable for flat,
+  albedo-dominated materials only.
 - The camera model (exposure, white balance, bounded tone curve) fitted to class medians with a held-out view and
   FIXED while lighting and material revisions are compared.
 
@@ -103,6 +120,19 @@ clip with ground truth, then on their three real clips, then on Munshi Ghat.
 - Per run: minutes (OSA default 240), revisions (12), tokens; per step: kind, effort, max tokens from the table.
 - The run's report: tokens and minutes per role, revisions accepted and kept, proxies left, findings by kind,
   the judge's sheets. Reports against the product: a reading that cannot move the product is a side reading.
+
+### 3.8 One GPU, two users: scheduling, and the CPU option
+- The law stands: one GPU user at a time. Magnitude holds 11.5 GB while the model is resident; ComfyUI (Ideogram)
+  needs the card for two to five minutes a batch; COLMAP and SAM 3 need it for observation steps.
+- First rule, no engineering: the runner schedules GPU steps serially. Ideogram and observation batches run while
+  the local model is idle (the 15-minute keep-alive is the budget); a switch costs a reload of 48 s plus the
+  prefill again (92 s cold at 80K tokens), so a round trip is about 2.5 minutes and the ledger records it.
+- Second rule, only if the waits hurt: the author role on CPU while the card is busy. Qwen4 35B-A3B is MoE with 3B
+  active, so a CPU run is plausible: llama.cpp or Ollama with every layer on CPU (an unsloth GGUF at 3-bit, about
+  14 GB), 3B active at 3 bits is about 1.2 GB read a token over 27 GB/s, an ESTIMATE of 8 to 12 tok/s; Magnitude
+  has no CPU-only mode that its docs state (to verify with one command before relying on it). The context reload
+  between engines is the same 2.5 minutes, so this pays only for long Ideogram batches.
+- Not an option: a second model resident beside the first on the card (12 GB holds one).
 
 ## 4. The delegation contract (how the local model gets work)
 1. One request per step; the step names its kind; the material is in the prompt; a check reads the output.
@@ -129,30 +159,43 @@ clip with ground truth, then on their three real clips, then on Munshi Ghat.
   frames at the primary view groups; ghat, park and the palace across the water built from measurements, weathered
   by the processes, the scene under 1 M faces (the owner's cost law).
 
-## 6. The steps, each with its check (one day each unless said)
+## 6. The steps, each with its WHY and its check (one day each unless said)
 1. Port OSA judge.py as `hitch.smith.blind_judge`; run on the house cards; compare with the single-order judge.
+   WHY first: without it every later number is one judge's one-order opinion; the paper measured that bias.
    Check: tests on synthetic pairs (a true difference found, identical images tied, order swapped).
-2. Comparative gates in the smith: findings by kind, candidate against parent; motion drop. Check: a test where a
-   worse candidate is refused and a physical correction is retained.
-3. The context loader and the cache rules (3.1, 3.2). Check: fit, cached_tokens on the second call, a cold
-   prefill only after a reorder; a refusal when the RAM cache would not fit.
+2. Comparative gates in the smith: findings by kind, candidate against parent; motion drop. WHY: a revision that
+   fixes one thing and breaks another must be refused by code, not by taste. Check: a test where a worse candidate
+   is refused and a physical correction is retained.
+3. The context loader and the cache rules (3.1, 3.2). WHY: the continuous run on local models is the product; a
+   cold 80K prefill every call would make it 92 s a step. Check: fit, cached_tokens on the second call, a refusal
+   when the RAM cache would not fit.
 4. The runner skeleton with the ledger and resume (3.3), driving the existing smith on one photograph with the
-   local model as author. Check: a complete run on the stairwell card with no human, the ledger complete, a kill
-   and resume losing one revision.
-5. Tier 0 on this box: OSA installed in its own venv (Python 3.13, bpy 5.3), pytest and the replay. Check: their
-   pass criteria, written into our benchmark folder with the provenance header.
-6. Video entry through OSA's observation path (frames, COLMAP, masks, tracks, 3D association) feeding our builder;
-   the camera QA gate and two scale references. Check: the village clip's 40 of 40 at 0.54 px reproduced by our
-   entry; the pyramid's 72 of 72 at 0.38 px.
-7. Tier 1: the village clip through our pipeline end to end with the local model as author. Check: the numbers.
-8. Level of detail and lessons in the place builder; the curator step. Check: the rule's unit tests on the
-   village masks; a lessons file with evidence after the run.
-9. Tier 2: the three real clips. Check: blind parity on two of three, the pyramid's height.
-10. Materials on the MatDuet road for one surface of Munshi Ghat (a stone or a plaster): an observation clip,
-    a shader under the contract, diff-bpy fitting, the six-light score. Check: LPIPS at or under 0.05 or the best
-    valid shader with the oblique score reported.
-11. Tier 3: Munshi Ghat fully. Check: the judge accepts against the reference frames; the cost law holds.
-12. The website copy, last, with the measured numbers and the citations.
+   local model as author. WHY: prove the loop on what we already have before adding video. Check: a complete run
+   on the stairwell card with no human, the ledger complete, a kill and resume losing one revision.
+5. Tier 0 on this box: OSA installed in its own venv (Python 3.13, bpy 5.3), pytest and the replay. WHY: it proves
+   the video path (frames, COLMAP, masks, association, the Blender worker) runs here and gives us working plumbing
+   to reuse. Check: their pass criteria, written into our benchmark folder with the provenance header.
+6. The church clip (real, 5 s, a pivoting phone camera, indoor light) through OSA's observation path into our
+   builder. WHY: the shortest real footage; OSA has a pivoting-camera solver for exactly this case; indoors it
+   tests the material path with no sun fit and no video model. Check: 60 of 60 frames registered at or under
+   0.76 px; a first assembly accepted by the blind judge against the original frames at the primary view group.
+7. Tier 1: the village clip with ground truth through our pipeline end to end with the local model as author.
+   WHY: numbers with a truth (cameras 0.54 px, scale 2 to 8 percent, sun within 15 and 10 degrees, IoU 0.85, zero
+   findings). Check: those numbers, in the ledger.
+8. Level of detail and lessons in the place builder; the curator step. WHY: the Great Wall's shrubs and the
+   pyramid's blocks are where detail by hand fails; the rule decides from pixels. Check: the rule's unit tests on
+   the village masks; a lessons file with evidence after the run.
+9. Tier 2: the two drone clips (Great Wall 12 s, pyramid 29 s) and the church. WHY: outdoor sun fit, scale from two
+   references, the pyramid's height as the only metric truth in the set. Check: blind parity on two of three; the
+   pyramid 62 to 65 m.
+10. Materials with diff-bpy against the real frames of the church and the ghat footage; the six-light rig as the
+    plausibility check; Ideogram only for inferred surfaces and material-class samples (3.5). WHY: closes the
+    material gap (colour with the light divided out) without a video model. Check: a lit-versus-shaded albedo
+    agreement per material in the ledger; the judge's plausibility verdict; no LPIPS target.
+11. Tier 3: Munshi Ghat fully from the owner's footage. WHY: the claim. Check: the judge accepts against the
+    reference frames at the primary view groups; the scene under 1 M faces.
+12. The website copy, last, with the measured numbers and the citations. WHY: the owner's post law; a claim needs
+    its finding first.
 
 ## 7. What not to do
 1. No bespoke script per scene; generators into the families, lessons into the library.
@@ -167,13 +210,14 @@ clip with ground truth, then on their three real clips, then on Munshi Ghat.
 ## 8. The goal statement (to set in Hermes when the owner says go)
 Reconstruct Munshi Ghat fully from the owner's footage with the Hitch harness on local models: build the blind
 judge, the comparative checks, the context and cache management and the continuous runner (steps 1 to 4); pass
-OSA's replay on this box (step 5); pass the village clip with ground truth through our pipeline (steps 6 and 7);
-pass two of the three real clips by blind judgement and the pyramid's height (step 9); add level of detail and
-lessons (step 8) and one MatDuet surface (step 10); then Munshi Ghat (step 11) accepted by the blind judge against
-the reference frames under the cost law. Every step is one day with a check; the ledger records tokens, minutes
-and verdicts; a power cut costs one revision; the run stops only on the judge's verdict, the budget, or three
-revisions without an accepted change. The paid model is used only as the owner while the local model has not
-passed Tier 1 in that role. Nothing outside the plan.
+OSA's replay on this box (step 5); reconstruct the church clip from real footage (step 6); pass the village clip
+with ground truth through our pipeline (step 7); add level of detail and lessons (step 8); pass two of the three
+real clips by blind judgement and the pyramid's height (step 9); fit the materials against the real frames with
+diff-bpy, Ideogram only for inferred surfaces (step 10); then Munshi Ghat (step 11) accepted by the blind judge
+against the reference frames under the cost law. Every step is one day with a check; the ledger records tokens,
+minutes and verdicts; a power cut costs one revision; the run stops only on the judge's verdict, the budget, or
+three revisions without an accepted change. No video model anywhere. The paid model is used only as the owner while
+the local model has not passed Tier 1 in that role. Nothing outside the plan.
 
 ## 9. Risks, named
 1. The local model as author may be too weak for the kit (the paper's open authors needed an Opus owner): the
